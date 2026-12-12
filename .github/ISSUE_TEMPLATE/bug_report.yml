@@ -1,0 +1,64 @@
+name: 🐛 BUG 反馈
+description: 报告一个可以复现的问题(部署报错、功能异常等)
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈!请尽量填写完整,信息越具体越容易被定位修复。
+        使用上的疑问(而非确定的 BUG)请移步 [Discussions → Q&A](https://github.com/Gyv12345/qzt/discussions/categories/q-a)。
+
+  - type: textarea
+    id: description
+    attributes:
+      label: 问题描述
+      description: 清晰描述遇到了什么问题。
+      placeholder: 简要说明问题现象,如「新建客户后列表页不显示刚建的数据」
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. 登录后进入 xx 页面
+        2. 点击 xx 按钮
+        3. 出现 xx 现象
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望结果与实际结果
+      placeholder: |
+        期望:列表立即显示新客户
+        实际:列表无变化,刷新后才出现
+    validations:
+      required: true
+
+  - type: textarea
+    id: env
+    attributes:
+      label: 运行环境
+      placeholder: |
+        - 版本:(git 提交号 / 发布版本号)
+        - 部署方式:Docker / 源码编译 / 二进制
+        - 操作系统:如 Ubuntu 22.04
+        - 数据库:MySQL x.x、Redis x.x
+        - 浏览器(如涉及前端):Chrome xxx
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: 日志 / 截图
+      description: 贴关键日志片段或截图。**注意脱敏:密码、密钥、手机号等敏感信息请勿贴出。**
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: 补充信息
+      description: 其他有助于定位问题的信息。

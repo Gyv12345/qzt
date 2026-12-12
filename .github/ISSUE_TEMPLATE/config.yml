@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 🙋 使用疑问 / 部署求助
+    url: https://github.com/Gyv12345/qzt/discussions/categories/q-a
+    about: 部署或使用上遇到不确定的问题,请到 Discussions 的「Q&A」分类提问(支持标记最佳答案)
+  - name: 💬 使用交流
+    url: https://github.com/Gyv12345/qzt/discussions/categories/general
+    about: 部署经验、使用心得、场景分享,欢迎在「General」分类发帖
+  - name: 💡 功能建议
+    url: https://github.com/Gyv12345/qzt/discussions/categories/ideas
+    about: 期望的新功能与改进建议请发到「Ideas」分类,好点子会进入开发路线图
