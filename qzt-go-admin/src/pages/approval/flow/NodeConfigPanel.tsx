@@ -12,6 +12,7 @@ interface ApprovalNodeData {
   executeTiming?: string
   approverConfig?: Record<string, unknown>
   conditionConfig?: string
+  aiConfig?: string
   [key: string]: unknown
 }
 
@@ -56,6 +57,37 @@ const SAME_SUBMITTER_OPTIONS = [
   { label: '自动跳过(SKIP)', value: 'SKIP' },
   { label: '允许审批(ALLOW)', value: 'ALLOW' },
 ]
+
+const AI_FALLBACK_OPTIONS = [
+  { label: '转人工审批(推荐)', value: 'MANUAL' },
+  { label: '默认通过', value: 'DEFAULT_PASS' },
+  { label: '默认拒绝', value: 'DEFAULT_REJECT' },
+]
+
+// ── AI 审批节点配置解析(缺省阈值 0.8/策略 MANUAL,与后端 parseAINodeConfig 同规则) ──
+interface AIConfig {
+  rules: string
+  confidence_threshold: number
+  fallback_strategy: string
+}
+
+function parseAIConfig(json?: string): AIConfig {
+  const fallback: AIConfig = { rules: '', confidence_threshold: 0.8, fallback_strategy: 'MANUAL' }
+  if (!json) return fallback
+  try {
+    const o = JSON.parse(json) as Partial<AIConfig>
+    return {
+      rules: o.rules ?? '',
+      confidence_threshold:
+        typeof o.confidence_threshold === 'number' && o.confidence_threshold > 0 && o.confidence_threshold <= 1
+          ? o.confidence_threshold
+          : 0.8,
+      fallback_strategy: o.fallback_strategy || 'MANUAL',
+    }
+  } catch {
+    return fallback
+  }
+}
 
 // ── 条件字段操作符(按字段类型联动,中文) ──
 const OPS_BY_TYPE: Record<FormFieldType, { label: string; value: string }[]> = {
@@ -126,6 +158,7 @@ export default function NodeConfigPanel({ node, formType, formKey, onChange }: N
   const [form] = Form.useForm()
   const data = node.data
   const isApprover = data.nodeType === 'APPROVER'
+  const isAIApprover = data.nodeType === 'AI_APPROVER'
   const isCondition = data.nodeType === 'CONDITION'
   const isStart = data.nodeType === 'START'
 
@@ -190,6 +223,12 @@ export default function NodeConfigPanel({ node, formType, formKey, onChange }: N
   const onConditionChange = (cfg: ConditionConfig) => {
     onChange({ conditionConfig: stringifyCondition(cfg) })
   }
+
+  // AI_APPROVER 配置变更
+  const onAIConfigChange = (patch: Partial<AIConfig>) => {
+    onChange({ aiConfig: JSON.stringify({ ...parseAIConfig(data.aiConfig), ...patch }) })
+  }
+  const aiCfg = parseAIConfig(data.aiConfig)
 
   const condCfg = parseCondition(data.conditionConfig)
   const apprCfg = (data.approverConfig ?? {}) as Record<string, unknown>
@@ -307,6 +346,59 @@ export default function NodeConfigPanel({ node, formType, formKey, onChange }: N
                   onChange={(v) => onApproverFieldChange('same_submitter_action', v)}
                 />
               </Form.Item>
+            </>
+          )}
+
+          {/* AI_APPROVER:AI 审批配置 */}
+          {isAIApprover && (
+            <>
+              <Form.Item
+                label="审批规则"
+                tooltip="描述通过/拒绝的评判标准,决策模型按此判断"
+                required
+              >
+                <Input.TextArea
+                  rows={4}
+                  value={aiCfg.rules}
+                  placeholder="如:年假天数不超过剩余年假余额,且工作交接已完成,则通过;否则拒绝"
+                  onChange={(e) => onAIConfigChange({ rules: e.target.value })}
+                />
+              </Form.Item>
+              <Form.Item label="置信度阈值" tooltip="低于阈值时不自动办理,按降级策略处理">
+                <InputNumber
+                  style={{ width: '100%' }}
+                  min={0.5}
+                  max={1}
+                  step={0.05}
+                  value={aiCfg.confidence_threshold}
+                  onChange={(v) => onAIConfigChange({ confidence_threshold: typeof v === 'number' ? v : 0.8 })}
+                />
+              </Form.Item>
+              <Form.Item label="降级策略">
+                <Select
+                  value={aiCfg.fallback_strategy}
+                  options={AI_FALLBACK_OPTIONS}
+                  onChange={(v) => onAIConfigChange({ fallback_strategy: v })}
+                />
+              </Form.Item>
+              {aiCfg.fallback_strategy === 'MANUAL' && (
+                <Form.Item
+                  label="降级审批人"
+                  tooltip="AI 降级/未启用时转交;未配置则走空审批人兜底"
+                >
+                  <UserSelect
+                    mode="multiple"
+                    placeholder="选择降级接收人(可空)"
+                    value={parseUserIds(apprCfg.approver_list as string)}
+                    onChange={(ids: number[]) =>
+                      onApproverFieldChange('approver_list', JSON.stringify(ids ?? []))
+                    }
+                  />
+                </Form.Item>
+              )}
+              <div style={{ background: 'var(--ant-color-fill-quaternary)', borderRadius: 8, padding: 10, fontSize: 12, color: 'var(--ant-color-text-secondary)' }}>
+                AI 审批由决策模型按规则自动判断(校准概率);全局开关 approval.ai_enabled 关闭时,本节点一律降级处理。
+              </div>
             </>
           )}
 

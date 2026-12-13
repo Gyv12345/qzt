@@ -16,8 +16,9 @@ func registerCrmCustomerFlowTools(s *server.MCPServer) {
 	// ── 客户流转 ──
 	s.AddTool(
 		mcp.NewTool("crm_customer_update",
-			mcp.WithDescription("更新CRM客户信息(只传要修改的字段即可)"),
-			mcp.WithNumber("id", mcp.Required(), mcp.Description("客户ID")),
+			mcp.WithDescription("更新CRM客户信息(只传要修改的字段即可;id 与业务编号 no 至少传一个,按编号直接传 no)"),
+			mcp.WithNumber("id", mcp.Description("客户ID(数字主键)")),
+			mcp.WithString("no", mcp.Description("客户编号(如 KH2026121000001);同时传入时优先按 no")),
 			mcp.WithString("name", mcp.Description("客户名称")),
 			mcp.WithString("level", mcp.Description("客户级别(A/B/C)")),
 			mcp.WithString("source", mcp.Description("客户来源")),
@@ -59,9 +60,15 @@ func registerCrmCustomerFlowTools(s *server.MCPServer) {
 
 func handleCustomerUpdate(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 	svc := crmsvc.NewCustomerService()
-	id := uint(req.GetFloat("id", 0))
-	if id == 0 {
-		return resultError("客户ID(id)必填")
+	id, err := resolveEntityID(ctx, req, "客户", func(ctx context.Context, no string) (uint, error) {
+		c, _, err := svc.GetByNo(ctx, no)
+		if err != nil {
+			return 0, err
+		}
+		return c.ID, nil
+	})
+	if err != nil {
+		return resultError(err.Error())
 	}
 	existing, _, err := svc.GetByID(ctx, id)
 	if err != nil {

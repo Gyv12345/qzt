@@ -25,8 +25,10 @@ type OaSchedule struct {
 	Location   string         `json:"location" gorm:"size:200;comment:地点"`
 	// 内容
 	Content    string         `json:"content" gorm:"type:text;comment:内容"`
-	// 提醒(NONE/MIN5/MIN15/HOUR1/DAY1)
-	RemindType string         `json:"remind_type" gorm:"size:16;not null;default:NONE;comment:提醒(NONE/MIN5/MIN15/HOUR1/DAY1)"`
+	// 提醒(NONE/MIN5/MIN15/MIN30/HOUR1/DAY1)
+	RemindType string         `json:"remind_type" gorm:"size:16;not null;default:NONE;comment:提醒(NONE/MIN5/MIN15/MIN30/HOUR1/DAY1)"`
+	// 已提醒时间(unix秒;0=未提醒;提醒job防重复标记)
+	RemindedAt int64          `json:"reminded_at" gorm:"not null;default:0;comment:已提醒时间(unix秒)"`
 	// 状态(PENDING/DONE/CANCELED)
 	Status     string         `json:"status" gorm:"size:16;not null;default:PENDING;index;comment:状态(PENDING/DONE/CANCELED)"`
 	// 创建人ID

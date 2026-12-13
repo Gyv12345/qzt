@@ -126,6 +126,106 @@ func BuildLLMOptionsFromProfile(p *model.AIModel) llm.Options {
 	}
 }
 
+// InitEmbedding 初始化嵌入客户端(启动时调用):优先 ai_model kind=embedding 生效档案,
+// 无生效档案回落 config.LLM.Embedding(yaml+KB_EMBEDDING_API_KEY 现状兜底,零破坏)。
+// 与 InitLLM 同套路;DB 异常/档案 base_url 非法一律回落并告警,不阻断启动。
+func InitEmbedding() {
+	ctx := context.Background()
+	p, err := repo.GetDefaultByKind(ctx, "embedding")
+	switch {
+	case err == nil:
+		if p.Enabled != 1 {
+			app.Log.Warnf("嵌入模型生效档案(id=%d)已停用,回落 env 配置", p.ID)
+			initEmbeddingFromEnv()
+			return
+		}
+		if verr := llm.ValidatePublicBaseURL(p.BaseURL); verr != nil {
+			app.Log.Warnf("嵌入模型生效档案 base_url 校验失败(%v),回落 env 配置", verr)
+			initEmbeddingFromEnv()
+			return
+		}
+		ReloadEmbedding(p)
+		app.Log.Infof("嵌入客户端已初始化: source=db:%s model=%s", p.Name, p.Model)
+	default:
+		// 无生效档案(NotFound 或 DB 异常):回落 env 配置(与存量行为一致)
+		initEmbeddingFromEnv()
+	}
+}
+
+// ReloadEmbedding 热切换嵌入客户端(后台启用 kind=embedding 档案且事务提交成功后调用)。
+// llm.InitEmbedding 包级单例重赋值,与 InitEmbedding 同互斥口径,并发安全。
+func ReloadEmbedding(p *model.AIModel) {
+	llm.InitEmbedding(BuildEmbeddingOptionsFromProfile(p))
+	app.Log.Infof("嵌入客户端已热切换: %s(model=%s)", p.Name, p.Model)
+}
+
+// BuildEmbeddingOptionsFromProfile 按 ai_model 嵌入档案行装配 EmbeddingOptions。
+// 超时/重试沿用 config.LLM.Embedding 的全局运行参数(档案只负责供应商三元组)。
+func BuildEmbeddingOptionsFromProfile(p *model.AIModel) llm.EmbeddingOptions {
+	emb := config.Get().LLM.Embedding
+	return llm.EmbeddingOptions{
+		BaseURL:    p.BaseURL,
+		APIKey:     p.APIKey,
+		Model:      p.Model,
+		Timeout:    emb.Timeout,
+		MaxRetries: emb.MaxRetries,
+	}
+}
+
+// initEmbeddingFromEnv 按 env/yaml 配置装配嵌入客户端(存量兜底路径,行为不变)。
+func initEmbeddingFromEnv() {
+	llm.InitEmbedding(llm.EmbeddingConfigToOptions(config.Get().LLM.Embedding))
+	app.Log.Infof("嵌入客户端已初始化: source=env model=%s", config.Get().LLM.Embedding.Model)
+}
+
+// InitDecision 初始化决策模型客户端(启动时调用):读 ai_model kind=decision 生效档案。
+// 与 InitLLM/InitEmbedding 的差异:**无 env 兜底**——无生效档案/停用/校验失败一律不装配,
+// 业务侧(llm.DecisionEnabled)按未启用走审批降级路径。决策档案的 api_key 允许为空,
+// 空时回落 chat 生效档案的 key(DashScope 同账号同 key,决策档案只负责端点与模型)。
+func InitDecision() {
+	ctx := context.Background()
+	p, err := repo.GetDefaultByKind(ctx, "decision")
+	if err != nil {
+		app.Log.Info("决策模型未配置生效档案(kind=decision),AI 审批节点走降级策略")
+		return
+	}
+	if p.Enabled != 1 {
+		app.Log.Warnf("决策模型生效档案(id=%d)已停用,AI 审批节点走降级策略", p.ID)
+		return
+	}
+	if verr := llm.ValidatePublicBaseURL(p.BaseURL); verr != nil {
+		app.Log.Warnf("决策模型生效档案 base_url 校验失败(%v),AI 审批节点走降级策略", verr)
+		return
+	}
+	if p.APIKey == "" {
+		// 回落 chat 生效档案的 key(同 DashScope 账号);chat 也为空则保持空,Decide 返回 ErrNotConfigured。
+		if chat, cerr := repo.GetDefault(ctx); cerr == nil && chat.APIKey != "" {
+			p.APIKey = chat.APIKey
+		}
+	}
+	ReloadDecision(p)
+	app.Log.Infof("决策客户端已初始化: source=db:%s model=%s", p.Name, p.Model)
+}
+
+// ReloadDecision 热切换决策客户端(后台启用 kind=decision 档案且事务提交成功后调用)。
+func ReloadDecision(p *model.AIModel) {
+	llm.InitDecision(BuildDecisionOptionsFromProfile(p))
+	app.Log.Infof("决策客户端已热切换: %s(model=%s)", p.Name, p.Model)
+}
+
+// BuildDecisionOptionsFromProfile 按 ai_model 决策档案行装配 DecisionOptions。
+// 档案只负责供应商三元组(base_url 存 workspace apiHost);超时/重试沿用 config.LLM 全局值。
+func BuildDecisionOptionsFromProfile(p *model.AIModel) llm.DecisionOptions {
+	cfg := config.Get().LLM
+	return llm.DecisionOptions{
+		BaseURL:    p.BaseURL,
+		APIKey:     p.APIKey,
+		Model:      p.Model,
+		Timeout:    cfg.Timeout,
+		MaxRetries: cfg.MaxRetries,
+	}
+}
+
 // ReloadLLM 热切换全局 LLM 客户端(后台「启用」新档案且 DB 事务提交成功后调用)。
 // llm.Init 为包级单例且自带互斥(Init 持锁整体替换 gw,Default 走读锁),并发安全;
 // 调用方需先校验 base_url(llm.ValidatePublicBaseURL),此处不再重复校验。

@@ -22,6 +22,10 @@ export interface KbDocument {
   view_count: number
   /** RAG 切片数（未向量化为 0） */
   chunk_count: number
+  /** 解析状态：done=手动录入或解析成功 / processing=文件解析中 / failed=解析失败（content 含原因） */
+  ingest_status?: 'done' | 'processing' | 'failed'
+  /** 来源文件名（手动录入为空串） */
+  source_file?: string
   created_at: string
   updated_at: string
 }

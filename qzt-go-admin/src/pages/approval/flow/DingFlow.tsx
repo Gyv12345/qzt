@@ -20,6 +20,7 @@ import {
   DeleteOutlined,
   EditOutlined,
   PlusOutlined,
+  RobotOutlined,
   StopOutlined,
   TeamOutlined,
   UserOutlined,
@@ -45,7 +46,7 @@ import { genNumber, validateDesignGraph, type ApprovalNodeData } from './graphSh
 // 所有图操作直接在 nodes/links 平面数组上进行,渲染树由 useMemo 从图构建。
 // ─────────────────────────────────────────────────────────────────────────────
 
-type DingNodeType = 'START' | 'APPROVER' | 'CONDITION' | 'END'
+type DingNodeType = 'START' | 'APPROVER' | 'CONDITION' | 'END' | 'AI_APPROVER'
 
 /** 节点(前端标识 id = 后端 number) */
 interface DingNode {
@@ -54,10 +55,12 @@ interface DingNode {
   nodeType: DingNodeType
   /** START 节点的触发时机 */
   executeTiming?: string
-  /** APPROVER 节点审批人配置(键与后端 ApproversDesign 对齐) */
+  /** APPROVER/AI_APPROVER 节点审批人配置(键与后端 ApproversDesign 对齐;AI 节点为降级接收人) */
   approverConfig?: Record<string, unknown>
   /** CONDITION 节点规则 JSON:{"logic":"AND","conditions":[{field,op,value}]} */
   conditionConfig?: string
+  /** AI_APPROVER 节点配置 JSON:{"rules","confidence_threshold","fallback_strategy"} */
+  aiConfig?: string
 }
 
 /** 连线(平面边) */
@@ -272,6 +275,7 @@ const CARD_META: Record<string, { label: string; color: string; icon: ComponentT
   START: { label: '发起人', color: '#52c41a', icon: UserOutlined },
   APPROVER: { label: '审批', color: '#1890ff', icon: TeamOutlined },
   CONDITION: { label: '条件', color: '#faad14', icon: ApartmentOutlined },
+  AI_APPROVER: { label: 'AI 审批', color: '#722ed1', icon: RobotOutlined },
   END: { label: '结束', color: '#ff4d4f', icon: StopOutlined },
 }
 
@@ -365,6 +369,69 @@ function makeConditionNode(name = '条件分支'): DingNode {
   }
 }
 
+// ── AI 审批节点配置解析/序列化 ──
+
+interface AIConfig {
+  rules: string
+  confidence_threshold: number
+  fallback_strategy: string
+}
+
+const AI_FALLBACK_OPTIONS = [
+  { label: '转人工审批(推荐)', value: 'MANUAL' },
+  { label: '默认通过', value: 'DEFAULT_PASS' },
+  { label: '默认拒绝', value: 'DEFAULT_REJECT' },
+]
+
+const AI_FALLBACK_LABEL: Record<string, string> = {
+  MANUAL: '降级转人工',
+  DEFAULT_PASS: '降级默认通过',
+  DEFAULT_REJECT: '降级默认拒绝',
+}
+
+/** 解析 AI 配置 JSON(缺省阈值 0.8/策略 MANUAL,与后端 parseAINodeConfig 同规则) */
+function parseAIConfig(json?: string): AIConfig {
+  const fallback: AIConfig = { rules: '', confidence_threshold: 0.8, fallback_strategy: 'MANUAL' }
+  if (!json) return fallback
+  try {
+    const o = JSON.parse(json) as Partial<AIConfig>
+    return {
+      rules: o.rules ?? '',
+      confidence_threshold: typeof o.confidence_threshold === 'number' && o.confidence_threshold > 0 && o.confidence_threshold <= 1 ? o.confidence_threshold : 0.8,
+      fallback_strategy: o.fallback_strategy || 'MANUAL',
+    }
+  } catch {
+    return fallback
+  }
+}
+
+function aiSummary(n: DingNode): string {
+  const cfg = parseAIConfig(n.aiConfig)
+  const s = cfg.rules ? cfg.rules.slice(0, 40) + (cfg.rules.length > 40 ? '…' : '') : '未设置审批规则'
+  return `${s} · 置信度≥${cfg.confidence_threshold} · ${AI_FALLBACK_LABEL[cfg.fallback_strategy] ?? cfg.fallback_strategy}`
+}
+
+/** 新建 AI 审批节点(降级审批人配置复用 approverConfig,默认空) */
+function makeAINode(): DingNode {
+  return {
+    id: genNumber('n'),
+    name: 'AI 审批',
+    nodeType: 'AI_APPROVER',
+    aiConfig: '{"rules":"","confidence_threshold":0.8,"fallback_strategy":"MANUAL"}',
+    approverConfig: {
+      approval_type: 'AUTO_PASS',
+      multi_approver_mode: 'ANY',
+      empty_approver_action: 'ASSIGN_ADMIN',
+      same_submitter_action: 'SKIP',
+      approver_type: 'MEMBER',
+      approver_direction: '',
+      cc_type: '',
+      cc_list: '[]',
+      approver_list: '[]',
+    },
+  }
+}
+
 // ── 组件内样式(卡片流布局,连接线用伪元素/border 画) ──
 
 const DING_CSS = `
@@ -431,13 +498,16 @@ export default function DingFlow({ flowId, onClose }: DingFlowProps) {
         }
         const rawApprovers = res.approvers ?? []
         const rawConds = (res.conditions ?? []) as { node_id?: number; condition_config?: string }[]
+        const rawAis = (res.ai_configs ?? []) as { id?: number; ai_config?: string }[]
         const approverMap = new Map(rawApprovers.map((a) => [String(a.id), a]))
         const condMap = new Map(rawConds.map((c) => [String(c.node_id ?? ''), c.condition_config]))
+        const aiMap = new Map(rawAis.map((c) => [String(c.id ?? ''), c.ai_config]))
         const numById = new Map(rawNodes.map((n) => [n.id, n.number || String(n.id)]))
         const nodes: DingNode[] = rawNodes.map((n) => {
           const idStr = n.number || String(n.id)
-          const appr = n.node_type === 'APPROVER' ? approverMap.get(String(n.id)) : undefined
+          const appr = n.node_type === 'APPROVER' || n.node_type === 'AI_APPROVER' ? approverMap.get(String(n.id)) : undefined
           const cond = n.node_type === 'CONDITION' ? condMap.get(String(n.id)) : undefined
+          const ai = n.node_type === 'AI_APPROVER' ? aiMap.get(String(n.id)) : undefined
           return {
             id: idStr,
             name: n.name,
@@ -445,6 +515,7 @@ export default function DingFlow({ flowId, onClose }: DingFlowProps) {
             executeTiming: n.execute_timing,
             approverConfig: appr ? (appr as unknown as Record<string, unknown>) : undefined,
             conditionConfig: cond,
+            aiConfig: ai,
           }
         })
         const links: DingLink[] = rawLinks.map((l) => ({
@@ -512,11 +583,11 @@ export default function DingFlow({ flowId, onClose }: DingFlowProps) {
 
   // ── 图操作 ──
 
-  /** 在 from→to 边之间插入节点(A→B 变 A→N、N→B) */
-  const insertNode = (from: string, to: string) => {
+  /** 在 from→to 边之间插入节点(A→B 变 A→N、N→B);kind 支持审批/AI 审批 */
+  const insertNode = (from: string, to: string, kind: 'APPROVER' | 'AI_APPROVER' = 'APPROVER') => {
     const idx = graph.links.findIndex((l) => l.from === from && l.to === to)
     if (idx < 0) return
-    const nn = makeApproverNode()
+    const nn = kind === 'AI_APPROVER' ? makeAINode() : makeApproverNode()
     const links = [...graph.links]
     links.splice(idx, 1, { from, to: nn.id }, { from: nn.id, to })
     setGraph({ nodes: [...graph.nodes, nn], links })
@@ -657,7 +728,7 @@ export default function DingFlow({ flowId, onClose }: DingFlowProps) {
       sort: i + 1,
     }))
     const reqApprovers = graph.nodes
-      .filter((n) => n.nodeType === 'APPROVER')
+      .filter((n) => n.nodeType === 'APPROVER' || n.nodeType === 'AI_APPROVER')
       .map((n) => {
         const cfg = n.approverConfig ?? {}
         return {
@@ -680,6 +751,12 @@ export default function DingFlow({ flowId, onClose }: DingFlowProps) {
         node_number: n.id,
         condition_config: n.conditionConfig || '{"logic":"AND","conditions":[]}',
       }))
+    const reqAiConfigs = graph.nodes
+      .filter((n) => n.nodeType === 'AI_APPROVER')
+      .map((n) => ({
+        node_number: n.id,
+        ai_config: n.aiConfig || '{"rules":"","confidence_threshold":0.8,"fallback_strategy":"MANUAL"}',
+      }))
     const reqLinks = graph.links.map((l, i) => ({
       from_node_number: l.from,
       to_node_number: l.to,
@@ -690,6 +767,7 @@ export default function DingFlow({ flowId, onClose }: DingFlowProps) {
       nodes: reqNodes,
       approvers: reqApprovers,
       conditions: reqConditions,
+      ai_configs: reqAiConfigs,
       links: reqLinks,
     }
     setSaving(true)
@@ -706,9 +784,10 @@ export default function DingFlow({ flowId, onClose }: DingFlowProps) {
   const renderNodeCard = (node: DingNode, opts?: { deletable?: boolean; deleteTip?: string }) => {
     const meta = CARD_META[node.nodeType] ?? CARD_META.APPROVER
     const Icon = meta.icon
-    const deletable = opts?.deletable ?? node.nodeType === 'APPROVER'
+    const deletable = opts?.deletable ?? (node.nodeType === 'APPROVER' || node.nodeType === 'AI_APPROVER')
     let summary = ''
     if (node.nodeType === 'APPROVER') summary = approverSummary(node)
+    else if (node.nodeType === 'AI_APPROVER') summary = aiSummary(node)
     else if (node.nodeType === 'CONDITION') summary = conditionSummary(node, fields)
     else if (node.nodeType === 'START')
       summary = `提交人提交(${TIMING_LABEL[node.executeTiming ?? 'CREATE'] ?? '创建时'})`
@@ -788,10 +867,12 @@ export default function DingFlow({ flowId, onClose }: DingFlowProps) {
         menu={{
           items: [
             { key: 'approver', icon: <UserOutlined />, label: '审批节点' },
+            { key: 'ai_approver', icon: <RobotOutlined />, label: 'AI 审批节点' },
             { key: 'branch', icon: <ApartmentOutlined />, label: '条件分支' },
           ],
           onClick: ({ key }) => {
             if (key === 'approver') insertNode(fromId, toId)
+            else if (key === 'ai_approver') insertNode(fromId, toId, 'AI_APPROVER')
             else insertContainer(fromId, toId)
           },
         }}
@@ -964,6 +1045,7 @@ export default function DingFlow({ flowId, onClose }: DingFlowProps) {
         onExecuteTiming={(v) => patchEditing({ executeTiming: v })}
         onApproverField={patchEditingApprover}
         onCondition={(cfg) => patchEditing({ conditionConfig: JSON.stringify(cfg) })}
+        onAIConfig={(cfg) => patchEditing({ aiConfig: JSON.stringify(cfg) })}
       />
     </div>
   )
@@ -981,6 +1063,7 @@ interface DingNodeDrawerProps {
   onExecuteTiming: (v: string) => void
   onApproverField: (field: string, value: unknown) => void
   onCondition: (cfg: ConditionConfig) => void
+  onAIConfig: (cfg: AIConfig) => void
 }
 
 function DingNodeDrawer({
@@ -992,6 +1075,7 @@ function DingNodeDrawer({
   onExecuteTiming,
   onApproverField,
   onCondition,
+  onAIConfig,
 }: DingNodeDrawerProps) {
   const isCondition = node?.nodeType === 'CONDITION'
   const fieldMap = useMemo(() => new Map(fields.map((f) => [f.key, f])), [fields])
@@ -1012,6 +1096,12 @@ function DingNodeDrawer({
   const approverType = (approverCfg.approver_type as string) || 'MEMBER'
   const emptyAction = (approverCfg.empty_approver_action as string) || 'AUTO_PASS'
   const condCfg = parseCondition(node?.conditionConfig)
+  const aiCfg = parseAIConfig(node?.aiConfig)
+
+  const updateAIConfig = (patch: Partial<AIConfig>) => {
+    if (!node) return
+    onAIConfig({ ...parseAIConfig(node.aiConfig), ...patch })
+  }
 
   const updateConditionItem = (i: number, patch: Partial<ConditionItem>) => {
     if (!node) return
@@ -1137,6 +1227,64 @@ function DingNodeDrawer({
                   options={SAME_SUBMITTER_OPTIONS}
                   onChange={(v) => onApproverField('same_submitter_action', v)}
                 />
+              </div>
+            </>
+          )}
+
+          {node.nodeType === 'AI_APPROVER' && (
+            <>
+              <div>
+                <div style={{ marginBottom: 6, fontSize: 13, color: 'var(--ant-color-text-secondary)' }}>
+                  审批规则
+                  <span style={{ color: '#bbb', marginLeft: 6 }}>描述通过/拒绝的评判标准,决策模型按此判断</span>
+                </div>
+                <Input.TextArea
+                  rows={4}
+                  value={aiCfg.rules}
+                  placeholder="如:年假天数不超过剩余年假余额,且工作交接已完成,则通过;否则拒绝"
+                  onChange={(e) => updateAIConfig({ rules: e.target.value })}
+                />
+              </div>
+              <div>
+                <div style={{ marginBottom: 6, fontSize: 13, color: 'var(--ant-color-text-secondary)' }}>
+                  置信度阈值
+                  <span style={{ color: '#bbb', marginLeft: 6 }}>低于阈值时不自动办理</span>
+                </div>
+                <InputNumber
+                  style={{ width: '100%' }}
+                  min={0.5}
+                  max={1}
+                  step={0.05}
+                  value={aiCfg.confidence_threshold}
+                  onChange={(v) => updateAIConfig({ confidence_threshold: typeof v === 'number' ? v : 0.8 })}
+                />
+              </div>
+              <div>
+                <div style={{ marginBottom: 6, fontSize: 13, color: 'var(--ant-color-text-secondary)' }}>降级策略</div>
+                <Select
+                  style={{ width: '100%' }}
+                  value={aiCfg.fallback_strategy}
+                  options={AI_FALLBACK_OPTIONS}
+                  onChange={(v) => updateAIConfig({ fallback_strategy: v })}
+                />
+              </div>
+              {aiCfg.fallback_strategy === 'MANUAL' && (
+                <div>
+                  <div style={{ marginBottom: 6, fontSize: 13, color: 'var(--ant-color-text-secondary)' }}>
+                    降级审批人
+                    <span style={{ color: '#bbb', marginLeft: 6 }}>AI 降级/未启用时转交;未配置则走空审批人兜底</span>
+                  </div>
+                  <UserSelect
+                    mode="multiple"
+                    style={{ width: '100%' }}
+                    placeholder="选择降级接收人(可空)"
+                    value={parseIds(approverCfg.approver_list)}
+                    onChange={(ids) => onApproverField('approver_list', JSON.stringify(ids ?? []))}
+                  />
+                </div>
+              )}
+              <div style={{ background: 'var(--ant-color-fill-quaternary)', borderRadius: 8, padding: 10, fontSize: 12, color: 'var(--ant-color-text-secondary)' }}>
+                AI 审批由决策模型按规则自动判断(校准概率);全局开关 approval.ai_enabled 关闭时,本节点一律降级处理。
               </div>
             </>
           )}

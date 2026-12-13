@@ -53,6 +53,12 @@ func (s *ContactService) GetByID(ctx context.Context, id uint) (*crmmodel.CrmCus
 	return c, repository.NotFoundOr(err, "联系人不存在")
 }
 
+// GetByNo 按编号查联系人(如 LXR20261211001);供 MCP 编号检索场景。
+func (s *ContactService) GetByNo(ctx context.Context, no string) (*crmmodel.CrmCustomerContact, error) {
+	c, err := s.repo.GetOne(ctx, &repository.QueryOptions{Where: map[string]any{"contact_no": no}})
+	return c, repository.NotFoundOr(err, "联系人不存在")
+}
+
 // UpdateContactRequest 更新联系人请求。可空字段用指针:仅传入字段被覆盖。
 type UpdateContactRequest struct {
 	Name               string `json:"name" binding:"required"`

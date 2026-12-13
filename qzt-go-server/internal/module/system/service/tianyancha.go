@@ -22,10 +22,10 @@ import (
 // TianyanchaToolMapping extra JSON 的工具名/参数名映射。
 // 字段留空表示该步骤跳过(如只配 detail 时直接按名称查详情)。
 type TianyanchaToolMapping struct {
-	Search      string `json:"search"`        // 搜索工具名(默认 search_companies)
-	SearchParam string `json:"search_param"`  // 搜索工具的企业名参数名(默认 query)
-	Detail      string `json:"detail"`        // 详情工具名(默认 get_company_basic_profile)
-	DetailParam string `json:"detail_param"`  // 详情工具的企业名参数名(默认 company)
+	Search      string `json:"search"`       // 搜索工具名(默认 search_companies)
+	SearchParam string `json:"search_param"` // 搜索工具的企业名参数名(默认 query)
+	Detail      string `json:"detail"`       // 详情工具名(默认 get_company_basic_profile)
+	DetailParam string `json:"detail_param"` // 详情工具的企业名参数名(默认 company)
 }
 
 // DefaultTianyanchaMapping 天眼查个人版 MCP 的默认工具映射(天眼查实际工具名)。
@@ -76,20 +76,20 @@ func NewTianyanchaService() *TianyanchaService {
 
 // TianyanchaConfigView 配置视图(api_key 脱敏)。
 type TianyanchaConfigView struct {
-	Enabled  int8                   `json:"enabled"`
-	Endpoint string                 `json:"endpoint"`          // MCP 端点 URL(存 app_id)
-	APIKey   string                 `json:"api_key"`           // 脱敏:****abcd(存 app_secret)
-	Tools    TianyanchaToolMapping  `json:"tools"`             // 工具名/参数名映射(extra JSON)
-	Remark   string                 `json:"remark"`
+	Enabled  int8                  `json:"enabled"`
+	Endpoint string                `json:"endpoint"` // MCP 端点 URL(存 app_id)
+	APIKey   string                `json:"api_key"`  // 脱敏:****abcd(存 app_secret)
+	Tools    TianyanchaToolMapping `json:"tools"`    // 工具名/参数名映射(extra JSON)
+	Remark   string                `json:"remark"`
 }
 
 // SaveTianyanchaConfigRequest 保存请求。api_key 传脱敏值(****开头)→ 保留原值。
 type SaveTianyanchaConfigRequest struct {
-	Enabled *int8  `json:"enabled"`
-	Endpoint string `json:"endpoint"`
-	APIKey   string `json:"api_key"`
+	Enabled  *int8                  `json:"enabled"`
+	Endpoint string                 `json:"endpoint"`
+	APIKey   string                 `json:"api_key"`
 	Tools    *TianyanchaToolMapping `json:"tools"`
-	Remark   string `json:"remark"`
+	Remark   string                 `json:"remark"`
 }
 
 // getConfigRow 读单行配置(无则 gorm.ErrRecordNotFound)。

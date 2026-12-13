@@ -27,22 +27,35 @@ export interface MenuChain {
 export function findChain(modules: SysMenu[], pathname: string): MenuChain | null {
   const match = (path?: string) =>
     !!path && (pathname === path || pathname.startsWith(`${path}/`))
+  // 最长路径匹配:同级菜单路径可能前缀重叠(如 /aibot 与 /aibot/setting),
+  // 立即 return 会按 sort 顺序被更短(更靠前)的菜单截胡——高亮错位。
+  // 故遍历全部候选,取 path 最长(最精确)的命中。
+  let best: MenuChain | null = null
+  let bestLen = -1
+  const consider = (path: string | undefined, chain: MenuChain) => {
+    if (!match(path)) return
+    const len = (path || '').length
+    if (len > bestLen) {
+      bestLen = len
+      best = chain
+    }
+  }
   for (const module of modules) {
     if (module.type === 1) {
-      if (match(module.path)) return { module, group: null, leaf: module }
+      consider(module.path, { module, group: null, leaf: module })
       continue
     }
     for (const child of visibleMenus(module.children)) {
       if (child.type === 1) {
-        if (match(child.path)) return { module, group: null, leaf: child }
+        consider(child.path, { module, group: null, leaf: child })
         continue
       }
       for (const leaf of visibleMenus(child.children)) {
-        if (leaf.type === 1 && match(leaf.path)) return { module, group: child, leaf }
+        if (leaf.type === 1) consider(leaf.path, { module, group: child, leaf })
       }
     }
   }
-  return null
+  return best
 }
 
 /** 非菜单页(不显示在侧栏但可路由)的固定 Tab 标题 */

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { App, Button, Card, Collapse, Space, Tag, Tooltip } from 'antd'
+import { App, Button, Card, Collapse, Space, Tag, Tooltip, theme } from 'antd'
 import { QuestionCircleOutlined } from '@ant-design/icons'
 import { getDeployStatus, runStaticDeploy } from '../services/deploy'
 import type { DeployStatus, DeployTarget } from '../types/deploy'
@@ -12,6 +12,7 @@ const DEPLOY_TARGET_LABEL: Record<DeployTarget, string> = { cms: '官网' }
  *  构建全局单飞:任一目标在跑时所有按钮禁用。触发服务器异步重建,点击后 5 秒轮询状态/日志尾。 */
 export default function StaticDeployCard({ targets }: { targets: DeployTarget[] }) {
   const { message } = App.useApp()
+  const { token } = theme.useToken()
   const [status, setStatus] = useState<DeployStatus | null>(null)
   const [polling, setPolling] = useState(false)
 
@@ -67,7 +68,7 @@ export default function StaticDeployCard({ targets }: { targets: DeployTarget[] 
       title="静态站发布"
       extra={
         <Tooltip title="仅超级管理员可用:在服务器上重新执行构建脚本(npm install + next build + rsync 发布)并发布到静态托管目录,构建期间全局只允许一个任务">
-          <QuestionCircleOutlined style={{ color: 'rgba(0, 0, 0, 0.45)' }} />
+          <QuestionCircleOutlined style={{ color: token.colorTextTertiary }} />
         </Tooltip>
       }
     >

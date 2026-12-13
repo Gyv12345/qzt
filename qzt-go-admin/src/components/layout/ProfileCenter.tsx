@@ -1,4 +1,4 @@
-import { DownloadOutlined, EditOutlined, KeyOutlined, QrcodeOutlined, ReloadOutlined } from '@ant-design/icons'
+import { DownloadOutlined, EditOutlined, KeyOutlined, QrcodeOutlined, ReloadOutlined, WechatOutlined } from '@ant-design/icons'
 import {
   Alert,
   Avatar,
@@ -385,6 +385,26 @@ function buildMcpConfigs(apiKey: string, mcpUrl: string) {
         2,
       ),
     },
+    {
+      key: 'wecom',
+      label: '企业微信(MCP 连接器)',
+      filename: '「通过 JSON 导入」弹窗直接粘贴',
+      language: 'json',
+      // 企微连接器「通过 JSON 导入」口径:每次仅支持 1 个连接器,type 固定 streamableHttp
+      content: JSON.stringify(
+        {
+          mcpServers: {
+            xingjian: {
+              type: 'streamableHttp',
+              url: mcpUrl,
+              headers: { Authorization: `Bearer ${apiKey}` },
+            },
+          },
+        },
+        null,
+        2,
+      ),
+    },
   ]
 }
 
@@ -419,7 +439,7 @@ function McpConfigSection({ apiKey, mcpUrl }: { apiKey: string; mcpUrl: string }
             }}
           >
             <Typography.Text
-              copyable
+              copyable={{ text: c.content }}
               style={{ position: 'absolute', top: 4, right: 8 }}
             />
             {c.content}
@@ -482,6 +502,9 @@ export function ApiKeyTab() {
   const [wbOpen, setWbOpen] = useState(false)
   const [wbCode, setWbCode] = useState<CreateConnectCodeResult | null>(null)
   const [wbGenerating, setWbGenerating] = useState(false)
+  // 创建 Key 弹窗受控:企微接入入口复用同一弹窗,但预填名称便于识别用途
+  const [createOpen, setCreateOpen] = useState(false)
+  const [createInitialName, setCreateInitialName] = useState<string | undefined>(undefined)
   // MCP 服务地址:优先取站点配置,留空兜底当前站点 origin + /mcp(私有化部署同域场景开箱即用)
   const [mcpUrl, setMcpUrl] = useState(`${window.location.origin}/mcp`)
 
@@ -565,13 +588,11 @@ export function ApiKeyTab() {
       <div style={{ marginBottom: 16 }}>
         <Space>
           <ModalForm<{ name: string; toolsets?: string[] }>
-            title="创建 API Key"
-            trigger={
-              <Button type="primary" icon={<KeyOutlined />}>
-                创建 Key
-              </Button>
-            }
+            title={createInitialName ? '创建 API Key(企业微信接入)' : '创建 API Key'}
+            open={createOpen}
+            onOpenChange={setCreateOpen}
             modalProps={{ destroyOnHidden: true }}
+            initialValues={createInitialName ? { name: createInitialName } : undefined}
             onFinish={async (values) => {
               const res = await createApiKey(values.name, values.toolsets ?? [])
               setCreated(res)
@@ -590,6 +611,26 @@ export function ApiKeyTab() {
               extra="勾选后该 Key 只能使用所选模块的 MCP 工具;不勾选 = 不限制(暴露全部工具,会显著增加 AI 的上下文占用)"
             />
           </ModalForm>
+          <Button
+            icon={<KeyOutlined />}
+            onClick={() => {
+              setCreateInitialName(undefined)
+              setCreateOpen(true)
+            }}
+          >
+            创建 Key
+          </Button>
+          <Button
+            type="primary"
+            icon={<WechatOutlined />}
+            onClick={() => {
+              // 企微连接器一次导入一个 Key,预填名称便于事后在列表里识别来源
+              setCreateInitialName('企微连接器')
+              setCreateOpen(true)
+            }}
+          >
+            企业微信接入
+          </Button>
           <Button icon={<DownloadOutlined />} onClick={() => setWbOpen(true)}>
             WorkBuddy 接入
           </Button>

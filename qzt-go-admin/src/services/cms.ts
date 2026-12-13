@@ -148,6 +148,8 @@ export interface CmsTrackEvent {
   session_id: string
   props: string
   ip: string
+  /** IP 归属地(列表接口实时解析,历史数据同样有) */
+  region?: string
   ua: string
   created_at: string
 }

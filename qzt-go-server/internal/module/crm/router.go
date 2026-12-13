@@ -30,6 +30,7 @@ func (m *Module) RegisterRoutes(rg *gin.RouterGroup) {
 	followHandler := handler.NewFollowHandler()
 	poolHandler := handler.NewPoolHandler()
 	leadHandler := handler.NewLeadHandler()
+	customerValueHandler := handler.NewCustomerValueHandler() // P-F12 客户价值分析(RFM)
 	leadPoolHandler := handler.NewLeadPoolHandler()
 	customFieldHandler := handler.NewCustomFieldHandler()
 	stageHandler := handler.NewStageHandler()
@@ -240,6 +241,13 @@ func (m *Module) RegisterRoutes(rg *gin.RouterGroup) {
 		auth.POST("/leads/:id/convert", DataScopeGuard("lead"), leadHandler.Convert)
 		// 批量分配(body 传 ids,无法走 :id 数据权限守卫,访问校验在 service 循环内逐条做)
 		auth.POST("/leads/batch-assign", leadHandler.BatchAssign)
+		// P-F9 线索评分批量重算(配置中心「线索评分」Tab 手动按钮)
+		auth.POST("/leads/rescore", leadHandler.Rescore)
+
+		// P-F12 客户价值分析(RFM,管理层视角;物化表由 job36 每日刷新)
+		auth.GET("/customer-values", customerValueHandler.List)
+		auth.GET("/customer-values/distribution", customerValueHandler.Distribution)
+		auth.POST("/customer-values/refresh", customerValueHandler.Refresh)
 
 		// 线索公海池
 		auth.GET("/lead-pools", leadPoolHandler.ListPools)

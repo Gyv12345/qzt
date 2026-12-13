@@ -28,8 +28,9 @@ func registerCustomerTools(s *server.MCPServer) {
 	// crm_customer_get — 查询客户详情
 	s.AddTool(
 		mcp.NewTool("crm_customer_get",
-			mcp.WithDescription("查询客户详情(含联系人列表)"),
-			mcp.WithNumber("id", mcp.Required(), mcp.Description("客户ID")),
+			mcp.WithDescription("查询客户详情(含联系人列表;id 与业务编号 no 至少传一个,按编号查传 no)"),
+			mcp.WithNumber("id", mcp.Description("客户ID(数字主键)")),
+			mcp.WithString("no", mcp.Description("客户编号(如 KH2026121000001);同时传入时优先按 no")),
 		),
 		handleCustomerGet,
 	)
@@ -75,9 +76,15 @@ func handleCustomerList(ctx context.Context, req mcp.CallToolRequest) (*mcp.Call
 
 func handleCustomerGet(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 	svc := newCustomerService()
-	id := uint(req.GetFloat("id", 0))
-	if id == 0 {
-		return resultError("客户ID(id)必填")
+	id, err := resolveEntityID(ctx, req, "客户", func(ctx context.Context, no string) (uint, error) {
+		c, err := svc.GetByNo(ctx, no)
+		if err != nil {
+			return 0, err
+		}
+		return c.ID, nil
+	})
+	if err != nil {
+		return resultError(err.Error())
 	}
 
 	customer, err := svc.GetByID(ctx, id)

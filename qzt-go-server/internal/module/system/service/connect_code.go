@@ -30,9 +30,9 @@ const (
 
 // ConnectCodeService MCP 连接授权码服务。
 type ConnectCodeService struct {
-	repo        *repository.ConnectCodeRepo
-	apiKeySvc   *ApiKeyService
-	siteSvc     *SiteConfigService
+	repo      *repository.ConnectCodeRepo
+	apiKeySvc *ApiKeyService
+	siteSvc   *SiteConfigService
 }
 
 func NewConnectCodeService() *ConnectCodeService {

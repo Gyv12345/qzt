@@ -25,6 +25,7 @@ import Auth from '../../../components/Auth'
 import UserSelect from '../../../components/UserSelect'
 import { batchUpdateConfigs, listConfigs, refreshConfigCache } from '../../../services/system'
 import { listContractTemplates } from '../../../services/crm'
+import { rescoreLeads } from '../../../services/lead'
 import type { CrmContractTemplate } from '../../../types/crm'
 
 // CRM 配置键(与后端 sys_config key 一致)
@@ -36,6 +37,8 @@ const KEYS = {
   autoRecycle: 'crm.pool.auto_recycle_enabled',
   autoAssignEnabled: 'crm.lead.auto_assign_enabled',
   autoAssignRules: 'crm.lead.auto_assign_rules',
+  scoreEnabled: 'crm.lead.score_enabled',
+  scoreRules: 'crm.lead.score_rules',
 }
 
 /** 线索自动分配规则(与后端 JSON 结构一致) */
@@ -69,6 +72,80 @@ const parseAutoAssignRules = (v?: string): EditingRule[] => {
   }
 }
 
+/** 线索评分单条规则(与后端 JSON 结构一致) */
+interface CrmLeadScoreRule {
+  name?: string
+  dimension?: string
+  op?: string
+  value?: string
+  score?: number
+  enabled: boolean
+}
+
+/** 线索评分配置(score_rules JSON) */
+interface CrmLeadScoreConfig {
+  sync_level: boolean
+  threshold_a: number
+  threshold_b: number
+  rules: CrmLeadScoreRule[]
+}
+
+const parseScoreRules = (v?: string): CrmLeadScoreConfig => {
+  const def: CrmLeadScoreConfig = { sync_level: true, threshold_a: 80, threshold_b: 60, rules: [] }
+  if (!v) return def
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(v)
+  } catch {
+    return def
+  }
+  if (!parsed || typeof parsed !== 'object') return def
+  const raw = parsed as {
+    sync_level?: boolean
+    threshold_a?: number
+    threshold_b?: number
+    rules?: unknown[]
+  }
+  const rules: CrmLeadScoreRule[] = (raw.rules ?? [])
+    .filter((r): r is CrmLeadScoreRule => !!r && typeof r === 'object')
+    .map((r) => ({
+      name: r.name ?? '',
+      dimension: r.dimension ?? '',
+      op: r.op ?? 'eq',
+      value: r.value ?? '',
+      score: Number(r.score) || 0,
+      enabled: !!r.enabled,
+    }))
+  return {
+    sync_level: raw.sync_level !== false,
+    threshold_a: Number(raw.threshold_a) || 80,
+    threshold_b: Number(raw.threshold_b) || 60,
+    rules,
+  }
+}
+
+// 评分维度/比较运算符选项(与后端 lead_score.go 的 ScoreDim*/ScoreOp* 对齐)
+const SCORE_DIMENSIONS = [
+  { value: 'source', label: '线索来源(文本)' },
+  { value: 'industry', label: '行业(文本)' },
+  { value: 'has_phone', label: '留了电话' },
+  { value: 'in_pool', label: '在公海' },
+  { value: 'follow_total', label: '累计跟进次数' },
+  { value: 'follow_7d', label: '近7天跟进次数' },
+  { value: 'follow_30d', label: '近30天跟进次数' },
+  { value: 'idle_days', label: '距最近互动天数' },
+  { value: 'age_days', label: '创建天数' },
+]
+const SCORE_OPS = [
+  { value: 'eq', label: '等于' },
+  { value: 'ne', label: '不等于' },
+  { value: 'in', label: '在列表(in)' },
+  { value: 'gt', label: '大于' },
+  { value: 'gte', label: '大于等于' },
+  { value: 'lt', label: '小于' },
+  { value: 'lte', label: '小于等于' },
+]
+
 interface FollowupForm {
   warn_customer: number
   warn_lead: number
@@ -90,6 +167,10 @@ export default function CrmSettingPage() {
   // 线索自动分配
   const [autoAssignEnabled, setAutoAssignEnabled] = useState(false)
   const [assignRules, setAssignRules] = useState<EditingRule[]>([])
+  // 线索评分
+  const [scoreEnabled, setScoreEnabled] = useState(false)
+  const [scoreCfg, setScoreCfg] = useState<CrmLeadScoreConfig>(() => parseScoreRules())
+  const [rescoring, setRescoring] = useState(false)
 
   useEffect(() => {
     // 拉 crm 组配置 + 合同模板列表
@@ -107,6 +188,8 @@ export default function CrmSettingPage() {
         })
         setAutoAssignEnabled((map.get(KEYS.autoAssignEnabled) ?? '0') === '1')
         setAssignRules(parseAutoAssignRules(map.get(KEYS.autoAssignRules)))
+        setScoreEnabled((map.get(KEYS.scoreEnabled) ?? '0') === '1')
+        setScoreCfg(parseScoreRules(map.get(KEYS.scoreRules)))
         setTemplates(tplRes.list || [])
       })
       .finally(() => setLoading(false))
@@ -182,6 +265,67 @@ export default function CrmSettingPage() {
       message.success('线索自动分配配置已保存')
     } finally {
       setSaving(false)
+    }
+  }
+
+  // ---------- 线索评分 ----------
+
+  const updateScoreRule = (idx: number, patch: Partial<CrmLeadScoreRule>) => {
+    setScoreCfg((c) => ({ ...c, rules: c.rules.map((r, i) => (i === idx ? { ...r, ...patch } : r)) }))
+  }
+
+  const moveScoreRule = (idx: number, dir: -1 | 1) => {
+    setScoreCfg((c) => {
+      const next = [...c.rules]
+      const j = idx + dir
+      if (j < 0 || j >= next.length) return c
+      ;[next[idx], next[j]] = [next[j], next[idx]]
+      return { ...c, rules: next }
+    })
+  }
+
+  const removeScoreRule = (idx: number) => {
+    setScoreCfg((c) => ({ ...c, rules: c.rules.filter((_, i) => i !== idx) }))
+  }
+
+  const addScoreRule = () => {
+    setScoreCfg((c) => ({
+      ...c,
+      rules: [...c.rules, { name: '', dimension: '', op: 'eq', value: '', score: 0, enabled: true }],
+    }))
+  }
+
+  // 保存评分配置:启用规则必须选维度;A 阈值应大于 B 阈值
+  const onScoreSave = async () => {
+    if (scoreCfg.rules.some((r) => r.enabled && !r.dimension)) {
+      message.warning('启用的评分规则必须选择维度')
+      return
+    }
+    if (scoreCfg.threshold_a <= scoreCfg.threshold_b) {
+      message.warning('A 级阈值应大于 B 级阈值')
+      return
+    }
+    setSaving(true)
+    try {
+      await batchUpdateConfigs([
+        { key: KEYS.scoreEnabled, value: scoreEnabled ? '1' : '0' },
+        { key: KEYS.scoreRules, value: JSON.stringify(scoreCfg) },
+      ])
+      await refreshConfigCache()
+      message.success('线索评分配置已保存')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  // 手动批量重算(不依赖总开关,管理员显式操作)
+  const onRescore = async () => {
+    setRescoring(true)
+    try {
+      const res = await rescoreLeads()
+      message.success(`已重算 ${res.updated} 条线索`)
+    } finally {
+      setRescoring(false)
     }
   }
 
@@ -396,6 +540,142 @@ export default function CrmSettingPage() {
                     <Button type="primary" loading={saving} onClick={onAutoAssignSave}>
                       保存
                     </Button>
+                  </Auth>
+                </div>
+              </>
+            ),
+          },
+          {
+            key: 'score',
+            label: '线索评分',
+            children: (
+              <>
+                <Alert
+                  type="info"
+                  showIcon
+                  style={{ marginBottom: 16 }}
+                  message="按规则为线索打 0~100 分并按阈值同步级别(A/B/C)。刷新时机:每日 02:30 定时任务 + 新建线索/入公海/新增跟进即时刷新 + 手动重算。级别会被评分覆盖(手工调整在下次刷新时回退);级别同时驱动「自动分配」按等级路由与自动化工作流按等级分支。"
+                />
+                <div style={{ maxWidth: 1080 }}>
+                  <Space style={{ marginBottom: 16 }} wrap>
+                    <Switch
+                      checked={scoreEnabled}
+                      onChange={setScoreEnabled}
+                      checkedChildren="开"
+                      unCheckedChildren="关"
+                    />
+                    <span>线索评分总开关</span>
+                  </Space>
+                  <div style={{ marginBottom: 16 }}>
+                    <Space wrap>
+                      <span>等级同步:</span>
+                      <Switch
+                        size="small"
+                        checked={scoreCfg.sync_level}
+                        onChange={(v) => setScoreCfg((c) => ({ ...c, sync_level: v }))}
+                      />
+                      <span>A ≥</span>
+                      <InputNumber
+                        size="small"
+                        min={1}
+                        max={100}
+                        value={scoreCfg.threshold_a}
+                        onChange={(v) => setScoreCfg((c) => ({ ...c, threshold_a: Number(v) || 80 }))}
+                        style={{ width: 70 }}
+                      />
+                      <span>B ≥</span>
+                      <InputNumber
+                        size="small"
+                        min={1}
+                        max={100}
+                        value={scoreCfg.threshold_b}
+                        onChange={(v) => setScoreCfg((c) => ({ ...c, threshold_b: Number(v) || 60 }))}
+                        style={{ width: 70 }}
+                      />
+                      <span style={{ color: '#888' }}>其余 C;命中分值求和后截断到 0~100</span>
+                    </Space>
+                  </div>
+                  {scoreCfg.rules.map((r, idx) => (
+                    <div
+                      key={idx}
+                      style={{
+                        display: 'flex',
+                        gap: 8,
+                        marginBottom: 8,
+                        alignItems: 'center',
+                        flexWrap: 'wrap',
+                      }}
+                    >
+                      <Input
+                        style={{ width: 150 }}
+                        placeholder="规则名"
+                        value={r.name}
+                        onChange={(e) => updateScoreRule(idx, { name: e.target.value })}
+                      />
+                      <Select
+                        style={{ width: 170 }}
+                        placeholder="维度(必选)"
+                        value={r.dimension || undefined}
+                        options={SCORE_DIMENSIONS}
+                        onChange={(v) => updateScoreRule(idx, { dimension: v })}
+                      />
+                      <Select
+                        style={{ width: 120 }}
+                        placeholder="比较"
+                        value={r.op || undefined}
+                        options={SCORE_OPS}
+                        onChange={(v) => updateScoreRule(idx, { op: v })}
+                      />
+                      <Input
+                        style={{ width: 170 }}
+                        placeholder={r.dimension === 'source' || r.dimension === 'industry' ? '比较值(in 逗号分隔)' : '数值或 1/0'}
+                        value={r.value}
+                        onChange={(e) => updateScoreRule(idx, { value: e.target.value })}
+                      />
+                      <InputNumber
+                        style={{ width: 100 }}
+                        placeholder="分值"
+                        value={r.score}
+                        min={-100}
+                        max={100}
+                        onChange={(v) => updateScoreRule(idx, { score: Number(v) || 0 })}
+                      />
+                      <Switch
+                        size="small"
+                        checked={r.enabled}
+                        onChange={(v) => updateScoreRule(idx, { enabled: v })}
+                      />
+                      <Button
+                        size="small"
+                        icon={<ArrowUpOutlined />}
+                        disabled={idx === 0}
+                        onClick={() => moveScoreRule(idx, -1)}
+                      />
+                      <Button
+                        size="small"
+                        icon={<ArrowDownOutlined />}
+                        disabled={idx === scoreCfg.rules.length - 1}
+                        onClick={() => moveScoreRule(idx, 1)}
+                      />
+                      <Button size="small" danger icon={<DeleteOutlined />} onClick={() => removeScoreRule(idx)} />
+                    </div>
+                  ))}
+                  <Auth perm="system:config:edit">
+                    <div style={{ marginTop: 8, marginBottom: 16 }}>
+                      <Button icon={<PlusOutlined />} onClick={addScoreRule}>
+                        添加规则
+                      </Button>
+                    </div>
+                  </Auth>
+                  <Auth perm="system:config:edit">
+                    <Space>
+                      <Button type="primary" loading={saving} onClick={onScoreSave}>
+                        保存
+                      </Button>
+                      <Button loading={rescoring} onClick={onRescore}>
+                        立即重算全部线索
+                      </Button>
+                    </Space>
                   </Auth>
                 </div>
               </>

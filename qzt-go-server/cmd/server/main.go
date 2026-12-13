@@ -14,6 +14,7 @@ import (
 	"qzt-go-server/internal/app"
 	"qzt-go-server/internal/llmboot"
 	mcpmod "qzt-go-server/internal/mcp"
+	aibotmod "qzt-go-server/internal/module/aibot"
 	apimod "qzt-go-server/internal/module/api"
 	apprmod "qzt-go-server/internal/module/approval"
 	apprsvc "qzt-go-server/internal/module/approval/service"
@@ -31,17 +32,17 @@ import (
 	kbmod "qzt-go-server/internal/module/kb"
 	mallmod "qzt-go-server/internal/module/mall"
 	mktmod "qzt-go-server/internal/module/marketing"
+	mpmod "qzt-go-server/internal/module/mp"
 	oamod "qzt-go-server/internal/module/oa"
 	oasvc "qzt-go-server/internal/module/oa/service"
 	openmod "qzt-go-server/internal/module/open"
 	projmod "qzt-go-server/internal/module/project"
 	psimod "qzt-go-server/internal/module/psi"
+	scrmmod "qzt-go-server/internal/module/scrm"
 	"qzt-go-server/internal/module/system"
-	mpmod "qzt-go-server/internal/module/mp"
 	wfmod "qzt-go-server/internal/module/workflow"
 	wfsvc "qzt-go-server/internal/module/workflow/service"
 	"qzt-go-server/internal/pkg/ipregion"
-	"qzt-go-server/internal/pkg/llm"
 	"qzt-go-server/internal/pkg/setting"
 	"qzt-go-server/internal/server"
 	"qzt-go-server/internal/version"
@@ -90,7 +91,11 @@ func main() {
 	llmboot.InitLLM()
 	// 2.6 初始化向量嵌入客户端(P17 知识库 RAG):llm.embedding 配置节,API key 走
 	// .env 的 KB_EMBEDDING_API_KEY;未配置时 Embeddings 返回 ErrNotConfigured,RAG 走降级路径。
-	llm.InitEmbedding(llm.EmbeddingConfigToOptions(config.Get().LLM.Embedding))
+	// 嵌入客户端:优先 ai_model kind=embedding 生效档案(后台可配可热切换),回落 yaml+env 兜底
+	llmboot.InitEmbedding()
+	// 2.7 初始化决策模型客户端(AI 审批节点):systemone 专用协议,优先 ai_model kind=decision
+	// 生效档案(后台可配可热切换,api_key 空回落 chat 档案);未配置时 AI 审批节点走降级策略。
+	llmboot.InitDecision()
 
 	// 3. 加载离线 IP 归属地库(登录日志展示 IP 大概地址;缺失仅记日志,不阻断)
 	if err := ipregion.Init("data/ip2region.xdb"); err != nil {
@@ -114,12 +119,14 @@ func main() {
 		cloudmod.New(),
 		projmod.New(),
 		mktmod.New(),
+		aibotmod.New(),
 		mallmod.New(),
 		geomod.New(),
 		openmod.New(),
 		wfmod.New(),
 		mpmod.New(),
 		deploymod.New(),
+		scrmmod.New(),
 	)
 
 	// 4.45 注册 MCP Server(挂载 /mcp 到 gin engine,API Key 认证)
@@ -136,6 +143,10 @@ func main() {
 	crmsvc.RegisterPaymentListener(context.Background())
 
 	// 4.5.2 工作流引擎:事件订阅 + 定时调度(casbin 需重启;调度随启停实时重载)
+	// 启动即清理上次进程遗留的 RUNNING 僵尸记录(重启中断的执行不可能再恢复)
+	if err := wfsvc.CleanupOrphanRuns(context.Background()); err != nil {
+		app.Log.Warnf("工作流僵尸 RUNNING 清理失败(不阻断): %v", err)
+	}
 	wfsvc.RegisterEventSubscribers(context.Background())
 	wfsvc.StartWorkflowScheduler(context.Background())
 

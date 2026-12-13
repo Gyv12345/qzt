@@ -44,6 +44,17 @@ type Config struct {
 	Stripe      StripeConfig      `mapstructure:"stripe"`
 	Paypal      PaypalConfig      `mapstructure:"paypal"`
 	Email       EmailConfig       `mapstructure:"email"`
+	WecomExt    WecomExtConfig    `mapstructure:"wecom_ext"`
+}
+
+// WecomExtConfig 企微「客户联系」(外部联系人,SCRM 客户同步)配置。
+// secret 只走 gitignored .env 注入（WECOM_EXTERNAL_SECRET），留空=未配置——
+// 同步 job 报「企微客户联系未配置」，不影响其他企微功能。
+// 注意：客户联系 secret 与自建应用 secret 不同（企微后台「客户联系→API」页面获取）；
+// corpid 不在此配置（复用 sys_oauth_config provider=wecom 行的 AppID）。
+type WecomExtConfig struct {
+	// Secret 客户联系 secret，只进 .env。
+	Secret string `mapstructure:"secret"`
 }
 
 // PaypalConfig PayPal 支付网关(internal/pkg/paypal,P28-C 独立站第二支付通道)配置。
@@ -180,7 +191,7 @@ type ApplicationConfig struct {
 	// EnableAccessLog 是否记录访问日志文件。
 	EnableAccessLog bool `mapstructure:"enable_access_log"`
 	// EnablePprof 是否注册 pprof 路由。
-	EnablePprof bool `mapstructure:"enable_pprof"`
+	EnablePprof bool         `mapstructure:"enable_pprof"`
 	Server      ServerConfig `mapstructure:"server"`
 }
 

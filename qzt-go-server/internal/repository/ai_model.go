@@ -32,6 +32,17 @@ func (r *AIModelRepo) SetDefault(ctx context.Context, id uint) error {
 	return DBFrom(ctx).Model(&model.AIModel{}).Where("id = ?", id).Update("is_default", 1).Error
 }
 
+// GetDefaultByKind 取指定类型当前生效档案(chat/embedding 各自单条 is_default)。
+func (r *AIModelRepo) GetDefaultByKind(ctx context.Context, kind string) (*model.AIModel, error) {
+	return r.GetOne(ctx, &QueryOptions{Where: map[string]any{"is_default": 1, "kind": kind}})
+}
+
+// ClearDefaultByKind 事务内清空同类型生效标记(不同类型互不干扰,聊天/嵌入各自生效)。
+func (r *AIModelRepo) ClearDefaultByKind(ctx context.Context, kind string) error {
+	return DBFrom(ctx).Model(&model.AIModel{}).
+		Where("is_default = 1 AND kind = ?", kind).Update("is_default", 0).Error
+}
+
 // CountAll 统计档案条数(含已软删除,Unscoped)。判断全空表用于 env 播种幂等判断。
 func (r *AIModelRepo) CountAll(ctx context.Context) (int64, error) {
 	var total int64

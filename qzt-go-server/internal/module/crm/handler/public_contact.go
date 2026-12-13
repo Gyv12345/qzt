@@ -28,6 +28,9 @@ type PublicContactRequest struct {
 	Email   string `json:"email" binding:"max=100"`
 	Company string `json:"company" binding:"max=100"`
 	Message string `json:"message" binding:"required,max=1000"`
+	// Source 提交来源标记(选填):缺省「官网留言」;官网 AI 球留资卡传「官网AI助手」,
+	// 便于在线索列表区分获客入口。白名单外取值归一为默认,防脏数据。
+	Source string `json:"source" binding:"max=20"`
 }
 
 // PublicContact 处理官网留言,创建线索(入公海) + 推送通知。
@@ -77,6 +80,11 @@ func (h *LeadHandler) PublicContact(c *gin.Context) {
 		First(&defaultPool).Error; err == nil {
 		poolID = &defaultPool.ID
 	}
+	// 来源标记:仅接受白名单(官网留言/官网AI助手),防脏数据
+	source := req.Source
+	if source != "官网AI助手" {
+		source = "官网留言"
+	}
 	lead := &crmmodel.CrmLead{
 		Name:        leadName,
 		LeadNo:      leadNo,
@@ -84,7 +92,7 @@ func (h *LeadHandler) PublicContact(c *gin.Context) {
 		Phone:       req.Phone,
 		Email:       req.Email,
 		Company:     req.Company,
-		Source:      "官网留言",
+		Source:      source,
 		Status:      crmmodel.LeadStatusNew,
 		InPool:      crmmodel.InPoolPublic,
 		PoolID:      poolID,
@@ -97,8 +105,11 @@ func (h *LeadHandler) PublicContact(c *gin.Context) {
 		return
 	}
 
-	// P-F5 官网留言线索自动分配(异步)
-	go crmsvc.NewAutoAssignService().AssignNewPoolLead(context.Background(), lead)
+	// P-F9 先评分定级再自动分配(同 goroutine 顺序执行,保证分配规则拿到最新等级;评分失败仅记日志)
+	go func(l *crmmodel.CrmLead) {
+		_ = crmsvc.NewLeadScoreService().RefreshOne(context.Background(), l.ID)
+		crmsvc.NewAutoAssignService().AssignNewPoolLead(context.Background(), l)
+	}(lead)
 
 	// 异步推送通知给超管用户
 	go notifyAdminsNewLead(lead)

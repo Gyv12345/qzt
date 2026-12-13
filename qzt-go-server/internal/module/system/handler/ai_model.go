@@ -23,14 +23,15 @@ func NewAIModelHandler() *AIModelHandler {
 
 // List 模型档案列表
 // @Summary      AI 模型档案列表
-// @Description  全部 AI 模型档案(生效行置顶),api_key 脱敏只回 ****+尾4位
+// @Description  全部 AI 模型档案(生效行置顶),api_key 脱敏只回 ****+尾4位;kind 筛选(chat/embedding,空=全部)
 // @Tags         AI模型
 // @Produce      json
 // @Security     BearerAuth
+// @Param        kind  query  string  false  "模型类型(chat/embedding,空=全部)"
 // @Success      200  {object}  xresponse.Response{data=[]service.AIModelItem}
 // @Router       /system/ai/models [get]
 func (h *AIModelHandler) List(c *gin.Context) {
-	list, err := h.svc.List(c.Request.Context())
+	list, err := h.svc.List(c.Request.Context(), c.Query("kind"))
 	if err != nil {
 		response.Fail(c, errcode.ErrServer, err.Error())
 		return
@@ -40,14 +41,15 @@ func (h *AIModelHandler) List(c *gin.Context) {
 
 // Current 当前生效档案
 // @Summary      当前生效的 AI 模型档案
-// @Description  返回当前生效档案及来源(source=db/env);无 DB 生效档案时回 env 配置,api_key 脱敏
+// @Description  返回指定类型当前生效档案及来源(source=db/env);无 DB 生效档案时回 env 配置,api_key 脱敏
 // @Tags         AI模型
 // @Produce      json
 // @Security     BearerAuth
+// @Param        kind  query  string  false  "模型类型(chat默认/embedding)"
 // @Success      200  {object}  xresponse.Response{data=service.CurrentAIModel}
 // @Router       /system/ai/models/current [get]
 func (h *AIModelHandler) Current(c *gin.Context) {
-	item, err := h.svc.Current(c.Request.Context())
+	item, err := h.svc.Current(c.Request.Context(), c.DefaultQuery("kind", "chat"))
 	if err != nil {
 		response.Fail(c, errcode.ErrServer, err.Error())
 		return

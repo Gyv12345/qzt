@@ -7,6 +7,7 @@ export const NODE_STYLE: Record<string, { bg: string; color: string; label: stri
   APPROVER: { bg: '#1890ff', color: '#fff', label: '审批' },
   CONDITION: { bg: '#faad14', color: '#fff', label: '条件' },
   DEFAULT: { bg: '#8c8c8c', color: '#fff', label: '默认' },
+  AI_APPROVER: { bg: '#722ed1', color: '#fff', label: 'AI 审批' },
   END: { bg: '#ff4d4f', color: '#fff', label: '结束' },
 }
 
@@ -17,6 +18,7 @@ export interface ApprovalNodeData {
   executeTiming?: string
   approverConfig?: Record<string, unknown>
   conditionConfig?: string
+  aiConfig?: string
   [key: string]: unknown
 }
 
@@ -89,6 +91,20 @@ export function validateDesignGraph(nodes: Node[], edges: Edge[]): string | null
         if (r.value === undefined || r.value === null || String(r.value).trim() === '')
           return `条件节点「${d.name}」第 ${i + 1} 条规则未填写比较值`
       }
+    }
+
+    // AI 审批节点:出边恰好 1 条 + 审批规则必填(与后端 validateAINodeRules 同规则)
+    if (d.nodeType === 'AI_APPROVER') {
+      if (nodeOuts.length !== 1)
+        return `AI 审批节点「${d.name}」必须恰好连出 1 条线,当前 ${nodeOuts.length} 条`
+      let rules = ''
+      try {
+        const cfg = d.aiConfig ? JSON.parse(d.aiConfig) : null
+        rules = String(cfg?.rules ?? '')
+      } catch {
+        return `AI 审批节点「${d.name}」的配置无法解析,请重新配置`
+      }
+      if (!rules.trim()) return `AI 审批节点「${d.name}」未填写审批规则,请描述通过/拒绝的评判标准`
     }
 
     if (nodeOuts.length >= 2 && d.nodeType !== 'CONDITION') {

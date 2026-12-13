@@ -16,7 +16,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "scenario=insight(经营洞察;全公司口径,需具备销售趋势的查看权限,否则 10004)/approval-summary(审批助手)/daily-report(日报生成):无 body,采集真实业务数据构建提示词走统一LLM网关(feature=ai.agent记账);scenario=followup-draft(跟进草稿):body 传 customer_id 或 lead_id + template,为销售起草一条跟进消息草稿,需对该客户/线索有查看权限,需 sys_config ai.chat_enabled=1(默认关)",
+                "description": "scenario=insight(经营洞察;全公司口径,需具备销售趋势的查看权限,否则 10004)/approval-summary(审批助手)/daily-report(日报生成):无 body,采集真实业务数据构建提示词走统一LLM网关(feature=ai.agent记账);scenario=followup-draft(跟进草稿):body 传 customer_id 或 lead_id + template,为销售起草一条跟进消息草稿,需对该客户/线索有查看权限;scenario=followup-extract(跟进结构化):body 传 customer_id/lead_id/opportunity_id 三选一 + raw_text 沟通原文,提取结构化信号与跟进文本草稿;scenario=customer-insight(客户画像):body 传 customer_id,拉全部跟进+商机生成四段画像。均需 sys_config ai.chat_enabled=1(默认关)",
                 "consumes": [
                     "application/json"
                 ],
@@ -30,13 +30,13 @@
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "场景:insight/approval-summary/daily-report/followup-draft",
+                        "description": "场景:insight/approval-summary/daily-report/followup-draft/followup-extract/customer-insight",
                         "name": "scenario",
                         "in": "path",
                         "required": true
                     },
                     {
-                        "description": "跟进草稿入参(仅 scenario=followup-draft 时读取)",
+                        "description": "入参(followup-draft/followup-extract/customer-insight 时读取)",
                         "name": "body",
                         "in": "body",
                         "schema": {
@@ -127,6 +127,57 @@
                 }
             }
         },
+        "/api/ai/lead": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "悬浮球留资卡提交手机号:校验+全局查重后建线索入默认公海,异步评分+自动分配,并企微通知超管(演示环境留资标题命中企微豁免名单);登录态接口,频控 3 次/分",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "AI助手"
+                ],
+                "summary": "AI 球留资(演示环境)",
+                "parameters": [
+                    {
+                        "description": "手机号(必填)+称呼/需求(选填)",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/service.AILeadRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/xresponse.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
         "/api/ai/models": {
             "get": {
                 "security": [
@@ -159,6 +210,86 @@
                                     }
                                 }
                             ]
+                        }
+                    }
+                }
+            }
+        },
+        "/api/ai/proposals/{id}/execute": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "用户在悬浮球确认卡批准后执行:按提案 ID 从库中取工具名+参数,以发起人身份重走 MCP 直调(Casbin/数据权限继承);仅提案本人可操作,pending 状态 CAS 防双击,创建超 15 分钟的提案拒绝执行",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "AI助手"
+                ],
+                "summary": "AI 写操作提案执行",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "提案ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/xresponse.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/api/ai/proposals/{id}/reject": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "仅提案本人可操作;CAS 仅 pending 态可拒绝,已执行/已拒绝/过期的提案返回错误",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "AI助手"
+                ],
+                "summary": "AI 写操作提案拒绝",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "提案ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/xresponse.Response"
                         }
                     }
                 }
@@ -631,6 +762,28 @@
                     {
                         "type": "string",
                         "description": "文件 objectKey",
+                        "name": "k",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {}
+            }
+        },
+        "/api/file/pub": {
+            "get": {
+                "description": "公共桶文件经此入口 302 到直链/源站;local 模式直接返回文件内容",
+                "produces": [
+                    "application/octet-stream"
+                ],
+                "tags": [
+                    "公共接口"
+                ],
+                "summary": "公共文件访问入口",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "文件 objectKey(形如 2026/12/02/xxx.png)",
                         "name": "k",
                         "in": "query",
                         "required": true
@@ -4716,6 +4869,92 @@
                 }
             }
         },
+        "/crm/customer-values": {
+            "get": {
+                "description": "按八象限分层/客户名筛选,金额降序;数据为最近一次刷新的物化结果",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "客户价值分析"
+                ],
+                "summary": "客户价值分页",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "页码,默认1",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "每页条数,默认20",
+                        "name": "page_size",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "八象限分层,如 重要价值客户",
+                        "name": "segment",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "客户名模糊",
+                        "name": "keyword",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/xresponse.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/crm/customer-values/distribution": {
+            "get": {
+                "description": "各分层客户数(全量计数)",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "客户价值分析"
+                ],
+                "summary": "客户价值八象限分布",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/xresponse.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/crm/customer-values/refresh": {
+            "post": {
+                "description": "聚合全部客户三指标并重建物化表,返回物化客户数",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "客户价值分析"
+                ],
+                "summary": "客户价值手动重算",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/xresponse.Response"
+                        }
+                    }
+                }
+            }
+        },
         "/crm/customers": {
             "get": {
                 "security": [
@@ -5719,6 +5958,26 @@
                     "跟进管理"
                 ],
                 "summary": "跟进预警配置",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/xresponse.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/crm/leads/rescore": {
+            "post": {
+                "description": "按当前评分规则重算全部可评线索(新建/跟进中,含公海)的评分并按阈值同步等级;已转化/无效线索跳过;规则为空时拒绝执行防止全量清零",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "线索"
+                ],
+                "summary": "线索评分批量重算",
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -8080,6 +8339,40 @@
                         "schema": {
                             "$ref": "#/definitions/service.CreateAccountRequest"
                         }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/xresponse.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/finance/accounts/{id}": {
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "软删;被凭证引用/存在子科目/种子基础科目(id\u003c=100)不可删",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "财务-科目"
+                ],
+                "summary": "删除会计科目",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "科目ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
                     }
                 ],
                 "responses": {
@@ -13910,6 +14203,122 @@
                 }
             }
         },
+        "/marketing/channels": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "营销-线索中心"
+                ],
+                "summary": "表单渠道列表",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/xresponse.Response"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "营销-线索中心"
+                ],
+                "summary": "创建表单渠道",
+                "parameters": [
+                    {
+                        "description": "渠道信息",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/service.FormChannelPayload"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/xresponse.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/marketing/channels/{id}": {
+            "put": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "营销-线索中心"
+                ],
+                "summary": "编辑表单渠道",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "渠道ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "渠道信息",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/service.FormChannelPayload"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/xresponse.Response"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "营销-线索中心"
+                ],
+                "summary": "删除表单渠道",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "渠道ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/xresponse.Response"
+                        }
+                    }
+                }
+            }
+        },
         "/marketing/logs": {
             "get": {
                 "description": "分页查询营销线索同步日志(账号/状态/关键词/日期窗)",
@@ -14034,6 +14443,269 @@
                         "description": "HTML 结果页",
                         "schema": {
                             "type": "string"
+                        }
+                    }
+                }
+            }
+        },
+        "/marketing/pool-leads": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "营销-线索中心"
+                ],
+                "summary": "线索池分页",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "页码",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "每页条数",
+                        "name": "page_size",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "渠道ID",
+                        "name": "channel_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "状态 0待处理 1已转 2已忽略",
+                        "name": "status",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "电话/姓名/公司",
+                        "name": "keyword",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/xresponse.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/marketing/pool-leads/{id}/convert": {
+            "post": {
+                "description": "查重命中(同电话已有 CRM 线索)且未带 force 时拒绝并返回存量线索编号",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "营销-线索中心"
+                ],
+                "summary": "池线索转 CRM",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "池线索ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "force=强制转化",
+                        "name": "body",
+                        "in": "body",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ConvertRequestBody"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/xresponse.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/marketing/pool-leads/{id}/ignore": {
+            "post": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "营销-线索中心"
+                ],
+                "summary": "忽略池线索",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "池线索ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/xresponse.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/marketing/public/assessment": {
+            "post": {
+                "description": "规则算分+LLM 个性化建议(未配置时降级模板);单 IP 每分钟 3 次",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "公共接口"
+                ],
+                "summary": "CRM 健康度自测提交",
+                "parameters": [
+                    {
+                        "description": "答案数组(6 元素,每项 0-3)",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/handler.SubmitRequestBody"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/xresponse.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/marketing/public/assessment/{id}": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "公共接口"
+                ],
+                "summary": "测评报告查询",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "测评ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/xresponse.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/marketing/public/assessment/{id}/contact": {
+            "post": {
+                "description": "姓名+电话写入线索池(AI健康度测评渠道),顾问后续联系",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "公共接口"
+                ],
+                "summary": "测评报告留资",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "测评ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "联系信息",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/handler.ContactRequestBody"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/xresponse.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/marketing/public/forms/{token}": {
+            "post": {
+                "description": "任意落地页/外部表单 POST JSON 即接入;IP 频控每分钟 3 次",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "公共接口"
+                ],
+                "summary": "表单渠道公开提交",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "渠道提交凭证",
+                        "name": "token",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "线索信息",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/service.FormSubmission"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/xresponse.Response"
                         }
                     }
                 }
@@ -20672,6 +21344,256 @@
                 }
             }
         },
+        "/scrm/calls": {
+            "get": {
+                "description": "通话记录分页(datascope 按发起人)",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "scrm"
+                ],
+                "summary": "SCRM通话清单",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "按客户筛选",
+                        "name": "customer_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "1呼叫中 2已接通 3已完成 4未接通",
+                        "name": "status",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/xresponse.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/scrm/calls/dial": {
+            "post": {
+                "description": "经外呼线路双呼销售与客户(供应商经 sys_config scrm.callout.provider 切换,默认 mock)",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "scrm"
+                ],
+                "summary": "SCRM发起回拨",
+                "parameters": [
+                    {
+                        "description": "{customer_id, contact_id?, customer_phone, sales_phone?}",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/service.DialRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/xresponse.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/scrm/calls/{id}/mock-finish": {
+            "post": {
+                "description": "骨架验证用:将 mock 通话置为完成并自动写跟进",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "scrm"
+                ],
+                "summary": "SCRM模拟通话完成",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "通话记录ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/xresponse.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/scrm/external-contacts": {
+            "get": {
+                "description": "企微外部联系人镜像分页(含绑定状态/关联客户名);数据权限按跟进员工",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "scrm"
+                ],
+                "summary": "SCRM企微客户分页",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "0未绑定 1自动 2手动;空=全部",
+                        "name": "bind_status",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "关键词(昵称/备注/企业/手机号)",
+                        "name": "keyword",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "按关联CRM客户过滤",
+                        "name": "customer_id",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/xresponse.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/scrm/external-contacts/sync": {
+            "post": {
+                "description": "全量拉取企微外部联系人并自动绑定,返回同步摘要",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "scrm"
+                ],
+                "summary": "SCRM同步手动触发",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/xresponse.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/scrm/external-contacts/{id}/bind": {
+            "post": {
+                "description": "手动绑定企微外部联系人到 CRM 客户(+可选联系人)",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "scrm"
+                ],
+                "summary": "SCRM企微客户绑定",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "镜像行ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "{customer_id, contact_id?}",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "type": "object"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/xresponse.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/scrm/external-contacts/{id}/delete": {
+            "post": {
+                "description": "软删镜像行并标记不再同步(后续同步不复活)",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "scrm"
+                ],
+                "summary": "SCRM企微客户删除",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "镜像行ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/xresponse.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/scrm/external-contacts/{id}/unbind": {
+            "post": {
+                "description": "解除绑定,回到待认领",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "scrm"
+                ],
+                "summary": "SCRM企微客户解绑",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "镜像行ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/xresponse.Response"
+                        }
+                    }
+                }
+            }
+        },
         "/system/ai/models": {
             "get": {
                 "security": [
@@ -20679,7 +21601,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "全部 AI 模型档案(生效行置顶),api_key 脱敏只回 ****+尾4位",
+                "description": "全部 AI 模型档案(生效行置顶),api_key 脱敏只回 ****+尾4位;kind 筛选(chat/embedding,空=全部)",
                 "produces": [
                     "application/json"
                 ],
@@ -20687,6 +21609,14 @@
                     "AI模型"
                 ],
                 "summary": "AI 模型档案列表",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "模型类型(chat/embedding,空=全部)",
+                        "name": "kind",
+                        "in": "query"
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -20768,7 +21698,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "返回当前生效档案及来源(source=db/env);无 DB 生效档案时回 env 配置,api_key 脱敏",
+                "description": "返回指定类型当前生效档案及来源(source=db/env);无 DB 生效档案时回 env 配置,api_key 脱敏",
                 "produces": [
                     "application/json"
                 ],
@@ -20776,6 +21706,14 @@
                     "AI模型"
                 ],
                 "summary": "当前生效的 AI 模型档案",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "模型类型(chat默认/embedding)",
+                        "name": "kind",
+                        "in": "query"
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -21386,6 +22324,102 @@
                         "name": "id",
                         "in": "path",
                         "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/xresponse.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/system/audit-logs": {
+            "get": {
+                "description": "分页查询截图/下载/上传审计记录(安全与水印页;权限 system:audit:list)",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "系统配置"
+                ],
+                "summary": "行为审计列表",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "行为类型(upload/download/screenshot)",
+                        "name": "action",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "操作人",
+                        "name": "username",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "详情关键词",
+                        "name": "keyword",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "开始时间",
+                        "name": "start_time",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "结束时间",
+                        "name": "end_time",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "页码",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "每页条数",
+                        "name": "page_size",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/xresponse.Response"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "description": "前端上报截图(PrintScreen)等行为;登录用户均可上报,仅 JWT 无 RBAC",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "系统配置"
+                ],
+                "summary": "上报行为审计",
+                "parameters": [
+                    {
+                        "description": "行为类型与详情",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/handler.reportAuditRequest"
+                        }
                     }
                 ],
                 "responses": {
@@ -23454,6 +24488,26 @@
                 }
             }
         },
+        "/system/public-settings": {
+            "get": {
+                "description": "免鉴权读取水印等全局安全开关(admin 布局层渲染用,不暴露敏感配置)",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "系统配置"
+                ],
+                "summary": "公开安全设置",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/xresponse.Response"
+                        }
+                    }
+                }
+            }
+        },
         "/system/public/homepage-config": {
             "get": {
                 "description": "返回各板块开关 + 条目详情, 免鉴权, 供 CMS 官网展示",
@@ -24928,6 +25982,35 @@
                 }
             }
         },
+        "handler.ContactRequestBody": {
+            "type": "object",
+            "required": [
+                "name",
+                "phone"
+            ],
+            "properties": {
+                "company": {
+                    "type": "string",
+                    "maxLength": 255
+                },
+                "name": {
+                    "type": "string",
+                    "maxLength": 64
+                },
+                "phone": {
+                    "type": "string",
+                    "maxLength": 30
+                }
+            }
+        },
+        "handler.ConvertRequestBody": {
+            "type": "object",
+            "properties": {
+                "force": {
+                    "type": "boolean"
+                }
+            }
+        },
         "handler.GenerateSalesOrderBody": {
             "type": "object",
             "required": [
@@ -24966,6 +26049,11 @@
                 "phone": {
                     "type": "string",
                     "maxLength": 30
+                },
+                "source": {
+                    "description": "Source 提交来源标记(选填):缺省「官网留言」;官网 AI 球留资卡传「官网AI助手」,\n便于在线索列表区分获客入口。白名单外取值归一为默认,防脏数据。",
+                    "type": "string",
+                    "maxLength": 20
                 }
             }
         },
@@ -25002,6 +26090,20 @@
                 "url": {
                     "description": "短期有效的私有文件下载 URL",
                     "type": "string"
+                }
+            }
+        },
+        "handler.SubmitRequestBody": {
+            "type": "object",
+            "required": [
+                "answers"
+            ],
+            "properties": {
+                "answers": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
                 }
             }
         },
@@ -25112,6 +26214,20 @@
                     "items": {
                         "type": "string"
                     }
+                }
+            }
+        },
+        "handler.reportAuditRequest": {
+            "type": "object",
+            "required": [
+                "action"
+            ],
+            "properties": {
+                "action": {
+                    "type": "string"
+                },
+                "detail": {
+                    "type": "string"
                 }
             }
         },
@@ -25605,6 +26721,13 @@
         "service.AIChatResponse": {
             "type": "object",
             "properties": {
+                "proposals": {
+                    "description": "Proposals 本轮对话生成的写操作提案(工具循环拦截写调用时创建,前端渲染\n确认卡;批准走 POST /api/ai/proposals/:id/execute,拒绝走 reject)。",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/service.AIWriteProposalView"
+                    }
+                },
                 "reasoning": {
                     "description": "Reasoning 思考过程文本（请求 think=true 且模型支持时返回）。",
                     "type": "string"
@@ -25623,6 +26746,28 @@
                     "items": {
                         "$ref": "#/definitions/service.AIToolTrace"
                     }
+                }
+            }
+        },
+        "service.AILeadRequest": {
+            "type": "object",
+            "required": [
+                "phone"
+            ],
+            "properties": {
+                "message": {
+                    "description": "备注需求(选填)",
+                    "type": "string",
+                    "maxLength": 500
+                },
+                "name": {
+                    "description": "称呼(选填,缺省「演示访客」)",
+                    "type": "string",
+                    "maxLength": 50
+                },
+                "phone": {
+                    "description": "手机号(必填,11 位大陆手机号)",
+                    "type": "string"
                 }
             }
         },
@@ -25665,6 +26810,10 @@
                 "is_default": {
                     "type": "integer"
                 },
+                "kind": {
+                    "description": "chat聊天 / embedding嵌入",
+                    "type": "string"
+                },
                 "model": {
                     "type": "string"
                 },
@@ -25699,6 +26848,18 @@
                 }
             }
         },
+        "service.AINodeDesign": {
+            "type": "object",
+            "properties": {
+                "ai_config": {
+                    "description": "JSON:{rules, confidence_threshold, fallback_strategy}",
+                    "type": "string"
+                },
+                "node_number": {
+                    "type": "string"
+                }
+            }
+        },
         "service.AIToolTrace": {
             "type": "object",
             "properties": {
@@ -25712,6 +26873,29 @@
                     "type": "boolean"
                 },
                 "result_summary": {
+                    "type": "string"
+                },
+                "tool": {
+                    "type": "string"
+                }
+            }
+        },
+        "service.AIWriteProposalView": {
+            "type": "object",
+            "properties": {
+                "args": {
+                    "description": "完整入参 JSON 字符串(前端逐行人话展示)",
+                    "type": "string"
+                },
+                "description": {
+                    "description": "工具中文名(注册时的 Description,如「更新CRM客户信息」;确认卡主标题展示)",
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "status": {
+                    "description": "创建时的固定状态,恒为 pending(执行/拒绝后的状态流转由前端本地维护+接口结果驱动)",
                     "type": "string"
                 },
                 "tool": {
@@ -28237,6 +29421,10 @@
                     "description": "db 来源的档案 ID;env 来源为 0",
                     "type": "integer"
                 },
+                "kind": {
+                    "description": "chat / embedding",
+                    "type": "string"
+                },
                 "model": {
                     "type": "string"
                 },
@@ -28245,6 +29433,28 @@
                 },
                 "source": {
                     "description": "db / env",
+                    "type": "string"
+                }
+            }
+        },
+        "service.DialRequest": {
+            "type": "object",
+            "required": [
+                "customer_id",
+                "customer_phone"
+            ],
+            "properties": {
+                "contact_id": {
+                    "type": "integer"
+                },
+                "customer_id": {
+                    "type": "integer"
+                },
+                "customer_phone": {
+                    "type": "string"
+                },
+                "sales_phone": {
+                    "description": "缺省取发起人 sys_user.phone",
                     "type": "string"
                 }
             }
@@ -28359,6 +29569,48 @@
                 },
                 "tone": {
                     "description": "Tone 语气 key:gentle/concise/formal,留空用模板默认语气",
+                    "type": "string"
+                }
+            }
+        },
+        "service.FormChannelPayload": {
+            "type": "object",
+            "required": [
+                "name"
+            ],
+            "properties": {
+                "enabled": {
+                    "type": "integer"
+                },
+                "name": {
+                    "type": "string",
+                    "maxLength": 64
+                },
+                "remark": {
+                    "type": "string",
+                    "maxLength": 255
+                }
+            }
+        },
+        "service.FormSubmission": {
+            "type": "object",
+            "properties": {
+                "company": {
+                    "type": "string"
+                },
+                "email": {
+                    "type": "string"
+                },
+                "message": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "phone": {
+                    "type": "string"
+                },
+                "source_url": {
                     "type": "string"
                 }
             }
@@ -29060,6 +30312,10 @@
                 "enabled": {
                     "type": "integer"
                 },
+                "kind": {
+                    "description": "chat/embedding;空=chat(兼容旧前端);创建后不可改",
+                    "type": "string"
+                },
                 "model": {
                     "type": "string"
                 },
@@ -29077,6 +30333,12 @@
                 "nodes"
             ],
             "properties": {
+                "ai_configs": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/service.AINodeDesign"
+                    }
+                },
                 "approvers": {
                     "type": "array",
                     "items": {

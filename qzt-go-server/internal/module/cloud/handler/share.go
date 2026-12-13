@@ -9,6 +9,7 @@ import (
 	"qzt-go-server/internal/middleware"
 	"qzt-go-server/internal/module/cloud/service"
 	"qzt-go-server/internal/module/system/errcode"
+	syssvc "qzt-go-server/internal/module/system/service"
 	"qzt-go-server/internal/pkg/cache"
 	"qzt-go-server/pkg/xlogger"
 	response "qzt-go-server/pkg/xresponse"
@@ -156,5 +157,6 @@ func (h *ShareHandler) PublicDownload(c *gin.Context) {
 		return
 	}
 	xlogger.InfofCtx(c.Request.Context(), "网盘分享下载成功: ip=%s", ip)
+	recordCloudAudit(c, syssvc.AuditActionDownload, "网盘分享下载(token="+c.Param("token")+")")
 	response.OK(c, gin.H{"download_url": url})
 }

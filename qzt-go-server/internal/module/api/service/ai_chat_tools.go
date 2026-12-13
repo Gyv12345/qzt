@@ -18,13 +18,14 @@ import (
 
 // ai_chat_tools.go — P34 全局 AI 悬浮球 tool use 工具循环。
 //
-// 流程：白名单工具集 → llm.Chat(带 Tools) → 模型返回 tool_calls 则逐个经 MCP
-// 进程内直调执行 → 结果以 role="tool" 回填续聊 → 循环 ≤4 轮 → 无 tool_calls
-// 即最终回复。超过轮次上限后追加提示强制收尾一轮（不带 tools）。
+// 流程：两段式工具发现(模块目录→按需加载) → llm.Chat(带 Tools) → 模型返回 tool_calls
+// 则逐个处理:读操作经 MCP 进程内直调执行,写操作(perm_map 口径 method != GET)拦截为
+// 待批准提案(见 ai_write_proposal.go) → 结果以 role="tool" 回填续聊 → 循环 ≤4 轮 →
+// 无 tool_calls 即最终回复。超过轮次上限后追加提示强制收尾一轮（不带 tools）。
 //
 // 桥接说明：internal/mcp 已反向依赖本包（tools_api.go 等引用 DashboardService），
 // 本包不能再 import internal/mcp（会 import cycle）。因此这里声明函数钩子，
-// 由 internal/mcp 在 StartMCP 启动时把 ListChatTools/CallChatTool 注册进来。
+// 由 internal/mcp 在 StartMCP 启动时把 ListChatTools/CallChatTool/IsWriteToolName 注册进来。
 
 const (
 	// AIToolsEnabledKey AI 工具调用独立开关的 sys_config 键（缺省/非 "0" 均视为开）。
@@ -59,6 +60,11 @@ var (
 	// chatToolsetsMeta 模块组目录(两段式发现第一段)。
 	chatToolsetsMeta func(ctx context.Context) []ChatToolsetGroup
 	chatToolInvoker  func(ctx context.Context, userID uint, name, argsJSON string) (string, error)
+	// chatToolIsWrite 写操作判定(perm_map 口径 method != GET 即写)。与 chatToolInvoker
+	// 同在 wireChatToolsBridge 内成对注册,不会出现 invoker 就绪而 gate 缺席的装配态。
+	chatToolIsWrite func(name string) bool
+	// chatToolDescription 工具中文名(注册时的 Description,确认卡人话展示用)。
+	chatToolDescription func(name string) string
 )
 
 // ChatToolsetGroup 模块级工具组(对话两段式发现第一段的目录项)。
@@ -85,6 +91,18 @@ func RegisterChatToolsetBridge(
 ) {
 	chatToolsetsMeta = meta
 	chatToolsListerBySet = listerBySet
+}
+
+// RegisterChatWriteGate 注入写操作判定钩子(internal/mcp.StartMCP 调用,perm_map 口径
+// method != GET 即写)。工具循环据此把写调用拦截为待批准提案,不再直接执行。
+func RegisterChatWriteGate(isWrite func(name string) bool) {
+	chatToolIsWrite = isWrite
+}
+
+// RegisterChatToolDescription 注入工具中文名查询钩子(internal/mcp.StartMCP 调用,
+// 取注册时的 Description);提案视图用它替代裸工具名,确认卡展示人话。
+func RegisterChatToolDescription(desc func(name string) string) {
+	chatToolDescription = desc
 }
 
 // AIToolsEnabled 报告 AI 工具调用开关是否开启（sys_config ai.tools_enabled，默认开）。
@@ -151,6 +169,8 @@ func chatWithTools(ctx context.Context, userID uint, req AIChatRequest, clean []
 		messages[0].Content += "\n用户已开启联网搜索:涉及时效性/外部信息的问题,可结合联网检索结果回答,并注明信息来自网络检索。"
 	}
 	trace := make([]AIToolTrace, 0, aiChatMaxToolRounds)
+	// 本轮对话生成的写操作提案(拦截写调用时收集,随响应返回前端渲染确认卡)。
+	proposals := make([]AIWriteProposalView, 0, 2)
 	currentTools := buildTools()
 
 	for round := 0; round < aiChatMaxToolRounds; round++ {
@@ -168,7 +188,7 @@ func chatWithTools(ctx context.Context, userID uint, req AIChatRequest, clean []
 
 		// 模型未再请求工具：即最终回复。
 		if len(resp.ToolCalls) == 0 {
-			return AIChatResponse{Reply: resp.Content, Sources: sources, Reasoning: resp.Reasoning, ToolTrace: trace}, nil
+			return AIChatResponse{Reply: resp.Content, Sources: sources, Reasoning: resp.Reasoning, ToolTrace: trace, Proposals: proposals}, nil
 		}
 
 		// 回填 assistant 消息（携带 tool_calls），再逐个执行并回填 tool 消息。
@@ -206,7 +226,23 @@ func chatWithTools(ctx context.Context, userID uint, req AIChatRequest, clean []
 				}
 				ms = time.Since(start).Milliseconds()
 			default:
-				resultText, ms, callErr = invokeChatTool(ctx, userID, tc.Name, tc.Arguments)
+				// 写操作拦截:不直接执行,落 pending 提案由用户在悬浮球确认卡批准
+				// (详见 ai_write_proposal.go)。gate 与 invoker 同装配,不会单边缺席。
+				if chatToolIsWrite != nil && chatToolIsWrite(tc.Name) {
+					view, perr := createWriteProposal(ctx, userID, tc.Name, tc.Arguments)
+					if perr != nil {
+						resultText = fmt.Sprintf("写操作提案创建失败: %v。请告知用户稍后重试,或改用对应业务模块手动操作。", perr)
+						callErr = errors.New(resultText)
+					} else {
+						resultText = fmt.Sprintf(
+							"该工具为写操作,已创建待批准提案 #%d。提案需用户在界面确认卡上点「批准」后才会真正执行;"+
+								"在批准结果出现前不要将其视为已完成,请提示用户在悬浮球中批准或拒绝该提案。", view.ID)
+						proposals = append(proposals, *view)
+					}
+					logToolCallAudit(ctx, userID, tc.Name, tc.Arguments, aiTruncate(resultText, 200), perr == nil, 0)
+				} else {
+					resultText, ms, callErr = invokeChatTool(ctx, userID, tc.Name, tc.Arguments)
+				}
 			}
 			resultText = aiTruncate(resultText, aiToolResultMaxChars)
 			trace = append(trace, AIToolTrace{
@@ -238,7 +274,7 @@ func chatWithTools(ctx context.Context, userID uint, req AIChatRequest, clean []
 	if err != nil {
 		return AIChatResponse{}, mapLLMChatError(err)
 	}
-	return AIChatResponse{Reply: resp.Content, Sources: sources, Reasoning: resp.Reasoning, ToolTrace: trace}, nil
+	return AIChatResponse{Reply: resp.Content, Sources: sources, Reasoning: resp.Reasoning, ToolTrace: trace, Proposals: proposals}, nil
 }
 
 // chatMetaToolDefs 两段式发现的第一段:2 个轻量目录工具(本地拦截执行,不进 MCP)。

@@ -8,6 +8,7 @@ import (
 
 	cmsmodel "qzt-go-server/internal/model/cms"
 	cmsrepo "qzt-go-server/internal/repository/cms"
+	"qzt-go-server/internal/pkg/ipregion"
 )
 
 // track.go 官网埋点:公开批量上报 + 管理端聚合统计。
@@ -174,7 +175,15 @@ func (s *TrackService) List(ctx context.Context, page, pageSize, days int, event
 	}
 	_, tomorrowStart := dayRange(time.Now())
 	start := tomorrowStart.AddDate(0, 0, -days)
-	return s.trackRepo.ListPage(ctx, page, pageSize, event, start, tomorrowStart)
+	list, total, err := s.trackRepo.ListPage(ctx, page, pageSize, event, start, tomorrowStart)
+	if err != nil {
+		return nil, 0, err
+	}
+	// 查询时实时解析 IP 归属地(历史数据也能显示;ipregion 未加载则 Region 为空)
+	for i := range list {
+		list[i].Region = ipregion.Lookup(list[i].IP)
+	}
+	return list, total, nil
 }
 
 // truncate 按字节截断(UTF-8 下粗截,rune 越界由 MySQL 宽松模式兜底,服务端先保证上限)。

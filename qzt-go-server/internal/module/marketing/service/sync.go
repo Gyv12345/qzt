@@ -263,8 +263,11 @@ func (s *SyncService) createLead(ctx context.Context, ext *oceanengine.ExternalL
 	if err := repository.DBFrom(ctx).Create(lead).Error; err != nil {
 		return nil, err
 	}
-	// P-F5 线索入公海后按规则自动分配(异步,失败仅记日志)
-	go crmsvc.NewAutoAssignService().AssignNewPoolLead(context.Background(), lead)
+	// P-F9 先评分定级再自动分配(同 goroutine 顺序执行,保证分配规则拿到最新等级;评分失败仅记日志)
+	go func(l *crmmodel.CrmLead) {
+		_ = crmsvc.NewLeadScoreService().RefreshOne(context.Background(), l.ID)
+		crmsvc.NewAutoAssignService().AssignNewPoolLead(context.Background(), l)
+	}(lead)
 	return lead, nil
 }
 

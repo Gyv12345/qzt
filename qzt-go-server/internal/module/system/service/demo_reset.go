@@ -29,7 +29,7 @@ import (
 //     自带 SET FOREIGN_KEY_CHECKS=0/1 包裹与 USE `qztgo`。整文件经 mysql 客户端
 //     重放即恢复基线 —— 有种子的表回播种子、无种子的运行表随 DROP 清空,
 //     因此无需 Go 侧维护「TRUNCATE 业务表清单」(手工清单随 schema 演进必漏表)。
-//   - 6 张运营配置表(见 demoConfigTables)的密钥数据在基线中被刻意剔除(部署后
+//   - 5 张运营配置表(见 demoConfigTables)的密钥数据在基线中被刻意剔除(部署后
 //     后台重配),整文件重放会将其清空 —— 执行体在重放前用 mysqldump 备份这几张表,
 //     重放后回填,保证企微凭证/OSS AK/SK/API Key/渠道账号每周不丢。
 //   - 传输层统一走 mysql/mysqldump 子进程直灌 SQL 文件。明确不做 gorm 逐行 Exec
@@ -66,7 +66,6 @@ var demoConfigTables = []string{
 	"sys_api_key",        // 用户 MCP/API Key(demo 账号禁止签发,现存全为真实用户)
 	"marketing_account",  // 抖音渠道账号 token(marketing.feiyu.pull 每 15 分钟依赖)
 	"open_webhook",       // 开放平台 Webhook 订阅
-	"console_accounts",   // 商城控制台账号
 }
 
 // mysqlClientCandidates / mysqldumpCandidates 客户端探测兜底路径(PATH 优先)。

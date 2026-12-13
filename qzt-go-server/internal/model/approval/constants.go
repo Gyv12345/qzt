@@ -17,12 +17,39 @@ const (
 
 // NodeType 节点类型。
 const (
-	NodeTypeStart     = "START"     // 开始
-	NodeTypeApprover  = "APPROVER"  // 审批
-	NodeTypeCondition = "CONDITION" // 条件分支
-	NodeTypeDefault   = "DEFAULT"   // 条件无匹配的兜底出口
-	NodeTypeEnd       = "END"       // 结束
-	NodeTypeException = "EXCEPTION" // 异常(内存态,不持久化)
+	NodeTypeStart       = "START"        // 开始
+	NodeTypeApprover    = "APPROVER"     // 审批
+	NodeTypeCondition   = "CONDITION"    // 条件分支
+	NodeTypeDefault     = "DEFAULT"      // 条件无匹配的兜底出口
+	NodeTypeEnd         = "END"          // 结束
+	NodeTypeException   = "EXCEPTION"    // 异常(内存态,不持久化)
+	NodeTypeAIApprover  = "AI_APPROVER"  // AI 审批(决策模型自动通过/拒绝,置信度不达标按降级策略处理)
+)
+
+// AIFallbackStrategy AI 审批节点降级策略(置信度不达标/决策失败/未启用时)。
+const (
+	AIFallbackManual       = "MANUAL"        // 转人工:按节点审批人配置建任务(未配走空审批人兜底)
+	AIFallbackDefaultPass  = "DEFAULT_PASS"  // 默认通过
+	AIFallbackDefaultReject = "DEFAULT_REJECT" // 默认拒绝
+)
+
+// RecordResult AI 审批专属审批记录结果(普通场景见 Result 常量)。
+const (
+	RecordAIApprove = "AI_PASS"   // AI 通过(置信度达标自动通过)
+	RecordAIReject  = "AI_REJECT" // AI 拒绝(置信度达标自动拒绝)
+)
+
+// AI 审批固定配置。
+const (
+	// AIApproverUserID AI 虚拟审批人 sys_user.id(种子 docs/sql/approval_ai_node.sql,
+	// 停用账号仅作审批留痕身份,不可登录)。
+	AIApproverUserID uint = 999
+	// AIDecisionFeature 决策调用记账 feature(sys_llm_usage)。
+	AIDecisionFeature = "ai.approval_decision"
+	// AIEnabledConfigKey 全局开关 sys_config 键(1=启用 AI 审批节点,0/缺省=一律降级)。
+	AIEnabledConfigKey = "approval.ai_enabled"
+	// AIDefaultConfidence 置信度阈值缺省值(节点配置缺省时使用)。
+	AIDefaultConfidence = 0.8
 )
 
 // TaskType 任务类型。

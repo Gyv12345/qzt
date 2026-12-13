@@ -88,6 +88,8 @@ export interface ApprovalFlowDetail extends ApprovalFlow {
   nodes: ApprovalFlowNode[] | null
   approvers: ApprovalApprover[] | null
   conditions: unknown
+  /** AI 审批节点配置(id=approval_node.id 共享主键,node_type=AI_APPROVER 时存在) */
+  ai_configs?: { id: number; ai_config?: string }[] | null
   links: ApprovalLink[] | null
 }
 
@@ -187,7 +189,7 @@ export interface ApprovalInstanceGraphNode {
   id: number
   number: string
   name: string
-  /** START / APPROVER / CONDITION / DEFAULT / END */
+  /** START / APPROVER / CONDITION / DEFAULT / END / AI_APPROVER */
   node_type: string
   /** 审批人展示文本(MEMBER 已解析昵称,其余为类型标签) */
   approver_text: string
@@ -313,6 +315,13 @@ export interface ConditionsDesign {
   condition_config: string
 }
 
+/** AI 审批节点配置设计(node_type=AI_APPROVER 时存在) */
+export interface AINodeDesign {
+  node_number: string
+  /** JSON: {"rules":"审批规则","confidence_threshold":0.8,"fallback_strategy":"MANUAL"} */
+  ai_config: string
+}
+
 /** 连线设计(from/to 用 node_number) */
 export interface LinkDesign {
   from_node_number: string
@@ -325,6 +334,7 @@ export interface SaveDesignRequest {
   nodes: NodeDesign[]
   approvers: ApproversDesign[]
   conditions: ConditionsDesign[]
+  ai_configs?: AINodeDesign[]
   links: LinkDesign[]
 }
 

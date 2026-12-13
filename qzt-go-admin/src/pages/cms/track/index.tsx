@@ -84,6 +84,7 @@ export default function CmsTrackPage() {
       render: (v: string) => (v ? <span title={v}>{v.replace(/^https?:\/\//, '')}</span> : '-'),
     },
     { title: 'IP', dataIndex: 'ip', width: 130 },
+    { title: '属地', dataIndex: 'region', width: 180, render: (v?: string) => v || '-' },
   ]
 
   return (

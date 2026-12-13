@@ -42,6 +42,12 @@ type Uploader interface {
 	// OSS 返回阿里云预签名 GET;local 返回后端代理下载 URL。
 	SignURL(objectKey string, ttl time.Duration) (string, error)
 
+	// PublicURL 返回公共桶对象的对外访问地址(P-S2 统一口径):
+	// CDN/自定义域名直链 → 应用稳定入口(/api/file/pub,经后端中转) →
+	// 厂商源站域名(最后兜底)。上层拼 URL 一律走此方法,禁止自行拼接,
+	// 保证「库内永不落厂商源站域名」只在真正的兜底场景发生。
+	PublicURL(objectKey string) string
+
 	// Delete 删除已存储的对象。visibility 取 VisibilityPublic/Private
 	// (空串按私有处理,与上传默认一致)。删除不存在的对象视为成功(幂等),
 	// 无需先探测对象是否存在。

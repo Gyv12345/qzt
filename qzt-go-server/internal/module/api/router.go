@@ -28,10 +28,13 @@ func (m *Module) RegisterRoutes(rg *gin.RouterGroup) {
 	calendarHandler := handler.NewCalendarHandler()
 	aiChatHandler := handler.NewAIChatHandler()
 	aiAgentHandler := handler.NewAIAgentHandler()
+	aiLeadHandler := handler.NewAILeadHandler()
 
 	// 公开路由(无需鉴权)
 	rg.GET("/health", healthHandler.Health)
 	rg.GET("/configs/public", configHandler.Public)
+	// 公共文件应用稳定入口(P-S2):未配 CDN 域名时公共 URL 走此入口,免登录
+	rg.GET("/file/pub", uploadHandler.Public)
 
 	// 已认证路由(仅 JWT):文件上传 + 签名下载 + 附件 + 个人口径仪表盘
 	authenticated := rg.Group("", middleware.Auth(app.JwtManager))
@@ -64,6 +67,13 @@ func (m *Module) RegisterRoutes(rg *gin.RouterGroup) {
 		authenticated.POST("/ai/chat", aiChatHandler.Chat)
 		// 可用模型档案列表(P34 全局 AI 悬浮球):仅回开关状态与档案元数据,无敏感字段。
 		authenticated.GET("/ai/models", aiChatHandler.Models)
+		// 写操作提案执行/拒绝(「AI 提案→人批准→执行→审计」):仅提案本人可操作,
+		// 执行时以发起人身份重走 CallChatTool 的 demo 角色/Casbin/数据权限链。
+		authenticated.POST("/ai/proposals/:id/execute", aiChatHandler.ExecuteProposal)
+		authenticated.POST("/ai/proposals/:id/reject", aiChatHandler.RejectProposal)
+		// AI 球留资(演示访客留电话→线索池+企微推;登录态,频控 3 次/分):
+		// 公开演示漏斗的真实获客通道,通知标题命中企微豁免名单。
+		authenticated.POST("/ai/lead", aiLeadHandler.Lead)
 
 		// AI 场景智能体(P30):同 ai/chat 口径(仅 JWT+开关),数据采集限调用人本人口径
 		// 或全公司统计摘要,无越权面;记账 feature=ai.agent。

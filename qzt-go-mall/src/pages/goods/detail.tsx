@@ -8,6 +8,7 @@ import { useCartStore } from '../../stores/cart'
 import { useUserStore } from '../../stores/user'
 import { isMultiSpec, type MallGoods } from '../../types/mall'
 import { BoxIcon } from '../../components/icons'
+import { resolveResourceRefsInText } from '../../utils/resource'
 
 /** 商品详情:大图/价格/规格/数量,加入购物车或立即购买 */
 export default function GoodsDetail() {
@@ -214,7 +215,7 @@ export default function GoodsDetail() {
   )
 }
 
-/** 商品介绍 Markdown 渲染(marked 解析 + DOMPurify 消毒) */
+/** 商品介绍 Markdown 渲染(marked 解析 + DOMPurify 消毒;P-S3 标识先解析再消毒) */
 function renderMarkdown(md: string): string {
-  return DOMPurify.sanitize(marked.parse(md, { async: false }) as string)
+  return DOMPurify.sanitize(marked.parse(resolveResourceRefsInText(md), { async: false }) as string)
 }

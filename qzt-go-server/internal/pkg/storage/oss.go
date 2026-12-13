@@ -28,6 +28,10 @@ type OSSConfig struct {
 	// Region OSS 地域(cn-guangzhou 等),signature_version=v4 时必填。
 	Region           string
 	SignatureVersion string // 请求签名版本(v1/v4,空=v1 兼容默认;阿里云新账号默认禁 V1,须配 v4)
+	// PublicEntryBase 公共文件应用稳定入口基址(一般=resource_domain 应用自身域名)。
+	// CDN 域名未配置时,公共 URL 走 PublicEntryBase + /api/file/pub?k=<key>,
+	// 域名恒为应用自身,避免库内落厂商源站域名(P-S2)。
+	PublicEntryBase string
 }
 
 // OSS 阿里云 OSS 存储实现（双桶）。
@@ -39,6 +43,7 @@ type OSS struct {
 	privateBucket       *oss.Bucket // 私有桶(为 nil 表示未配置)
 	customDomain        string
 	privateCustomDomain string
+	publicEntryBase     string
 	maxBytes            int64
 	allowedTypes        map[string]string
 	now                 func() time.Time
@@ -93,6 +98,7 @@ func NewOSS(cfg OSSConfig) (*OSS, error) {
 		privateBucket:       privateBucket,
 		customDomain:        strings.TrimSuffix(cfg.CustomDomain, "/"),
 		privateCustomDomain: strings.TrimSuffix(cfg.PrivateCustomDomain, "/"),
+		publicEntryBase:     strings.TrimRight(strings.TrimSpace(cfg.PublicEntryBase), "/"),
 		maxBytes:            cfg.MaxBytes,
 		allowedTypes:        allowedTypes,
 		now:                 time.Now,
@@ -183,18 +189,24 @@ func (s *OSS) Save(file *multipart.FileHeader, folders ...string) (*UploadedFile
 	}
 	defer src.Close()
 
-	// 上传到公共桶(显式 public-read,确保直链可访问;inline 允许浏览器内联预览)
+	// 上传到公共桶(显式 public-read,确保直链可访问;inline 允许浏览器内联预览)。
+	// 对象 ACL 分流:配置了 CDN/自定义域名 → 不设对象 ACL(继承桶 ACL,桶可整体切
+	// private 并由 CDN 私有回源对外);未配置 → 显式 public-read(兼容桶私有 + 无
+	// CDN + 依赖对象直链访问的开源/私有化部署)。
 	objectKey := relativePath
-	if err := s.bucket.PutObject(objectKey, src,
+	putOpts := []oss.Option{
 		oss.ContentType(val.contentType),
 		oss.ContentDisposition("inline"),
-		oss.ObjectACL(oss.ACLPublicRead),
-	); err != nil {
+	}
+	if s.customDomain == "" {
+		putOpts = append(putOpts, oss.ObjectACL(oss.ACLPublicRead))
+	}
+	if err := s.bucket.PutObject(objectKey, src, putOpts...); err != nil {
 		return nil, fmt.Errorf("upload to oss public bucket failed: %w", err)
 	}
 
 	// 拼接 URL
-	url := s.buildURL(objectKey)
+	url := s.PublicURL(objectKey)
 
 	return &UploadedFile{
 		OriginalName: file.Filename,
@@ -369,11 +381,14 @@ func (s *OSS) SaveBytes(name string, data []byte, contentType string, folders ..
 	relativePath := relativeFolder + "/" + fileName
 
 	objectKey := relativePath
-	if err := s.bucket.PutObject(objectKey, bytes.NewReader(data),
+	putOpts := []oss.Option{
 		oss.ContentType(mediaType),
 		oss.ContentDisposition("inline"),
-		oss.ObjectACL(oss.ACLPublicRead),
-	); err != nil {
+	}
+	if s.customDomain == "" {
+		putOpts = append(putOpts, oss.ObjectACL(oss.ACLPublicRead))
+	}
+	if err := s.bucket.PutObject(objectKey, bytes.NewReader(data), putOpts...); err != nil {
 		return nil, fmt.Errorf("upload to oss public bucket failed: %w", err)
 	}
 
@@ -381,7 +396,7 @@ func (s *OSS) SaveBytes(name string, data []byte, contentType string, folders ..
 		OriginalName: name,
 		FileName:     fileName,
 		RelativePath: relativePath,
-		URL:          s.buildURL(objectKey),
+		URL:          s.PublicURL(objectKey),
 		Size:         int64(len(data)),
 		ContentType:  mediaType,
 		Visibility:   VisibilityPublic,
@@ -400,12 +415,25 @@ func (s *OSS) SignURL(objectKey string, ttl time.Duration) (string, error) {
 	return url, nil
 }
 
-// buildURL 拼接公共桶文件访问 URL。有自定义域名用自定义域名,否则用默认 OSS 域名。
-func (s *OSS) buildURL(objectKey string) string {
-	if s.customDomain != "" {
-		return s.customDomain + "/" + objectKey
+// PublicURL 实现 Uploader 接口:公共对象对外地址统一出口(P-S2)。
+// 优先 CDN/自定义域名直链;其次应用稳定入口(/api/file/pub,域名恒为应用自身);
+// 两者都未配置才兜底厂商源站域名(保存存储配置时前端会提示补齐)。
+func (s *OSS) PublicURL(objectKey string) string {
+	key := strings.TrimPrefix(strings.TrimSpace(objectKey), "/")
+	if key == "" {
+		return ""
 	}
-	// 默认格式: https://{bucket}.{endpoint}/{key};endpoint 可能带协议头,剥掉再拼
+	if s.customDomain != "" {
+		return s.customDomain + "/" + key
+	}
+	if s.publicEntryBase != "" {
+		return PublicEntryURL(s.publicEntryBase, key)
+	}
+	return s.originURL(key)
+}
+
+// originURL 拼公共桶默认源站域名(最后兜底): https://{bucket}.{endpoint}/{key}。
+func (s *OSS) originURL(objectKey string) string {
 	host := strings.TrimPrefix(strings.TrimPrefix(s.bucket.Client.Config.Endpoint, "https://"), "http://")
 	host = strings.TrimSuffix(host, "/")
 	return fmt.Sprintf("https://%s.%s/%s", s.bucket.BucketName, host, objectKey)

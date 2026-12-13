@@ -25,6 +25,7 @@ func (m *Module) RegisterRoutes(rg *gin.RouterGroup) {
 		// 会计科目
 		auth.GET("/accounts", financeHandler.AccountList)
 		auth.POST("/accounts", financeHandler.CreateAccount)
+		auth.DELETE("/accounts/:id", financeHandler.DeleteAccount)
 
 		// 记账凭证
 		auth.GET("/vouchers", financeHandler.VoucherList)

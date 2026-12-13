@@ -41,3 +41,12 @@ type JobLogRepo struct {
 }
 
 func NewJobLogRepo() *JobLogRepo { return &JobLogRepo{} }
+
+// DeleteOlderThan 删除指定天数之前的任务执行日志(硬删,成功失败一视同仁)。
+// sys_job_log 保留期治理用:job24/26 每分钟各落一行,无保留期则无限膨胀。
+func (r *JobLogRepo) DeleteOlderThan(ctx context.Context, keepDays int) (int64, error) {
+	res := repoDB(ctx).Unscoped().
+		Where("created_at < NOW() - INTERVAL ? DAY", keepDays).
+		Delete(&entmodel.SysJobLog{})
+	return res.RowsAffected, res.Error
+}

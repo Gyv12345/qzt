@@ -1,6 +1,6 @@
 package service
 
-// job_handlers.go CRM 定时任务处理器:公海自动回收 + 跟进逾期提醒。
+// job_handlers.go CRM 定时任务处理器:公海自动回收 + 跟进逾期提醒 + 线索评分。
 // 在包加载时通过 init() 注册到 enterprise 调度框架(JobHandlerRegistry),
 // 由 sys_job 表中 status=1 且 bean_class 匹配的记录按 cron 表达式触发。
 
@@ -21,6 +21,8 @@ import (
 func init() {
 	entsvc.RegisterJobHandler("crm.pool.auto_recycle", &autoRecycleJob{})
 	entsvc.RegisterJobHandler("crm.followup.reminder", &followupReminderJob{})
+	entsvc.RegisterJobHandler("crm.lead.score", &leadScoreJob{})             // P-F9 线索评分,处理器在 lead_score.go
+	entsvc.RegisterJobHandler("crm.customer_value.refresh", &customerValueJob{}) // P-F12 客户价值 RFM,处理器在 customer_value.go
 }
 
 // ── 公海自动回收 ──
@@ -114,18 +116,18 @@ func (h *followupReminderJob) Execute(ctx context.Context) error {
 		}
 	}
 
-	// 客户:私海 + 超阈值未跟进
+	// 客户:私海 + 超阈值未跟进(流失客户不再产生待跟进提醒)
 	if days := cfgInt(ctx, "crm.followup.warn_days_customer", 15); days > 0 {
 		scanStale(&crmmodel.CrmCustomer{}, "客户",
 			"COALESCE(follow_time, collection_time, created_at)", days,
-			"in_pool = ?", []any{crmmodel.InPoolPrivate})
+			"in_pool = ? AND status <> ?", []any{crmmodel.InPoolPrivate, crmmodel.CustomerStatusLost})
 	}
 
-	// 线索:私海 + 超阈值未跟进
+	// 线索:私海 + 超阈值未跟进(已转化/无效线索不再产生待跟进提醒,转化后 follow_time 恒空否则天天误报)
 	if days := cfgInt(ctx, "crm.followup.warn_days_lead", 7); days > 0 {
 		scanStale(&crmmodel.CrmLead{}, "线索",
 			"COALESCE(follow_time, collection_time, created_at)", days,
-			"in_pool = ?", []any{crmmodel.InPoolPrivate})
+			"in_pool = ? AND status NOT IN ?", []any{crmmodel.InPoolPrivate, []int8{crmmodel.LeadStatusConverted, crmmodel.LeadStatusInvalid}})
 	}
 
 	// 商机:owner 非空 + 超阈值未跟进(终态不再产生待跟进提醒)

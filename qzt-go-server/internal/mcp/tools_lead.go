@@ -21,7 +21,7 @@ func registerLeadTools(s *server.MCPServer) {
 	s.AddTool(
 		mcp.NewTool("crm_lead_list",
 			mcp.WithDescription("查询CRM线索列表(支持分页、关键词和条件筛选)"),
-			mcp.WithString("keyword", mcp.Description("线索名称关键词")),
+			mcp.WithString("keyword", mcp.Description("线索名称或编号关键词(编号如 XS2026120800001,名称与编号任一命中)")),
 			mcp.WithString("level", mcp.Description("级别(A/B/C)")),
 			mcp.WithString("source", mcp.Description("来源")),
 			mcp.WithString("status", mcp.Description("状态(1新建/2跟进中/3已转化/4无效)")),
@@ -35,8 +35,9 @@ func registerLeadTools(s *server.MCPServer) {
 	// crm_lead_get — 查询线索详情
 	s.AddTool(
 		mcp.NewTool("crm_lead_get",
-			mcp.WithDescription("查询CRM线索详情"),
-			mcp.WithNumber("id", mcp.Required(), mcp.Description("线索ID")),
+			mcp.WithDescription("查询CRM线索详情(id 与 no 至少传一个;按编号查传 no)"),
+			mcp.WithNumber("id", mcp.Description("线索ID(数字主键)")),
+			mcp.WithString("no", mcp.Description("线索编号(如 XS2026120800001);同时传入时优先按 no 查")),
 		),
 		handleLeadGet,
 	)
@@ -60,8 +61,9 @@ func registerLeadTools(s *server.MCPServer) {
 	// crm_lead_update — 更新线索
 	s.AddTool(
 		mcp.NewTool("crm_lead_update",
-			mcp.WithDescription("更新CRM线索信息(仅传入的字段被修改,未传字段保留原值)"),
-			mcp.WithNumber("id", mcp.Required(), mcp.Description("线索ID")),
+			mcp.WithDescription("更新CRM线索信息(仅传入的字段被修改,未传字段保留原值;id 与业务编号 no 至少传一个,按编号直接传 no)"),
+			mcp.WithNumber("id", mcp.Description("线索ID(数字主键)")),
+			mcp.WithString("no", mcp.Description("线索编号(如 XS2026120800001);同时传入时优先按 no")),
 			mcp.WithString("name", mcp.Description("线索名称")),
 			mcp.WithString("contact_name", mcp.Description("联系人姓名")),
 			mcp.WithString("phone", mcp.Description("电话")),
@@ -119,14 +121,23 @@ func handleLeadList(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallTool
 func handleLeadGet(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 	svc := newLeadService()
 	id := uint(req.GetFloat("id", 0))
-	if id == 0 {
-		return resultError("线索ID(id)必填")
+	no := req.GetString("no", "")
+	// no 优先:编号是用户对话里的自然引用形态(XS 前缀),数字 id 一般由 AI 从列表结果间接获得。
+	if no != "" {
+		lead, fields, err := svc.GetByNo(ctx, no)
+		if err != nil {
+			return resultError(fmt.Sprintf("查询线索失败: %v", err))
+		}
+		return resultText(map[string]any{"lead": lead, "fields": fields})
 	}
-	lead, _, err := svc.GetByID(ctx, id)
+	if id == 0 {
+		return resultError("线索ID(id)与编号(no)至少传一个")
+	}
+	lead, fields, err := svc.GetByID(ctx, id)
 	if err != nil {
 		return resultError(fmt.Sprintf("查询线索失败: %v", err))
 	}
-	return resultText(lead)
+	return resultText(map[string]any{"lead": lead, "fields": fields})
 }
 
 func handleLeadCreate(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -158,9 +169,15 @@ func handleLeadCreate(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallTo
 
 func handleLeadUpdate(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 	svc := newLeadService()
-	id := uint(req.GetFloat("id", 0))
-	if id == 0 {
-		return resultError("线索ID(id)必填")
+	id, err := resolveEntityID(ctx, req, "线索", func(ctx context.Context, no string) (uint, error) {
+		lead, _, err := svc.GetByNo(ctx, no)
+		if err != nil {
+			return 0, err
+		}
+		return lead.ID, nil
+	})
+	if err != nil {
+		return resultError(err.Error())
 	}
 	statusStr := req.GetString("status", "")
 	var statusPtr *int8

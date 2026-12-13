@@ -430,7 +430,7 @@ func (s *MallService) ensureCustomer(ctx context.Context, phone, name string) (*
 	}
 	customer := &crmmodel.CrmCustomer{
 		Name:   fmt.Sprintf("商城-%s", name),
-		Source: "MALL",
+		Source: "5", // 字典 CUSTOMER_SOURCE 5=商城(与数字编码体系一致,勿写英文枚举)
 		Status: crmmodel.CustomerStatusNormal,
 		InPool: crmmodel.InPoolPublic,
 	}

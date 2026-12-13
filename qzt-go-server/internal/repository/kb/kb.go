@@ -52,6 +52,30 @@ func (r *DocumentRepo) PageList(ctx context.Context, page, pageSize int, categor
 	return list, total, err
 }
 
+// GetByID 取文档(显式封装,返回指针)。
+func (r *DocumentRepo) GetByID(ctx context.Context, id uint) (*kbmodel.KbDocument, error) {
+	return r.BaseRepo.GetByID(ctx, id)
+}
+
+// UpdateIngestStatus 更新解析状态(通用)。
+func (r *DocumentRepo) UpdateIngestStatus(ctx context.Context, id uint, status string) error {
+	return repository.DBFrom(ctx).Model(&kbmodel.KbDocument{}).Where("id = ?", id).
+		Update("ingest_status", status).Error
+}
+
+// UpdateIngestDone 解析成功:置 done 并回填正文。
+func (r *DocumentRepo) UpdateIngestDone(ctx context.Context, id uint, content string) error {
+	return repository.DBFrom(ctx).Model(&kbmodel.KbDocument{}).Where("id = ?", id).
+		Updates(map[string]any{"ingest_status": "done", "content": content}).Error
+}
+
+// UpdateIngestFailed 解析失败:置 failed,content 写失败说明(前端可见)。
+func (r *DocumentRepo) UpdateIngestFailed(ctx context.Context, id uint, reason string) error {
+	return repository.DBFrom(ctx).Model(&kbmodel.KbDocument{}).Where("id = ?", id).
+		Updates(map[string]any{"ingest_status": "failed",
+			"content": "⚠️ 文件解析失败:" + reason + "(可重试上传,或直接编辑本文档手工录入内容)"}).Error
+}
+
 func (r *DocumentRepo) Update(ctx context.Context, m *kbmodel.KbDocument) error {
 	return r.BaseRepo.Update(ctx, m, "CategoryID", "Title", "Content", "Status", "LastEditorID", "ViewCount")
 }

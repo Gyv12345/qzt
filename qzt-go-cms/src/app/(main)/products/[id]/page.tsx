@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import ReactMarkdown from "react-markdown";
+import { resourceAwareUrlTransform } from "@/lib/markdown-url";
 import remarkGfm from "remark-gfm";
 import { getProducts, getProduct } from "@/lib/api";
 import { SITE } from "@/lib/site";
@@ -98,7 +99,7 @@ export default async function ProductDetailPage({ params }: Props) {
         {product.description && (
           <div className="prose-content max-w-none">
             <h2>产品介绍</h2>
-            <ReactMarkdown remarkPlugins={[remarkGfm]} components={{ img: MarkdownImg }}>{product.description}</ReactMarkdown>
+            <ReactMarkdown remarkPlugins={[remarkGfm]} urlTransform={resourceAwareUrlTransform} components={{ img: MarkdownImg }}>{product.description}</ReactMarkdown>
           </div>
         )}
       </article>

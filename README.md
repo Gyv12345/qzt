@@ -150,7 +150,7 @@ cd qzt-go-cms    && npm install && npm run dev # :3000
 
 后端端口固定 **9000**。种子默认管理员 `admin / admin123`。环境要求：Go 1.25 / Node 18+ / pnpm / MySQL 8 / Redis 6。
 
-架构与部署总览见下文「子项目」与各子项目内文档；生产部署流程（编译 / rsync / systemd / nginx）见下文「快速开始」。
+各子项目目录内含独立的架构与部署说明；生产部署流程（编译 / rsync / systemd / nginx）以 `docs/sql/` 种子约定与本仓库构建脚本为准。
 
 ## 📁 子项目
 
@@ -180,7 +180,7 @@ cd qzt-go-cms    && npm install && npm run dev # :3000
 全平台统一**三段式语义化版本** `MAJOR.MINOR.PATCH`，当前主线 **v1.1.x**（2026-08-27 首次定版 v1.0.0）。
 
 - **主版本 +1**：破坏性变更；**次版本 +1**：每次对外发布新功能（即一次部署）；**修订号 +1**：纯缺陷修复。
-- 发版流程、版本注入机制：构建时通过 ldflags 注入版本号，运行版本经 `/system/version` 接口查看。
+- 发版流程：后端经 `make build-prod` 构建并注入版本号（git describe），运行期通过 `/system/version` 查看当前版本；前端按 Conventional Commits 提交并发版。
 
 ## 💼 联系我们
 

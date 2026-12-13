@@ -127,6 +127,10 @@ func (s *LeadService) Create(ctx context.Context, req *CreateLeadRequest, curren
 		"lead_id": lead.ID, "name": lead.Name, "company": lead.Company,
 		"owner_id": ownerVal, "source": lead.Source, "level": lead.Level,
 	})
+	// P-F9 线索评分:新建即评(异步,失败仅记日志;定级结果供自动分配/工作流按等级消费)
+	go func(id uint) {
+		_ = NewLeadScoreService().RefreshOne(context.Background(), id)
+	}(lead.ID)
 	return lead, nil
 }
 
@@ -140,6 +144,20 @@ func (s *LeadService) GetByID(ctx context.Context, id uint) (*crmmodel.CrmLead, 
 		return nil, nil, err
 	}
 	fields, _ := s.fieldSvc.GetLeadValues(ctx, formatResourceID(id))
+	return lead, fields, nil
+}
+
+// GetByNo 按编号查线索(如 XS2026120800001),权限语义与 GetByID 一致
+// (checkOwnerScope 数据权限);供 MCP crm_lead_get 的 no 参数与编号检索场景。
+func (s *LeadService) GetByNo(ctx context.Context, no string) (*crmmodel.CrmLead, map[string]string, error) {
+	lead, err := s.repo.GetOne(ctx, &repository.QueryOptions{Where: map[string]any{"lead_no": no}})
+	if err != nil {
+		return nil, nil, repository.NotFoundOr(err, "线索不存在")
+	}
+	if err := checkOwnerScope(ctx, lead.OwnerID); err != nil {
+		return nil, nil, err
+	}
+	fields, _ := s.fieldSvc.GetLeadValues(ctx, formatResourceID(lead.ID))
 	return lead, fields, nil
 }
 
@@ -263,7 +281,8 @@ func (s *LeadService) List(ctx context.Context, page, pageSize int, keyword, lev
 	q := &repository.QueryOptions{Order: []string{"id DESC"}}
 	where := map[string]any{}
 	if keyword != "" {
-		q.Search = map[string]string{"name": keyword}
+		// 名称或编号任一命中(Search 多字段 OR 语义);编号如 XS2026120800001。
+		q.Search = map[string]string{"name": keyword, "lead_no": keyword}
 	}
 	if level != "" {
 		where["level"] = level

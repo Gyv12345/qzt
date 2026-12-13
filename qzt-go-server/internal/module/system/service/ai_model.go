@@ -23,6 +23,14 @@ import (
 // 写操作(保存/删除/启用)在演示模式下被 DemoSystemWriteGuard 冻结(路由层已挂):
 // 模型切换绝不能被演示访客操作。
 
+// 模型类型(chat/embedding/decision;同类型内单条 is_default 生效,互不干扰)。
+const (
+	AIModelKindChat      = "chat"
+	AIModelKindEmbedding = "embedding"
+	// AIModelKindDecision 决策模型(百炼 decision-model,systemone 协议,AI 审批节点用)。
+	AIModelKindDecision = "decision"
+)
+
 // AIModelService AI 模型档案服务。
 type AIModelService struct {
 	repo *repository.AIModelRepo
@@ -39,6 +47,7 @@ type AIModelItem struct {
 	BaseURL   string    `json:"base_url"`
 	APIKey    string    `json:"api_key"` // 脱敏:****abcd
 	Model     string    `json:"model"`
+	Kind      string    `json:"kind"` // chat聊天 / embedding嵌入
 	IsDefault int8      `json:"is_default"`
 	Enabled   int8      `json:"enabled"`
 	Remark    string    `json:"remark"`
@@ -52,6 +61,7 @@ type SaveAIModelRequest struct {
 	BaseURL string `json:"base_url" binding:"required"`
 	APIKey  string `json:"api_key"`
 	Model   string `json:"model" binding:"required"`
+	Kind    string `json:"kind"` // chat/embedding;空=chat(兼容旧前端);创建后不可改
 	Enabled *int8  `json:"enabled"`
 	Remark  string `json:"remark"`
 }
@@ -64,6 +74,7 @@ func toModelItem(p *model.AIModel) *AIModelItem {
 		BaseURL:   p.BaseURL,
 		APIKey:    MaskSecret(p.APIKey),
 		Model:     p.Model,
+		Kind:      normalizeKind(p.Kind),
 		IsDefault: p.IsDefault,
 		Enabled:   p.Enabled,
 		Remark:    p.Remark,
@@ -80,11 +91,16 @@ type CurrentAIModel struct {
 	BaseURL string `json:"base_url"`
 	APIKey  string `json:"api_key"` // 脱敏:****abcd
 	Model   string `json:"model"`
+	Kind    string `json:"kind"` // chat / embedding
 }
 
-// List 档案列表(生效行置顶,api_key 脱敏)。
-func (s *AIModelService) List(ctx context.Context) ([]*AIModelItem, error) {
-	list, err := s.repo.List(ctx, &repository.QueryOptions{Order: []string{"is_default DESC", "id ASC"}})
+// List 档案列表(生效行置顶,api_key 脱敏;kind 空=全部类型)。
+func (s *AIModelService) List(ctx context.Context, kind string) ([]*AIModelItem, error) {
+	opts := &repository.QueryOptions{Order: []string{"is_default DESC", "id ASC"}}
+	if kind != "" {
+		opts.Where = map[string]any{"kind": normalizeKind(kind)}
+	}
+	list, err := s.repo.List(ctx, opts)
 	if err != nil {
 		return nil, err
 	}
@@ -113,6 +129,7 @@ func (s *AIModelService) Create(ctx context.Context, req *SaveAIModelRequest) (*
 		BaseURL:   strings.TrimSpace(req.BaseURL),
 		APIKey:    req.APIKey,
 		Model:     strings.TrimSpace(req.Model),
+		Kind:      normalizeKind(req.Kind),
 		IsDefault: 0,
 		Enabled:   enabled,
 		Remark:    req.Remark,
@@ -176,7 +193,8 @@ func (s *AIModelService) Activate(ctx context.Context, id uint) error {
 			return verr
 		}
 		profile = p
-		if err := s.repo.ClearDefault(ctx); err != nil {
+		// 同类型内清生效(chat/embedding/decision 各自单条生效,互不干扰)
+		if err := s.repo.ClearDefaultByKind(ctx, normalizeKind(p.Kind)); err != nil {
 			return err
 		}
 		return s.repo.SetDefault(ctx, id)
@@ -184,13 +202,39 @@ func (s *AIModelService) Activate(ctx context.Context, id uint) error {
 	if err != nil {
 		return err
 	}
-	llmboot.ReloadLLM(profile)
+	// 嵌入档案激活走嵌入热切换,决策档案走决策热切换,聊天档案走聊天热切换
+	switch normalizeKind(profile.Kind) {
+	case AIModelKindEmbedding:
+		llmboot.ReloadEmbedding(profile)
+	case AIModelKindDecision:
+		llmboot.ReloadDecision(profile)
+	default:
+		llmboot.ReloadLLM(profile)
+	}
 	return nil
 }
 
-// Current 当前生效档案及来源:DB 有 is_default=1 → db;否则回落 env 配置。
-func (s *AIModelService) Current(ctx context.Context) (*CurrentAIModel, error) {
-	p, err := s.repo.GetDefault(ctx)
+// normalizeKind 模型类型归一(空=chat;非法值拒绝由校验层负责)。
+func normalizeKind(k string) string {
+	switch k {
+	case AIModelKindEmbedding:
+		return AIModelKindEmbedding
+	case AIModelKindDecision:
+		return AIModelKindDecision
+	default:
+		return AIModelKindChat
+	}
+}
+
+// ValidAIModelKind 类型白名单校验(空视为 chat 合法)。
+func ValidAIModelKind(k string) bool {
+	return k == "" || k == AIModelKindChat || k == AIModelKindEmbedding || k == AIModelKindDecision
+}
+
+// Current 当前生效档案及来源(按类型;chat/embedding 各自独立):DB 有生效 → db;否则回落 env 配置。
+func (s *AIModelService) Current(ctx context.Context, kind string) (*CurrentAIModel, error) {
+	kind = normalizeKind(kind)
+	p, err := s.repo.GetDefaultByKind(ctx, kind)
 	switch {
 	case err == nil:
 		return &CurrentAIModel{
@@ -200,11 +244,32 @@ func (s *AIModelService) Current(ctx context.Context) (*CurrentAIModel, error) {
 			BaseURL: p.BaseURL,
 			APIKey:  MaskSecret(p.APIKey),
 			Model:   p.Model,
+			Kind:    kind,
 		}, nil
 	case repository.IsNotFound(err):
+		if kind == AIModelKindEmbedding {
+			return envEmbeddingCurrent(), nil
+		}
+		if kind == AIModelKindDecision {
+			// 决策模型无 env 兜底:未配置档案时返回未配置视图,AI 审批节点走降级策略
+			return &CurrentAIModel{Source: "none", Name: "未配置决策模型", Kind: AIModelKindDecision}, nil
+		}
 		return envCurrent(), nil
 	default:
 		return nil, err
+	}
+}
+
+// CurrentAIModel 增加 Kind 字段(嵌入兜底视图也回 Kind=embedding)。
+func envEmbeddingCurrent() *CurrentAIModel {
+	cfg := config.Get().LLM.Embedding
+	return &CurrentAIModel{
+		Source:  "env",
+		Name:    "环境配置(KB_EMBEDDING_API_KEY)",
+		BaseURL: cfg.BaseURL,
+		APIKey:  MaskSecret(cfg.APIKey),
+		Model:   cfg.Model,
+		Kind:    AIModelKindEmbedding,
 	}
 }
 
@@ -217,6 +282,7 @@ func envCurrent() *CurrentAIModel {
 		BaseURL: cfg.BaseURL,
 		APIKey:  MaskSecret(cfg.APIKey),
 		Model:   cfg.Model,
+		Kind:    AIModelKindChat,
 	}
 }
 
@@ -234,10 +300,14 @@ func validateAIModelRequest(req *SaveAIModelRequest, requireKey bool) error {
 	if strings.TrimSpace(req.BaseURL) == "" {
 		return errors.New("base_url 不能为空")
 	}
+	if !ValidAIModelKind(req.Kind) {
+		return errors.New("模型类型只支持 chat/embedding/decision")
+	}
 	if err := llm.ValidatePublicBaseURL(req.BaseURL); err != nil {
 		return err
 	}
-	if requireKey && !isMaskedSecret(req.APIKey) && strings.TrimSpace(req.APIKey) == "" {
+	// decision 档案 api_key 允许为空(运行时回落 chat 生效档案的 key,同 DashScope 账号)
+	if requireKey && !isMaskedSecret(req.APIKey) && strings.TrimSpace(req.APIKey) == "" && normalizeKind(req.Kind) != AIModelKindDecision {
 		return errors.New("api_key 不能为空")
 	}
 	return nil

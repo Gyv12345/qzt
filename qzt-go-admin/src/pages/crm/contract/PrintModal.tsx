@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import ReactMarkdown from 'react-markdown'
+import { resourceUrlTransform } from '../../../utils/resource'
 import remarkGfm from 'remark-gfm'
 import { Button, Modal, Select, Space, Spin } from 'antd'
 import { PrinterOutlined } from '@ant-design/icons'
@@ -99,6 +100,7 @@ export default function PrintModal({ contractId, onClose }: PrintModalProps) {
           >
             <ReactMarkdown
               remarkPlugins={[remarkGfm]}
+              urlTransform={resourceUrlTransform}
               components={{
                 h1: ({ children }: { children?: ReactNode }) => (
                   <h1 style={{ fontSize: 20, margin: '1.2em 0 .5em' }}>{children}</h1>

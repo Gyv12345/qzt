@@ -31,6 +31,9 @@ export const listAccounts = (params?: AccountQuery) =>
 
 export const createAccount = (data: CreateAccountPayload) => request.post('/finance/accounts', data)
 
+/** 删除科目(软删;被凭证引用/有子科目/种子科目会被后端拒绝) */
+export const deleteAccount = (id: number) => request.delete(`/finance/accounts/${id}`)
+
 // ---------- 记账凭证(分页) ----------
 
 export interface VoucherQuery extends PageParams {

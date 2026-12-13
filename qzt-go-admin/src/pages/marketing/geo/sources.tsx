@@ -22,6 +22,7 @@ import {
 } from '@ant-design/pro-components'
 import { PlayCircleOutlined, ReloadOutlined } from '@ant-design/icons'
 import ReactMarkdown from 'react-markdown'
+import { resourceUrlTransform } from '../../../utils/resource'
 import remarkGfm from 'remark-gfm'
 import Auth from '../../../components/Auth'
 import MarkdownEditor from '../../../components/MarkdownEditor'
@@ -810,7 +811,7 @@ export function SourcesTab() {
             })()}
           </div>
         ) : null}
-        <ReactMarkdown remarkPlugins={[remarkGfm]}>{preview?.content_md ?? ''}</ReactMarkdown>
+        <ReactMarkdown remarkPlugins={[remarkGfm]} urlTransform={resourceUrlTransform}>{preview?.content_md ?? ''}</ReactMarkdown>
       </Drawer>
 
       {/* 新增/编辑 */}

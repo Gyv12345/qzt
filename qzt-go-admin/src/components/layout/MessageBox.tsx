@@ -1,5 +1,5 @@
 import { BellOutlined, CheckOutlined, ReloadOutlined } from '@ant-design/icons'
-import { Badge, Button, Empty, List, Popover, Space, Spin, Tag, Tooltip, Typography } from 'antd'
+import { Badge, Button, Empty, List, Popover, Space, Spin, Tag, Tooltip, Typography, theme } from 'antd'
 import { useEffect, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getUnreadCount, listInbox, markAllMessagesRead, markMessageRead } from '../../services/oa'
@@ -13,6 +13,7 @@ import { useNotificationStore } from '../../stores/notification'
  * - 支持单条已读 / 全部已读
  */
 export default function MessageBox() {
+  const { token } = theme.useToken()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -77,7 +78,7 @@ export default function MessageBox() {
               dataSource={items}
               renderItem={(item) => (
                 <List.Item
-                  style={{ cursor: 'pointer', background: item.is_read ? undefined : 'rgba(22,119,255,0.04)' }}
+                  style={{ cursor: 'pointer', background: item.is_read ? undefined : token.colorPrimaryBg }}
                   onClick={() => {
                     if (item.is_read === 0) handleMarkRead(item.id)
                     // 根据标题跳转
@@ -92,10 +93,10 @@ export default function MessageBox() {
                 >
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontWeight: item.is_read ? 400 : 600 }}>{item.title}</div>
-                    <div style={{ color: 'rgba(0,0,0,0.65)', fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <div style={{ color: token.colorTextSecondary, fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {item.content}
                     </div>
-                    <div style={{ color: 'rgba(0,0,0,0.45)', fontSize: 12 }}>
+                    <div style={{ color: token.colorTextTertiary, fontSize: 12 }}>
                       {item.created_at?.slice(0, 16)}
                     </div>
                   </div>

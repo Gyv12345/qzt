@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef, useCallback } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { App, Button, Card, Drawer, Space, Timeline, Input } from 'antd'
+import { App, Button, Card, Drawer, Space, Timeline, Input, Select } from 'antd'
 import { useEditor, EditorContent } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import { Table } from '@tiptap/extension-table'
@@ -54,7 +54,7 @@ export default function DocumentEditorPage() {
 
   const [title, setTitle] = useState('')
   const [categoryId, setCategoryId] = useState(0)
-  const [, setCategories] = useState<KbCategory[]>([])
+  const [categories, setCategories] = useState<KbCategory[]>([])
   const [status, setStatus] = useState('draft')
   const [versions, setVersions] = useState<KbVersion[]>([])
   const [versionDrawerOpen, setVersionDrawerOpen] = useState(false)
@@ -182,7 +182,7 @@ export default function DocumentEditorPage() {
     try {
       const html = editor.getHTML()
       if (currentDocId) {
-        await updateDocument(currentDocId, { title, content: html, status })
+        await updateDocument(currentDocId, { title, content: html, status, category_id: categoryId })
         message.success('已保存')
         // 刷新版本列表
         const res = await listVersions(currentDocId, { page: 1, page_size: 20 })
@@ -233,6 +233,14 @@ export default function DocumentEditorPage() {
         }
         extra={
           <Space>
+            <Select
+              value={categoryId || undefined}
+              onChange={(v) => setCategoryId(v ?? 0)}
+              placeholder="选择分类"
+              allowClear
+              style={{ minWidth: 140 }}
+              options={(categories || []).map((c) => ({ label: c.name, value: c.id }))}
+            />
             <Button onClick={() => navigate('/kb/document')}>返回列表</Button>
             <Button onClick={() => setVersionDrawerOpen(true)}>版本历史 ({versions.length})</Button>
             {status === 'draft' && <Button onClick={handlePublish}>发布</Button>}

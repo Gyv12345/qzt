@@ -12,7 +12,7 @@ import (
 // ValidateGraph 解析并校验画布图。
 // 规则:恰 1 个 TRIGGER;TRIGGER/ACTION 出边 ≤1;CONDITION 出边 ≥2
 // (出边按 sort 升序,前 N-1 条对应 branches[i],最后一条为兜底边);
-// 所有边两端节点必须存在;无环。
+// 所有边两端节点必须存在;无环(引擎单路径遍历,有环会空转到步数上限)。
 func ValidateGraph(graphJSON string) (wfmodel.Graph, error) {
 	var g wfmodel.Graph
 	if err := json.Unmarshal([]byte(graphJSON), &g); err != nil {
@@ -64,6 +64,42 @@ func validateGraphLinks(g wfmodel.Graph, byNumber map[string]*wfmodel.GraphNode)
 		case wfmodel.NodeTypeCondition:
 			if len(edges) < 2 {
 				return fmt.Errorf("CONDITION 至少 2 条出边(含兜底边): %s", n.Number)
+			}
+		}
+	}
+	return validateGraphAcyclic(g, outEdges)
+}
+
+// validateGraphAcyclic 环检测(TRIGGER/ACTION 出边 ≤1 + CONDITION 多分支下,
+// 引擎走的是"选一条边继续"的单路径,但图中任意环都会让某条路径空转)。
+// DFS 三色标记:0 未访问 / 1 在栈(灰) / 2 已完成,回边即环。
+func validateGraphAcyclic(g wfmodel.Graph, outEdges map[string][]wfmodel.GraphLink) error {
+	const (
+		white = 0
+		gray  = 1
+		black = 2
+	)
+	state := make(map[string]int, len(g.Nodes))
+	var dfs func(from string) error
+	dfs = func(from string) error {
+		state[from] = gray
+		for _, l := range outEdges[from] {
+			switch state[l.To] {
+			case gray:
+				return fmt.Errorf("图中存在环(回边 %s → %s),引擎会无限循环执行", from, l.To)
+			case white:
+				if err := dfs(l.To); err != nil {
+					return err
+				}
+			}
+		}
+		state[from] = black
+		return nil
+	}
+	for _, n := range g.Nodes {
+		if state[n.Number] == white {
+			if err := dfs(n.Number); err != nil {
+				return err
 			}
 		}
 	}

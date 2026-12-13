@@ -18,7 +18,7 @@ import {
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../stores/auth'
 import { fetchUserInfo, logout } from '../services/auth'
-import { getSiteConfig, getVersion } from '../services/system'
+import { getPublicSettings, getSiteConfig, getVersion, reportAudit } from '../services/system'
 import type { SysMenu, SysSiteConfig, SystemVersionInfo } from '../types'
 import { CHANGELOG } from '../config/changelog'
 import MenuIcon from '../components/MenuIcon'
@@ -75,8 +75,10 @@ export default function BasicLayout() {
   /** 内容全屏:隐藏顶栏/侧栏/Tab 栏,只留内容区(Esc 退出) */
   const contentFullscreen = useSettingsStore((s) => s.contentFullscreen)
   const toggleContentFullscreen = useSettingsStore((s) => s.toggleContentFullscreen)
-  /** 页面水印开关:内容区平铺当前登录用户,防截屏外传溯源 */
-  const watermark = useSettingsStore((s) => s.watermark)
+  /** 页面水印全局开关:管理员在「安全与水印」页管控(公开设置接口读取),个人设置抽屉不再提供 */
+  const [wmEnabled, setWmEnabled] = useState(false)
+  /** 水印字色透明度(安全与水印页可调,0.01~0.30,缺省 0.08) */
+  const [wmOpacity, setWmOpacity] = useState(0.08)
   // 水印字色随明暗模式切换(深色下黑字不可见)
   const isDark = useSettingsStore((s) => (s.themeMode === 'auto' ? s.systemDark : s.themeMode === 'dark'))
   const tabs = useTabsStore((s) => s.tabs)
@@ -125,7 +127,29 @@ export default function BasicLayout() {
 
   useEffect(() => {
     if (!userLoaded) load()
+    // 页面水印全局开关(免鉴权公开设置;读取失败不阻塞,水印保持关闭)
+    getPublicSettings()
+      .then((cfg) => {
+        setWmEnabled(!!cfg?.watermark_enabled)
+        if (cfg?.watermark_opacity) setWmOpacity(cfg.watermark_opacity)
+      })
+      .catch(() => {})
   }, [userLoaded])
+
+  // 截图审计:监听 PrintScreen 键上报(尽力而为——浏览器无法感知系统级截图工具,
+  // 如 Win+Shift+S / QQ·微信截图;日志在「安全与水印」页查询)
+  useEffect(() => {
+    let last = 0
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'PrintScreen') return
+      const now = Date.now()
+      if (now - last < 1500) return // 防抖:连按只报一次
+      last = now
+      reportAudit('screenshot', 'PrintScreen 键截图').catch(() => {})
+    }
+    window.addEventListener('keyup', onKey)
+    return () => window.removeEventListener('keyup', onKey)
+  }, [])
 
   /** 一级菜单 = 模块,拆分为业务模块与后台设置 */
   const { businessModules, systemModule } = useMemo(() => {
@@ -426,10 +450,11 @@ export default function BasicLayout() {
         {/* 页面水印:接管 .qzt-content 原本的 flex 位置(包装层 flex:1),内容=当前登录用户 */}
         <Watermark
           className="qzt-watermark"
-          content={watermark && wmText ? wmText : ''}
+          content={wmEnabled && wmText ? wmText : ''}
           style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}
-          font={{ fontSize: 14, color: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.045)' }}
-          gap={[140, 140]}
+          font={{ fontSize: 14, color: isDark ? `rgba(255,255,255,${wmOpacity})` : `rgba(0,0,0,${wmOpacity})` }}
+          gap={[110, 110]}
+          rotate={-22}
           zIndex={9}
         >
         <main className={`qzt-content${multiTab ? ' with-tabs' : ''}`}>

@@ -105,11 +105,9 @@ const CHANNEL_OPTIONS = [
   { value: 'none', label: '不推送(仅站内信)' },
 ]
 
-/** 平台元信息(概览磁贴 + 各配置卡头像/标题共用) */
+/** 平台元信息(平台 Tab 磁贴 + 各配置卡头像/标题共用) */
 interface PlatformMeta {
   key: string
-  /** 配置卡片 DOM 锚点(概览磁贴点击后滚动定位) */
-  anchor: string
   letter: string
   color: string
   name: string
@@ -121,7 +119,6 @@ interface PlatformMeta {
 const PLATFORMS: PlatformMeta[] = [
   {
     key: 'wecom',
-    anchor: 'oauth-card-wecom',
     letter: '企',
     color: '#2f54eb',
     name: '企业微信',
@@ -130,7 +127,6 @@ const PLATFORMS: PlatformMeta[] = [
   },
   {
     key: 'dingtalk',
-    anchor: 'oauth-card-dingtalk',
     letter: '钉',
     color: '#1677ff',
     name: '钉钉',
@@ -139,7 +135,6 @@ const PLATFORMS: PlatformMeta[] = [
   },
   {
     key: 'feishu',
-    anchor: 'oauth-card-feishu',
     letter: '飞',
     color: '#13c2c2',
     name: '飞书',
@@ -148,7 +143,6 @@ const PLATFORMS: PlatformMeta[] = [
   },
   {
     key: 'wechat_mp',
-    anchor: 'oauth-card-wechat',
     letter: '微',
     color: '#07c160',
     name: '微信服务号',
@@ -157,7 +151,6 @@ const PLATFORMS: PlatformMeta[] = [
   },
   {
     key: 'tianyancha',
-    anchor: 'oauth-card-tianyancha',
     letter: '天',
     color: '#fa8c16',
     name: '天眼查',
@@ -165,6 +158,19 @@ const PLATFORMS: PlatformMeta[] = [
     title: '天眼查 MCP 配置(企业工商信息查询)',
   },
 ]
+
+/** 功能与消息通知 Tab(非平台配置:站外推送通道选择 + 通知事件说明) */
+const NOTIFY_TAB: PlatformMeta = {
+  key: 'notify',
+  letter: '通',
+  color: '#faad14',
+  name: '消息通知',
+  desc: '站外推送通道 · 通知事件说明',
+  title: '功能与消息通知说明',
+}
+
+/** 平台 Tab 全集(5 个平台 + 消息通知);顶部磁贴即切换器 */
+const TABS: PlatformMeta[] = [...PLATFORMS, NOTIFY_TAB]
 
 type PlatformStatus = 'on' | 'off' | 'unset'
 
@@ -194,13 +200,10 @@ function Tips({ children }: { children: ReactNode }) {
 const statusOf = (rec: SysOauthConfig | null): PlatformStatus =>
   !rec?.id ? 'unset' : rec.enabled === 1 ? 'on' : 'off'
 
-/** 平滑滚动到对应配置卡片 */
-const scrollToCard = (anchor: string) => {
-  document.getElementById(anchor)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-}
-
 export default function OauthConfigPage() {
   const { message } = App.useApp()
+  /** 当前激活的配置 Tab(平台 key;notify = 功能与消息通知说明) */
+  const [activeTab, setActiveTab] = useState('wecom')
   const [form] = Form.useForm<WecomFormValues>()
   const [loading, setLoading] = useState(false)
   /** 当前企业微信配置记录(单例:provider=wecom 的第一条) */
@@ -338,6 +341,14 @@ export default function OauthConfigPage() {
       }
     }, 3000)
   }
+
+  // 挂载即归零内容区滚动:本页五张卡各带一个密码框,Chrome 系密码管理器
+  // 自动填充会把页面滚到含密码字段的卡片(天眼查卡在最底部,表现为「打开就定位到天眼查」);
+  // 浏览器 scrollRestoration 恢复旧位置同理被归零。
+  useEffect(() => {
+    const main = document.querySelector<HTMLElement>('.qzt-content')
+    if (main) main.scrollTop = 0
+  }, [])
 
   useEffect(() => {
     load()
@@ -601,7 +612,7 @@ export default function OauthConfigPage() {
 
   return (
     <div>
-      {/* 概览磁贴:平台状态一览,点击平滑滚动到对应配置卡片 */}
+      {/* 平台 Tab:顶部磁贴即切换器,点击切换下方配置内容(仅渲染当前 Tab 的卡片) */}
       <div
         style={{
           display: 'grid',
@@ -610,13 +621,16 @@ export default function OauthConfigPage() {
           marginBottom: 16,
         }}
       >
-        {PLATFORMS.map((p) => {
-          const st: PlatformStatus =
-            p.key === 'tianyancha'
-              ? tycConfig?.configured
-                ? 'on'
-                : 'unset'
-              : statusOf(platformRecords[p.key])
+        {TABS.map((p) => {
+          const active = activeTab === p.key
+          const st: PlatformStatus | null =
+            p.key === 'notify'
+              ? null
+              : p.key === 'tianyancha'
+                ? tycConfig?.configured
+                  ? 'on'
+                  : 'unset'
+                : statusOf(platformRecords[p.key])
           return (
             <Card
               key={p.key}
@@ -624,25 +638,35 @@ export default function OauthConfigPage() {
               hoverable
               role="button"
               tabIndex={0}
-              style={{ cursor: 'pointer' }}
-              onClick={() => scrollToCard(p.anchor)}
+              onClick={() => setActiveTab(p.key)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
                   e.preventDefault()
-                  scrollToCard(p.anchor)
+                  setActiveTab(p.key)
                 }
+              }}
+              style={{
+                cursor: 'pointer',
+                borderColor: active ? 'var(--ant-color-primary)' : undefined,
+                background: active ? 'var(--ant-color-primary-bg)' : undefined,
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                 <Avatar shape="square" size={40} style={{ background: p.color, borderRadius: 10, flexShrink: 0 }}>
-                  {p.letter}
+                  {p.key === 'notify' ? <BellOutlined /> : p.letter}
                 </Avatar>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     <span style={{ fontSize: 14, fontWeight: 600 }}>{p.name}</span>
-                    <Tag color={STATUS_META[st].tag} style={{ marginInlineEnd: 0 }}>
-                      {statusText(p.key, st)}
-                    </Tag>
+                    {p.key === 'notify' ? (
+                      <Tag color="processing" style={{ marginInlineEnd: 0 }}>
+                        {CHANNEL_OPTIONS.find((o) => o.value === channel)?.label ?? channel}
+                      </Tag>
+                    ) : (
+                      <Tag color={STATUS_META[st as PlatformStatus].tag} style={{ marginInlineEnd: 0 }}>
+                        {statusText(p.key, st as PlatformStatus)}
+                      </Tag>
+                    )}
                   </div>
                   <div
                     style={{
@@ -663,6 +687,7 @@ export default function OauthConfigPage() {
         })}
       </div>
 
+            {activeTab === 'wecom' && (
       <Card
         id="oauth-card-wecom"
         title={cardTitle('wecom')}
@@ -727,7 +752,7 @@ export default function OauthConfigPage() {
           <ProFormTextArea
             name="extra"
             label="扩展配置"
-            tooltip="JSON 格式,二开时存放额外参数"
+            tooltip="JSON 格式,二开时存放额外参数;客户联系未授权给自建应用时,可将独立 secret 填在 external_secret 字段"
             placeholder='{"key":"value"}'
             colProps={{ span: 24 }}
           />
@@ -739,11 +764,14 @@ export default function OauthConfigPage() {
             JS-SDK → 可信域名」需填写 <code>m.devlovecode.com</code>(仅域名)。
           </p>
           <p style={{ margin: '4px 0' }}>
-            <b>② SCRM</b>：通过此凭证调用企业微信通讯录 / 客户 API(客户、客户群等同步)。
+            <b>② SCRM 客户同步</b>：客户联系功能授权给本自建应用后,直接用此 Secret 调外部联系人 API(企微客户页每日同步+手机号自动绑定);个别企业用客户联系独立 secret 时,可将其填在扩展配置的 <code>external_secret</code> 字段。
           </p>
         </Tips>
       </Card>
+      )}
 
+
+      {activeTab === 'dingtalk' && (
       <Card
         id="oauth-card-dingtalk"
         title={cardTitle('dingtalk')}
@@ -805,7 +833,10 @@ export default function OauthConfigPage() {
           </p>
         </Tips>
       </Card>
+      )}
 
+
+      {activeTab === 'feishu' && (
       <Card
         id="oauth-card-feishu"
         title={cardTitle('feishu')}
@@ -860,7 +891,10 @@ export default function OauthConfigPage() {
           </p>
         </Tips>
       </Card>
+      )}
 
+
+      {activeTab === 'wechat_mp' && (
       <Card
         id="oauth-card-wechat"
         title={cardTitle('wechat_mp')}
@@ -928,7 +962,10 @@ export default function OauthConfigPage() {
           </p>
         </Tips>
       </Card>
+      )}
 
+
+      {activeTab === 'tianyancha' && (
       <Card
         id="oauth-card-tianyancha"
         title={cardTitle('tianyancha')}
@@ -1018,7 +1055,10 @@ export default function OauthConfigPage() {
           </p>
         </Tips>
       </Card>
+      )}
 
+
+      {activeTab === 'notify' && (
       <Card
         id="oauth-card-notify"
         title={
@@ -1085,6 +1125,8 @@ export default function OauthConfigPage() {
           </p>
         </Tips>
       </Card>
+      )}
+
     </div>
   )
 }

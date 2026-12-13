@@ -128,6 +128,7 @@ func buildServer() *server.MCPServer {
 	registerPsiWriteTools(s)
 	// 营销(渠道账号/线索同步日志/手动同步)
 	registerMarketingTools(s)
+	registerAibotTools(s)
 
 	return s
 }
@@ -321,6 +322,14 @@ func wireChatToolsBridge() {
 			return specs
 		},
 	)
+	// 写操作判定桥:悬浮球工具循环据此把写调用拦截为提案(perm_map 口径 method != GET)。
+	apisvc.RegisterChatWriteGate(IsWriteToolName)
+	// 工具中文描述桥:提案确认卡展示人话标题(启动时全量工具构建一次 name→description)。
+	toolDesc := make(map[string]string, 512)
+	for _, t := range ListChatTools(context.Background()) {
+		toolDesc[t.Name] = t.Description
+	}
+	apisvc.RegisterChatToolDescription(func(name string) string { return toolDesc[name] })
 }
 
 // CallChatTool 以指定用户身份进程内调用一个 MCP 工具。

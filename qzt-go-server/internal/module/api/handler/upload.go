@@ -22,6 +22,7 @@ import (
 	"qzt-go-server/internal/middleware"
 	"qzt-go-server/internal/model"
 	"qzt-go-server/internal/module/api/service"
+	syssvc "qzt-go-server/internal/module/system/service"
 	"qzt-go-server/internal/module/system/errcode"
 	"qzt-go-server/internal/pkg/storage"
 	"qzt-go-server/pkg/xlogger"
@@ -61,6 +62,18 @@ func NewUploadHandler() *UploadHandler {
 // @Param        visibility   query     string  false  "可见性: public(默认)/private"  Enums(public, private)
 // @Success      200  {object}  xresponse.Response{data=UploadResult}
 // @Router       /api/upload [post]
+// recordAudit 行为审计埋点(上传/下载签名):失败仅记日志,不回滚业务。
+func recordAudit(c *gin.Context, action, detail string) {
+	syssvc.NewAuditLogService().Record(c.Request.Context(), syssvc.AuditEntry{
+		UserID:    middleware.UserIDPtr(c),
+		Username:  middleware.GetUsername(c),
+		Action:    action,
+		Detail:    detail,
+		IP:        c.ClientIP(),
+		UserAgent: c.Request.UserAgent(),
+	})
+}
+
 func (h *UploadHandler) Upload(c *gin.Context) {
 	// 限制请求体大小，超出直接由 MaxBytesReader 返回错误。
 	// 上限取当前生效存储配置(DB,热切换同步)+ multipart 编码开销兜底;
@@ -108,6 +121,7 @@ func (h *UploadHandler) Upload(c *gin.Context) {
 			xlogger.ErrorfCtx(c.Request.Context(), "上传登记 cloud_file 失败(文件已落盘): user=%d name=%s err=%v",
 				middleware.GetUserID(c), result.OriginalName, rErr)
 		}
+		recordAudit(c, syssvc.AuditActionUpload, result.OriginalName)
 		resourceDomain := strings.TrimRight(strings.TrimSpace(config.Get().Storage.ResourceDomain), "/")
 		response.OK(c, &UploadResult{
 			UploadedFile:   result,
@@ -136,6 +150,7 @@ type STSResult struct {
 	Driver      string `json:"driver"`       // oss / local(local 时前端走后端上传)
 	UploadURL   string `json:"upload_url"`   // OSS PUT 预签名 URL(前端直接 PUT 文件)
 	FileURL     string `json:"file_url"`     // 上传成功后的访问 URL(公共桶=CDN明文;私有桶=objectKey)
+	ObjectKey   string `json:"object_key"`   // 对象 key(前端落库 object_key 列用,修复此前误存完整 URL 的污染)
 	ContentType string `json:"content_type"` // 文件 MIME(PUT 时需带 Content-Type header)
 }
 
@@ -231,27 +246,27 @@ func (h *UploadHandler) STS(c *gin.Context) {
 		return
 	}
 
-	// 拼最终访问 URL:公共桶用 CDN 明文,私有桶返回 objectKey(前端落库,后续走 /api/file/sign 取下载 URL)
+	// 拼最终访问 URL:公共桶统一走驱动 PublicURL(CDN 直链 → 应用入口 → 源站兜底,
+	// P-S2 口径);私有桶返回 objectKey(前端落库,后续走 /api/file/sign 取下载 URL)。
 	var fileURL string
 	if usePrivate {
 		fileURL = objectKey
 	} else {
-		cdnDomain := storageCfg.OSS.CustomDomain
-		if cdnDomain == "" {
-			cdnDomain = storageCfg.ResourceDomain
+		if uploader := app.GetUploader(); uploader != nil {
+			fileURL = uploader.PublicURL(objectKey)
 		}
-		if cdnDomain == "" {
-			// CDN/自定义域名都未配置时回退公共桶默认公网域名(注释口径如此,此前实现缺失导致拼出相对路径、前端预览裂图)
-			cdnDomain = fmt.Sprintf("https://%s.%s", storageCfg.OSS.BucketName, strings.TrimPrefix(strings.TrimPrefix(storageCfg.OSS.Endpoint, "https://"), "http://"))
+		if fileURL == "" {
+			// Uploader 未初始化的最后兜底(与历史行为一致,保持可用)
+			host := strings.TrimPrefix(strings.TrimPrefix(storageCfg.OSS.Endpoint, "https://"), "http://")
+			fileURL = fmt.Sprintf("https://%s.%s/%s", storageCfg.OSS.BucketName, host, objectKey)
 		}
-		cdnDomain = strings.TrimRight(cdnDomain, "/")
-		fileURL = cdnDomain + "/" + objectKey
 	}
 
 	response.OK(c, &STSResult{
 		Driver:      "oss",
 		UploadURL:   uploadURL,
 		FileURL:     fileURL,
+		ObjectKey:   objectKey,
 		ContentType: contentType,
 	})
 }
@@ -312,6 +327,7 @@ func (h *UploadHandler) Sign(c *gin.Context) {
 		return
 	}
 
+	recordAudit(c, syssvc.AuditActionDownload, att.FileName)
 	response.OK(c, &SignResult{URL: signedURL})
 }
 
@@ -390,6 +406,78 @@ func (h *UploadHandler) Download(c *gin.Context) {
 
 	// attachment 触发下载(私有文件默认不内联)
 	c.FileAttachment(filePath, filepath.Base(decodedKey))
+}
+
+// Public 公共文件应用稳定入口(P-S2):存储未配置 CDN 域名时,公共 URL 形如
+// {resource_domain}/api/file/pub?k=<key>。免登录(公共桶资源本就公开):
+//   - local 驱动:直接流式返回公共目录文件;
+//   - oss/s3 驱动:302 到 CDN 直链(若已配置)或源站域名。
+//
+// 302 目标带 Cache-Control 让浏览器缓存跳转,减少重复回源。
+// @Summary  公共文件访问入口
+// @Description  公共桶文件经此入口 302 到直链/源站;local 模式直接返回文件内容
+// @Tags      公共接口
+// @Produce   application/octet-stream
+// @Param     k   query  string  true  "文件 objectKey(形如 2026/12/02/xxx.png)"
+// @Router    /api/file/pub [get]
+func (h *UploadHandler) Public(c *gin.Context) {
+	key := strings.TrimPrefix(strings.TrimSpace(c.Query("k")), "/")
+	if key == "" || !storage.ValidObjectKey(key) {
+		response.Fail(c, errcode.ErrParam, "非法文件路径")
+		return
+	}
+
+	storageCfg := config.Get().Storage
+	driver := strings.ToLower(strings.TrimSpace(storageCfg.Driver))
+
+	// local:公共目录直接 serve(key 已过 ValidObjectKey,无 .. 段;Abs 前缀校验双保险)
+	if driver == "" || driver == config.StorageDriverLocal {
+		publicDir := storageCfg.LocalPath
+		if publicDir == "" {
+			publicDir = "./storage/public"
+		}
+		filePath := filepath.Join(publicDir, filepath.FromSlash(key))
+		absDir, err := filepath.Abs(publicDir)
+		if err != nil {
+			response.Fail(c, errcode.ErrServer, "解析公共目录失败")
+			return
+		}
+		absFile, err := filepath.Abs(filePath)
+		if err != nil {
+			response.Fail(c, errcode.ErrServer, "解析文件路径失败")
+			return
+		}
+		if absFile != absDir && !strings.HasPrefix(absFile, absDir+string(filepath.Separator)) {
+			response.Fail(c, errcode.ErrParam, "非法文件路径")
+			return
+		}
+		if _, err := os.Stat(filePath); err != nil {
+			response.Fail(c, errcode.ErrNotFound, "文件不存在")
+			return
+		}
+		c.File(filePath)
+		return
+	}
+
+	// oss/s3:先取驱动 PublicURL;若因 CDN 与资源域名都未配置而回环到本入口
+	// (返回值含 PubEntryPath),再手工拼源站兜底,保证永不 302 到自己。
+	target := ""
+	if uploader := app.GetUploader(); uploader != nil {
+		target = uploader.PublicURL(key)
+	}
+	if target == "" || strings.Contains(target, storage.PubEntryPath) {
+		if driver == config.StorageDriverOSS && storageCfg.OSS.BucketName != "" {
+			host := strings.TrimPrefix(strings.TrimPrefix(storageCfg.OSS.Endpoint, "https://"), "http://")
+			host = strings.TrimSuffix(host, "/")
+			target = fmt.Sprintf("https://%s.%s/%s", storageCfg.OSS.BucketName, host, key)
+		} else {
+			response.Fail(c, errcode.ErrServer, "存储未配置 CDN 域名或资源域名,无法定位文件")
+			return
+		}
+	}
+
+	c.Header("Cache-Control", "public, max-age=3600")
+	c.Redirect(http.StatusFound, target)
 }
 
 // randomHex 生成 n 字节的随机十六进制字符串。

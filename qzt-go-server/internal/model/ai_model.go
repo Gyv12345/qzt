@@ -18,6 +18,8 @@ type AIModel struct {
 	APIKey string `json:"-" gorm:"size:255;not null;comment:供应商API Key(列表脱敏只回尾4位)"`
 	// 模型标识(如 deepseek-chat/qwen-plus)
 	Model string `json:"model" gorm:"size:100;not null;comment:模型标识(如deepseek-chat)"`
+	// 模型类型:chat聊天 / embedding嵌入(知识库向量化);同类型内单条 is_default 生效
+	Kind string `json:"kind" gorm:"size:20;not null;default:'chat';comment:模型类型chat/embedding"`
 	// 是否当前生效(全表仅一条为1)
 	IsDefault int8 `json:"is_default" gorm:"not null;default:0;comment:是否当前生效(全表仅一条为1)"`
 	// 是否启用(0=停用档案不可激活)

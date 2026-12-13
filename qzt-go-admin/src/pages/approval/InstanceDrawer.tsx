@@ -62,6 +62,9 @@ const RESULT_TAG: Record<string, { color: string; text: string }> = {
   APPROVE: { color: 'success', text: '通过' },
   REJECT: { color: 'error', text: '已驳回' },
   AUTO_PASS: { color: 'default', text: '自动通过' },
+  AI_PASS: { color: 'geekblue', text: 'AI 通过' },
+  AI_REJECT: { color: 'volcano', text: 'AI 拒绝' },
+  AI_FALLBACK: { color: 'orange', text: 'AI 降级转人工' },
   TRANSFER: { color: 'gold', text: '转办' },
   DELEGATE: { color: 'purple', text: '委托' },
 }

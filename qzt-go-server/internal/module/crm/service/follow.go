@@ -148,6 +148,10 @@ func (s *FollowService) syncLinkedFollow(ctx context.Context, ownerID uint, foll
 		if err := s.leadSvc.UpdateFollow(ctx, *leadID, ownerID, followTime); err != nil {
 			xlogger.ErrorfCtx(ctx, "更新线索跟进信息失败 leadID=%d: %v", *leadID, err)
 		}
+		// P-F9 跟进影响线索评分,联动刷新(异步,失败仅记日志;覆盖新建记录与计划转记录两条路径)
+		go func(id uint) {
+			_ = NewLeadScoreService().RefreshOne(context.Background(), id)
+		}(*leadID)
 	}
 	if customerID != nil {
 		if err := s.customerSvc.UpdateFollow(ctx, *customerID, ownerID, followTime); err != nil {

@@ -27,6 +27,10 @@ export interface CrmLead {
   pool_id: number | null
   collection_time: string | null
   pool_reason: string
+  /** 线索评分(0-100,P-F9 规则引擎刷新;0=未评分) */
+  score: number
+  /** 最近评分时间 */
+  last_scored_at: string | null
   /** 转化后的客户ID, null=未转化 */
   converted_customer_id: number | null
   converted_at: string | null

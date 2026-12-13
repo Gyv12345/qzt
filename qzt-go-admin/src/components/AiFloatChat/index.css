@@ -313,3 +313,154 @@ body.qzt-theme-dark .ai-float-thinking-body {
 body.qzt-theme-dark .ai-float-elapsed {
   color: var(--ant-color-text-tertiary);
 }
+
+/* ---------- 写操作提案确认卡(AI 提案→人批准→执行→审计) ---------- */
+.ai-float-proposals {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.ai-float-proposal {
+  border: 1px solid var(--ant-color-warning-border, #ffd591);
+  background: var(--ant-color-warning-bg, #fffbe6);
+  border-radius: 8px;
+  padding: 8px 10px;
+  max-width: 100%;
+}
+.ai-float-proposal-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.ai-float-proposal-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ant-color-text, rgba(0, 0, 0, 0.88));
+  flex: 1;
+}
+.ai-float-proposal-tool {
+  font-size: 12px;
+  font-family: 'SF Mono', Menlo, Consolas, monospace;
+  color: var(--ant-color-text-secondary, rgba(0, 0, 0, 0.65));
+  margin-bottom: 4px;
+  word-break: break-all;
+}
+.ai-float-proposal-rows {
+  margin: 0 0 8px;
+  padding: 6px 8px;
+  background: var(--ant-color-fill-quaternary, rgba(0, 0, 0, 0.04));
+  border-radius: 6px;
+  max-height: 140px;
+  overflow: auto;
+}
+.ai-float-proposal-row {
+  display: flex;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.7;
+  word-break: break-all;
+}
+.ai-float-proposal-key {
+  flex-shrink: 0;
+  color: var(--ant-color-text-tertiary, rgba(0, 0, 0, 0.45));
+}
+.ai-float-proposal-value {
+  color: var(--ant-color-text, rgba(0, 0, 0, 0.88));
+  min-width: 0;
+}
+.ai-float-proposal-actions {
+  display: flex;
+  gap: 8px;
+}
+body.qzt-theme-dark .ai-float-proposal {
+  border-color: var(--ant-color-warning-border);
+  background: var(--ant-color-warning-bg);
+}
+body.qzt-theme-dark .ai-float-proposal-title {
+  color: var(--ant-color-text);
+}
+body.qzt-theme-dark .ai-float-proposal-tool {
+  color: var(--ant-color-text-secondary);
+}
+body.qzt-theme-dark .ai-float-proposal-rows {
+  background: var(--ant-color-fill-quaternary);
+}
+body.qzt-theme-dark .ai-float-proposal-key {
+  color: var(--ant-color-text-tertiary);
+}
+body.qzt-theme-dark .ai-float-proposal-value {
+  color: var(--ant-color-text);
+}
+
+/* ---------- 气泡内 markdown 渲染(react-markdown 输出原生标签,窄面板收敛排版) ---------- */
+.ai-float-md > :first-child { margin-top: 0; }
+.ai-float-md > :last-child { margin-bottom: 0; }
+.ai-float-md p { margin: 4px 0; }
+.ai-float-md h1, .ai-float-md h2, .ai-float-md h3, .ai-float-md h4 {
+  margin: 8px 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.ai-float-md ul, .ai-float-md ol { margin: 4px 0; padding-left: 18px; }
+.ai-float-md li { margin: 2px 0; }
+.ai-float-md strong { font-weight: 600; }
+.ai-float-md a { color: var(--ant-color-primary, #1677ff); word-break: break-all; }
+.ai-float-md code {
+  padding: 1px 5px;
+  font-size: 12px;
+  font-family: 'SF Mono', Menlo, Consolas, monospace;
+  background: var(--ant-color-fill-tertiary, rgba(0, 0, 0, 0.06));
+  border-radius: 4px;
+}
+.ai-float-md pre {
+  margin: 6px 0;
+  padding: 8px 10px;
+  background: var(--ant-color-fill-tertiary, rgba(0, 0, 0, 0.06));
+  border-radius: 6px;
+  overflow: auto;
+  max-height: 200px;
+}
+.ai-float-md pre code { padding: 0; background: none; }
+.ai-float-md blockquote {
+  margin: 6px 0;
+  padding: 2px 10px;
+  border-left: 3px solid var(--ant-color-border-secondary, #d9d9d9);
+  color: var(--ant-color-text-secondary, rgba(0, 0, 0, 0.65));
+}
+/* 表格:窄面板内横向滚动,不撑爆气泡 */
+.ai-float-md table {
+  margin: 6px 0;
+  border-collapse: collapse;
+  font-size: 12px;
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.ai-float-md th, .ai-float-md td {
+  border: 1px solid var(--ant-color-border-secondary, #d9d9d9);
+  padding: 4px 8px;
+  text-align: left;
+  white-space: nowrap;
+}
+.ai-float-md th {
+  background: var(--ant-color-fill-tertiary, rgba(0, 0, 0, 0.06));
+  font-weight: 600;
+}
+
+/* ---------- AI 球留资卡(演示访客) ---------- */
+.ai-float-leadform {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ai-float-leadform-err {
+  font-size: 12px;
+  color: var(--ant-color-error, #dc2626);
+}
+.ai-float-leadform-done {
+  font-size: 13px;
+  color: var(--ant-color-success, #389e0d);
+}

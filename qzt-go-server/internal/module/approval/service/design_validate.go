@@ -25,6 +25,7 @@ const (
 	nodeTypeEnd       = "END"
 	nodeTypeApprover  = "APPROVER"
 	nodeTypeCondition = "CONDITION"
+	nodeTypeAI        = "AI_APPROVER"
 )
 
 // ValidateDesignGraph 校验设计图拓扑,返回首个违规的中文描述。
@@ -60,6 +61,12 @@ func ValidateDesignGraph(req *SaveDesignRequest) error {
 		condByNode[c.NodeNumber] = c.ConditionConfig
 	}
 
+	// AI 配置索引
+	aiByNode := make(map[string]string, len(req.AiConfigs))
+	for _, c := range req.AiConfigs {
+		aiByNode[c.NodeNumber] = c.AiConfig
+	}
+
 	// 出边统计
 	outLinks := make(map[string][]string) // from number → to numbers
 	for _, l := range req.Links {
@@ -85,6 +92,16 @@ func ValidateDesignGraph(req *SaveDesignRequest) error {
 			}
 			cfg := condByNode[n.Number]
 			if err := validateConditionRules(n.Name, cfg); err != nil {
+				return err
+			}
+		}
+
+		// AI 审批节点:出边恰好 1 条 + 审批规则必填(降级策略由运行时缺省兜底,不强制配置)
+		if n.NodeType == nodeTypeAI {
+			if len(outs) != 1 {
+				return fmt.Errorf("AI 审批节点「%s」必须恰好连出 1 条线,当前 %d 条", n.Name, len(outs))
+			}
+			if err := validateAINodeRules(n.Name, aiByNode[n.Number]); err != nil {
 				return err
 			}
 		}
@@ -132,6 +149,21 @@ func validateConditionRules(nodeName, cfgJSON string) error {
 		if strings.TrimSpace(c.Value) == "" {
 			return fmt.Errorf("条件节点「%s」第 %d 条规则未填写比较值", nodeName, i+1)
 		}
+	}
+	return nil
+}
+
+// validateAINodeRules 校验 AI 审批节点的规则配置(规则必填;阈值/降级策略运行时缺省兜底)。
+func validateAINodeRules(nodeName, cfgJSON string) error {
+	if strings.TrimSpace(cfgJSON) == "" {
+		return fmt.Errorf("AI 审批节点「%s」未配置审批规则,请选中节点在右侧填写", nodeName)
+	}
+	var cfg aiNodeConfig
+	if err := json.Unmarshal([]byte(cfgJSON), &cfg); err != nil {
+		return fmt.Errorf("AI 审批节点「%s」的配置无法解析,请重新配置", nodeName)
+	}
+	if strings.TrimSpace(cfg.Rules) == "" {
+		return fmt.Errorf("AI 审批节点「%s」未填写审批规则,请描述通过/拒绝的评判标准", nodeName)
 	}
 	return nil
 }

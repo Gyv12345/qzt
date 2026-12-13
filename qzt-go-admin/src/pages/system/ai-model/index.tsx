@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Alert, App, Button, Popconfirm, Switch, Tag, Tooltip, Typography } from 'antd'
+import { Alert, App, Button, Popconfirm, Segmented, Switch, Tag, Tooltip, Typography } from 'antd'
 import type { ActionType, ProColumns } from '@ant-design/pro-components'
-import { ModalForm, ProFormText, ProFormTextArea, ProTable } from '@ant-design/pro-components'
+import { ModalForm, ProFormSelect, ProFormText, ProFormTextArea, ProTable } from '@ant-design/pro-components'
 import { pageIndexColumn } from '../../../components/IndexTag'
 import {
   activateAiModel,
@@ -11,7 +11,10 @@ import {
   listAiModels,
   updateAiModel,
 } from '../../../services/system'
-import type { AiCurrentModel, AiModel, AiModelPayload } from '../../../types/ai'
+import type { AiCurrentModel, AiModel, AiModelKind, AiModelPayload } from '../../../types/ai'
+
+/** 顶部筛选档位:all=全部 / chat=聊天模型 / embedding=嵌入模型 */
+type KindFilter = AiModelKind | 'all'
 
 /** 编辑时密钥留空或保持 **** 开头 = 不修改:回传原脱敏值,后端识别 **** 前缀后保留旧密钥 */
 const resolveApiKey = (input: string | undefined, editing: AiModel | null): string | undefined => {
@@ -21,6 +24,7 @@ const resolveApiKey = (input: string | undefined, editing: AiModel | null): stri
 }
 
 interface AiModelFormValues {
+  kind: AiModelKind
   name: string
   base_url: string
   model: string
@@ -28,26 +32,38 @@ interface AiModelFormValues {
   remark?: string
 }
 
-/** AI 模型控制台(P30):统一 LLM 网关的模型档案管理,启用即热切换、无需重启。 */
+/** AI 模型控制台(P30):统一 LLM 网关的模型档案管理,分聊天/嵌入两型,启用即热切换、无需重启。 */
 export default function AiModelPage() {
   const { message } = App.useApp()
   const actionRef = useRef<ActionType>(null)
   const [list, setList] = useState<AiModel[]>([])
   const [loading, setLoading] = useState(false)
-  const [current, setCurrent] = useState<AiCurrentModel | null>(null)
+  const [kindFilter, setKindFilter] = useState<KindFilter>('all')
+  const [currentChat, setCurrentChat] = useState<AiCurrentModel | null>(null)
+  const [currentEmbedding, setCurrentEmbedding] = useState<AiCurrentModel | null>(null)
+  const [currentDecision, setCurrentDecision] = useState<AiCurrentModel | null>(null)
   const [modalOpen, setModalOpen] = useState(false)
   const [editing, setEditing] = useState<AiModel | null>(null)
+  /** 表单当前类型(新建 api_key 必填校验按类型豁免:decision 可空回落聊天档案) */
+  const [formKind, setFormKind] = useState<AiModelKind>('chat')
 
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const [models, cur] = await Promise.all([listAiModels(), getCurrentAiModel()])
+      const [models, curChat, curEmbedding, curDecision] = await Promise.all([
+        listAiModels(kindFilter === 'all' ? undefined : kindFilter),
+        getCurrentAiModel('chat'),
+        getCurrentAiModel('embedding'),
+        getCurrentAiModel('decision'),
+      ])
       setList(models)
-      setCurrent(cur)
+      setCurrentChat(curChat)
+      setCurrentEmbedding(curEmbedding)
+      setCurrentDecision(curDecision)
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [kindFilter])
 
   useEffect(() => {
     load()
@@ -56,7 +72,13 @@ export default function AiModelPage() {
   const handleActivate = async (record: AiModel) => {
     try {
       await activateAiModel(record.id)
-      message.success(`已启用「${record.name}」,后续 AI 对话与场景将使用该模型`)
+      message.success(
+        record.kind === 'embedding'
+          ? `已启用「${record.name}」,知识库向量检索将使用该模型;建议在知识库页对文档执行「重建索引」`
+          : record.kind === 'decision'
+            ? `已启用「${record.name}」,AI 审批节点将使用该决策模型`
+            : `已启用「${record.name}」,后续 AI 对话与场景将使用该模型`,
+      )
       await load()
     } catch {
       /* 失败提示已由请求层统一弹出 */
@@ -94,6 +116,19 @@ export default function AiModelPage() {
       ),
     },
     {
+      title: '类型',
+      dataIndex: 'kind',
+      width: 80,
+      render: (_, r) =>
+        r.kind === 'embedding' ? (
+          <Tag color="purple">嵌入</Tag>
+        ) : r.kind === 'decision' ? (
+          <Tag color="magenta">决策</Tag>
+        ) : (
+          <Tag color="blue">聊天</Tag>
+        ),
+    },
+    {
       title: '模型标识',
       dataIndex: 'model',
       width: 180,
@@ -127,6 +162,8 @@ export default function AiModelPage() {
         const isDefault = !!record.is_default
         // 后端规则:enabled=0 的档案不可激活(「已停用的档案不可启用」)
         const stopped = record.enabled !== 1
+        // 启用语义按类型区分:同类型内唯一生效,聊天与嵌入互不干扰
+        const isEmbedding = record.kind === 'embedding'
         return [
           <Button
             key="edit"
@@ -141,8 +178,12 @@ export default function AiModelPage() {
           </Button>,
           <Tooltip key="activate" title={stopped ? '该档案已停用,不可启用' : undefined}>
             <Popconfirm
-              title="确认启用该模型?"
-              description="切换后立即生效,后续 AI 对话与场景将使用该模型"
+              title={isEmbedding ? '确认启用该嵌入模型?' : '确认启用该聊天模型?'}
+              description={
+                isEmbedding
+                  ? '激活后知识库向量检索将使用该模型,建议激活后在知识库页对文档执行「重建索引」'
+                  : '切换后立即生效,后续 AI 对话与场景将使用该模型'
+              }
               onConfirm={() => handleActivate(record)}
               disabled={isDefault || stopped}
             >
@@ -168,10 +209,11 @@ export default function AiModelPage() {
     },
   ]
 
-  /** 顶部 Alert:当前生效模型(source=env 时提示先录入档案再启用) */
-  const renderCurrentAlert = () => {
-    if (!current) return null
-    if (current.source === 'db' && current.name) {
+  /** 顶部 Alert:按类型各展示一条当前生效(source=env 时提示先录入档案再启用) */
+  const renderCurrentAlert = (cur: AiCurrentModel | null, kind: AiModelKind) => {
+    if (!cur) return null
+    const kindLabel = kind === 'embedding' ? '嵌入模型' : kind === 'decision' ? '决策模型' : '聊天模型'
+    if (cur.source === 'db' && cur.name) {
       return (
         <Alert
           type="success"
@@ -179,11 +221,11 @@ export default function AiModelPage() {
           style={{ marginBottom: 16 }}
           message={
             <span>
-              当前生效模型:<b>{current.name}</b>
-              {current.model ? <Tag color="green" style={{ marginLeft: 8 }}>{current.model}</Tag> : null}
+              当前生效{kindLabel}:<b>{cur.name}</b>
+              {cur.model ? <Tag color="green" style={{ marginLeft: 8 }}>{cur.model}</Tag> : null}
             </span>
           }
-          description={current.base_url ? `端点:${current.base_url}` : undefined}
+          description={cur.base_url ? `端点:${cur.base_url}` : undefined}
         />
       )
     }
@@ -192,21 +234,31 @@ export default function AiModelPage() {
         type="warning"
         showIcon
         style={{ marginBottom: 16 }}
-        message="当前使用环境变量配置"
+        message={
+          kind === 'decision'
+            ? '决策模型未配置,AI 审批节点将一律按降级策略转人工'
+            : `当前${kindLabel}使用环境变量配置`
+        }
         description={
           <div style={{ fontSize: 13, lineHeight: 1.8 }}>
             <div>
-              AI 能力当前由服务器环境变量(LLM_API_KEY 等)提供。录入模型档案并启用后即可切换到库内档案,热切换立即生效、无需重启。
+              {kind === 'embedding'
+                ? '知识库向量检索当前由服务器环境变量(KB_EMBEDDING_API_KEY 等)提供。录入嵌入模型档案并启用后即可切换到库内档案,热切换立即生效、无需重启。'
+                : kind === 'decision'
+                  ? '录入 kind=决策 的档案(base_url 填百炼 workspace apiHost)并启用后,AI 审批节点可用;api_key 可空,运行时回落聊天生效档案。'
+                  : 'AI 能力当前由服务器环境变量(LLM_API_KEY 等)提供。录入模型档案并启用后即可切换到库内档案,热切换立即生效、无需重启。'}
             </div>
-            {(current.model || current.base_url) && (
+            {(cur.model || cur.base_url) && (
               <div style={{ color: 'rgba(0,0,0,0.65)' }}>
-                {current.model ? <>生效模型:{current.model}</> : null}
-                {current.model && current.base_url ? <span style={{ margin: '0 8px' }}>·</span> : null}
-                {current.base_url ? <>端点:{current.base_url}</> : null}
+                {cur.model ? <>生效模型:{cur.model}</> : null}
+                {cur.model && cur.base_url ? <span style={{ margin: '0 8px' }}>·</span> : null}
+                {cur.base_url ? <>端点:{cur.base_url}</> : null}
               </div>
             )}
-            {current.api_key === '' && (
-              <div style={{ color: '#d46b08' }}>环境变量未配置 API Key,AI 功能暂不可用。</div>
+            {cur.api_key === '' && kind !== 'decision' && (
+              <div style={{ color: '#d46b08' }}>
+                环境变量未配置 API Key,{kind === 'embedding' ? '知识库向量化暂不可用' : 'AI 功能暂不可用'}。
+              </div>
             )}
           </div>
         }
@@ -216,7 +268,28 @@ export default function AiModelPage() {
 
   return (
     <div>
-      {renderCurrentAlert()}
+      <Alert
+        type="info"
+        showIcon
+        style={{ marginBottom: 16 }}
+        message="聊天模型供 AI 对话/悬浮球/AI 助手使用;嵌入模型供知识库向量化;决策模型供审批流 AI 节点使用(systemone 协议,api_key 可空回落聊天档案)。同一类型内仅一条档案生效。"
+      />
+      {renderCurrentAlert(currentChat, 'chat')}
+      {renderCurrentAlert(currentEmbedding, 'embedding')}
+      {renderCurrentAlert(currentDecision, 'decision')}
+
+      <div style={{ marginBottom: 16 }}>
+        <Segmented
+          value={kindFilter}
+          onChange={(v) => setKindFilter(v as KindFilter)}
+          options={[
+            { label: '全部', value: 'all' },
+            { label: '聊天模型', value: 'chat' },
+            { label: '嵌入模型', value: 'embedding' },
+            { label: '决策模型', value: 'decision' },
+          ]}
+        />
+      </div>
 
       <ProTable<AiModel>
         headerTitle="AI 模型档案"
@@ -249,11 +322,14 @@ export default function AiModelPage() {
         open={modalOpen}
         onOpenChange={(open) => {
           setModalOpen(open)
+          setFormKind(editing?.kind ?? 'chat')
           if (!open) setEditing(null)
         }}
         modalProps={{ destroyOnHidden: true, width: 640, maskClosable: false }}
         grid
         initialValues={{
+          // 类型创建后不可改:编辑锁定为原类型,新建默认聊天模型
+          kind: editing?.kind ?? 'chat',
           name: editing?.name,
           base_url: editing?.base_url,
           model: editing?.model,
@@ -271,10 +347,11 @@ export default function AiModelPage() {
             remark: values.remark,
           }
           if (editing) {
+            // 类型创建后不可改(后端 Update 忽略 kind),不传该字段
             await updateAiModel(editing.id, payload)
             message.success('模型档案已更新')
           } else {
-            await createAiModel(payload)
+            await createAiModel({ ...payload, kind: values.kind })
             message.success('模型档案已创建')
           }
           setModalOpen(false)
@@ -282,6 +359,28 @@ export default function AiModelPage() {
           return true
         }}
       >
+        <ProFormSelect
+          name="kind"
+          label="模型类型"
+          disabled={!!editing}
+          onChange={(v) => setFormKind((v ?? 'chat') as AiModelKind)}
+          tooltip={editing ? '类型创建后不可修改' : undefined}
+          rules={[{ required: true, message: '请选择模型类型' }]}
+          options={[
+            { label: '聊天模型(AI 对话、悬浮球、AI 助手机器人用)', value: 'chat' },
+            {
+              label:
+                '嵌入模型(知识库向量化用,任意 OpenAI 兼容 /embeddings 端点,如通义 text-embedding-v3、硅基流动 BAAI/bge-m3)',
+              value: 'embedding',
+            },
+            {
+              label:
+                '决策模型(审批流 AI 节点用,百炼 systemone 端点;api_key 可空,运行时回落聊天档案)',
+              value: 'decision',
+            },
+          ]}
+          colProps={{ span: 12 }}
+        />
         <ProFormText
           name="name"
           label="模型名称"
@@ -315,7 +414,7 @@ export default function AiModelPage() {
           placeholder={editing ? '留空表示不修改' : '服务商提供的 API Key'}
           extra={apiKeyExtra()}
           rules={[
-            ...(editing
+            ...(editing || formKind === 'decision'
               ? []
               : [
                   { required: true, message: '请输入 API 密钥' },

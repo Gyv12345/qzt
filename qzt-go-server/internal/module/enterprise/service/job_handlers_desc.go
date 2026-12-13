@@ -24,6 +24,7 @@ var JobHandlerDesc = map[string]string{
 	"marketing.feiyu.pull":     "营销线索拉取(抖音/飞书)",
 	"open.webhook.dispatch":    "Webhook 事件投递",
 	"open.webhook.cleanup":     "Webhook 日志清理",
+	"sys.joblog.cleanup":       "任务日志清理",
 }
 
 // JobHandlerLabel 取处理器中文名,未登记回退注册名。

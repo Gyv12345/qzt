@@ -41,6 +41,16 @@ export const updateDocument = (id: number, data: { category_id?: number; title?:
 export const deleteDocument = (id: number) =>
   request.delete(`/kb/documents/${id}`)
 
+/** 上传文件创建文档（multipart；服务端异步解析，返回后需轮询详情 ingest_status 直至 done/failed） */
+export const uploadKbDocument = (file: File, opts?: { title?: string; category_id?: number }) => {
+  const form = new FormData()
+  form.append('file', file)
+  if (opts?.title) form.append('title', opts.title)
+  if (opts?.category_id) form.append('category_id', String(opts.category_id))
+  // 大文件（上限 50MB）上传耗时长，走比全局 15s 更长的超时
+  return request.post<unknown, KbDocument>('/kb/documents/upload', form, { timeout: 120000 })
+}
+
 /** 强制重建文档向量切片（P17 RAG） */
 export const reindexDocument = (id: number) =>
   request.post<unknown, { chunks: number }>(`/kb/documents/${id}/reindex`)

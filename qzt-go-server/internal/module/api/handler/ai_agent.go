@@ -22,20 +22,27 @@ func NewAIAgentHandler() *AIAgentHandler {
 
 // Run 运行场景智能体
 // @Summary      AI 场景智能体运行
-// @Description  scenario=insight(经营洞察;全公司口径,需具备销售趋势的查看权限,否则 10004)/approval-summary(审批助手)/daily-report(日报生成):无 body,采集真实业务数据构建提示词走统一LLM网关(feature=ai.agent记账);scenario=followup-draft(跟进草稿):body 传 customer_id 或 lead_id + template,为销售起草一条跟进消息草稿,需对该客户/线索有查看权限,需 sys_config ai.chat_enabled=1(默认关)
+// @Description  scenario=insight(经营洞察;全公司口径,需具备销售趋势的查看权限,否则 10004)/approval-summary(审批助手)/daily-report(日报生成):无 body,采集真实业务数据构建提示词走统一LLM网关(feature=ai.agent记账);scenario=followup-draft(跟进草稿):body 传 customer_id 或 lead_id + template,为销售起草一条跟进消息草稿,需对该客户/线索有查看权限;scenario=followup-extract(跟进结构化):body 传 customer_id/lead_id/opportunity_id 三选一 + raw_text 沟通原文,提取结构化信号与跟进文本草稿;scenario=customer-insight(客户画像):body 传 customer_id,拉全部跟进+商机生成四段画像。均需 sys_config ai.chat_enabled=1(默认关)
 // @Tags         AI场景智能体
 // @Accept       json
 // @Produce      json
 // @Security     BearerAuth
-// @Param        scenario  path  string                       true  "场景:insight/approval-summary/daily-report/followup-draft"
-// @Param        body      body  service.FollowupDraftRequest  false "跟进草稿入参(仅 scenario=followup-draft 时读取)"
+// @Param        scenario  path  string                       true  "场景:insight/approval-summary/daily-report/followup-draft/followup-extract/customer-insight"
+// @Param        body      body  service.FollowupDraftRequest  false "入参(followup-draft/followup-extract/customer-insight 时读取)"
 // @Success      200  {object}  xresponse.Response
 // @Router       /api/ai/agents/{scenario}/run [post]
 func (h *AIAgentHandler) Run(c *gin.Context) {
 	scenario := c.Param("scenario")
-	// 跟进草稿带入参(客户/线索 + 模板),与其余三个「无 body、自己取数」的场景分流处理
-	if scenario == service.ScenarioFollowupDraft {
+	// 带入参的场景(客户/线索/商机维度),与其余「无 body、自己取数」的场景分流处理
+	switch scenario {
+	case service.ScenarioFollowupDraft:
 		h.runFollowupDraft(c)
+		return
+	case service.ScenarioFollowupExtract:
+		h.runFollowupExtract(c)
+		return
+	case service.ScenarioCustomerInsight:
+		h.runCustomerInsight(c)
 		return
 	}
 	out, err := service.RunAgent(c.Request.Context(), middleware.GetUserID(c), middleware.GetRoleCodes(c), scenario)
@@ -61,6 +68,44 @@ func (h *AIAgentHandler) runFollowupDraft(c *gin.Context) {
 	out, err := service.RunFollowupDraft(c.Request.Context(), middleware.GetUserID(c), middleware.GetRoleCodes(c), &req)
 	if err != nil {
 		if errors.Is(err, service.ErrAIFollowupForbidden) {
+			response.Fail(c, errcode.ErrForbidden, err.Error())
+			return
+		}
+		response.Fail(c, errcode.ErrServer, err.Error())
+		return
+	}
+	response.OK(c, out)
+}
+
+// runFollowupExtract 跟进结构化:错误码口径同跟进草稿。
+func (h *AIAgentHandler) runFollowupExtract(c *gin.Context) {
+	var req service.FollowupExtractRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.Fail(c, errcode.ErrParam, "参数错误:"+err.Error())
+		return
+	}
+	out, err := service.RunFollowupExtract(c.Request.Context(), middleware.GetUserID(c), middleware.GetRoleCodes(c), &req)
+	if err != nil {
+		if errors.Is(err, service.ErrAIExtractForbidden) {
+			response.Fail(c, errcode.ErrForbidden, err.Error())
+			return
+		}
+		response.Fail(c, errcode.ErrServer, err.Error())
+		return
+	}
+	response.OK(c, out)
+}
+
+// runCustomerInsight 客户画像:错误码口径同跟进草稿。
+func (h *AIAgentHandler) runCustomerInsight(c *gin.Context) {
+	var req service.CustomerInsightRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.Fail(c, errcode.ErrParam, "参数错误:"+err.Error())
+		return
+	}
+	out, err := service.RunCustomerInsight(c.Request.Context(), middleware.GetUserID(c), middleware.GetRoleCodes(c), &req)
+	if err != nil {
+		if errors.Is(err, service.ErrCustomerInsightForbidden) {
 			response.Fail(c, errcode.ErrForbidden, err.Error())
 			return
 		}

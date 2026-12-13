@@ -1,6 +1,8 @@
 package handler
 
 import (
+	"strconv"
+
 	"github.com/gin-gonic/gin"
 
 	"qzt-go-server/internal/middleware"
@@ -55,4 +57,51 @@ func (h *AIChatHandler) Models(c *gin.Context) {
 		return
 	}
 	response.OK(c, data)
+}
+
+// ExecuteProposal 执行一条已批准的写操作提案
+// @Summary      AI 写操作提案执行
+// @Description  用户在悬浮球确认卡批准后执行:按提案 ID 从库中取工具名+参数,以发起人身份重走 MCP 直调(Casbin/数据权限继承);仅提案本人可操作,pending 状态 CAS 防双击,创建超 15 分钟的提案拒绝执行
+// @Tags         AI助手
+// @Produce      json
+// @Security     BearerAuth
+// @Param        id   path  int  true  "提案ID"
+// @Success      200  {object}  xresponse.Response{data=string}
+// @Router       /api/ai/proposals/{id}/execute [post]
+func (h *AIChatHandler) ExecuteProposal(c *gin.Context) {
+	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
+	if err != nil || id == 0 {
+		response.Fail(c, errcode.ErrParam, "提案ID非法")
+		return
+	}
+	userID := middleware.GetUserID(c)
+	result, err := service.ExecuteProposal(c.Request.Context(), userID, uint(id))
+	if err != nil {
+		response.Fail(c, errcode.ErrServer, err.Error())
+		return
+	}
+	response.OK(c, result)
+}
+
+// RejectProposal 拒绝一条待批准的写操作提案
+// @Summary      AI 写操作提案拒绝
+// @Description  仅提案本人可操作;CAS 仅 pending 态可拒绝,已执行/已拒绝/过期的提案返回错误
+// @Tags         AI助手
+// @Produce      json
+// @Security     BearerAuth
+// @Param        id   path  int  true  "提案ID"
+// @Success      200  {object}  xresponse.Response
+// @Router       /api/ai/proposals/{id}/reject [post]
+func (h *AIChatHandler) RejectProposal(c *gin.Context) {
+	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
+	if err != nil || id == 0 {
+		response.Fail(c, errcode.ErrParam, "提案ID非法")
+		return
+	}
+	userID := middleware.GetUserID(c)
+	if err := service.RejectProposal(c.Request.Context(), userID, uint(id)); err != nil {
+		response.Fail(c, errcode.ErrServer, err.Error())
+		return
+	}
+	response.OK(c, nil)
 }

@@ -106,6 +106,18 @@ func (s *ContractService) GetByID(ctx context.Context, id uint) (*crmmodel.CrmCo
 	return c, nil
 }
 
+// GetByNo 按编号查合同(如 HT20261210001),权限语义与 GetByID 一致;供 MCP 编号检索场景。
+func (s *ContractService) GetByNo(ctx context.Context, no string) (*crmmodel.CrmContract, error) {
+	c, err := s.repo.GetOne(ctx, &repository.QueryOptions{Where: map[string]any{"contract_no": no}})
+	if err != nil {
+		return nil, repository.NotFoundOr(err, "合同不存在")
+	}
+	if err := checkOwnerScope(ctx, c.OwnerID); err != nil {
+		return nil, err
+	}
+	return c, nil
+}
+
 // UpdateContractRequest 更新合同请求(received_amount 不接受客户端传入,由回款维护)。
 type UpdateContractRequest struct {
 	Name          string              `json:"name" binding:"required"`

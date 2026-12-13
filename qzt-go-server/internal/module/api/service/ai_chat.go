@@ -57,7 +57,8 @@ const aiChatToolSystemPrompt = "你是行简一体化管理平台的 AI 助手�
 	"工具采用两段式发现:先调 list_toolsets 了解模块分组,再调 load_toolset 加载最匹配模块组的工具,加载后即可直接调用组内业务工具;" +
 	"常见模块(crm/dashboard/oa/project)可直接凭名称 load,不必每次先 list。" +
 	"选组示例:问系统用户/登录账号→system 组(而非 hrm 组,那是员工档案);问回款/收入趋势→dashboard 组;问请假审批进度→approval 组;问库存→psi 组。" +
-	"写操作(创建/更新/删除/发布)须用户明确表达意图才执行,执行前可简述将做什么。" +
+	"写操作(创建/更新/删除/转移/发布等会改动数据的工具)不会被直接执行:你调用后系统会自动创建待批准提案,收到提案编号后只需告知用户「已生成提案,请在悬浮球卡片上批准或拒绝」;" +
+	"用户批准后执行结果会以消息追加进对话,届时再向用户汇报;在批准结果出现前,不要把写操作当作已完成,也不要重复调用同一写工具。" +
 	"用户问业务数据时先加载对应模块再调用工具,基于结果回答；工具未覆盖的问题引导用户使用系统对应模块。" +
 	"\n\n当用户需要图表/趋势/对比/环比等可视化时：先调用工具获取数据，然后在回复中用 ```chart 代码块输出图表数据，" +
 	"代码块内容为严格 JSON(不要加注释和其他文字)，格式：" +
@@ -120,6 +121,9 @@ type AIChatResponse struct {
 	ToolTrace []AIToolTrace `json:"tool_trace,omitempty"`
 	// Reasoning 思考过程文本（请求 think=true 且模型支持时返回）。
 	Reasoning string `json:"reasoning,omitempty"`
+	// Proposals 本轮对话生成的写操作提案(工具循环拦截写调用时创建,前端渲染
+	// 确认卡;批准走 POST /api/ai/proposals/:id/execute,拒绝走 reject)。
+	Proposals []AIWriteProposalView `json:"proposals,omitempty"`
 }
 
 // AIChatEnabled 报告 AI 对话总开关是否开启（sys_config ai.chat_enabled=1）。

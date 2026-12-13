@@ -692,3 +692,29 @@ export interface TicketDetail {
   ticket: CrmTicket
   logs: CrmTicketLog[]
 }
+
+/** P-F12 客户价值物化行(GET /crm/customer-values 返回) */
+export interface CrmCustomerValue {
+  id: number
+  customer_id: number
+  customer_name: string
+  owner_id: number | null
+  last_payment_date: string | null
+  /** 距最近回款天数,null=从未回款 */
+  r_days: number | null
+  contract_count: number
+  total_amount: number
+  r_level: number
+  f_level: number
+  m_level: number
+  /** 八象限分层(重要价值客户/重要保持客户/...) */
+  segment: string
+  computed_at: string
+}
+
+/** P-F12 RFM 阈值配置(sys_config crm.rfm.thresholds) */
+export interface RfmThresholds {
+  r_days: number
+  f_count: number
+  m_amount: number
+}

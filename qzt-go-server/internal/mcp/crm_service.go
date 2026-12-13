@@ -31,6 +31,11 @@ func (w *customerServiceWrapper) GetByID(ctx context.Context, id uint) (*crmmode
 	return c, err
 }
 
+func (w *customerServiceWrapper) GetByNo(ctx context.Context, no string) (*crmmodel.CrmCustomer, error) {
+	c, _, err := w.svc.GetByNo(ctx, no)
+	return c, err
+}
+
 type customerCreateReq struct {
 	Name     string
 	Level    string
@@ -65,6 +70,10 @@ func (w *opportunityServiceWrapper) GetByID(ctx context.Context, id uint) (*crmm
 	return w.svc.GetByID(ctx, id)
 }
 
+func (w *opportunityServiceWrapper) GetByNo(ctx context.Context, no string) (*crmmodel.CrmOpportunity, error) {
+	return w.svc.GetByNo(ctx, no)
+}
+
 func (w *opportunityServiceWrapper) Create(ctx context.Context, req *crmsvc.CreateOpportunityRequest, userID uint) (*crmmodel.CrmOpportunity, error) {
 	return w.svc.Create(ctx, req, userID)
 }
@@ -85,6 +94,10 @@ func (w *contractServiceWrapper) List(ctx context.Context, page, pageSize int, k
 
 func (w *contractServiceWrapper) GetByID(ctx context.Context, id uint) (*crmmodel.CrmContract, error) {
 	return w.svc.GetByID(ctx, id)
+}
+
+func (w *contractServiceWrapper) GetByNo(ctx context.Context, no string) (*crmmodel.CrmContract, error) {
+	return w.svc.GetByNo(ctx, no)
 }
 
 // ── Product ──

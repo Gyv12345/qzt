@@ -41,6 +41,7 @@ func (m *Module) RegisterRoutes(rg *gin.RouterGroup) {
 		// 文档管理
 		auth.GET("/documents", docHandler.List)
 		auth.POST("/documents", docHandler.Create)
+		auth.POST("/documents/upload", docHandler.Upload)
 		auth.GET("/documents/:id", docHandler.GetByID)
 		auth.PUT("/documents/:id", docHandler.Update)
 		auth.DELETE("/documents/:id", docHandler.Delete)

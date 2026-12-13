@@ -33,8 +33,9 @@ func registerCrmContractWriteTools(s *server.MCPServer) {
 
 	s.AddTool(
 		mcp.NewTool("crm_contract_update",
-			mcp.WithDescription("更新合同信息(只传要修改的字段)"),
-			mcp.WithNumber("id", mcp.Required(), mcp.Description("合同ID")),
+			mcp.WithDescription("更新合同信息(只传要修改的字段;id 与业务编号 no 至少传一个,按编号直接传 no)"),
+			mcp.WithNumber("id", mcp.Description("合同ID(数字主键)")),
+			mcp.WithString("no", mcp.Description("合同编号(如 HT20261210001);同时传入时优先按 no")),
 			mcp.WithString("name", mcp.Description("合同名称")),
 			mcp.WithNumber("customer_id", mcp.Description("客户ID")),
 			mcp.WithNumber("total_amount", mcp.Description("合同金额")),
@@ -93,9 +94,15 @@ func handleContractCreate(ctx context.Context, req mcp.CallToolRequest) (*mcp.Ca
 
 func handleContractUpdate(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 	svc := crmsvc.NewContractService()
-	id := uint(req.GetFloat("id", 0))
-	if id == 0 {
-		return resultError("合同ID(id)必填")
+	id, err := resolveEntityID(ctx, req, "合同", func(ctx context.Context, no string) (uint, error) {
+		c, err := svc.GetByNo(ctx, no)
+		if err != nil {
+			return 0, err
+		}
+		return c.ID, nil
+	})
+	if err != nil {
+		return resultError(err.Error())
 	}
 	existing, err := svc.GetByID(ctx, id)
 	if err != nil {

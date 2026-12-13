@@ -1,21 +1,41 @@
 import { useEffect, useState } from 'react'
-import { App, Button, Card, InputNumber, Select, Space, Switch, Table, Tag, Typography } from 'antd'
+import { App, Button, Card, Input, InputNumber, Select, Space, Switch, Table, Tag, Typography } from 'antd'
 import Auth from '../../../components/Auth'
 import { listConfigs, batchUpdateConfigs } from '../../../services/system'
 import type { SysConfig } from '../../../types'
 
-/** 编号模块定义(与后端 numbergen.Register 对应) */
+/** 编号模块定义(与后端各模块 init() 里 numbergen.Register 对应,共 25 个) */
 const MODULES = [
-  { key: 'customer', name: '客户', defaultPrefix: 'KH' },
-  { key: 'lead', name: '线索', defaultPrefix: 'X' },
-  { key: 'contract', name: '合同', defaultPrefix: 'HT' },
-  { key: 'opportunity', name: '商机', defaultPrefix: 'SJ' },
-  { key: 'product', name: '产品', defaultPrefix: 'CP' },
-  { key: 'contact', name: '联系人', defaultPrefix: 'LXR' },
-  { key: 'follow', name: '跟进记录', defaultPrefix: 'GJ' },
-  { key: 'leave', name: '请假', defaultPrefix: 'QJ' },
-  { key: 'overtime', name: '加班', defaultPrefix: 'JB' },
-  { key: 'supplier', name: '供应商', defaultPrefix: 'GYS' },
+  // CRM
+  { key: 'customer', name: '客户', defaultPrefix: 'KH', group: 'CRM' },
+  { key: 'lead', name: '线索', defaultPrefix: 'XS', group: 'CRM' },
+  { key: 'contract', name: '合同', defaultPrefix: 'HT', group: 'CRM' },
+  { key: 'opportunity', name: '商机', defaultPrefix: 'SJ', group: 'CRM' },
+  { key: 'product', name: '产品', defaultPrefix: 'CP', group: 'CRM' },
+  { key: 'contact', name: '联系人', defaultPrefix: 'LXR', group: 'CRM' },
+  { key: 'follow', name: '跟进记录', defaultPrefix: 'GJ', group: 'CRM' },
+  { key: 'ticket', name: '售后工单', defaultPrefix: 'GD', group: 'CRM' },
+  // 项目
+  { key: 'project', name: '项目', defaultPrefix: 'XM', group: '项目' },
+  // HRM
+  { key: 'leave', name: '请假', defaultPrefix: 'QJ', group: '人事' },
+  { key: 'overtime', name: '加班', defaultPrefix: 'JB', group: '人事' },
+  { key: 'job', name: '招聘', defaultPrefix: 'ZP', group: '人事' },
+  { key: 'performance', name: '绩效', defaultPrefix: 'JX', group: '人事' },
+  // OA
+  { key: 'expense', name: '报销', defaultPrefix: 'BX', group: 'OA' },
+  { key: 'trip', name: '出差', defaultPrefix: 'CC', group: 'OA' },
+  { key: 'loan', name: '借款', defaultPrefix: 'JK', group: 'OA' },
+  { key: 'worklog', name: '工作日志', defaultPrefix: 'RZ', group: 'OA' },
+  { key: 'schedule', name: '日程', defaultPrefix: 'RC', group: 'OA' },
+  { key: 'meeting', name: '会议', defaultPrefix: 'HY', group: 'OA' },
+  { key: 'form', name: '表单', defaultPrefix: 'BD', group: 'OA' },
+  { key: 'vehicle', name: '车辆', defaultPrefix: 'CL', group: 'OA' },
+  { key: 'seal', name: '用章', defaultPrefix: 'YZ', group: 'OA' },
+  // PSI
+  { key: 'supplier', name: '供应商', defaultPrefix: 'GYS', group: '进销存' },
+  { key: 'asset', name: '资产', defaultPrefix: 'ZC', group: '进销存' },
+  { key: 'asset_stocktake', name: '资产盘点', defaultPrefix: 'PD', group: '进销存' },
 ]
 
 interface NumberRow {
@@ -165,8 +185,8 @@ export default function NumberConfigPage() {
       dataIndex: 'prefix',
       width: 100,
       render: (prefix: string, r: NumberRow) => (
-        <input
-          className="ant-input css-1dylfoh"
+        <Input
+          size="small"
           style={{ width: 80 }}
           value={prefix}
           onChange={(e) => updateField(r.module, 'prefix', e.target.value)}

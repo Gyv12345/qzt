@@ -130,6 +130,23 @@ func (s *OpportunityService) GetByID(ctx context.Context, id uint) (*crmmodel.Cr
 	return opp, nil
 }
 
+// GetByNo 按编号查商机,权限语义与 GetByID 一致;供 MCP 编号检索场景。
+func (s *OpportunityService) GetByNo(ctx context.Context, no string) (*crmmodel.CrmOpportunity, error) {
+	opp, err := s.repo.GetOne(ctx, &repository.QueryOptions{Where: map[string]any{"opportunity_no": no}})
+	if err != nil {
+		return nil, repository.NotFoundOr(err, "商机不存在")
+	}
+	if err := checkOwnerScope(ctx, opp.OwnerID); err != nil {
+		return nil, err
+	}
+	if _, defs, defErr := s.stageSvc.GetByBizType(ctx, stageBizOpportunity); defErr == nil {
+		decorateOpportunity(opp, defs, time.Now())
+	} else {
+		decorateOpportunity(opp, nil, time.Now())
+	}
+	return opp, nil
+}
+
 // UpdateOpportunityRequest 更新商机请求。
 type UpdateOpportunityRequest struct {
 	Name              string             `json:"name" binding:"required"`

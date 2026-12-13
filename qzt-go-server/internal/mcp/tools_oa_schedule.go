@@ -51,7 +51,7 @@ func registerOaScheduleTools(s *server.MCPServer) {
 			mcp.WithString("event_type", mcp.Description("类型:MEETING/TASK/REMINDER/OUT/OTHER(默认OTHER)")),
 			mcp.WithString("location", mcp.Description("地点")),
 			mcp.WithString("content", mcp.Description("内容")),
-			mcp.WithString("remind_type", mcp.Description("提醒:NONE/MIN5/MIN15/HOUR1/DAY1(默认NONE)")),
+			mcp.WithString("remind_type", mcp.Description("提醒:NONE/MIN5/MIN15/MIN30/HOUR1/DAY1(默认NONE;到点 notify 推送站内信+企微)")),
 			mcp.WithString("status", mcp.Description("状态:PENDING/DONE/CANCELED(默认PENDING)")),
 		),
 		handleOaScheduleCreate,

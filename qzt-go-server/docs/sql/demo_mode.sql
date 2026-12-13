@@ -1,4 +1,6 @@
 -- demo_mode.sql 公开演示模式开关(sys_config demo.mode)。
+-- 【2026-12-10 用户拍板:不再设置演示模式——本文件弃用,勿再执行开启;demo.mode 恒 0,
+--   qztgo.sql 基线不含该行,每周基线重放后键缺失即持续关闭,行为自洽。】
 -- 用途:生产 admin 以简单密码公开试用时的后端护栏总开关。
 --   value='1' 演示模式开启(护栏生效);'0'/缺失 = 关闭(全部放行,行为与改造前一致)。
 --   读写链路见 internal/pkg/demoguard/demoguard.go(setting.Get 缓存口径)。

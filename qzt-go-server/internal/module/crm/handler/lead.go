@@ -209,3 +209,19 @@ func (h *LeadHandler) BatchAssign(c *gin.Context) {
 	}
 	response.OK(c, gin.H{"assigned": assigned, "failed": failed})
 }
+
+// Rescore 线索评分批量重算(P-F9)
+// @Summary  线索评分批量重算
+// @Description  按当前评分规则重算全部可评线索(新建/跟进中,含公海)的评分并按阈值同步等级;已转化/无效线索跳过;规则为空时拒绝执行防止全量清零
+// @Tags     线索
+// @Produce  json
+// @Success  200  {object}  xresponse.Response
+// @Router   /crm/leads/rescore [post]
+func (h *LeadHandler) Rescore(c *gin.Context) {
+	updated, err := service.NewLeadScoreService().RefreshAll(c.Request.Context())
+	if err != nil {
+		response.Fail(c, errcode.ErrServer, err.Error())
+		return
+	}
+	response.OK(c, gin.H{"updated": updated})
+}

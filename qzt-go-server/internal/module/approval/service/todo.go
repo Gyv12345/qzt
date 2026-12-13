@@ -482,6 +482,8 @@ func (s *TodoService) GetInstanceGraph(ctx context.Context, instanceID uint) (*I
 		text := ""
 		if n.NodeType == apprmodel.NodeTypeApprover {
 			text = s.approverDisplayText(ctx, n.ID)
+		} else if n.NodeType == apprmodel.NodeTypeAIApprover {
+			text = "AI 智能审"
 		}
 		graphNodes = append(graphNodes, InstanceGraphNode{
 			ID:           n.ID,

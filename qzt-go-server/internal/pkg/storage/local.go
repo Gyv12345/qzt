@@ -40,8 +40,11 @@ type LocalConfig struct {
 	PublicURL        string // 公共资源访问域名(拼接公共文件 URL)
 	SignSecret       string // 私有文件代理下载 URL 的签名密钥(一般用 JWT secret)
 	DownloadPrefix   string // 私有文件代理下载 URL 前缀;留空默认 /api/file/dl
-	MaxBytes         int64
-	AllowedTypes     map[string]string
+	// PublicEntryBase 公共文件应用稳定入口基址(一般=resource_domain 应用自身域名)。
+	// PublicURL 未配置时,公共 URL 走 PublicEntryBase + /api/file/pub?k=<key>(P-S2)。
+	PublicEntryBase string
+	MaxBytes        int64
+	AllowedTypes    map[string]string
 }
 
 // UploadedFile 上传结果(公共与私有桶共用)。
@@ -60,6 +63,7 @@ type Local struct {
 	directory      string // 公共目录绝对路径
 	privateDir     string // 私有目录绝对路径(为空则退化到 directory)
 	publicURL      string // 公共资源访问域名
+	publicEntryBase string // 公共文件应用稳定入口基址
 	signSecret     string // 私有文件代理下载 URL 签名密钥
 	downloadPrefix string // 私有文件代理下载 URL 前缀
 	maxBytes       int64
@@ -116,14 +120,15 @@ func NewLocal(cfg LocalConfig) (*Local, error) {
 	}
 
 	return &Local{
-		directory:      directory,
-		privateDir:     privateDir,
-		publicURL:      strings.TrimRight(cfg.PublicURL, "/"),
-		signSecret:     cfg.SignSecret,
-		downloadPrefix: strings.TrimSpace(cfg.DownloadPrefix),
-		maxBytes:       cfg.MaxBytes,
-		allowedTypes:   allowedTypes,
-		now:            time.Now,
+		directory:       directory,
+		privateDir:      privateDir,
+		publicURL:       strings.TrimRight(cfg.PublicURL, "/"),
+		publicEntryBase: strings.TrimRight(strings.TrimSpace(cfg.PublicEntryBase), "/"),
+		signSecret:      cfg.SignSecret,
+		downloadPrefix:  strings.TrimSpace(cfg.DownloadPrefix),
+		maxBytes:        cfg.MaxBytes,
+		allowedTypes:    allowedTypes,
+		now:             time.Now,
 	}, nil
 }
 
@@ -278,7 +283,7 @@ func (s *Local) storeFile(
 	relativePath := path.Join(relativeFolder, randomName)
 	url := relativePath
 	if visibility == VisibilityPublic {
-		url = s.publicURL + "/" + relativePath
+		url = s.PublicURL(relativePath)
 	}
 	return &UploadedFile{
 		OriginalName: originalName,
@@ -506,6 +511,23 @@ func (s *Local) List(prefix string, maxKeys int) ([]MediaObject, error) {
 		return nil, err
 	}
 	return list, nil
+}
+
+// PublicURL 实现 Uploader 接口:公共文件对外地址统一出口(P-S2)。
+// 优先公共资源域名直链(nginx serve 公共目录);其次应用稳定入口(/api/file/pub,
+// 后端直接 serve 文件);两者都未配置退回相对路径(与历史行为一致,由部署方域名补全)。
+func (s *Local) PublicURL(objectKey string) string {
+	key := strings.TrimPrefix(strings.TrimSpace(objectKey), "/")
+	if key == "" {
+		return ""
+	}
+	if s.publicURL != "" {
+		return s.publicURL + "/" + key
+	}
+	if s.publicEntryBase != "" {
+		return PublicEntryURL(s.publicEntryBase, key)
+	}
+	return key
 }
 
 // SignURL 为本地私有文件生成后端代理下载 URL: <prefix>?t=<token>&k=<key>。

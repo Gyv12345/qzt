@@ -7,13 +7,17 @@ import (
 	"time"
 
 	"github.com/shopspring/decimal"
+	"gorm.io/gorm"
 
 	finmodel "qzt-go-server/internal/model/finance"
 	finrepo "qzt-go-server/internal/repository/finance"
+	"qzt-go-server/internal/repository"
 	"qzt-go-server/pkg/xtime"
 )
 
 // finance.go 财务服务:科目 + 凭证 + 发票 + 报表(利润表/资产负债表)。
+
+func svcDB(ctx context.Context) *gorm.DB { return repository.DBFrom(ctx) }
 
 // FinanceService 财务服务。
 type FinanceService struct {
@@ -64,6 +68,37 @@ func (s *FinanceService) CreateAccount(ctx context.Context, req *CreateAccountRe
 		return nil, err
 	}
 	return acc, nil
+}
+
+// DeleteAccount 删除科目(软删)。保护规则:
+//  1. 已被凭证引用(fin_voucher.account_id)的不可删,提示改为停用;
+//  2. 存在未删子科目的不可删,先删子再删父;
+//  3. 种子基础科目(id<=20,种子实际区间 1~19)不可删,防止演示库基础科目被误清。
+func (s *FinanceService) DeleteAccount(ctx context.Context, id uint) error {
+	acc, err := s.accountRepo.GetByID(ctx, id)
+	if err != nil {
+		return err
+	}
+	var vc int64
+	if err := svcDB(ctx).Model(&finmodel.FinVoucher{}).
+		Where("account_id = ?", id).Count(&vc).Error; err != nil {
+		return err
+	}
+	if vc > 0 {
+		return fmt.Errorf("科目「%s %s」已被 %d 张凭证引用,不可删除(可改为停用)", acc.Code, acc.Name, vc)
+	}
+	var childCnt int64
+	if err := svcDB(ctx).Model(&finmodel.FinAccount{}).
+		Where("parent_id = ?", id).Count(&childCnt).Error; err != nil {
+		return err
+	}
+	if childCnt > 0 {
+		return fmt.Errorf("科目「%s %s」下存在 %d 个子科目,请先删除子科目", acc.Code, acc.Name, childCnt)
+	}
+	if acc.ID <= 20 {
+		return fmt.Errorf("种子基础科目「%s %s」不可删除", acc.Code, acc.Name)
+	}
+	return s.accountRepo.Delete(ctx, id)
 }
 
 // ── 凭证 ──

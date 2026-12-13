@@ -64,8 +64,9 @@ func Dispatch(ctx context.Context, receiverID uint, title, content, path string)
 	// 演示期间访客可编排工作流 notify 节点、互发站内信、触发审批事件等,外部
 	// 通道不拦等于开放对真实用户企微/微信的轰炸入口;站内信落库不受影响。
 	// 豁免(P29 需求④):官网留言/独立站询盘的到站通知是真实销售线索通道,
-	// 标题含「官网线索/独立站询盘/独立站订单」时即使 demo 模式仍走企微送达
-	// 真实负责人(P28-B 补「独立站订单」:真实收款订单通知必须送达)。
+	// 标题含「官网线索/独立站询盘/独立站订单/演示环境留资」时即使 demo 模式仍走企微送达
+	// 真实负责人(P28-B 补「独立站订单」:真实收款订单通知必须送达;
+	// 2026-12-08 补「演示环境留资」:AI 球留资卡是公开演示漏斗的真实获客通道)。
 	externalBlocked := demoguard.Enabled(ctx) && !isOfficialLeadNotice(title)
 
 	// 2. 外部 IM 工作通知(通道路由:sys_config notify.external_channel,
@@ -97,12 +98,13 @@ func pushWorkNotice(ctx context.Context, userID uint, title, content string) {
 	}
 }
 
-// isOfficialLeadNotice 官方获客通知白名单:官网留言/独立站询盘/独立站订单通知,
-// 演示模式下仍走企微(P29 需求④:真实线索与真实收款通道保留)。
+// isOfficialLeadNotice 官方获客通知白名单:官网留言/独立站询盘/独立站订单/
+// 演示环境留资通知,演示模式下仍走企微(P29 需求④:真实线索与真实收款通道保留)。
 func isOfficialLeadNotice(title string) bool {
 	return strings.Contains(title, "官网线索") ||
 		strings.Contains(title, "独立站询盘") ||
-		strings.Contains(title, "独立站订单")
+		strings.Contains(title, "独立站订单") ||
+		strings.Contains(title, "演示环境留资")
 }
 
 // pushWecom 若企业微信已启用并配置凭证,且用户已绑定企业微信,则推送通知。

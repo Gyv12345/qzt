@@ -93,11 +93,11 @@ export default function ContactsPanel({ customerId }: { customerId: number }) {
   }
 
   const columns: ColumnsType<CrmContact> = [
-    { title: '姓名', dataIndex: 'name' },
-    { title: '职位', dataIndex: 'position', render: (v: string) => v || '-' },
-    { title: '部门', dataIndex: 'department', render: (v: string) => v || '-' },
-    { title: '电话', dataIndex: 'phone', render: (v: string) => v || '-' },
-    { title: '邮箱', dataIndex: 'email', render: (v: string) => v || '-' },
+    { title: '姓名', dataIndex: 'name', width: 110 },
+    { title: '职位', dataIndex: 'position', width: 110, render: (v: string) => v || '-' },
+    { title: '部门', dataIndex: 'department', width: 110, render: (v: string) => v || '-' },
+    { title: '电话', dataIndex: 'phone', width: 140, render: (v: string) => v || '-' },
+    { title: '邮箱', dataIndex: 'email', ellipsis: true, render: (v: string) => v || '-' },
     {
       title: '关键决策人',
       dataIndex: 'is_key_decision_maker',
@@ -149,6 +149,7 @@ export default function ContactsPanel({ customerId }: { customerId: number }) {
         columns={columns}
         dataSource={list}
         pagination={false}
+        scroll={{ x: 'max-content' }}
       />
       <ModalForm<ContactFormValues>
         title={editing ? '编辑联系人' : '新增联系人'}

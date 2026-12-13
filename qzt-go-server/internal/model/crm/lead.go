@@ -54,6 +54,10 @@ type CrmLead struct {
 	CollectionTime     xtime.NullDateTime `json:"collection_time" gorm:"type:datetime;comment:领取时间"`
 	// 进公海原因
 	PoolReason         string             `json:"pool_reason" gorm:"size:64;comment:进公海原因"`
+	// 线索评分(0-100,P-F9 规则引擎按 crm.lead.score_* 定时/动作刷新)
+	Score              int                `json:"score" gorm:"default:0;comment:线索评分(0-100)"`
+	// 最近评分时间
+	LastScoredAt       xtime.NullDateTime `json:"last_scored_at" gorm:"type:datetime;comment:最近评分时间"`
 	// 转化后的客户ID
 	ConvertedCustomerID *uint             `json:"converted_customer_id" gorm:"index;comment:转化后的客户ID"`
 	// 转化时间

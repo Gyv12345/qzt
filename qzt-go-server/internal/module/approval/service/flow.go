@@ -20,6 +20,7 @@ type FlowService struct {
 	nodeRepo     *apprrepo.NodeRepo
 	approverRepo *apprrepo.NodeApproverRepo
 	condRepo     *apprrepo.NodeConditionRepo
+	aiRepo       *apprrepo.NodeAIRepo
 	linkRepo     *apprrepo.NodeLinkRepo
 }
 
@@ -30,6 +31,7 @@ func NewFlowService() *FlowService {
 		nodeRepo:     apprrepo.NewNodeRepo(),
 		approverRepo: apprrepo.NewNodeApproverRepo(),
 		condRepo:     apprrepo.NewNodeConditionRepo(),
+		aiRepo:       apprrepo.NewNodeAIRepo(),
 		linkRepo:     apprrepo.NewNodeLinkRepo(),
 	}
 }
@@ -40,6 +42,7 @@ type FlowDetail struct {
 	Nodes      []apprmodel.ApprovalNode          `json:"nodes"`
 	Approvers  []apprmodel.ApprovalNodeApprover  `json:"approvers"`
 	Conditions []apprmodel.ApprovalNodeCondition `json:"conditions"`
+	AiConfigs  []apprmodel.ApprovalNodeAI        `json:"ai_configs"`
 	Links      []apprmodel.ApprovalNodeLink      `json:"links"`
 }
 
@@ -95,13 +98,18 @@ func (s *FlowService) GetByID(ctx context.Context, id uint) (*FlowDetail, error)
 	if detail.Links, err = s.linkRepo.ListByVersion(ctx, vid); err != nil {
 		return nil, err
 	}
-	// approvers/conditions 按 nodeID 逐个取(共享主键)
+	// approvers/conditions/ai 按 nodeID 逐个取(共享主键)
 	for _, n := range detail.Nodes {
 		if appr, err := s.approverRepo.GetByNodeID(ctx, n.ID); err == nil {
 			detail.Approvers = append(detail.Approvers, *appr)
 		}
 		if cond, err := s.condRepo.GetByNodeID(ctx, n.ID); err == nil {
 			detail.Conditions = append(detail.Conditions, *cond)
+		}
+		if n.NodeType == apprmodel.NodeTypeAIApprover {
+			if ai, err := s.aiRepo.GetByNodeID(ctx, n.ID); err == nil {
+				detail.AiConfigs = append(detail.AiConfigs, *ai)
+			}
 		}
 	}
 	return detail, nil
@@ -170,7 +178,14 @@ type SaveDesignRequest struct {
 	Nodes      []NodeDesign       `json:"nodes" binding:"required"`
 	Approvers  []ApproversDesign  `json:"approvers"`
 	Conditions []ConditionsDesign `json:"conditions"`
+	AiConfigs  []AINodeDesign     `json:"ai_configs"`
 	Links      []LinkDesign       `json:"links"`
+}
+
+// AINodeDesign AI 审批节点配置设计(node_number 关联到节点,node_type=AI_APPROVER 时存在)。
+type AINodeDesign struct {
+	NodeNumber string `json:"node_number"`
+	AiConfig   string `json:"ai_config"` // JSON:{rules, confidence_threshold, fallback_strategy}
 }
 
 // NodeDesign 节点设计(含临时标识 temp_id,供 links 引用)。
@@ -287,6 +302,22 @@ func (s *FlowService) SaveDesign(ctx context.Context, flowID uint, req *SaveDesi
 				ConditionConfig: req.Conditions[i].ConditionConfig,
 			}
 			if err := s.condRepo.Create(ctx, c); err != nil {
+				return err
+			}
+		}
+
+		// 4.5 写入 AI 审批配置(node_type=AI_APPROVER 的节点)
+		for i := range req.AiConfigs {
+			nodeID, ok := numberToID[req.AiConfigs[i].NodeNumber]
+			if !ok {
+				continue
+			}
+			c := &apprmodel.ApprovalNodeAI{
+				ID:            nodeID,
+				FlowVersionID: vid,
+				AIConfig:      req.AiConfigs[i].AiConfig,
+			}
+			if err := s.aiRepo.Create(ctx, c); err != nil {
 				return err
 			}
 		}

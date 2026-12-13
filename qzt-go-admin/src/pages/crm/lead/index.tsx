@@ -135,6 +135,18 @@ export default function LeadPage() {
       render: (_, r) => <DictTag code="LEAD_LEVEL" value={r.level} />,
     },
     {
+      title: '评分',
+      dataIndex: 'score',
+      search: false,
+      width: 80,
+      render: (_, r) =>
+        r.score ? (
+          <Tag color={r.score >= 80 ? 'red' : r.score >= 60 ? 'orange' : 'default'}>{r.score}</Tag>
+        ) : (
+          '-'
+        ),
+    },
+    {
       title: '来源',
       dataIndex: 'source',
       search: false,

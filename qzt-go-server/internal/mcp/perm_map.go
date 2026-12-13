@@ -47,6 +47,7 @@ var toolPermMap = map[string]toolPerm{
 	"crm_dedup":                  {"GET", "/crm/dedup"},
 	"crm_followup_list":          {"GET", "/crm/follow-records/timeline"},
 	"crm_followup_plan_create":   {"POST", "/crm/follow-plans"},
+	"crm_followup_plan_update":   {"PUT", "/crm/follow-plans/:id"},
 	"crm_followup_record_create": {"POST", "/crm/follow-records"},
 	// ── CRM:线索 ──
 	"crm_lead_convert":  {"POST", "/crm/leads/:id/convert"},
@@ -385,6 +386,9 @@ var toolPermMap = map[string]toolPerm{
 	"marketing_account_list": {"GET", "/marketing/accounts"},
 	"marketing_log_list":     {"GET", "/marketing/logs"},
 	"marketing_sync_trigger": {"POST", "/marketing/accounts/:id/sync"},
+	"aibot_connector_list":            {"GET", "/aibot/connectors"},
+	"aibot_visitor_stats":             {"GET", "/aibot/visitors"},
+	"aibot_unknown_question_clusters": {"GET", "/aibot/unknowns/clusters"},
 }
 
 // authOnlyTools 收录"仅需认证"的工具(对应 HTTP authenticated 组,登录即可用)。

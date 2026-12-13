@@ -48,6 +48,10 @@ export const batchAssignLeads = (
 ): Promise<{ assigned: number; failed: number }> =>
   request.post<unknown, { assigned: number; failed: number }>('/crm/leads/batch-assign', data)
 
+// P-F9 线索评分批量重算(配置中心「线索评分」Tab 手动按钮)
+export const rescoreLeads = (): Promise<{ updated: number }> =>
+  request.post<unknown, { updated: number }>('/crm/leads/rescore')
+
 /** 线索转化为客户 */
 export const convertLead = (id: number) => request.post<unknown, { id: number }>(`/crm/leads/${id}/convert`)
 

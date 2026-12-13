@@ -65,6 +65,28 @@ func (h *FinanceHandler) CreateAccount(c *gin.Context) {
 	response.OK(c, acc)
 }
 
+// DeleteAccount 删除科目
+// @Summary      删除会计科目
+// @Description  软删;被凭证引用/存在子科目/种子基础科目(id<=100)不可删
+// @Tags         财务-科目
+// @Produce      json
+// @Security     BearerAuth
+// @Param        id  path  int  true  "科目ID"
+// @Success      200  {object}  xresponse.Response
+// @Router       /finance/accounts/{id} [delete]
+func (h *FinanceHandler) DeleteAccount(c *gin.Context) {
+	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
+	if err != nil || id == 0 {
+		response.Fail(c, errcode.ErrParam, "科目ID无效")
+		return
+	}
+	if err := h.svc.DeleteAccount(c.Request.Context(), uint(id)); err != nil {
+		response.Fail(c, errcode.ErrServer, err.Error())
+		return
+	}
+	response.OK(c, gin.H{"deleted": true})
+}
+
 // ── 凭证 ──
 
 // CreateVoucher 创建凭证

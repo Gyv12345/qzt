@@ -2,6 +2,7 @@ package crm
 
 import (
 	"context"
+	"time"
 
 	crmmodel "qzt-go-server/internal/model/crm"
 	"qzt-go-server/internal/repository"
@@ -48,6 +49,62 @@ func (r *LeadRepo) CountByNoPrefix(ctx context.Context, prefix string) (int64, e
 		Where("lead_no != ''").
 		Count(&n).Error
 	return n, err
+}
+
+// LeadFollowStat 线索跟进统计(评分引擎 P-F9 用)。
+type LeadFollowStat struct {
+	LeadID uint
+	Total  int64 // 跟进记录总数
+	D7     int64 // 近7天跟进次数
+	D30    int64 // 近30天跟进次数
+}
+
+// FollowStats 按线索聚合跟进记录数(总数 + 近7天 + 近30天;软删自动过滤)。
+// 一次分组查询取全量,供批量重算使用,避免 N+1。
+func (r *LeadRepo) FollowStats(ctx context.Context, since7, since30 time.Time) (map[uint]LeadFollowStat, error) {
+	var rows []LeadFollowStat
+	err := repoDB(ctx).Model(&crmmodel.FollowUpRecord{}).
+		Select("lead_id, COUNT(*) AS total, "+
+			"COALESCE(SUM(CASE WHEN follow_time >= ? THEN 1 ELSE 0 END), 0) AS d7, "+
+			"COALESCE(SUM(CASE WHEN follow_time >= ? THEN 1 ELSE 0 END), 0) AS d30", since7, since30).
+		Where("lead_id IS NOT NULL").
+		Group("lead_id").
+		Scan(&rows).Error
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[uint]LeadFollowStat, len(rows))
+	for _, row := range rows {
+		out[row.LeadID] = row
+	}
+	return out, nil
+}
+
+// FollowStatOne 单线索跟进统计(单条即时刷新用)。
+func (r *LeadRepo) FollowStatOne(ctx context.Context, leadID uint, since7, since30 time.Time) (LeadFollowStat, error) {
+	var st LeadFollowStat
+	err := repoDB(ctx).Model(&crmmodel.FollowUpRecord{}).
+		Select("COUNT(*) AS total, "+
+			"COALESCE(SUM(CASE WHEN follow_time >= ? THEN 1 ELSE 0 END), 0) AS d7, "+
+			"COALESCE(SUM(CASE WHEN follow_time >= ? THEN 1 ELSE 0 END), 0) AS d30", since7, since30).
+		Where("lead_id = ?", leadID).
+		Scan(&st).Error
+	return st, err
+}
+
+// ListScorable 可评线索:未转化且未失效(含公海——公海线索评分定级后供自动分配按等级路由)。
+func (r *LeadRepo) ListScorable(ctx context.Context) ([]crmmodel.CrmLead, error) {
+	var list []crmmodel.CrmLead
+	err := repoDB(ctx).Model(&crmmodel.CrmLead{}).
+		Where("status NOT IN ?", []int8{crmmodel.LeadStatusConverted, crmmodel.LeadStatusInvalid}).
+		Find(&list).Error
+	return list, err
+}
+
+// UpdateScore 写入评分结果(评分/等级/评分时间);等级由调用方按 sync_level 决定是否变化。
+func (r *LeadRepo) UpdateScore(ctx context.Context, leadID uint, score int, level string, scoredAt time.Time) error {
+	return repoDB(ctx).Model(&crmmodel.CrmLead{}).Where("id = ?", leadID).
+		Updates(map[string]any{"score": score, "level": level, "last_scored_at": scoredAt}).Error
 }
 
 // ── 线索归属历史 ──

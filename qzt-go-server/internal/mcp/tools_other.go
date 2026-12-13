@@ -2,6 +2,7 @@ package mcp
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 
 	"github.com/mark3labs/mcp-go/mcp"
@@ -14,27 +15,75 @@ import (
 
 // tools_other.go CRM 业务 tools(商机/合同/产品/联系人/回款/跟进/仪表盘)。
 
+// oppStageNames 商机阶段中文对照(字典 OPPORTUNITY_STAGE)。
+var oppStageNames = map[string]string{
+	"PROSPECTING": "初步接触",
+	"ANALYSIS":    "需求分析",
+	"PROPOSAL":    "方案报价",
+	"NEGOTIATION": "谈判",
+	"WON":         "已成交",
+	"LOST":        "已丢失",
+}
+
+// oppStageCN 阶段码 → 「中文(码)」;未知码原样返回。
+func oppStageCN(stage string) string {
+	if cn, ok := oppStageNames[stage]; ok {
+		return cn + "(" + stage + ")"
+	}
+	return stage
+}
+
 func registerOpportunityTools(s *server.MCPServer) {
 	// crm_opportunity_list — 商机列表
 	s.AddTool(
 		mcp.NewTool("crm_opportunity_list",
-			mcp.WithDescription("查询CRM商机列表(支持关键词/阶段筛选)"),
+			mcp.WithDescription("查询CRM商机列表(支持关键词/阶段筛选;返回的 stage_name 为阶段中文名)"),
 			mcp.WithString("keyword", mcp.Description("商机名称关键词")),
-			mcp.WithString("stage", mcp.Description("阶段:PROSPECTING/QUALIFIED/PROPOSAL/NEGOTIATION/WON/LOST")),
+			mcp.WithString("stage", mcp.Description("阶段:PROSPECTING初步接触/ANALYSIS需求分析/PROPOSAL方案报价/NEGOTIATION谈判/WON已成交/LOST已丢失")),
 			mcp.WithNumber("page", mcp.Description("页码(默认1)")),
 			mcp.WithNumber("page_size", mcp.Description("每页条数(默认20)")),
 		),
 		handleOpportunityList,
 	)
 
+	// crm_contact_get — 联系人详情(编号检索闭环)
+	s.AddTool(
+		mcp.NewTool("crm_contact_get",
+			mcp.WithDescription("查询联系人详情(id 与业务编号 no 至少传一个,按编号查传 no)"),
+			mcp.WithNumber("id", mcp.Description("联系人ID(数字主键)")),
+			mcp.WithString("no", mcp.Description("联系人编号(如 LXR20261211001);同时传入时优先按 no")),
+		),
+		handleContactGet,
+	)
+
 	// crm_opportunity_get — 商机详情
 	s.AddTool(
 		mcp.NewTool("crm_opportunity_get",
-			mcp.WithDescription("查询商机详情"),
-			mcp.WithNumber("id", mcp.Required(), mcp.Description("商机ID")),
+			mcp.WithDescription("查询商机详情(id 与业务编号 no 至少传一个,按编号查传 no)"),
+			mcp.WithNumber("id", mcp.Description("商机ID(数字主键)")),
+			mcp.WithString("no", mcp.Description("商机编号;同时传入时优先按 no")),
 		),
 		handleOpportunityGet,
 	)
+}
+
+func handleContactGet(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	svc := crmsvc.NewContactService()
+	id, err := resolveEntityID(ctx, req, "联系人", func(ctx context.Context, no string) (uint, error) {
+		c, err := svc.GetByNo(ctx, no)
+		if err != nil {
+			return 0, err
+		}
+		return c.ID, nil
+	})
+	if err != nil {
+		return resultError(err.Error())
+	}
+	c, err := svc.GetByID(ctx, id)
+	if err != nil {
+		return resultError(fmt.Sprintf("查询联系人失败: %v", err))
+	}
+	return resultText(c)
 }
 
 func handleOpportunityList(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -53,20 +102,45 @@ func handleOpportunityList(ctx context.Context, req mcp.CallToolRequest) (*mcp.C
 	if err != nil {
 		return resultError(fmt.Sprintf("查询商机列表失败: %v", err))
 	}
-	return resultText(map[string]any{"list": list, "total": total, "page": page, "size": pageSize})
+	return resultText(map[string]any{"list": oppInjectStageName(list), "total": total, "page": page, "size": pageSize})
+}
+
+// oppInjectStageName 商机列表注入 stage_name(中文阶段)——MCP 返回给人看,不回裸英文码。
+// 用 JSON 往返转 map 后补字段,避免改 model。
+func oppInjectStageName(list any) any {
+	raw, err := json.Marshal(list)
+	if err != nil {
+		return list
+	}
+	var out []map[string]any
+	if err := json.Unmarshal(raw, &out); err != nil {
+		return list
+	}
+	for i := range out {
+		if st, ok := out[i]["stage"].(string); ok {
+			out[i]["stage_name"] = oppStageCN(st)
+		}
+	}
+	return out
 }
 
 func handleOpportunityGet(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 	svc := newOpportunityService()
-	id := uint(req.GetFloat("id", 0))
-	if id == 0 {
-		return resultError("商机ID(id)必填")
+	id, err := resolveEntityID(ctx, req, "商机", func(ctx context.Context, no string) (uint, error) {
+		o, err := svc.GetByNo(ctx, no)
+		if err != nil {
+			return 0, err
+		}
+		return o.ID, nil
+	})
+	if err != nil {
+		return resultError(err.Error())
 	}
 	o, err := svc.GetByID(ctx, id)
 	if err != nil {
 		return resultError(fmt.Sprintf("查询商机失败: %v", err))
 	}
-	return resultText(o)
+	return resultText(oppInjectStageName([]any{*o}))
 }
 
 // ── Contract ──
@@ -85,8 +159,9 @@ func registerContractTools(s *server.MCPServer) {
 
 	s.AddTool(
 		mcp.NewTool("crm_contract_get",
-			mcp.WithDescription("查询合同详情"),
-			mcp.WithNumber("id", mcp.Required(), mcp.Description("合同ID")),
+			mcp.WithDescription("查询合同详情(id 与业务编号 no 至少传一个,按编号查传 no)"),
+			mcp.WithNumber("id", mcp.Description("合同ID(数字主键)")),
+			mcp.WithString("no", mcp.Description("合同编号(如 HT20261210001);同时传入时优先按 no")),
 		),
 		handleContractGet,
 	)
@@ -121,9 +196,15 @@ func handleContractList(ctx context.Context, req mcp.CallToolRequest) (*mcp.Call
 
 func handleContractGet(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 	svc := newContractService()
-	id := uint(req.GetFloat("id", 0))
-	if id == 0 {
-		return resultError("合同ID(id)必填")
+	id, err := resolveEntityID(ctx, req, "合同", func(ctx context.Context, no string) (uint, error) {
+		c, err := svc.GetByNo(ctx, no)
+		if err != nil {
+			return 0, err
+		}
+		return c.ID, nil
+	})
+	if err != nil {
+		return resultError(err.Error())
 	}
 	c, err := svc.GetByID(ctx, id)
 	if err != nil {
@@ -327,8 +408,9 @@ func registerContactTools(s *server.MCPServer) {
 
 	s.AddTool(
 		mcp.NewTool("crm_contact_update",
-			mcp.WithDescription("更新联系人信息(只传要修改的字段)"),
-			mcp.WithNumber("id", mcp.Required(), mcp.Description("联系人ID")),
+			mcp.WithDescription("更新联系人信息(只传要修改的字段;id 与业务编号 no 至少传一个,按编号直接传 no)"),
+			mcp.WithNumber("id", mcp.Description("联系人ID(数字主键)")),
+			mcp.WithString("no", mcp.Description("联系人编号(如 LXR20261211001);同时传入时优先按 no")),
 			mcp.WithString("name", mcp.Required(), mcp.Description("联系人姓名")),
 			mcp.WithString("phone", mcp.Description("电话")),
 			mcp.WithString("email", mcp.Description("邮箱")),
@@ -393,10 +475,19 @@ func handleContactCreate(ctx context.Context, req mcp.CallToolRequest) (*mcp.Cal
 
 func handleContactUpdate(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 	svc := crmsvc.NewContactService()
-	id := uint(req.GetFloat("id", 0))
+	id, err := resolveEntityID(ctx, req, "联系人", func(ctx context.Context, no string) (uint, error) {
+		c, err := svc.GetByNo(ctx, no)
+		if err != nil {
+			return 0, err
+		}
+		return c.ID, nil
+	})
+	if err != nil {
+		return resultError(err.Error())
+	}
 	name := req.GetString("name", "")
-	if id == 0 || name == "" {
-		return resultError("联系人ID(id)和姓名(name)必填")
+	if name == "" {
+		return resultError("姓名(name)必填")
 	}
 	updateReq := &crmsvc.UpdateContactRequest{Name: name}
 	for _, f := range []string{"phone", "email", "position", "department", "remark"} {

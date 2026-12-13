@@ -368,6 +368,35 @@ export interface OperationLogQuery extends PageParams {
   end_time?: string
 }
 
+/** 行为审计记录(截图/下载/上传,sys_audit_log) */
+export interface SysAuditLog {
+  id: number
+  user_id: number | null
+  username: string
+  action: 'upload' | 'download' | 'screenshot' | string
+  detail: string
+  ip: string
+  /** IP 归属地(后端查询时解析填充) */
+  region: string
+  user_agent: string
+  created_at: string
+}
+
+export interface AuditLogQuery extends PageParams {
+  action?: string
+  username?: string
+  keyword?: string
+  start_time?: string
+  end_time?: string
+}
+
+/** 公开安全设置(免鉴权,布局层读取) */
+export interface PublicSettings {
+  watermark_enabled: boolean
+  /** 水印字色透明度(0.01~0.30) */
+  watermark_opacity: number
+}
+
 export interface LoginLogQuery extends PageParams {
   username?: string
   success?: string

@@ -1,7 +1,7 @@
 {
   "name": "qzt-go-admin",
   "private": true,
-  "version": "1.10.3",
+  "version": "1.13.0",
   "type": "module",
   "scripts": {
     "dev": "vite",

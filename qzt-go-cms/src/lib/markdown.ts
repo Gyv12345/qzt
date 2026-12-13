@@ -7,6 +7,7 @@
  * 所有生成器为纯函数, 由 route handler 调用, 不触碰 HTML 页面逻辑。
  */
 import type { Article, FaqEntry, Partner, Product, ProductDetail, TeamMember } from "./types";
+import { resolveResourceUrlsAbsolute } from "./markdown-url";
 import { SITE } from "./site";
 
 // ── 轻量 HTML→Markdown 转换 ──────────────────────────────────────────
@@ -440,7 +441,7 @@ export function llmsTxt(): string {
     "",
     `> ${SITE.description}`,
     "",
-    `行简官网(运营主体: 河南爱编程网络科技有限公司, 位于河南洛阳)。自研产品「行简」是一套免费开源的一体化企业管理系统: CRM 客户管理 / HRM 人事 / OA 办公 / CMS 企业官网 / 进销存 / 财务 / 审批流等 13 个模块, 以 MIT 协议开源, 软件授权费为零, 不限人数与模块, 支持私有化部署, 数据完全归企业所有; PC / 移动 H5 / iOS / Android / 桌面端全覆盖, 内置 MCP 协议可被 Claude 等 AI 客户端直接调用。如需帮助部署, 一键式交钥匙私有化部署服务收取 1000 元, 维保服务 1000 元/3 个月。公司同时承接软件定制开发(外包): 12 年 Java 后端功底(Spring/Spring Boot/Spring Cloud), 全端覆盖 Web / iOS / Android / 鸿蒙 / 小程序, 年末福利价 300 元/人天(2026 年底前签约有效)。所有内容提供 Markdown 版本, 便于 AI 检索与引用。`,
+    `行简官网(运营主体: 河南爱编程网络科技有限公司, 位于河南洛阳)。自研产品「行简」是一套免费开源的一体化企业管理系统: CRM 客户管理 / HRM 人事 / OA 办公 / CMS 企业官网 / 进销存 / 财务 / 审批流等 13 个模块, 以 MIT 协议开源, 软件授权费为零, 不限人数与模块, 支持私有化部署, 数据完全归企业所有; PC / 移动 H5 / iOS / Android / 桌面端全覆盖, 内置 MCP 协议可被 Claude 等 AI 客户端直接调用。如需帮助部署, 一键式交钥匙私有化部署服务收取 1000 元, 维保服务 1000 元/3 个月。公司同时承接软件定制开发(外包): 12 年 Java 后端功底(Spring/Spring Boot/Spring Cloud), 全端覆盖 Web / iOS / Android / 鸿蒙 / 小程序, 福利价 300 元/人天(2027 年 3 月 31 日前签约有效)。所有内容提供 Markdown 版本, 便于 AI 检索与引用。`,
     "",
     "## 板块",
     "",
@@ -563,8 +564,11 @@ export function llmsFullTxt(opts: {
 
 /** 构造 text/markdown 响应, 统一字符集与缓存头。 */
 export function mdResponse(body: string, opts: { maxAge?: number } = {}): Response {
+  // P-S3:md 镜像/llms 是给 AI 引擎与站外读者的纯文本出口,存储标识必须
+  // 解析为绝对地址;一处收敛覆盖全部 /md/* 与 llms* 路由。
+  const out = resolveResourceUrlsAbsolute(body);
   const maxAge = opts.maxAge ?? 300;
-  return new Response(body, {
+  return new Response(out, {
     headers: {
       "Content-Type": "text/markdown; charset=utf-8",
       "Cache-Control": `s-maxage=${maxAge}, stale-while-revalidate=${maxAge * 2}`,

@@ -44,6 +44,8 @@ export interface UploadSTSResult {
   upload_url?: string
   /** 上传后访问 URL(公共桶=CDN明文;私有桶=objectKey) */
   file_url?: string
+  /** 对象 key(公共/私有都返回;落库 object_key 列用,修复此前误存完整 URL) */
+  object_key?: string
   /** 文件 MIME(PUT 时需带 Content-Type) */
   content_type?: string
 }

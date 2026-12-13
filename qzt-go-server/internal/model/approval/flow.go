@@ -128,6 +128,18 @@ type ApprovalNodeCondition struct {
 
 func (ApprovalNodeCondition) TableName() string { return "approval_node_condition" }
 
+// ApprovalNodeAI 节点 AI 审批配置(PK 与 ApprovalNode 共享主键,node_type=AI_APPROVER 时存在)。
+type ApprovalNodeAI struct {
+	// PK=approval_node.id(共享主键)
+	ID            uint   `json:"id" gorm:"primaryKey;comment:PK=approval_node.id(共享主键)"`
+	FlowVersionID uint   `json:"flow_version_id" gorm:"index;not null"`
+	// AI 配置JSON:{rules 审批规则, confidence_threshold 置信度阈值, fallback_strategy 降级策略}
+	AIConfig      string `json:"ai_config" gorm:"type:text;comment:AI配置JSON(审批规则/置信度阈值/降级策略)"`
+	base.BaseModel
+}
+
+func (ApprovalNodeAI) TableName() string { return "approval_node_ai" }
+
 // ApprovalNodeLink 节点连线(流转路径)。
 type ApprovalNodeLink struct {
 	ID            uint `json:"id" gorm:"primaryKey"`

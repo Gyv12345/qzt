@@ -8,6 +8,7 @@ import (
 	"qzt-go-server/internal/middleware"
 	"qzt-go-server/internal/module/cloud/service"
 	"qzt-go-server/internal/module/system/errcode"
+	syssvc "qzt-go-server/internal/module/system/service"
 	"qzt-go-server/internal/pkg/datascope"
 	response "qzt-go-server/pkg/xresponse"
 )
@@ -76,6 +77,18 @@ func (h *CloudHandler) CreateFolder(c *gin.Context) {
 // @Param        body  body  service.CreateFileRequest  true  "文件"
 // @Success      200  {object}  xresponse.Response
 // @Router       /cloud/files [post]
+// recordCloudAudit 行为审计埋点(网盘上传登记/免登录分享下载):失败仅记日志,不回滚业务。
+func recordCloudAudit(c *gin.Context, action, detail string) {
+	syssvc.NewAuditLogService().Record(c.Request.Context(), syssvc.AuditEntry{
+		UserID:    middleware.UserIDPtr(c),
+		Username:  middleware.GetUsername(c),
+		Action:    action,
+		Detail:    detail,
+		IP:        c.ClientIP(),
+		UserAgent: c.Request.UserAgent(),
+	})
+}
+
 func (h *CloudHandler) CreateFile(c *gin.Context) {
 	var req service.CreateFileRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -90,6 +103,7 @@ func (h *CloudHandler) CreateFile(c *gin.Context) {
 		response.Fail(c, errcode.ErrServer, err.Error())
 		return
 	}
+	recordCloudAudit(c, syssvc.AuditActionUpload, req.Name)
 	response.OK(c, file)
 }
 

@@ -33,6 +33,7 @@ func (m *Module) RegisterRoutes(rg *gin.RouterGroup) {
 	oauthConfigHandler := handler.NewOauthConfigHandler()
 	apiKeyHandler := handler.NewApiKeyHandler()
 	siteConfigHandler := handler.NewSiteConfigHandler()
+	auditLogHandler := handler.NewAuditLogHandler()
 	homepageConfigHandler := handler.NewHomepageConfigHandler()
 	versionHandler := handler.NewVersionHandler()
 	wechatAuthHandler := handler.NewWechatAuthHandler()
@@ -59,6 +60,9 @@ func (m *Module) RegisterRoutes(rg *gin.RouterGroup) {
 
 	// 站点信息(免鉴权,CMS/admin/h5 前台读取 logo/备案号等)
 	rg.GET("/site-config", siteConfigHandler.Get)
+
+	// 公开安全设置(免鉴权,admin 布局层读取水印等全局开关)
+	rg.GET("/public-settings", auditLogHandler.GetPublicSettings)
 
 	// 系统版本信息(免鉴权,admin「关于系统」弹窗与部署后核验用)
 	rg.GET("/version", versionHandler.Get)
@@ -99,6 +103,9 @@ func (m *Module) RegisterRoutes(rg *gin.RouterGroup) {
 		authenticated.GET("/apis/all", apiHandler.ListAll)
 		authenticated.GET("/dicts/all", dictHandler.ListAll)
 
+		// 行为审计上报(截图/前端下载;仅 JWT 全角色可调,不进 RBAC)
+		authenticated.POST("/audit-logs", auditLogHandler.Report)
+
 	// API Key 管理(仅 JWT,不允许用 API Key 创建 API Key)
 	authenticated.POST("/api-keys", apiKeyHandler.Create)
 	authenticated.GET("/api-keys", apiKeyHandler.List)
@@ -137,6 +144,9 @@ func (m *Module) RegisterRoutes(rg *gin.RouterGroup) {
 		// 操作日志（审计，只读）
 		auth.GET("/operation-logs", operationLogHandler.List)
 		auth.GET("/operation-logs/:id", operationLogHandler.GetByID)
+
+		// 行为审计（截图/下载/上传,安全与水印页展示）
+		auth.GET("/audit-logs", auditLogHandler.List)
 
 		// 登录日志（审计）
 		auth.GET("/login-logs", loginLogHandler.List)

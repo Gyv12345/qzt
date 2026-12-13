@@ -60,10 +60,14 @@ func (s *OauthConfigService) Create(ctx context.Context, req *CreateOauthConfigR
 	return cfg, nil
 }
 
-// GetByID 配置详情(含 secret,仅管理员可见)。
+// GetByID 配置详情(含 secret,仅管理员可见;wecom 行 extra.external_secret 脱敏)。
 func (s *OauthConfigService) GetByID(ctx context.Context, id uint) (*model.SysOauthConfig, error) {
 	cfg, err := s.repo.GetByID(ctx, id)
-	return cfg, repository.NotFoundOr(err, "配置不存在")
+	if err != nil {
+		return nil, repository.NotFoundOr(err, "配置不存在")
+	}
+	maskWecomExtSecret(cfg)
+	return cfg, nil
 }
 
 // UpdateOauthConfigRequest 更新配置。
@@ -88,7 +92,7 @@ func (s *OauthConfigService) Update(ctx context.Context, id uint, req *UpdateOau
 	cfg.AppID = req.AppID
 	cfg.AgentID = req.AgentID
 	cfg.RedirectURI = req.RedirectURI
-	cfg.Extra = req.Extra
+	cfg.Extra = resolveUpdateExtra(req.Extra, cfg.Extra) // extra.external_secret 脱敏串回填原值
 	cfg.Sort = req.Sort
 	cfg.Remark = req.Remark
 	if req.AppSecret != "" {
@@ -105,10 +109,17 @@ func (s *OauthConfigService) Delete(ctx context.Context, id uint) error {
 	return s.repo.Delete(ctx, id)
 }
 
-// List 全部配置列表(管理端)。
+// List 全部配置列表(管理端;wecom 行 extra.external_secret 脱敏)。
 func (s *OauthConfigService) List(ctx context.Context) ([]model.SysOauthConfig, error) {
 	q := &repository.QueryOptions{Order: []string{"sort ASC", "id ASC"}}
-	return s.repo.List(ctx, q)
+	list, err := s.repo.List(ctx, q)
+	if err != nil {
+		return nil, err
+	}
+	for i := range list {
+		maskWecomExtSecret(&list[i])
+	}
+	return list, nil
 }
 
 // Enable 启用/禁用配置。

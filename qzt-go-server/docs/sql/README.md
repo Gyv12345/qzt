@@ -32,6 +32,7 @@
 | `cms_homepage_config.sql` | CMS 首页板块配置：板块开关 + 精选条目 |
 | `contract_template.sql` | 合同模板（正文套打）`crm_contract_template` 建表+种子 |
 | `crm_config.sql` | CRM 配置中心：跟进预警阈值 + 公海自动回收定时任务 + 配置页菜单 |
+| `db_cleanup_20261203.sql` | 数据库冗余清理第一批（2026-12-03 审计落地）：DROP 2 废弃表(console_accounts/crm_customer_pool_hidden_field) + 7 表 tenant_id 列/索引清除 + 2 冗余索引 + 8 死 API/3 重复 API 合并 + casbin 死路径规则 + 孤儿 role_menu + 脏字典硬删 + sys_job_log 14 天保留期任务(sys.joblog.cleanup) + sys_config id=60 group 补齐；已执行并同步双基线（服务器临时库回放验证通过） |
 | `crm_seas.sql` | 公海重构：默认池标识 + 公海菜单挪到配置目录 + 客户/线索公海菜单 |
 | `demo_reset.sql` | 演示数据每周重置定时任务（sys_job id=27，bean_class=demoWeeklyReset，周一 03:00；配套 `internal/module/system/service/demo_reset.go` 与生产基线文件 `/opt/qzt-server/bin/demo_baseline.sql`） |
 | `esign_remove.sql` | 电子签（e签宝）功能下线清理脚本 |

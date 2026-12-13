@@ -464,17 +464,19 @@ func handleFileUploadSTS(ctx context.Context, req mcp.CallToolRequest) (*mcp.Cal
 		return resultError(fmt.Sprintf("签名失败: %v", err))
 	}
 
-	// 拼最终访问 URL:公共桶用 CDN 明文,私有桶返回 objectKey
+	// 拼最终访问 URL:公共桶统一走驱动 PublicURL(CDN 直链 → 应用入口 → 源站兜底,
+	// P-S2 口径,与 api STS 一致);私有桶返回 objectKey
 	var fileURL string
 	if usePrivate {
 		fileURL = objectKey
 	} else {
-		cdnDomain := storageCfg.OSS.CustomDomain
-		if cdnDomain == "" {
-			cdnDomain = storageCfg.ResourceDomain
+		if uploader := app.GetUploader(); uploader != nil {
+			fileURL = uploader.PublicURL(objectKey)
 		}
-		cdnDomain = strings.TrimRight(cdnDomain, "/")
-		fileURL = cdnDomain + "/" + objectKey
+		if fileURL == "" {
+			host := strings.TrimPrefix(strings.TrimPrefix(storageCfg.OSS.Endpoint, "https://"), "http://")
+			fileURL = fmt.Sprintf("https://%s.%s/%s", storageCfg.OSS.BucketName, host, objectKey)
+		}
 	}
 
 	return resultText(map[string]any{

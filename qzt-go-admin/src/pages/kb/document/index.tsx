@@ -1,13 +1,28 @@
 import { useRef, useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { App, Button, Popconfirm, Space, Switch, Tag, Tooltip } from 'antd'
-import { PlusOutlined, EditOutlined, ReloadOutlined } from '@ant-design/icons'
+import { App, Button, Input, Modal, Popconfirm, Select, Space, Spin, Switch, Tag, Tooltip, Upload, type UploadFile } from 'antd'
+import { PlusOutlined, EditOutlined, ReloadOutlined, UploadOutlined } from '@ant-design/icons'
 import { ProTable, type ActionType, type ProColumns } from '@ant-design/pro-components'
 import Auth from '../../../components/Auth'
-import { listDocuments, deleteDocument, listCategories, reindexDocument } from '../../../services/kb'
+import { listDocuments, deleteDocument, listCategories, reindexDocument, getDocument, uploadKbDocument } from '../../../services/kb'
 import { listConfigs, updateConfig } from '../../../services/system'
 import type { KbDocument, KbCategory } from '../../../types/kb'
 import { pageIndexColumn } from '../../../components/IndexTag'
+
+/** 上传进度行 */
+interface UploadRow {
+  key: string
+  name: string
+  state: 'uploading' | 'polling' | 'done' | 'failed'
+  reason?: string
+}
+
+const ACCEPT_EXTS = /\.(docx|pdf|txt|md|html)$/i
+const MAX_FILE_SIZE = 50 * 1024 * 1024
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+/** 从失败文档 content 提取失败原因（后端写为「⚠️ 文件解析失败: 原因」） */
+const parseFailReason = (content?: string) =>
+  (content || '').replace(/^⚠️\s*文件解析失败[:：]\s*/, '').trim().slice(0, 200) || '解析失败'
 
 export default function DocumentListPage() {
   const { message } = App.useApp()
@@ -19,6 +34,13 @@ export default function DocumentListPage() {
   const [ragOn, setRagOn] = useState(false)
   const [ragConfigId, setRagConfigId] = useState<number | null>(null)
   const [ragSwitching, setRagSwitching] = useState(false)
+  // 上传文档（Modal + Dragger，手动收集文件后 multipart 上传，服务端异步解析）
+  const [uploadOpen, setUploadOpen] = useState(false)
+  const [uploadFiles, setUploadFiles] = useState<UploadFile[]>([])
+  const [uploadCategoryId, setUploadCategoryId] = useState<number | undefined>()
+  const [uploadTitle, setUploadTitle] = useState('')
+  const [uploadRows, setUploadRows] = useState<UploadRow[]>([])
+  const [uploading, setUploading] = useState(false)
 
   useEffect(() => {
     listCategories().then((res) => setCategories(res.list || []))
@@ -68,6 +90,70 @@ export default function DocumentListPage() {
     }
   }
 
+  const updateUploadRow = (key: string, patch: Partial<UploadRow>) =>
+    setUploadRows((rows) => rows.map((r) => (r.key === key ? { ...r, ...patch } : r)))
+
+  const openUploadModal = () => {
+    setUploadFiles([])
+    setUploadTitle('')
+    setUploadCategoryId(undefined)
+    setUploadRows([])
+    setUploadOpen(true)
+  }
+
+  // 轮询单个文档解析状态：3 秒间隔，最多 60 次
+  const pollIngest = async (key: string, docId: number) => {
+    for (let i = 0; i < 60; i++) {
+      await sleep(3000)
+      try {
+        const doc = await getDocument(docId)
+        if (doc.ingest_status === 'failed') {
+          updateUploadRow(key, { state: 'failed', reason: parseFailReason(doc.content) })
+          return
+        }
+        if (doc.ingest_status !== 'processing') {
+          updateUploadRow(key, { state: 'done' })
+          return
+        }
+      } catch {
+        // 详情查询偶发失败，继续下一轮
+      }
+    }
+    updateUploadRow(key, { state: 'failed', reason: '解析超时，请稍后刷新列表查看' })
+  }
+
+  const handleStartUpload = async () => {
+    if (uploadFiles.length === 0) {
+      message.warning('请先选择要上传的文件')
+      return
+    }
+    const single = uploadFiles.length === 1
+    const title = uploadTitle.trim()
+    setUploading(true)
+    setUploadRows(uploadFiles.map((f) => ({ key: f.uid, name: f.name, state: 'uploading' as const })))
+    const created: { key: string; docId: number }[] = []
+    // 多文件逐个上传（FormData 直传服务端解析，不走 STS）
+    for (const f of uploadFiles) {
+      const raw = f.originFileObj || (f as unknown as File)
+      try {
+        const doc = await uploadKbDocument(raw, {
+          title: single && title ? title : undefined,
+          category_id: uploadCategoryId,
+        })
+        created.push({ key: f.uid, docId: doc.id })
+        updateUploadRow(f.uid, { state: 'polling' })
+      } catch (e) {
+        updateUploadRow(f.uid, { state: 'failed', reason: (e as Error)?.message || '上传失败' })
+      }
+    }
+    // 全部上传完成后，对每个新文档并发轮询解析状态
+    await Promise.all(created.map((c) => pollIngest(c.key, c.docId)))
+    setUploading(false)
+    setUploadOpen(false)
+    message.success('上传完成')
+    actionRef.current?.reload()
+  }
+
   const columns: ProColumns<KbDocument>[] = [
     pageIndexColumn(actionRef, { width: 60 }),
     {
@@ -87,12 +173,38 @@ export default function DocumentListPage() {
       render: (_, r) => catMap.get(r.category_id) || '-',
     },
     {
+      title: '来源',
+      dataIndex: 'source_file',
+      width: 200,
+      search: false,
+      render: (_, r) => (
+        <Space size={4}>
+          <span
+            style={{ maxWidth: 140, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+            title={r.source_file || undefined}
+          >
+            {r.source_file || '手动录入'}
+          </span>
+          {r.ingest_status === 'failed' && (
+            <Tooltip title={parseFailReason(r.content)}>
+              <Tag color="error">解析失败</Tag>
+            </Tooltip>
+          )}
+        </Space>
+      ),
+    },
+    {
       title: '状态',
       dataIndex: 'status',
       width: 80,
       valueType: 'select',
       valueEnum: { draft: { text: '草稿' }, published: { text: '已发布' } },
-      render: (_, r) => <Tag color={r.status === 'published' ? 'success' : 'default'}>{r.status === 'published' ? '已发布' : '草稿'}</Tag>,
+      render: (_, r) => (
+        <Space size={4}>
+          {r.ingest_status === 'processing' && <Spin size="small" />}
+          <Tag color={r.status === 'published' ? 'success' : 'default'}>{r.status === 'published' ? '已发布' : '草稿'}</Tag>
+        </Space>
+      ),
     },
     { title: '浏览', dataIndex: 'view_count', width: 70, search: false },
     {
@@ -133,8 +245,9 @@ export default function DocumentListPage() {
   ]
 
   return (
-    <ProTable<KbDocument>
-      rowKey="id"
+    <>
+      <ProTable<KbDocument>
+        rowKey="id"
       actionRef={actionRef}
       columns={columns}
       scroll={{ x: 'max-content' }}
@@ -150,11 +263,110 @@ export default function DocumentListPage() {
             <Switch size="small" checked={ragOn} loading={ragSwitching} disabled={!ragConfigId} onChange={toggleRAG} />
           </Space>
         </Tooltip>,
+        <Auth perm="kb:document:add" key="upload">
+          <Button type="primary" icon={<UploadOutlined />} onClick={openUploadModal}>上传文档</Button>
+        </Auth>,
         <Auth perm="kb:document:add" key="add">
           <Button type="primary" icon={<PlusOutlined />} onClick={() => navigate('/kb/document/editor')}>新建文档</Button>
         </Auth>,
       ]}
       headerTitle="知识库文档"
     />
+    <Modal
+      title="上传文档"
+      open={uploadOpen}
+      width={560}
+      closable={!uploading}
+      keyboard={!uploading}
+      maskClosable={false}
+      onCancel={() => setUploadOpen(false)}
+      footer={
+        uploading ? null : [
+          <Button key="cancel" onClick={() => setUploadOpen(false)}>取消</Button>,
+          <Button key="submit" type="primary" icon={<UploadOutlined />} disabled={uploadFiles.length === 0} onClick={handleStartUpload}>
+            开始上传
+          </Button>,
+        ]
+      }
+    >
+      {uploadRows.length > 0 ? (
+        <div style={{ maxHeight: 320, overflowY: 'auto' }}>
+          {uploadRows.map((r) => (
+            <div key={r.key} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 0', borderBottom: '1px solid #f0f0f0' }}>
+              <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={r.name}>
+                {r.name}
+              </span>
+              {(r.state === 'uploading' || r.state === 'polling') && (
+                <Space size={6}>
+                  <Spin size="small" />
+                  <span style={{ color: '#8c8c8c' }}>{r.state === 'uploading' ? '上传中' : '解析中'}</span>
+                </Space>
+              )}
+              {r.state === 'done' && <Tag color="success">完成</Tag>}
+              {r.state === 'failed' && (
+                <Tooltip title={r.reason}>
+                  <Tag color="error" style={{ maxWidth: 200, marginInlineEnd: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {r.reason}
+                  </Tag>
+                </Tooltip>
+              )}
+            </div>
+          ))}
+        </div>
+      ) : (
+        <>
+          <Upload.Dragger
+            accept=".docx,.pdf,.txt,.md,.html"
+            multiple
+            fileList={uploadFiles}
+            beforeUpload={(file) => {
+              if (!ACCEPT_EXTS.test(file.name)) {
+                message.error(`不支持的文件类型：${file.name}（仅支持 .docx/.pdf/.txt/.md/.html）`)
+                return Upload.LIST_IGNORE
+              }
+              if (file.size > MAX_FILE_SIZE) {
+                message.error(`${file.name} 超过 50MB 上限`)
+                return Upload.LIST_IGNORE
+              }
+              setUploadFiles((prev) => [...prev, file])
+              return false
+            }}
+            onRemove={(file) => setUploadFiles((prev) => prev.filter((f) => f.uid !== file.uid))}
+          >
+            <p className="ant-upload-drag-icon">
+              <UploadOutlined />
+            </p>
+            <p className="ant-upload-text">点击或拖拽文件到此处上传</p>
+            <p className="ant-upload-hint">支持 .docx / .pdf / .txt / .md / .html，单文件不超过 50MB，内容由服务端异步解析</p>
+          </Upload.Dragger>
+          <div style={{ display: 'flex', gap: 12, marginTop: 16 }}>
+            <div style={{ flex: 1 }}>
+              <div style={{ marginBottom: 4 }}>分类（可选）</div>
+              <Select
+                allowClear
+                showSearch
+                optionFilterProp="label"
+                placeholder="不选则不分类"
+                style={{ width: '100%' }}
+                value={uploadCategoryId}
+                onChange={(v) => setUploadCategoryId(v)}
+                options={categories.map((c) => ({ value: c.id, label: c.name }))}
+              />
+            </div>
+            <div style={{ flex: 1 }}>
+              <div style={{ marginBottom: 4 }}>标题（可选）</div>
+              <Input
+                placeholder="留空默认取文件名"
+                value={uploadTitle}
+                onChange={(e) => setUploadTitle(e.target.value)}
+                disabled={uploadFiles.length > 1}
+              />
+              {uploadFiles.length > 1 && <div style={{ color: '#999', fontSize: 12, marginTop: 2 }}>多文件时按文件名命名</div>}
+            </div>
+          </div>
+        </>
+      )}
+    </Modal>
+  </>
   )
 }

@@ -27,6 +27,7 @@ type ApprovalService struct {
 	nodeRepo       *apprrepo.NodeRepo
 	approverRepo   *apprrepo.NodeApproverRepo
 	condRepo       *apprrepo.NodeConditionRepo
+	aiRepo         *apprrepo.NodeAIRepo
 	linkRepo       *apprrepo.NodeLinkRepo
 	instanceRepo   *apprrepo.InstanceRepo
 	taskRepo       *apprrepo.TaskRepo
@@ -44,6 +45,7 @@ func NewApprovalService() *ApprovalService {
 		nodeRepo:       apprrepo.NewNodeRepo(),
 		approverRepo:   apprrepo.NewNodeApproverRepo(),
 		condRepo:       apprrepo.NewNodeConditionRepo(),
+		aiRepo:         apprrepo.NewNodeAIRepo(),
 		linkRepo:       apprrepo.NewNodeLinkRepo(),
 		instanceRepo:   apprrepo.NewInstanceRepo(),
 		taskRepo:       apprrepo.NewTaskRepo(),
@@ -495,6 +497,10 @@ func (s *ApprovalService) onTaskApproved(ctx context.Context, task *apprmodel.Ap
 
 // createNodeTasks 为节点创建审批任务(解析审批人)。
 func (s *ApprovalService) createNodeTasks(ctx context.Context, node *apprmodel.ApprovalNode, instance *apprmodel.ApprovalInstance, operator uint) error {
+	if node.NodeType == apprmodel.NodeTypeAIApprover {
+		// AI 审批节点:调决策模型自动通过/拒绝,置信度不达标按降级策略处理(见 ai_node.go)
+		return s.runAINode(ctx, node, instance, operator)
+	}
 	if node.NodeType != apprmodel.NodeTypeApprover {
 		// 非 APPROVER 节点(如 DEFAULT),直接尝试流转到下一节点
 		nextNode, err := s.getNextNode(ctx, instance, node.ID)

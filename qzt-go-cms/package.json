@@ -1,6 +1,6 @@
 {
   "name": "qzt-go-cms",
-  "version": "1.10.3",
+  "version": "1.13.0",
   "private": true,
   "description": "企业官网 (qzt-go-cms) - 产品 / 团队 / 合作方 / 新闻, 数据来源于 qzt-go-server",
   "scripts": {

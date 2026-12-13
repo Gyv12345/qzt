@@ -41,6 +41,26 @@ definitions:
         maxLength: 255
         type: string
     type: object
+  handler.ContactRequestBody:
+    properties:
+      company:
+        maxLength: 255
+        type: string
+      name:
+        maxLength: 64
+        type: string
+      phone:
+        maxLength: 30
+        type: string
+    required:
+    - name
+    - phone
+    type: object
+  handler.ConvertRequestBody:
+    properties:
+      force:
+        type: boolean
+    type: object
   handler.GenerateSalesOrderBody:
     properties:
       warehouse_id:
@@ -64,6 +84,12 @@ definitions:
         type: string
       phone:
         maxLength: 30
+        type: string
+      source:
+        description: |-
+          Source 提交来源标记(选填):缺省「官网留言」;官网 AI 球留资卡传「官网AI助手」,
+          便于在线索列表区分获客入口。白名单外取值归一为默认,防脏数据。
+        maxLength: 20
         type: string
     required:
     - message
@@ -94,6 +120,15 @@ definitions:
       url:
         description: 短期有效的私有文件下载 URL
         type: string
+    type: object
+  handler.SubmitRequestBody:
+    properties:
+      answers:
+        items:
+          type: integer
+        type: array
+    required:
+    - answers
     type: object
   handler.UpdateCartBody:
     properties:
@@ -166,6 +201,15 @@ definitions:
         items:
           type: string
         type: array
+    type: object
+  handler.reportAuditRequest:
+    properties:
+      action:
+        type: string
+      detail:
+        type: string
+    required:
+    - action
     type: object
   handler.resetRequest:
     properties:
@@ -514,6 +558,13 @@ definitions:
     type: object
   service.AIChatResponse:
     properties:
+      proposals:
+        description: |-
+          Proposals 本轮对话生成的写操作提案(工具循环拦截写调用时创建,前端渲染
+          确认卡;批准走 POST /api/ai/proposals/:id/execute,拒绝走 reject)。
+        items:
+          $ref: '#/definitions/service.AIWriteProposalView'
+        type: array
       reasoning:
         description: Reasoning 思考过程文本（请求 think=true 且模型支持时返回）。
         type: string
@@ -527,6 +578,22 @@ definitions:
         items:
           $ref: '#/definitions/service.AIToolTrace'
         type: array
+    type: object
+  service.AILeadRequest:
+    properties:
+      message:
+        description: 备注需求(选填)
+        maxLength: 500
+        type: string
+      name:
+        description: 称呼(选填,缺省「演示访客」)
+        maxLength: 50
+        type: string
+      phone:
+        description: 手机号(必填,11 位大陆手机号)
+        type: string
+    required:
+    - phone
     type: object
   service.AIModelInfo:
     properties:
@@ -554,6 +621,9 @@ definitions:
         type: integer
       is_default:
         type: integer
+      kind:
+        description: chat聊天 / embedding嵌入
+        type: string
       model:
         type: string
       name:
@@ -577,6 +647,14 @@ definitions:
         description: ToolsEnabled 工具调用开关（ai.tools_enabled）。
         type: boolean
     type: object
+  service.AINodeDesign:
+    properties:
+      ai_config:
+        description: JSON:{rules, confidence_threshold, fallback_strategy}
+        type: string
+      node_number:
+        type: string
+    type: object
   service.AIToolTrace:
     properties:
       args_summary:
@@ -586,6 +664,22 @@ definitions:
       ok:
         type: boolean
       result_summary:
+        type: string
+      tool:
+        type: string
+    type: object
+  service.AIWriteProposalView:
+    properties:
+      args:
+        description: 完整入参 JSON 字符串(前端逐行人话展示)
+        type: string
+      description:
+        description: 工具中文名(注册时的 Description,如「更新CRM客户信息」;确认卡主标题展示)
+        type: string
+      id:
+        type: integer
+      status:
+        description: 创建时的固定状态,恒为 pending(执行/拒绝后的状态流转由前端本地维护+接口结果驱动)
         type: string
       tool:
         type: string
@@ -2288,6 +2382,9 @@ definitions:
       id:
         description: db 来源的档案 ID;env 来源为 0
         type: integer
+      kind:
+        description: chat / embedding
+        type: string
       model:
         type: string
       name:
@@ -2295,6 +2392,21 @@ definitions:
       source:
         description: db / env
         type: string
+    type: object
+  service.DialRequest:
+    properties:
+      contact_id:
+        type: integer
+      customer_id:
+        type: integer
+      customer_phone:
+        type: string
+      sales_phone:
+        description: 缺省取发起人 sys_user.phone
+        type: string
+    required:
+    - customer_id
+    - customer_phone
     type: object
   service.ExpenseItemInput:
     properties:
@@ -2371,6 +2483,34 @@ definitions:
         type: string
       tone:
         description: Tone 语气 key:gentle/concise/formal,留空用模板默认语气
+        type: string
+    type: object
+  service.FormChannelPayload:
+    properties:
+      enabled:
+        type: integer
+      name:
+        maxLength: 64
+        type: string
+      remark:
+        maxLength: 255
+        type: string
+    required:
+    - name
+    type: object
+  service.FormSubmission:
+    properties:
+      company:
+        type: string
+      email:
+        type: string
+      message:
+        type: string
+      name:
+        type: string
+      phone:
+        type: string
+      source_url:
         type: string
     type: object
   service.GeneratePayrollRequest:
@@ -2836,6 +2976,9 @@ definitions:
         type: string
       enabled:
         type: integer
+      kind:
+        description: chat/embedding;空=chat(兼容旧前端);创建后不可改
+        type: string
       model:
         type: string
       name:
@@ -2849,6 +2992,10 @@ definitions:
     type: object
   service.SaveDesignRequest:
     properties:
+      ai_configs:
+        items:
+          $ref: '#/definitions/service.AINodeDesign'
+        type: array
       approvers:
         items:
           $ref: '#/definitions/service.ApproversDesign'
@@ -4372,15 +4519,16 @@ paths:
       - application/json
       description: scenario=insight(经营洞察;全公司口径,需具备销售趋势的查看权限,否则 10004)/approval-summary(审批助手)/daily-report(日报生成):无
         body,采集真实业务数据构建提示词走统一LLM网关(feature=ai.agent记账);scenario=followup-draft(跟进草稿):body
-        传 customer_id 或 lead_id + template,为销售起草一条跟进消息草稿,需对该客户/线索有查看权限,需 sys_config
-        ai.chat_enabled=1(默认关)
+        传 customer_id 或 lead_id + template,为销售起草一条跟进消息草稿,需对该客户/线索有查看权限;scenario=followup-extract(跟进结构化):body
+        传 customer_id/lead_id/opportunity_id 三选一 + raw_text 沟通原文,提取结构化信号与跟进文本草稿;scenario=customer-insight(客户画像):body
+        传 customer_id,拉全部跟进+商机生成四段画像。均需 sys_config ai.chat_enabled=1(默认关)
       parameters:
-      - description: 场景:insight/approval-summary/daily-report/followup-draft
+      - description: 场景:insight/approval-summary/daily-report/followup-draft/followup-extract/customer-insight
         in: path
         name: scenario
         required: true
         type: string
-      - description: 跟进草稿入参(仅 scenario=followup-draft 时读取)
+      - description: 入参(followup-draft/followup-extract/customer-insight 时读取)
         in: body
         name: body
         schema:
@@ -4440,6 +4588,36 @@ paths:
       summary: AI 助手对话补全
       tags:
       - AI助手
+  /api/ai/lead:
+    post:
+      consumes:
+      - application/json
+      description: 悬浮球留资卡提交手机号:校验+全局查重后建线索入默认公海,异步评分+自动分配,并企微通知超管(演示环境留资标题命中企微豁免名单);登录态接口,频控
+        3 次/分
+      parameters:
+      - description: 手机号(必填)+称呼/需求(选填)
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/service.AILeadRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/xresponse.Response'
+            - properties:
+                data:
+                  type: string
+              type: object
+      security:
+      - BearerAuth: []
+      summary: AI 球留资(演示环境)
+      tags:
+      - AI助手
   /api/ai/models:
     get:
       description: 返回 AI 对话/工具开关状态与启用中的模型档案(ai_model Enabled=1,不含 base_url/api_key);供全局
@@ -4459,6 +4637,54 @@ paths:
       security:
       - BearerAuth: []
       summary: AI 可用模型列表
+      tags:
+      - AI助手
+  /api/ai/proposals/{id}/execute:
+    post:
+      description: 用户在悬浮球确认卡批准后执行:按提案 ID 从库中取工具名+参数,以发起人身份重走 MCP 直调(Casbin/数据权限继承);仅提案本人可操作,pending
+        状态 CAS 防双击,创建超 15 分钟的提案拒绝执行
+      parameters:
+      - description: 提案ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/xresponse.Response'
+            - properties:
+                data:
+                  type: string
+              type: object
+      security:
+      - BearerAuth: []
+      summary: AI 写操作提案执行
+      tags:
+      - AI助手
+  /api/ai/proposals/{id}/reject:
+    post:
+      description: 仅提案本人可操作;CAS 仅 pending 态可拒绝,已执行/已拒绝/过期的提案返回错误
+      parameters:
+      - description: 提案ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/xresponse.Response'
+      security:
+      - BearerAuth: []
+      summary: AI 写操作提案拒绝
       tags:
       - AI助手
   /api/attachments:
@@ -4748,6 +4974,21 @@ paths:
       - application/octet-stream
       responses: {}
       summary: 下载私有文件(local 模式)
+      tags:
+      - 公共接口
+  /api/file/pub:
+    get:
+      description: 公共桶文件经此入口 302 到直链/源站;local 模式直接返回文件内容
+      parameters:
+      - description: 文件 objectKey(形如 2026/12/02/xxx.png)
+        in: query
+        name: k
+        required: true
+        type: string
+      produces:
+      - application/octet-stream
+      responses: {}
+      summary: 公共文件访问入口
       tags:
       - 公共接口
   /api/file/sign:
@@ -7268,6 +7509,62 @@ paths:
       summary: 列出启用的公海池
       tags:
       - 公海池
+  /crm/customer-values:
+    get:
+      description: 按八象限分层/客户名筛选,金额降序;数据为最近一次刷新的物化结果
+      parameters:
+      - description: 页码,默认1
+        in: query
+        name: page
+        type: integer
+      - description: 每页条数,默认20
+        in: query
+        name: page_size
+        type: integer
+      - description: 八象限分层,如 重要价值客户
+        in: query
+        name: segment
+        type: string
+      - description: 客户名模糊
+        in: query
+        name: keyword
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/xresponse.Response'
+      summary: 客户价值分页
+      tags:
+      - 客户价值分析
+  /crm/customer-values/distribution:
+    get:
+      description: 各分层客户数(全量计数)
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/xresponse.Response'
+      summary: 客户价值八象限分布
+      tags:
+      - 客户价值分析
+  /crm/customer-values/refresh:
+    post:
+      description: 聚合全部客户三指标并重建物化表,返回物化客户数
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/xresponse.Response'
+      summary: 客户价值手动重算
+      tags:
+      - 客户价值分析
   /crm/customers:
     get:
       parameters:
@@ -7892,6 +8189,19 @@ paths:
       summary: 跟进预警配置
       tags:
       - 跟进管理
+  /crm/leads/rescore:
+    post:
+      description: 按当前评分规则重算全部可评线索(新建/跟进中,含公海)的评分并按阈值同步等级;已转化/无效线索跳过;规则为空时拒绝执行防止全量清零
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/xresponse.Response'
+      summary: 线索评分批量重算
+      tags:
+      - 线索
   /crm/opportunities:
     get:
       parameters:
@@ -9354,6 +9664,27 @@ paths:
       security:
       - BearerAuth: []
       summary: 创建会计科目
+      tags:
+      - 财务-科目
+  /finance/accounts/{id}:
+    delete:
+      description: 软删;被凭证引用/存在子科目/种子基础科目(id<=100)不可删
+      parameters:
+      - description: 科目ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/xresponse.Response'
+      security:
+      - BearerAuth: []
+      summary: 删除会计科目
       tags:
       - 财务-科目
   /finance/invoices:
@@ -13033,6 +13364,81 @@ paths:
       summary: 立即同步线索
       tags:
       - 营销
+  /marketing/channels:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/xresponse.Response'
+      summary: 表单渠道列表
+      tags:
+      - 营销-线索中心
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 渠道信息
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/service.FormChannelPayload'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/xresponse.Response'
+      summary: 创建表单渠道
+      tags:
+      - 营销-线索中心
+  /marketing/channels/{id}:
+    delete:
+      parameters:
+      - description: 渠道ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/xresponse.Response'
+      summary: 删除表单渠道
+      tags:
+      - 营销-线索中心
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: 渠道ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: 渠道信息
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/service.FormChannelPayload'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/xresponse.Response'
+      summary: 编辑表单渠道
+      tags:
+      - 营销-线索中心
   /marketing/logs:
     get:
       description: 分页查询营销线索同步日志(账号/状态/关键词/日期窗)
@@ -13116,6 +13522,177 @@ paths:
           schema:
             type: string
       summary: 巨量 OAuth 回调(公开)
+      tags:
+      - 公共接口
+  /marketing/pool-leads:
+    get:
+      parameters:
+      - description: 页码
+        in: query
+        name: page
+        type: integer
+      - description: 每页条数
+        in: query
+        name: page_size
+        type: integer
+      - description: 渠道ID
+        in: query
+        name: channel_id
+        type: integer
+      - description: 状态 0待处理 1已转 2已忽略
+        in: query
+        name: status
+        type: integer
+      - description: 电话/姓名/公司
+        in: query
+        name: keyword
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/xresponse.Response'
+      summary: 线索池分页
+      tags:
+      - 营销-线索中心
+  /marketing/pool-leads/{id}/convert:
+    post:
+      consumes:
+      - application/json
+      description: 查重命中(同电话已有 CRM 线索)且未带 force 时拒绝并返回存量线索编号
+      parameters:
+      - description: 池线索ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: force=强制转化
+        in: body
+        name: body
+        schema:
+          $ref: '#/definitions/handler.ConvertRequestBody'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/xresponse.Response'
+      summary: 池线索转 CRM
+      tags:
+      - 营销-线索中心
+  /marketing/pool-leads/{id}/ignore:
+    post:
+      parameters:
+      - description: 池线索ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/xresponse.Response'
+      summary: 忽略池线索
+      tags:
+      - 营销-线索中心
+  /marketing/public/assessment:
+    post:
+      consumes:
+      - application/json
+      description: 规则算分+LLM 个性化建议(未配置时降级模板);单 IP 每分钟 3 次
+      parameters:
+      - description: 答案数组(6 元素,每项 0-3)
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/handler.SubmitRequestBody'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/xresponse.Response'
+      summary: CRM 健康度自测提交
+      tags:
+      - 公共接口
+  /marketing/public/assessment/{id}:
+    get:
+      parameters:
+      - description: 测评ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/xresponse.Response'
+      summary: 测评报告查询
+      tags:
+      - 公共接口
+  /marketing/public/assessment/{id}/contact:
+    post:
+      consumes:
+      - application/json
+      description: 姓名+电话写入线索池(AI健康度测评渠道),顾问后续联系
+      parameters:
+      - description: 测评ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: 联系信息
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/handler.ContactRequestBody'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/xresponse.Response'
+      summary: 测评报告留资
+      tags:
+      - 公共接口
+  /marketing/public/forms/{token}:
+    post:
+      consumes:
+      - application/json
+      description: 任意落地页/外部表单 POST JSON 即接入;IP 频控每分钟 3 次
+      parameters:
+      - description: 渠道提交凭证
+        in: path
+        name: token
+        required: true
+        type: string
+      - description: 线索信息
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/service.FormSubmission'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/xresponse.Response'
+      summary: 表单渠道公开提交
       tags:
       - 公共接口
   /oa/expenses:
@@ -17217,9 +17794,177 @@ paths:
       summary: 启用仓库下拉
       tags:
       - 进销存-仓库管理
+  /scrm/calls:
+    get:
+      description: 通话记录分页(datascope 按发起人)
+      parameters:
+      - description: 按客户筛选
+        in: query
+        name: customer_id
+        type: integer
+      - description: 1呼叫中 2已接通 3已完成 4未接通
+        in: query
+        name: status
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/xresponse.Response'
+      summary: SCRM通话清单
+      tags:
+      - scrm
+  /scrm/calls/{id}/mock-finish:
+    post:
+      description: 骨架验证用:将 mock 通话置为完成并自动写跟进
+      parameters:
+      - description: 通话记录ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/xresponse.Response'
+      summary: SCRM模拟通话完成
+      tags:
+      - scrm
+  /scrm/calls/dial:
+    post:
+      description: 经外呼线路双呼销售与客户(供应商经 sys_config scrm.callout.provider 切换,默认 mock)
+      parameters:
+      - description: '{customer_id, contact_id?, customer_phone, sales_phone?}'
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/service.DialRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/xresponse.Response'
+      summary: SCRM发起回拨
+      tags:
+      - scrm
+  /scrm/external-contacts:
+    get:
+      description: 企微外部联系人镜像分页(含绑定状态/关联客户名);数据权限按跟进员工
+      parameters:
+      - description: 0未绑定 1自动 2手动;空=全部
+        in: query
+        name: bind_status
+        type: integer
+      - description: 关键词(昵称/备注/企业/手机号)
+        in: query
+        name: keyword
+        type: string
+      - description: 按关联CRM客户过滤
+        in: query
+        name: customer_id
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/xresponse.Response'
+      summary: SCRM企微客户分页
+      tags:
+      - scrm
+  /scrm/external-contacts/{id}/bind:
+    post:
+      description: 手动绑定企微外部联系人到 CRM 客户(+可选联系人)
+      parameters:
+      - description: 镜像行ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: '{customer_id, contact_id?}'
+        in: body
+        name: body
+        required: true
+        schema:
+          type: object
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/xresponse.Response'
+      summary: SCRM企微客户绑定
+      tags:
+      - scrm
+  /scrm/external-contacts/{id}/delete:
+    post:
+      description: 软删镜像行并标记不再同步(后续同步不复活)
+      parameters:
+      - description: 镜像行ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/xresponse.Response'
+      summary: SCRM企微客户删除
+      tags:
+      - scrm
+  /scrm/external-contacts/{id}/unbind:
+    post:
+      description: 解除绑定,回到待认领
+      parameters:
+      - description: 镜像行ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/xresponse.Response'
+      summary: SCRM企微客户解绑
+      tags:
+      - scrm
+  /scrm/external-contacts/sync:
+    post:
+      description: 全量拉取企微外部联系人并自动绑定,返回同步摘要
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/xresponse.Response'
+      summary: SCRM同步手动触发
+      tags:
+      - scrm
   /system/ai/models:
     get:
-      description: 全部 AI 模型档案(生效行置顶),api_key 脱敏只回 ****+尾4位
+      description: 全部 AI 模型档案(生效行置顶),api_key 脱敏只回 ****+尾4位;kind 筛选(chat/embedding,空=全部)
+      parameters:
+      - description: 模型类型(chat/embedding,空=全部)
+        in: query
+        name: kind
+        type: string
       produces:
       - application/json
       responses:
@@ -17339,7 +18084,12 @@ paths:
       - AI模型
   /system/ai/models/current:
     get:
-      description: 返回当前生效档案及来源(source=db/env);无 DB 生效档案时回 env 配置,api_key 脱敏
+      description: 返回指定类型当前生效档案及来源(source=db/env);无 DB 生效档案时回 env 配置,api_key 脱敏
+      parameters:
+      - description: 模型类型(chat默认/embedding)
+        in: query
+        name: kind
+        type: string
       produces:
       - application/json
       responses:
@@ -17656,6 +18406,69 @@ paths:
       summary: 全部接口
       tags:
       - API管理
+  /system/audit-logs:
+    get:
+      description: 分页查询截图/下载/上传审计记录(安全与水印页;权限 system:audit:list)
+      parameters:
+      - description: 行为类型(upload/download/screenshot)
+        in: query
+        name: action
+        type: string
+      - description: 操作人
+        in: query
+        name: username
+        type: string
+      - description: 详情关键词
+        in: query
+        name: keyword
+        type: string
+      - description: 开始时间
+        in: query
+        name: start_time
+        type: string
+      - description: 结束时间
+        in: query
+        name: end_time
+        type: string
+      - description: 页码
+        in: query
+        name: page
+        type: integer
+      - description: 每页条数
+        in: query
+        name: page_size
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/xresponse.Response'
+      summary: 行为审计列表
+      tags:
+      - 系统配置
+    post:
+      consumes:
+      - application/json
+      description: 前端上报截图(PrintScreen)等行为;登录用户均可上报,仅 JWT 无 RBAC
+      parameters:
+      - description: 行为类型与详情
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/handler.reportAuditRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/xresponse.Response'
+      summary: 上报行为审计
+      tags:
+      - 系统配置
   /system/auth/login:
     post:
       consumes:
@@ -18901,6 +19714,19 @@ paths:
       summary: 操作日志详情
       tags:
       - 操作日志
+  /system/public-settings:
+    get:
+      description: 免鉴权读取水印等全局安全开关(admin 布局层渲染用,不暴露敏感配置)
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/xresponse.Response'
+      summary: 公开安全设置
+      tags:
+      - 系统配置
   /system/public/homepage-config:
     get:
       description: 返回各板块开关 + 条目详情, 免鉴权, 供 CMS 官网展示

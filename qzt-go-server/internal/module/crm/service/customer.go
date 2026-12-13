@@ -210,6 +210,19 @@ func (s *CustomerService) GetByID(ctx context.Context, id uint) (*crmmodel.CrmCu
 	return customer, fields, nil
 }
 
+// GetByNo 按编号查客户(如 KH2026121000001),权限语义与 GetByID 一致;供 MCP 编号检索场景。
+func (s *CustomerService) GetByNo(ctx context.Context, no string) (*crmmodel.CrmCustomer, map[string]string, error) {
+	customer, err := s.repo.GetOne(ctx, &repository.QueryOptions{Where: map[string]any{"customer_no": no}})
+	if err != nil {
+		return nil, nil, repository.NotFoundOr(err, "客户不存在")
+	}
+	if err := checkOwnerScope(ctx, customer.OwnerID); err != nil {
+		return nil, nil, err
+	}
+	fields, _ := s.fieldSvc.GetCustomerValues(ctx, formatResourceID(customer.ID))
+	return customer, fields, nil
+}
+
 // UpdateCustomerRequest 更新客户请求。
 type UpdateCustomerRequest struct {
 	Name     string       `json:"name" binding:"required"`

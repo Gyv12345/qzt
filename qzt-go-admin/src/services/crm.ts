@@ -1,5 +1,6 @@
 import request from '../utils/request'
 import type {
+  CrmCustomerValue,
   CrmContact,
   CrmContactPayload,
   CrmContract,
@@ -430,3 +431,27 @@ export const changeTicketStatus = (id: number, status: number, solution?: string
   request.put(`/crm/tickets/${id}/status`, { status, solution, comment })
 
 export const deleteTicket = (id: number) => request.delete(`/crm/tickets/${id}`)
+
+// ---------- P-F12 客户价值分析(RFM) ----------
+
+/** 客户价值分页结构(与 CRM 其它模块一致) */
+export interface CustomerValuePage {
+  list: CrmCustomerValue[]
+  total: number
+}
+
+export interface CustomerValueQuery {
+  page?: number
+  page_size?: number
+  segment?: string
+  keyword?: string
+}
+
+export const listCustomerValues = (params?: CustomerValueQuery) =>
+  request.get<unknown, CustomerValuePage>('/crm/customer-values', { params })
+
+export const getCustomerValueDistribution = () =>
+  request.get<unknown, Record<string, number>>('/crm/customer-values/distribution')
+
+export const refreshCustomerValues = (): Promise<{ computed: number }> =>
+  request.post<unknown, { computed: number }>('/crm/customer-values/refresh')

@@ -1,5 +1,6 @@
 import { Alert, Spin } from 'antd'
 import ReactMarkdown from 'react-markdown'
+import { resourceUrlTransform } from '../../utils/resource'
 import remarkGfm from 'remark-gfm'
 
 interface AiSceneResultProps {
@@ -49,7 +50,7 @@ export default function AiSceneResult({ loading, error, output, empty, idle }: A
         background: 'var(--ant-color-fill-quaternary)',
       }}
     >
-      <ReactMarkdown remarkPlugins={[remarkGfm]}>{output}</ReactMarkdown>
+      <ReactMarkdown remarkPlugins={[remarkGfm]} urlTransform={resourceUrlTransform}>{output}</ReactMarkdown>
     </div>
   )
 }

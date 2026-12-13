@@ -1,6 +1,7 @@
 package mcp
 
 import (
+	"context"
 	"fmt"
 	"strings"
 	"time"
@@ -106,4 +107,22 @@ func parseNullDate(s string) (xtime.NullDateTime, error) {
 // parseNullDateTime 同 parseNullDate,语义别名(时间字段)。
 func parseNullDateTime(s string) (xtime.NullDateTime, error) {
 	return parseNullDate(s)
+}
+
+// resolveEntityID 解析实体定位参数:id 与业务编号 no 至少传一个,no 优先——
+// 编号(XS/KH/HT/LXR 前缀)是用户对话里的自然引用形态,AI 不必先查 ID;
+// lookupNo 由调用方绑定具体 service 的 GetByNo,返回实体主键 ID。
+func resolveEntityID(ctx context.Context, req mcp.CallToolRequest, entity string, lookupNo func(ctx context.Context, no string) (uint, error)) (uint, error) {
+	if no := req.GetString("no", ""); no != "" {
+		id, err := lookupNo(ctx, no)
+		if err != nil {
+			return 0, fmt.Errorf("按编号 %s 查%s失败: %v", no, entity, err)
+		}
+		return id, nil
+	}
+	id := uint(req.GetFloat("id", 0))
+	if id == 0 {
+		return 0, fmt.Errorf("%s的ID(id)与业务编号(no)至少传一个", entity)
+	}
+	return id, nil
 }

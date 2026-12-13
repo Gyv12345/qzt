@@ -15,6 +15,10 @@ type KbDocument struct {
 	Content      string `json:"content" gorm:"type:longtext;comment:内容(HTML快照)"`
 	// 状态(draft/published)
 	Status       string `json:"status" gorm:"size:20;default:draft;index;comment:状态(draft/published)"`
+	// 解析状态:done=手动录入/上传解析成功;processing=文件解析中;failed=解析失败(content 存失败说明)
+	IngestStatus string `json:"ingest_status" gorm:"size:20;not null;default:done;comment:解析状态(done/processing/failed)"`
+	// 来源文件名(上传追溯;手动录入为空)
+	SourceFile string `json:"source_file" gorm:"size:255;not null;default:'';comment:来源文件名"`
 	// 创建人ID
 	CreatorID    uint   `json:"creator_id" gorm:"comment:创建人ID"`
 	// 最后编辑人ID

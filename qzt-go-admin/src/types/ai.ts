@@ -3,7 +3,10 @@
  */
 
 /** 场景标识(POST /api/ai/agents/:scenario/run) */
-export type AiScenario = 'insight' | 'approval-summary' | 'daily-report'
+export type AiScenario = 'insight' | 'approval-summary' | 'daily-report' | 'customer-insight'
+
+/** 模型类型:chat=聊天(AI 对话,默认)/ embedding=嵌入(知识库向量化);创建后不可改 */
+export type AiModelKind = 'chat' | 'embedding' | 'decision'
 
 /**
  * AI 模型档案(GET /system/ai/models 列表项)。
@@ -12,6 +15,8 @@ export type AiScenario = 'insight' | 'approval-summary' | 'daily-report'
 export interface AiModel {
   id: number
   name: string
+  /** 模型类型:chat=聊天(默认)/ embedding=嵌入 */
+  kind: AiModelKind
   /** OpenAI 兼容端点,如 https://api.deepseek.com/v1 */
   base_url: string
   /** 模型标识,如 deepseek-chat / qwen-plus */
@@ -34,11 +39,19 @@ export interface AiModelPayload {
   model: string
   api_key?: string
   remark?: string
+  /** 模型类型(仅新建生效,空=chat;后端 Update 忽略该字段,创建后不可改) */
+  kind?: AiModelKind
 }
 
-/** 当前生效模型(GET /system/ai/models/current)。source=env 表示仍走环境变量配置 */
+/**
+ * 当前生效模型(GET /system/ai/models/current,kind 默认 chat)。
+ * source=env 表示仍走环境变量配置;嵌入无生效档案时返回 env 兜底视图
+ * (name=环境配置(KB_EMBEDDING_API_KEY)、kind=embedding)。
+ */
 export interface AiCurrentModel {
   source: 'db' | 'env'
+  /** 模型类型:chat / embedding */
+  kind?: AiModelKind
   /** db 来源的档案 ID;env 来源为 0 */
   id?: number
   name?: string
@@ -86,6 +99,34 @@ export interface AiFollowupDraftResult {
   warnings: string[]
 }
 
+/** 跟进结构化入参:实体三选一 + 沟通原文 */
+export interface AiFollowupExtractPayload {
+  customer_id?: number
+  lead_id?: number
+  opportunity_id?: number
+  /** 粘贴的沟通原文(通话转写/聊天记录/会议纪要) */
+  raw_text: string
+}
+
+/** 结构化信号(全部来自原文,原文没有的为空) */
+export interface AiFollowupExtractSignals {
+  commitments: string[]
+  risks: string[]
+  next_opportunities: string[]
+}
+
+/** 跟进结构化结果:人确认后回填跟进表单,AI 不直接写入 */
+export interface AiFollowupExtractResult {
+  suggested_type: 'WECHAT' | 'PHONE' | 'VISIT' | 'EMAIL' | 'OTHER'
+  summary: string
+  signals: AiFollowupExtractSignals
+}
+
+/** 客户 AI 画像入参 */
+export interface AiCustomerInsightPayload {
+  customer_id: number
+}
+
 /**
  * 全局 AI 悬浮球契约(P34)。
  * GET /api/ai/models 返回 AI 能力总开关与可用模型列表(与 /system/ai/models 管理端字段不同,勿混用)。
@@ -115,4 +156,17 @@ export interface AiToolTrace {
   result_summary?: string
   ok?: boolean
   ms?: number
+}
+
+/** AI 写操作提案(悬浮球工具循环拦截写调用时生成,随 chat 响应 proposals 返回) */
+export interface AiWriteProposal {
+  id: number
+  /** 待执行工具名(perm_map 口径 method != GET 的工具) */
+  tool: string
+  /** 工具中文名(注册时的 Description,确认卡主标题;缺省时前端退回工具名) */
+  description?: string
+  /** 完整入参 JSON 字符串(格式化展示) */
+  args: string
+  /** 创建时状态,恒为 pending;后续流转由前端本地维护 + execute/reject 接口结果驱动 */
+  status: 'pending' | 'executed' | 'failed' | 'rejected'
 }

@@ -127,6 +127,14 @@ func InjectDataScope(c *gin.Context, user *model.SysUser) {
 }
 
 // GetUsername 从 gin context 取当前登录用户名。
+// UserIDPtr 当前用户ID指针(未登录/匿名返回 nil),供审计等可选归属场景。
+func UserIDPtr(c *gin.Context) *uint {
+	if id := GetUserID(c); id > 0 {
+		return &id
+	}
+	return nil
+}
+
 func GetUsername(c *gin.Context) string {
 	val, exists := c.Get(CtxUsernameKey)
 	if !exists {

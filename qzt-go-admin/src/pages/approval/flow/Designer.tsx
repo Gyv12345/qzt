@@ -74,10 +74,11 @@ function DesignerInner({ flowId, onClose }: DesignerProps) {
         // 转换后端数据 → React Flow
         const approverMap = new Map(flowApprovers.map((a) => [String(a.id), a]))
         const condMap = new Map(flowConditions.map((c) => [String(c.node_id ?? ''), c.condition_config]))
+        const aiMap = new Map((res.ai_configs ?? []).map((c) => [String(c.id), c.ai_config]))
 
         const rfNodes: Node<ApprovalNodeData>[] = flowNodes.map((n) => {
           const numStr = String(n.id)
-          const appr = n.node_type === 'APPROVER' ? approverMap.get(numStr) : undefined
+          const appr = n.node_type === 'APPROVER' || n.node_type === 'AI_APPROVER' ? approverMap.get(numStr) : undefined
           return {
             id: n.number || numStr,
             type: 'approval',
@@ -88,6 +89,7 @@ function DesignerInner({ flowId, onClose }: DesignerProps) {
               executeTiming: n.execute_timing,
               approverConfig: appr ? (appr as unknown as Record<string, unknown>) : undefined,
               conditionConfig: n.node_type === 'CONDITION' ? condMap.get(numStr) : undefined,
+              aiConfig: n.node_type === 'AI_APPROVER' ? aiMap.get(numStr) : undefined,
             },
           }
         })
@@ -200,7 +202,7 @@ function DesignerInner({ flowId, onClose }: DesignerProps) {
       })
 
       const reqApprovers = allNodes
-        .filter((n) => (n.data as ApprovalNodeData).nodeType === 'APPROVER')
+        .filter((n) => ['APPROVER', 'AI_APPROVER'].includes((n.data as ApprovalNodeData).nodeType))
         .map((n) => {
           const cfg = ((n.data as ApprovalNodeData).approverConfig ?? {}) as Record<string, unknown>
           return {
@@ -225,6 +227,13 @@ function DesignerInner({ flowId, onClose }: DesignerProps) {
           condition_config: ((n.data as ApprovalNodeData).conditionConfig) || '{"logic":"AND","conditions":[]}',
         }))
 
+      const reqAiConfigs = allNodes
+        .filter((n) => (n.data as ApprovalNodeData).nodeType === 'AI_APPROVER')
+        .map((n) => ({
+          node_number: n.id,
+          ai_config: ((n.data as ApprovalNodeData).aiConfig) || '{"rules":"","confidence_threshold":0.8,"fallback_strategy":"MANUAL"}',
+        }))
+
       const reqLinks = allEdges.map((e, i) => ({
         from_node_number: e.source,
         to_node_number: e.target,
@@ -235,6 +244,7 @@ function DesignerInner({ flowId, onClose }: DesignerProps) {
         nodes: reqNodes,
         approvers: reqApprovers,
         conditions: reqConditions,
+        ai_configs: reqAiConfigs,
         links: reqLinks,
       }
 

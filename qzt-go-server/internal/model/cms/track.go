@@ -34,6 +34,8 @@ type CmsTrackEvent struct {
 	Props *string `json:"props" gorm:"type:json;comment:扩展属性JSON"`
 	// 上报IP
 	IP        string         `json:"ip" gorm:"size:64;index;comment:上报IP"`
+	// IP 归属地(查询时由 ipregion 解析填充,不入库)
+	Region    string         `json:"region" gorm:"-"`
 	// User-Agent
 	UA        string         `json:"ua" gorm:"size:255;comment:User-Agent"`
 	// 上报时间

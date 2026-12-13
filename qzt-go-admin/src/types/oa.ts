@@ -187,6 +187,7 @@ export const REMIND_TYPE_OPTIONS = [
   { label: '不提醒', value: 'NONE' },
   { label: '提前5分钟', value: 'MIN5' },
   { label: '提前15分钟', value: 'MIN15' },
+  { label: '提前30分钟', value: 'MIN30' },
   { label: '提前1小时', value: 'HOUR1' },
   { label: '提前1天', value: 'DAY1' },
 ]

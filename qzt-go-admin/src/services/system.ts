@@ -1,6 +1,9 @@
 import request from '../utils/request'
 import type {
   ApiPayload,
+  AuditLogQuery,
+  PublicSettings,
+  SysAuditLog,
   CreateConfigRequest,
   CreateRoleRequest,
   CreateUserRequest,
@@ -33,7 +36,7 @@ import type {
   UserOption,
 } from '../types'
 import type { BucketInfo, StorageConfig, StorageConfigPayload } from '../types/storage'
-import type { AiCurrentModel, AiModel, AiModelPayload } from '../types/ai'
+import type { AiCurrentModel, AiModel, AiModelKind, AiModelPayload } from '../types/ai'
 
 // ---------- 用户管理 ----------
 
@@ -146,6 +149,18 @@ export const batchUpdateConfigs = (items: { key: string; value: string }[]) =>
 
 export const refreshConfigCache = () => request.post('/system/configs/refresh')
 
+// ---------- 安全与水印 ----------
+
+/** 公开安全设置(免鉴权;布局层读水印开关) */
+export const getPublicSettings = () => request.get<unknown, PublicSettings>('/system/public-settings')
+
+/** 上报行为审计(截图/前端下载;登录用户均可调) */
+export const reportAudit = (action: string, detail: string) =>
+  request.post('/system/audit-logs', { action, detail })
+
+export const listAuditLogs = (params?: AuditLogQuery) =>
+  request.get<unknown, PageResult<SysAuditLog>>('/system/audit-logs', { params })
+
 // ---------- 操作日志 ----------
 
 export const listOperationLogs = (params?: OperationLogQuery) =>
@@ -251,8 +266,9 @@ export const getBucketInfo = () => request.get<unknown, BucketInfo>('/system/sto
 
 // ---------- AI 模型档案(P30) ----------
 
-/** 模型档案列表(api_key 已脱敏,形如 ****abcd) */
-export const listAiModels = () => request.get<unknown, AiModel[]>('/system/ai/models')
+/** 模型档案列表(api_key 已脱敏,形如 ****abcd;kind 筛选 chat/embedding,不传=全部) */
+export const listAiModels = (kind?: AiModelKind) =>
+  request.get<unknown, AiModel[]>('/system/ai/models', { params: kind ? { kind } : undefined })
 
 /** 新建模型档案 */
 export const createAiModel = (data: AiModelPayload) => request.post('/system/ai/models', data)
@@ -267,6 +283,6 @@ export const deleteAiModel = (id: number) => request.delete(`/system/ai/models/$
 /** 启用模型档案(热切换,立即生效,无需重启) */
 export const activateAiModel = (id: number) => request.post(`/system/ai/models/${id}/activate`)
 
-/** 当前生效模型(source=env 表示仍走环境变量配置) */
-export const getCurrentAiModel = () =>
-  request.get<unknown, AiCurrentModel>('/system/ai/models/current')
+/** 当前生效模型(kind 默认 chat;source=env 表示仍走环境变量配置) */
+export const getCurrentAiModel = (kind: AiModelKind = 'chat') =>
+  request.get<unknown, AiCurrentModel>('/system/ai/models/current', { params: { kind } })

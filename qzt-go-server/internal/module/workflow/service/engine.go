@@ -11,6 +11,7 @@ import (
 	"time"
 
 	wfmodel "qzt-go-server/internal/model/workflow"
+	"qzt-go-server/internal/repository"
 	wfrepo "qzt-go-server/internal/repository/workflow"
 	"qzt-go-server/pkg/xlogger"
 )
@@ -28,6 +29,10 @@ var defaultEngine = &Engine{
 	defRepo: wfrepo.NewDefinitionRepo(),
 	runRepo: wfrepo.NewRunRepo(),
 }
+
+// runTimeout 单次工作流执行的总超时(http/llm 节点自身各有 10s 级超时,
+// 这里是整条链的兜底,防挂死调用把 run 悬在 RUNNING)。
+const runTimeout = 120 * time.Second
 
 // DefaultEngine 引擎访问器(MCP/handler 用)。
 func DefaultEngine() *Engine { return defaultEngine }
@@ -61,7 +66,10 @@ func (e *Engine) RunDefinition(ctx context.Context, defID uint, source string, p
 	}
 
 	start := time.Now()
-	trace, execErr := e.runGraph(ctx, def.Graph, payload)
+	// run 级超时:整条链兜底 120s,防止挂死的 http/llm 节点把 run 悬住(超时按 FAILED 落轨迹)
+	runCtx, cancel := context.WithTimeout(ctx, runTimeout)
+	defer cancel()
+	trace, execErr := e.runGraph(runCtx, def.Graph, payload)
 
 	run.Status = wfmodel.RunStatusSuccess
 	run.NodeTrace = mustJSON(trace)
@@ -83,7 +91,8 @@ func (e *Engine) RunDefinition(ctx context.Context, defID uint, source string, p
 }
 
 // RunAsync 异步执行(事件/定时触发用,不阻塞发布方主链路)。
-// 防重入冲突时等待重试(最多 5 次×600ms),避免连续事件被静默丢弃。
+// 防重入冲突时等待重试(最多 5 次×600ms);仍冲突则落一条 FAILED run,
+// 不再静默丢弃(R70 D3"未知节点静默成功"同族:吞掉必须配可观测信号)。
 func (e *Engine) RunAsync(defID uint, source string, payload map[string]any) {
 	go func() {
 		ctx := context.Background()
@@ -104,8 +113,24 @@ func (e *Engine) RunAsync(defID uint, source string, payload map[string]any) {
 			xlogger.ErrorfCtx(ctx, "工作流异步执行失败 def=%d source=%s: %v", defID, source, err)
 			return
 		}
-		xlogger.ErrorfCtx(context.Background(), "工作流连续触发被防重入拦下(重试超限) def=%d", defID)
+		e.recordDroppedRun(ctx, defID, source, payload)
 	}()
+}
+
+// recordDroppedRun 防重入重试超限被丢弃的触发,落一条 FAILED 执行记录留痕。
+func (e *Engine) recordDroppedRun(ctx context.Context, defID uint, source string, payload map[string]any) {
+	payloadJSON, _ := json.Marshal(payload)
+	run := &wfmodel.WorkflowRun{
+		DefinitionID:   defID,
+		TriggerSource:  source,
+		TriggerPayload: string(payloadJSON),
+		Status:         wfmodel.RunStatusFailed,
+		Error:          "触发被防重入拦下:上一轮仍在执行,重试超限丢弃(未执行任何节点)",
+	}
+	if err := e.runRepo.Create(ctx, run); err != nil {
+		xlogger.ErrorfCtx(ctx, "工作流被丢弃触发落记录失败 def=%d: %v", defID, err)
+	}
+	xlogger.ErrorfCtx(ctx, "工作流连续触发被防重入拦下(重试超限,已落 FAILED 记录) def=%d", defID)
 }
 
 // runGraph 图遍历执行:从 TRIGGER 出发沿边走,CONDITION 选分支,ACTION 逐步执行。
@@ -138,6 +163,7 @@ func (e *Engine) runGraph(ctx context.Context, graphJSON string, payload map[str
 	}
 	const maxSteps = 100
 	steps := 0
+	exhausted := false
 	for cur != "" && steps < maxSteps {
 		steps++
 		node := byNumber[cur]
@@ -203,6 +229,14 @@ func (e *Engine) runGraph(ctx context.Context, graphJSON string, payload map[str
 			return trace, fmt.Errorf("未知节点类型: %s", node.NodeType)
 		}
 	}
+	// 步数耗尽仍在走:图有环(校验层拦截但历史定义可能带环)或链过长,报 FAILED 不静默成功
+	if steps >= maxSteps {
+		exhausted = true
+	}
+	if exhausted {
+		last := trace[len(trace)-1]
+		return trace, fmt.Errorf("执行步数超过上限 %d(疑似图有环或链过长),停止于节点 %s", maxSteps, last.Number)
+	}
 	return trace, nil
 }
 
@@ -228,4 +262,23 @@ func failedTrace(node wfmodel.GraphNode, err error) wfmodel.NodeTrace {
 func mustJSON(v any) string {
 	b, _ := json.Marshal(v)
 	return string(b)
+}
+
+// CleanupOrphanRuns 启动时把遗留的 RUNNING 执行记录标记为 FAILED:
+// 进程重启(部署替换 binary 每周发生)会让内存执行中断,旧记录永远停在 RUNNING 误导排查。
+// 新启动的进程不可能还持有那些 goroutine,统称"服务重启中断"。失败不阻断启动。
+func CleanupOrphanRuns(ctx context.Context) error {
+	res := repository.DBFrom(ctx).Model(&wfmodel.WorkflowRun{}).
+		Where("status = ?", wfmodel.RunStatusRunning).
+		Updates(map[string]any{
+			"status": wfmodel.RunStatusFailed,
+			"error":  "服务重启中断执行",
+		})
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected > 0 {
+		xlogger.ErrorfCtx(ctx, "工作流启动清理: %d 条重启遗留 RUNNING 记录已标 FAILED", res.RowsAffected)
+	}
+	return nil
 }

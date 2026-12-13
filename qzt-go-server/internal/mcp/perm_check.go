@@ -22,6 +22,17 @@ import (
 //   - super_admin 角色 → 放行(Casbin 模型 matcher 与此处双重短路)。
 //   - 多角色任一通过即放行(与 HTTP CasbinRBAC 中间件一致)。
 
+// IsWriteToolName 报告工具是否写操作(perm_map 口径:映射的 HTTP method 非 GET 即写)。
+// 供 AI 悬浮球写提案拦截使用(见 api/service ai_write_proposal);未收录工具返回
+// false——其调用在本文件权限中间件默认拒绝,无生成提案的意义。
+func IsWriteToolName(name string) bool {
+	perm, ok := toolPermMap[name]
+	if !ok {
+		return false
+	}
+	return perm.method != "GET"
+}
+
 // toolPerm 标注一个工具对应的 HTTP API 权限点。
 type toolPerm struct {
 	method string

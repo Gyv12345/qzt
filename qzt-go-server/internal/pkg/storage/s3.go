@@ -36,6 +36,9 @@ type S3Config struct {
 	DomainPublic  string // 公共桶访问域名/CDN(拼接公开 URL),空则按 endpoint+bucket 拼
 	BucketPrivate string // 私有桶(private,签名 GET 访问);留空则私有功能禁用
 	DomainPrivate string // 私有桶自定义域名(一般留空,签名 URL 直接走源站)
+	// PublicEntryBase 公共文件应用稳定入口基址(一般=resource_domain 应用自身域名)。
+	// CDN 域名未配置时,公共 URL 走 PublicEntryBase + /api/file/pub?k=<key>(P-S2)。
+	PublicEntryBase string
 	PathStyle     bool   // path-style 寻址(MinIO/RustFS 常开)
 	MaxBytes      int64
 	AllowedTypes  map[string]string
@@ -52,6 +55,7 @@ type S3 struct {
 	privateBucket string // 空串表示未配置
 	domainPublic  string
 	domainPrivate string
+	publicEntryBase string
 	pathStyle     bool
 	maxBytes      int64
 	allowedTypes  map[string]string
@@ -124,17 +128,18 @@ func NewS3(cfg S3Config) (*S3, error) {
 	}
 
 	return &S3{
-		client:        client,
-		endpoint:      host,
-		secure:        secure,
-		publicBucket:  strings.TrimSpace(cfg.BucketPublic),
-		privateBucket: strings.TrimSpace(cfg.BucketPrivate),
-		domainPublic:  strings.TrimSuffix(strings.TrimSpace(cfg.DomainPublic), "/"),
-		domainPrivate: strings.TrimSuffix(strings.TrimSpace(cfg.DomainPrivate), "/"),
-		pathStyle:     cfg.PathStyle,
-		maxBytes:      cfg.MaxBytes,
-		allowedTypes:  allowedTypes,
-		now:           time.Now,
+		client:          client,
+		endpoint:        host,
+		secure:          secure,
+		publicBucket:    strings.TrimSpace(cfg.BucketPublic),
+		privateBucket:   strings.TrimSpace(cfg.BucketPrivate),
+		domainPublic:    strings.TrimSuffix(strings.TrimSpace(cfg.DomainPublic), "/"),
+		domainPrivate:   strings.TrimSuffix(strings.TrimSpace(cfg.DomainPrivate), "/"),
+		publicEntryBase: strings.TrimRight(strings.TrimSpace(cfg.PublicEntryBase), "/"),
+		pathStyle:       cfg.PathStyle,
+		maxBytes:        cfg.MaxBytes,
+		allowedTypes:    allowedTypes,
+		now:             time.Now,
 	}, nil
 }
 
@@ -245,7 +250,7 @@ func (s *S3) Save(file *multipart.FileHeader, folders ...string) (*UploadedFile,
 		OriginalName: file.Filename,
 		FileName:     fileName,
 		RelativePath: objectKey,
-		URL:          s.buildPublicURL(objectKey),
+		URL:          s.PublicURL(objectKey),
 		Size:         file.Size,
 		ContentType:  val.contentType,
 		Visibility:   VisibilityPublic,
@@ -387,7 +392,7 @@ func (s *S3) putBytes(bucket, name string, data []byte, contentType, disposition
 		Visibility:   visibility,
 	}
 	if visibility == VisibilityPublic {
-		uploaded.URL = s.buildPublicURL(objectKey)
+		uploaded.URL = s.PublicURL(objectKey)
 	} else {
 		uploaded.URL = objectKey // 私有文件存 objectKey
 	}
@@ -414,21 +419,30 @@ func (s *S3) SignURL(objectKey string, ttl time.Duration) (string, error) {
 	return signed.String(), nil
 }
 
-// buildPublicURL 拼接公共桶文件访问 URL。优先自定义域名,否则按 endpoint+bucket 拼:
+// PublicURL 实现 Uploader 接口:公共对象对外地址统一出口(P-S2)。
+// 优先自定义域名/CDN 直链;其次应用稳定入口(/api/file/pub);最后按
+// endpoint+bucket 拼源站域名兜底:
 //   - path-style: https://{endpoint}/{bucket}/{key}
 //   - 虚拟主机式: https://{bucket}.{endpoint}/{key}
-func (s *S3) buildPublicURL(objectKey string) string {
+func (s *S3) PublicURL(objectKey string) string {
+	key := strings.TrimPrefix(strings.TrimSpace(objectKey), "/")
+	if key == "" {
+		return ""
+	}
 	if s.domainPublic != "" {
-		return s.domainPublic + "/" + objectKey
+		return s.domainPublic + "/" + key
+	}
+	if s.publicEntryBase != "" {
+		return PublicEntryURL(s.publicEntryBase, key)
 	}
 	scheme := "https"
 	if !s.secure {
 		scheme = "http"
 	}
 	if s.pathStyle {
-		return fmt.Sprintf("%s://%s/%s/%s", scheme, s.endpoint, s.publicBucket, objectKey)
+		return fmt.Sprintf("%s://%s/%s/%s", scheme, s.endpoint, s.publicBucket, key)
 	}
-	return fmt.Sprintf("%s://%s.%s/%s", scheme, s.publicBucket, s.endpoint, objectKey)
+	return fmt.Sprintf("%s://%s.%s/%s", scheme, s.publicBucket, s.endpoint, key)
 }
 
 // resolveFolder 与 OSS/Local 逻辑一致(日期目录或自定义目录校验)。

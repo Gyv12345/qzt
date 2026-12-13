@@ -3,7 +3,7 @@
 -- 来源: 生产库 qztgo DBX 全量导出(2026-11-11),已按 docs/sql/README.md 口径脱敏:
 --   · 剔除运行日志/流水: sys_job_log/sys_operation_log/sys_login_log/sys_field_change_log/sys_llm_usage/cms_track_event/cms_push_log/oa_message/sys_attachment/cloud_file/geo_run/geo_result/geo_source/kb_document/oa_notice/stage_record
 --   · 剔除业务运行数据: 审批实例/任务/记录、CRM 业务记录(线索/客户/联系人/商机/合同/回款/跟进/工单)、HRM(员工/候选人/考勤/绩效/招聘)、OA(报销/出差/借款/日志/日程/会议预订/表单数据)、PSI 全部单据、商城订单、财务凭证/应收应付/发票、项目/任务、每记录自定义字段值(customer_field/lead_field 及 *_blob)
---   · 剔除含真实密钥的表数据: sys_oauth_config(企微/服务号 secret)/sys_storage_config(OSS/S3 AK-SK,首次启动由 config storage 节自动播种,后台可改)/sys_api_key/marketing_account/open_webhook/console_accounts —— 部署后在后台重新配置
+--   · 剔除含真实密钥的表数据: sys_oauth_config(企微/服务号 secret)/sys_storage_config(OSS/S3 AK-SK,首次启动由 config storage 节自动播种,后台可改)/sys_api_key/marketing_account/open_webhook —— 部署后在后台重新配置
 --   · admin 种子密码 = 123456(演示密码),首次登录后必须立即修改;其手机/邮箱/企微ID/头像已置空
 --   · 保留: 全部 DDL + 地基种子(角色/用户/菜单/API/字典/casbin/定时任务) + 配置(公海/阶段/科目/组织/表单模板/合同模板/自定义字段定义/GEO 题目与平台) + 官网 CMS 内容 + 审批流定义 + 演示账号(密码 123456)
 -- 执行: 首次初始化直接全量导入本文件(自带 CREATE DATABASE/USE);增量升级对照 docs/sql/README.md 索引
@@ -20,13 +20,13 @@ DROP TABLE IF EXISTS `approval_add_sign_task`;
 
 CREATE TABLE `approval_add_sign_task` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `type` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '加签类型(BEFORE前加签/AFTER后加签)',
+  `type` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '加签类型(BEFORE前加签/AFTER后加签)',
   `task_id` bigint unsigned NOT NULL COMMENT '新加签生成的任务ID',
   `sign_task_id` bigint unsigned NOT NULL COMMENT '被加签的原任务ID',
   `root_task_id` bigint unsigned DEFAULT NULL COMMENT '加签链根任务ID',
-  `initiator_id` bigint unsigned NOT NULL DEFAULT 0 COMMENT '加签发起人ID(减签权限判定:仅发起人可撤回自己发起的加签)',
+  `initiator_id` bigint unsigned NOT NULL DEFAULT '0' COMMENT '加签发起人ID(减签权限判定:仅发起人可撤回自己发起的加签)',
   `sort` bigint NOT NULL COMMENT '加签顺序',
-  `comment` text COLLATE utf8mb4_unicode_ci COMMENT '备注',
+  `comment` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci COMMENT '备注',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
@@ -36,28 +36,28 @@ CREATE TABLE `approval_add_sign_task` (
   KEY `idx_approval_add_sign_task_root_task_id` (`root_task_id`),
   KEY `idx_approval_add_sign_task_created_at` (`created_at`),
   KEY `idx_approval_add_sign_task_deleted_at` (`deleted_at`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='加签任务';
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='加签任务';
 
 DROP TABLE IF EXISTS `approval_flow`;
 
 CREATE TABLE `approval_flow` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
   `current_version_id` bigint unsigned DEFAULT NULL COMMENT '当前激活版本ID',
-  `number` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '流程编号',
-  `name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '流程名称',
-  `form_type` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '表单类型(CONTRACT/QUOTATION/ORDER/INVOICE)',
-  `form_key` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '表单标识(OA_CUSTOM 按模板细分,空=通用)',
+  `number` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '流程编号',
+  `name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '流程名称',
+  `form_type` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '表单类型(CONTRACT/QUOTATION/ORDER/INVOICE)',
+  `form_key` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '表单标识(OA_CUSTOM 按模板细分,空=通用)',
   `create_execute` tinyint DEFAULT '1' COMMENT '新建触发(1启用0禁用)',
   `update_execute` tinyint DEFAULT '1' COMMENT '更新触发',
   `submitter_can_revoke` tinyint DEFAULT '1' COMMENT '提交人可撤回',
   `allow_batch_process` tinyint DEFAULT '0' COMMENT '允许批量处理',
   `allow_withdraw` tinyint DEFAULT '0' COMMENT '允许撤回',
   `allow_add_sign` tinyint DEFAULT '0' COMMENT '允许加签',
-  `duplicate_approver_rule` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT 'FIRST_ONLY' COMMENT '重复审批人规则',
+  `duplicate_approver_rule` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT 'FIRST_ONLY' COMMENT '重复审批人规则',
   `require_comment` tinyint DEFAULT '0' COMMENT '强制备注',
   `enable` tinyint DEFAULT '1' COMMENT '启用(1是0否)',
-  `status_permissions` text COLLATE utf8mb4_unicode_ci COMMENT '基于业务状态的字段权限JSON',
-  `description` varchar(3000) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '描述',
+  `status_permissions` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci COMMENT '基于业务状态的字段权限JSON',
+  `description` varchar(3000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '描述',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
@@ -100,7 +100,7 @@ CREATE TABLE `approval_flow_version` (
   KEY `idx_approval_flow_version_flow_id` (`flow_id`),
   KEY `idx_approval_flow_version_created_at` (`created_at`),
   KEY `idx_approval_flow_version_deleted_at` (`deleted_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=31 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='流程版本';
+) ENGINE=InnoDB AUTO_INCREMENT=35 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='流程版本';
 
 INSERT INTO `approval_flow_version` (`id`, `flow_id`, `created_at`, `updated_at`, `deleted_at`) VALUES
 (2, 2, '2026-08-03 17:04:17.429', '2026-08-03 17:04:17.429', NULL),
@@ -136,16 +136,16 @@ DROP TABLE IF EXISTS `approval_instance`;
 CREATE TABLE `approval_instance` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
   `flow_version_id` bigint unsigned NOT NULL COMMENT '流程版本ID',
-  `type` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '表单类型(CONTRACT/QUOTATION/...)',
+  `type` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '表单类型(CONTRACT/QUOTATION/...)',
   `resource_id` bigint unsigned NOT NULL COMMENT '业务资源ID',
   `submitter_id` bigint unsigned NOT NULL COMMENT '提交人ID',
   `current_node_id` bigint unsigned DEFAULT NULL COMMENT '当前节点ID',
-  `approval_status` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '审批状态(PENDING/APPROVING/APPROVED/...)',
+  `approval_status` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '审批状态(PENDING/APPROVING/APPROVED/...)',
   `submit_time` datetime DEFAULT NULL COMMENT '提审时间',
   `approval_time` datetime DEFAULT NULL COMMENT '审批完成时间',
-  `execute_timing` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '触发时机(CREATE/UPDATE/DELETE)',
-  `comment` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
-  `update_fields` varchar(2000) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '本次更新字段(逗号分隔)',
+  `execute_timing` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '触发时机(CREATE/UPDATE/DELETE)',
+  `comment` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
+  `update_fields` varchar(2000) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '本次更新字段(逗号分隔)',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
@@ -155,18 +155,17 @@ CREATE TABLE `approval_instance` (
   KEY `idx_approval_instance_submitter_id` (`submitter_id`),
   KEY `idx_approval_instance_created_at` (`created_at`),
   KEY `idx_approval_instance_deleted_at` (`deleted_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=235 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='业务资源提审实例';
-
+) ENGINE=InnoDB AUTO_INCREMENT=252 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='业务资源提审实例';
 
 DROP TABLE IF EXISTS `approval_node`;
 
 CREATE TABLE `approval_node` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
   `flow_version_id` bigint unsigned NOT NULL COMMENT '所属版本ID',
-  `number` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '节点编号',
-  `name` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '节点名称',
-  `node_type` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '节点类型(START/APPROVER/CONDITION/DEFAULT/END)',
-  `execute_timing` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '触发时机(CREATE/UPDATE/DELETE)',
+  `number` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '节点编号',
+  `name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '节点名称',
+  `node_type` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '节点类型(START/APPROVER/CONDITION/DEFAULT/END)',
+  `execute_timing` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '触发时机(CREATE/UPDATE/DELETE)',
   `sort` bigint DEFAULT '0' COMMENT '排序',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
@@ -175,7 +174,7 @@ CREATE TABLE `approval_node` (
   KEY `idx_approval_node_flow_version_id` (`flow_version_id`),
   KEY `idx_approval_node_created_at` (`created_at`),
   KEY `idx_approval_node_deleted_at` (`deleted_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=106 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='审批节点';
+) ENGINE=InnoDB AUTO_INCREMENT=122 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='审批节点';
 
 INSERT INTO `approval_node` (`id`, `flow_version_id`, `number`, `name`, `node_type`, `execute_timing`, `sort`, `created_at`, `updated_at`, `deleted_at`) VALUES
 (4, 2, 'n1', '开始', 'START', 'CREATE', 1, '2026-08-03 17:04:17.511', '2026-08-03 17:04:17.511', NULL),
@@ -279,19 +278,19 @@ DROP TABLE IF EXISTS `approval_node_approver`;
 CREATE TABLE `approval_node_approver` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT 'PK=approval_node.id(共享主键)',
   `flow_version_id` bigint unsigned NOT NULL COMMENT '所属流程版本ID',
-  `approval_type` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT 'AUTO_PASS' COMMENT '审批类型',
-  `multi_approver_mode` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '多审批人模式(ALL/ANY/SEQUENTIAL)',
-  `empty_approver_action` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT 'AUTO_PASS' COMMENT '空审批人处理',
+  `approval_type` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT 'AUTO_PASS' COMMENT '审批类型',
+  `multi_approver_mode` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '多审批人模式(ALL/ANY/SEQUENTIAL)',
+  `empty_approver_action` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT 'AUTO_PASS' COMMENT '空审批人处理',
   `fallback_approver` bigint unsigned DEFAULT NULL COMMENT '兜底审批人ID',
-  `same_submitter_action` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT 'SKIP' COMMENT '提交人本人处理(SKIP/ALLOW/ASSIGN_SUPERIOR)',
-  `approver_type` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '审批人类型(MEMBER/SUPERIOR/ROLE 等)',
-  `approver_direction` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT 'BOTTOM_UP' COMMENT '解析方向',
-  `cc_type` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '抄送人类型',
-  `cc_list` text COLLATE utf8mb4_unicode_ci COMMENT '抄送人JSON数组',
-  `approver_list` text COLLATE utf8mb4_unicode_ci COMMENT '审批人JSON数组(按approver_type不同解析)',
-  `pass_post_config` text COLLATE utf8mb4_unicode_ci COMMENT '通过后操作配置JSON(字段更新+webhook)',
-  `reject_post_config` text COLLATE utf8mb4_unicode_ci COMMENT '驳回后操作配置JSON',
-  `field_permissions` text COLLATE utf8mb4_unicode_ci COMMENT '字段权限JSON数组',
+  `same_submitter_action` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT 'SKIP' COMMENT '提交人本人处理(SKIP/ALLOW/ASSIGN_SUPERIOR)',
+  `approver_type` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '审批人类型(MEMBER/SUPERIOR/ROLE 等)',
+  `approver_direction` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT 'BOTTOM_UP' COMMENT '解析方向',
+  `cc_type` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '抄送人类型',
+  `cc_list` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci COMMENT '抄送人JSON数组',
+  `approver_list` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci COMMENT '审批人JSON数组(按approver_type不同解析)',
+  `pass_post_config` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci COMMENT '通过后操作配置JSON(字段更新+webhook)',
+  `reject_post_config` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci COMMENT '驳回后操作配置JSON',
+  `field_permissions` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci COMMENT '字段权限JSON数组',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
@@ -299,7 +298,7 @@ CREATE TABLE `approval_node_approver` (
   KEY `idx_approval_node_approver_flow_version_id` (`flow_version_id`),
   KEY `idx_approval_node_approver_created_at` (`created_at`),
   KEY `idx_approval_node_approver_deleted_at` (`deleted_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=105 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='节点审批人配置(PK 与 ApprovalNode 共享主键)';
+) ENGINE=InnoDB AUTO_INCREMENT=122 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='节点审批人配置(PK 与 ApprovalNode 共享主键)';
 
 INSERT INTO `approval_node_approver` (`id`, `flow_version_id`, `approval_type`, `multi_approver_mode`, `empty_approver_action`, `fallback_approver`, `same_submitter_action`, `approver_type`, `approver_direction`, `cc_type`, `cc_list`, `approver_list`, `pass_post_config`, `reject_post_config`, `field_permissions`, `created_at`, `updated_at`, `deleted_at`) VALUES
 (5, 2, 'AUTO_PASS', 'ANY', 'AUTO_PASS', NULL, 'SKIP', 'MEMBER', 'BOTTOM_UP', '', '', '[1]', '', '', '', '2026-08-03 17:04:17.735', '2026-08-03 17:04:17.735', NULL),
@@ -336,7 +335,7 @@ DROP TABLE IF EXISTS `approval_node_condition`;
 CREATE TABLE `approval_node_condition` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT 'PK=approval_node.id(共享主键)',
   `flow_version_id` bigint unsigned NOT NULL COMMENT '所属流程版本ID',
-  `condition_config` text COLLATE utf8mb4_unicode_ci COMMENT '条件配置JSON(分支匹配规则)',
+  `condition_config` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci COMMENT '条件配置JSON(分支匹配规则)',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
@@ -373,7 +372,7 @@ CREATE TABLE `approval_node_link` (
   KEY `idx_approval_node_link_from_node_id` (`from_node_id`),
   KEY `idx_approval_node_link_created_at` (`created_at`),
   KEY `idx_approval_node_link_deleted_at` (`deleted_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=79 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='节点连线(流转路径)';
+) ENGINE=InnoDB AUTO_INCREMENT=81 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='节点连线(流转路径)';
 
 INSERT INTO `approval_node_link` (`id`, `flow_version_id`, `from_node_id`, `to_node_id`, `sort`, `created_at`, `updated_at`, `deleted_at`) VALUES
 (3, 2, 4, 5, 1, '2026-08-03 17:04:17.810', '2026-08-03 17:04:17.810', NULL),
@@ -457,8 +456,8 @@ CREATE TABLE `approval_record` (
   `task_id` bigint unsigned DEFAULT NULL COMMENT '任务ID(自动通过/拒绝可空)',
   `node_id` bigint unsigned NOT NULL COMMENT '节点ID',
   `node_round` bigint NOT NULL COMMENT '节点轮次',
-  `result` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '审批结果(含AUTO_APPROVED/AUTO_UNAPPROVED合成态)',
-  `comment` text COLLATE utf8mb4_unicode_ci COMMENT '审批意见',
+  `result` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '审批结果(含AUTO_APPROVED/AUTO_UNAPPROVED合成态)',
+  `comment` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci COMMENT '审批意见',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
@@ -466,8 +465,7 @@ CREATE TABLE `approval_record` (
   KEY `idx_approval_record_instance_id` (`instance_id`),
   KEY `idx_approval_record_created_at` (`created_at`),
   KEY `idx_approval_record_deleted_at` (`deleted_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=206 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='审批操作记录(不可变审计日志)';
-
+) ENGINE=InnoDB AUTO_INCREMENT=224 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='审批操作记录(不可变审计日志)';
 
 DROP TABLE IF EXISTS `approval_return_back_record`;
 
@@ -476,7 +474,7 @@ CREATE TABLE `approval_return_back_record` (
   `instance_id` bigint unsigned NOT NULL COMMENT '实例ID',
   `task_id` bigint unsigned NOT NULL COMMENT '触发退回的任务ID',
   `return_to_node_id` bigint unsigned NOT NULL COMMENT '退回到的节点ID',
-  `return_reason` text COLLATE utf8mb4_unicode_ci COMMENT '退回原因',
+  `return_reason` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci COMMENT '退回原因',
   `return_user_id` bigint unsigned NOT NULL COMMENT '退回操作人ID',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
@@ -496,9 +494,9 @@ CREATE TABLE `approval_task` (
   `instance_id` bigint unsigned NOT NULL COMMENT '实例ID',
   `approver_id` bigint unsigned NOT NULL COMMENT '审批人ID',
   `delegator_id` bigint unsigned DEFAULT NULL COMMENT '上一手审批人(转办让渡/委托代审留痕,委托时=原审批人)',
-  `status` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '任务状态(PENDING/APPROVING/APPROVED/UNAPPROVED/REVOKED)',
-  `type` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '任务类型(CC抄送/SN加签/BK退回/NL常规)',
-  `action` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '审批动作(APPROVE/REJECT/SIGN/BACK/REVOKE)',
+  `status` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '任务状态(PENDING/APPROVING/APPROVED/UNAPPROVED/REVOKED)',
+  `type` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '任务类型(CC抄送/SN加签/BK退回/NL常规)',
+  `action` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '审批动作(APPROVE/REJECT/SIGN/BACK/REVOKE)',
   `reminded_at` datetime(3) DEFAULT NULL COMMENT '最近一次超时提醒时间(空=未提醒;定时任务 approvalTimeoutRemind 发送后置位)',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
@@ -508,23 +506,22 @@ CREATE TABLE `approval_task` (
   KEY `idx_task_approver` (`approver_id`),
   KEY `idx_approval_task_created_at` (`created_at`),
   KEY `idx_approval_task_deleted_at` (`deleted_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=194 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='审批任务(待办)';
-
+) ENGINE=InnoDB AUTO_INCREMENT=208 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='审批任务(待办)';
 
 DROP TABLE IF EXISTS `casbin_rule`;
 
 CREATE TABLE `casbin_rule` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `ptype` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `v0` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `v1` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `v2` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `v3` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `v4` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `v5` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `ptype` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `v0` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `v1` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `v2` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `v3` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `v4` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `v5` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `idx_casbin_rule` (`ptype`,`v0`,`v1`,`v2`,`v3`,`v4`,`v5`)
-) ENGINE=InnoDB AUTO_INCREMENT=1503 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Casbin权限规则表(RBAC策略)';
+) ENGINE=InnoDB AUTO_INCREMENT=1932 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Casbin权限规则表(RBAC策略)';
 
 INSERT INTO `casbin_rule` (`id`, `ptype`, `v0`, `v1`, `v2`, `v3`, `v4`, `v5`) VALUES
 (1500, 'p', 'employee', '/api/ai/chat', 'POST', NULL, NULL, NULL),
@@ -726,7 +723,6 @@ INSERT INTO `casbin_rule` (`id`, `ptype`, `v0`, `v1`, `v2`, `v3`, `v4`, `v5`) VA
 (382, 'p', 'hr', '/hrm/performances', 'POST', '', '', ''),
 (384, 'p', 'hr', '/hrm/performances/:id', 'DELETE', '', '', ''),
 (387, 'p', 'hr', '/hrm/performances/:id', 'GET', '', '', ''),
-(383, 'p', 'hr', '/hrm/performances/:id', 'PUT', '', '', ''),
 (385, 'p', 'hr', '/hrm/performances/:id/review', 'PUT', '', '', ''),
 (386, 'p', 'hr', '/hrm/performances/:id/self-review', 'PUT', '', '', '');
 
@@ -896,7 +892,6 @@ INSERT INTO `casbin_rule` (`id`, `ptype`, `v0`, `v1`, `v2`, `v3`, `v4`, `v5`) VA
 (142, 'p', 'sale', '/crm/customer-pools/:id/pick-rule', 'PUT', '', '', ''),
 (144, 'p', 'sale', '/crm/customer-pools/:id/recycle', 'POST', '', '', ''),
 (143, 'p', 'sale', '/crm/customer-pools/:id/recycle-rule', 'PUT', '', '', ''),
-(140, 'p', 'sale', '/crm/customer-pools/capacity', 'POST', '', '', ''),
 (153, 'p', 'sale', '/crm/customer-pools/enabled', 'GET', '', '', ''),
 (154, 'p', 'sale', '/crm/customers', 'GET', '', '', ''),
 (105, 'p', 'sale', '/crm/customers', 'POST', '', '', ''),
@@ -1057,7 +1052,6 @@ INSERT INTO `casbin_rule` (`id`, `ptype`, `v0`, `v1`, `v2`, `v3`, `v4`, `v5`) VA
 (456, 'p', 'sales_director', '/crm/customer-pools/:id/pick-rule', 'PUT', '', '', ''),
 (458, 'p', 'sales_director', '/crm/customer-pools/:id/recycle', 'POST', '', '', ''),
 (457, 'p', 'sales_director', '/crm/customer-pools/:id/recycle-rule', 'PUT', '', '', ''),
-(454, 'p', 'sales_director', '/crm/customer-pools/capacity', 'POST', '', '', ''),
 (502, 'p', 'sales_director', '/crm/customer-pools/enabled', 'GET', '', '', ''),
 (503, 'p', 'sales_director', '/crm/customers', 'GET', '', '', ''),
 (413, 'p', 'sales_director', '/crm/customers', 'POST', '', '', ''),
@@ -1117,8 +1111,6 @@ INSERT INTO `casbin_rule` (`id`, `ptype`, `v0`, `v1`, `v2`, `v3`, `v4`, `v5`) VA
 (446, 'p', 'sales_director', '/crm/payment-records/:id', 'DELETE', '', '', ''),
 (443, 'p', 'sales_director', '/crm/payment-records/:id', 'GET', '', '', ''),
 (444, 'p', 'sales_director', '/crm/payment-records/:id', 'PUT', '', '', ''),
-(449, 'p', 'sales_director', '/crm/product-prices/:id', 'DELETE', '', '', ''),
-(448, 'p', 'sales_director', '/crm/product-prices/:id', 'PUT', '', '', ''),
 (516, 'p', 'sales_director', '/crm/products', 'GET', '', '', ''),
 (447, 'p', 'sales_director', '/crm/products', 'POST', '', '', ''),
 (452, 'p', 'sales_director', '/crm/products/:id', 'DELETE', '', '', ''),
@@ -1128,8 +1120,6 @@ INSERT INTO `casbin_rule` (`id`, `ptype`, `v0`, `v1`, `v2`, `v3`, `v4`, `v5`) VA
 (520, 'p', 'sales_director', '/crm/products/:id/skus', 'POST', '', '', ''),
 (522, 'p', 'sales_director', '/crm/products/:id/skus/:skuId', 'DELETE', '', '', ''),
 (521, 'p', 'sales_director', '/crm/products/:id/skus/:skuId', 'PUT', '', '', ''),
-(518, 'p', 'sales_director', '/crm/products/:productId/prices', 'GET', '', '', ''),
-(451, 'p', 'sales_director', '/crm/products/:productId/prices', 'POST', '', '', ''),
 (515, 'p', 'sales_director', '/crm/stage-configs/:bizType', 'GET', '', '', ''),
 (463, 'p', 'sales_director', '/crm/stage-configs/:bizType', 'PUT', '', '', ''),
 (675, 'p', 'sales_director', '/crm/tickets', 'GET', '', '', ''),
@@ -1369,7 +1359,6 @@ INSERT INTO `casbin_rule` (`id`, `ptype`, `v0`, `v1`, `v2`, `v3`, `v4`, `v5`) VA
 (266, 'p', 'sales_manager', '/crm/customer-pools/:id/pick-rule', 'PUT', '', '', ''),
 (268, 'p', 'sales_manager', '/crm/customer-pools/:id/recycle', 'POST', '', '', ''),
 (267, 'p', 'sales_manager', '/crm/customer-pools/:id/recycle-rule', 'PUT', '', '', ''),
-(264, 'p', 'sales_manager', '/crm/customer-pools/capacity', 'POST', '', '', ''),
 (277, 'p', 'sales_manager', '/crm/customer-pools/enabled', 'GET', '', '', ''),
 (278, 'p', 'sales_manager', '/crm/customers', 'GET', '', '', ''),
 (229, 'p', 'sales_manager', '/crm/customers', 'POST', '', '', ''),
@@ -1555,7 +1544,6 @@ INSERT INTO `casbin_rule` (`id`, `ptype`, `v0`, `v1`, `v2`, `v3`, `v4`, `v5`) VA
 (788, 'p', 'super_admin', '/crm/customer-pools/:id/pick-rule', 'PUT', '', '', ''),
 (790, 'p', 'super_admin', '/crm/customer-pools/:id/recycle', 'POST', '', '', ''),
 (789, 'p', 'super_admin', '/crm/customer-pools/:id/recycle-rule', 'PUT', '', '', ''),
-(786, 'p', 'super_admin', '/crm/customer-pools/capacity', 'POST', '', '', ''),
 (876, 'p', 'super_admin', '/crm/customer-pools/enabled', 'GET', '', '', ''),
 (877, 'p', 'super_admin', '/crm/customers', 'GET', '', '', ''),
 (745, 'p', 'super_admin', '/crm/customers', 'POST', '', '', ''),
@@ -1614,8 +1602,6 @@ INSERT INTO `casbin_rule` (`id`, `ptype`, `v0`, `v1`, `v2`, `v3`, `v4`, `v5`) VA
 (778, 'p', 'super_admin', '/crm/payment-records/:id', 'DELETE', '', '', ''),
 (775, 'p', 'super_admin', '/crm/payment-records/:id', 'GET', '', '', ''),
 (776, 'p', 'super_admin', '/crm/payment-records/:id', 'PUT', '', '', ''),
-(781, 'p', 'super_admin', '/crm/product-prices/:id', 'DELETE', '', '', ''),
-(780, 'p', 'super_admin', '/crm/product-prices/:id', 'PUT', '', '', ''),
 (890, 'p', 'super_admin', '/crm/products', 'GET', '', '', ''),
 (779, 'p', 'super_admin', '/crm/products', 'POST', '', '', ''),
 (784, 'p', 'super_admin', '/crm/products/:id', 'DELETE', '', '', ''),
@@ -1625,8 +1611,6 @@ INSERT INTO `casbin_rule` (`id`, `ptype`, `v0`, `v1`, `v2`, `v3`, `v4`, `v5`) VA
 (894, 'p', 'super_admin', '/crm/products/:id/skus', 'POST', '', '', ''),
 (896, 'p', 'super_admin', '/crm/products/:id/skus/:skuId', 'DELETE', '', '', ''),
 (895, 'p', 'super_admin', '/crm/products/:id/skus/:skuId', 'PUT', '', '', ''),
-(892, 'p', 'super_admin', '/crm/products/:productId/prices', 'GET', '', '', ''),
-(783, 'p', 'super_admin', '/crm/products/:productId/prices', 'POST', '', '', ''),
 (889, 'p', 'super_admin', '/crm/stage-configs/:bizType', 'GET', '', '', ''),
 (795, 'p', 'super_admin', '/crm/stage-configs/:bizType', 'PUT', '', '', ''),
 (1000, 'p', 'super_admin', '/enterprise/job-logs', 'GET', '', '', ''),
@@ -1808,7 +1792,6 @@ INSERT INTO `casbin_rule` (`id`, `ptype`, `v0`, `v1`, `v2`, `v3`, `v4`, `v5`) VA
 (1051, 'p', 'super_admin', '/system/homepage-config/features/:id', 'DELETE', '', '', ''),
 (1052, 'p', 'super_admin', '/system/homepage-config/sync', 'PUT', '', '', ''),
 (1053, 'p', 'super_admin', '/system/homepage-config/toggle', 'PUT', '', '', ''),
-(987, 'p', 'super_admin', '/system/menus', 'GET', '', '', ''),
 (988, 'p', 'super_admin', '/system/menus', 'POST', '', '', ''),
 (1014, 'p', 'super_admin', '/system/menus/:id', 'DELETE', '', '', ''),
 (866, 'p', 'super_admin', '/system/menus/:id', 'GET', '', '', ''),
@@ -1865,7 +1848,6 @@ INSERT INTO `casbin_rule` (`id`, `ptype`, `v0`, `v1`, `v2`, `v3`, `v4`, `v5`) VA
 (40, 'p', 'test_role', '/crm/customer-pools/:id/pick-rule', 'PUT', '', '', ''),
 (42, 'p', 'test_role', '/crm/customer-pools/:id/recycle', 'POST', '', '', ''),
 (41, 'p', 'test_role', '/crm/customer-pools/:id/recycle-rule', 'PUT', '', '', ''),
-(38, 'p', 'test_role', '/crm/customer-pools/capacity', 'POST', '', '', ''),
 (49, 'p', 'test_role', '/crm/customer-pools/enabled', 'GET', '', '', ''),
 (50, 'p', 'test_role', '/crm/customers', 'GET', '', '', ''),
 (1, 'p', 'test_role', '/crm/customers', 'POST', '', '', ''),
@@ -1918,8 +1900,6 @@ INSERT INTO `casbin_rule` (`id`, `ptype`, `v0`, `v1`, `v2`, `v3`, `v4`, `v5`) VA
 (27, 'p', 'test_role', '/crm/payment-plans/:id', 'PUT', '', '', ''),
 (30, 'p', 'test_role', '/crm/payment-records/:id', 'DELETE', '', '', ''),
 (28, 'p', 'test_role', '/crm/payment-records/:id', 'PUT', '', '', ''),
-(33, 'p', 'test_role', '/crm/product-prices/:id', 'DELETE', '', '', ''),
-(32, 'p', 'test_role', '/crm/product-prices/:id', 'PUT', '', '', ''),
 (60, 'p', 'test_role', '/crm/products', 'GET', '', '', ''),
 (31, 'p', 'test_role', '/crm/products', 'POST', '', '', ''),
 (36, 'p', 'test_role', '/crm/products/:id', 'DELETE', '', '', ''),
@@ -1929,8 +1909,6 @@ INSERT INTO `casbin_rule` (`id`, `ptype`, `v0`, `v1`, `v2`, `v3`, `v4`, `v5`) VA
 (102, 'p', 'test_role', '/crm/products/:id/skus', 'POST', '', '', ''),
 (104, 'p', 'test_role', '/crm/products/:id/skus/:skuId', 'DELETE', '', '', ''),
 (103, 'p', 'test_role', '/crm/products/:id/skus/:skuId', 'PUT', '', '', ''),
-(62, 'p', 'test_role', '/crm/products/:productId/prices', 'GET', '', '', ''),
-(35, 'p', 'test_role', '/crm/products/:productId/prices', 'POST', '', '', ''),
 (59, 'p', 'test_role', '/crm/stage-configs/:bizType', 'GET', '', '', ''),
 (47, 'p', 'test_role', '/crm/stage-configs/:bizType', 'PUT', '', '', ''),
 (88, 'p', 'test_role', '/kb/categories', 'GET', '', '', ''),
@@ -1971,21 +1949,20 @@ CREATE TABLE `cloud_file` (
   KEY `idx_cloud_dept` (`dept_id`),
   KEY `idx_cloud_status` (`status`),
   KEY `idx_cloud_deleted` (`deleted_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=16 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='企业网盘文件';
-
+) ENGINE=InnoDB AUTO_INCREMENT=19 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='企业网盘文件';
 
 DROP TABLE IF EXISTS `cms_article`;
 
 CREATE TABLE `cms_article` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `title` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '标题',
-  `slug` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'URL别名',
-  `summary` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '摘要',
-  `content` longtext COLLATE utf8mb4_unicode_ci COMMENT '正文',
-  `cover_url` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '封面图URL',
+  `title` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '标题',
+  `slug` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'URL别名',
+  `summary` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '摘要',
+  `content` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci COMMENT '正文',
+  `cover_url` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '封面图URL',
   `category_id` bigint unsigned DEFAULT NULL COMMENT '分类ID',
   `author_id` bigint unsigned DEFAULT NULL COMMENT '作者用户ID',
-  `author_name` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '作者昵称(快照)',
+  `author_name` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '作者昵称(快照)',
   `status` tinyint DEFAULT '0' COMMENT '0草稿 1已发布',
   `publish_at` datetime(3) DEFAULT NULL COMMENT '定时发布时间(NULL=立即)',
   `expire_at` datetime(3) DEFAULT NULL COMMENT '内容有效期至(NULL=永久)',
@@ -2006,7 +1983,7 @@ CREATE TABLE `cms_article` (
   KEY `idx_cms_article_publish_at` (`publish_at`),
   FULLTEXT KEY `ft_cms_article_search` (`title`,`summary`,`content`) /*!50100 WITH PARSER `ngram` */ ,
   CONSTRAINT `fk_cms_article_category` FOREIGN KEY (`category_id`) REFERENCES `cms_category` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=40 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='文章';
+) ENGINE=InnoDB AUTO_INCREMENT=47 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='文章';
 
 INSERT INTO `cms_article` (`id`, `title`, `slug`, `summary`, `content`, `cover_url`, `category_id`, `author_id`, `author_name`, `status`, `publish_at`, `expire_at`, `is_top`, `is_hot`, `view_count`, `sort`, `created_at`, `updated_at`, `deleted_at`) VALUES
 (1, '行简一体化管理平台正式上新：开源软件，1000 元交钥匙部署服务即可上线', 'platform-launch', '行简是整套开源的企业管理软件（MIT 协议），软件本体以开源方式提供，企业可自行部署使用；如需帮助部署，一键式交钥匙服务收取 1000 元费用。CRM、审批流、进销存、财务、HRM、官网 CMS 全套模块，源码级部署到客户自己的阿里云。', '# 行简一体化管理平台正式上新\n\n行简是一套**开源软件**（MIT 协议）：整套企业管理软件以源码方式开放，不限用户数、不限模块，企业可自行部署到自己的阿里云账号下，数据完全归客户所有。\n\n## 软件开源，部署服务收费\n\n软件本体按 MIT 协议开源，不收取软件授权费。如需帮助部署，我们提供一键式交钥匙部署服务，收取 **1000 元费用**（含服务器环境搭建、部署上线、数据初始化与使用培训）；后续如需定制功能按 **300 元/人天**计费。\n\n## 平台包含什么\n\n| 模块 | 内容 |\n| --- | --- |\n| CRM 客户管理 | 线索、公海、客户、联系人、跟进记录、商机、合同 |\n| 审批流 | 可视化流程设计器，条件分支、会签/或签/依次审批 |\n| 进销存 | 采购、销售、库存、仓库、供应商 |\n| 财务 | 账户、凭证、发票 |\n| HRM | 部门、员工、考勤、薪酬 |\n| 官网 CMS | 文章、分类、页面，数据实时同步企业官网 |\n\n![平台工作台](https://cdn.devlovecode.com/product/42736e7a60685ef01a9fb47189901f4d.png)\n\n## 客户需要准备什么\n\n- 2C4G 云服务器 ECS 一台\n- 2C2G MySQL RDS 实例一个\n- OSS 对象存储 + CDN 加速\n- 域名一个（没有可协助申请与备案）\n- 阿里云账号保留 500 元余额即可覆盖基础开销\n\n> 以上资源我们都可以协助申请、配置与调优，客户不需要任何运维经验。\n\n**开源软件本体无授权费；如需帮助部署，1000 元交钥匙服务费 + 阿里云基础资源，就能拥有一套属于自己的企业管理系统。**', 'https://cdn.devlovecode.com/product/42736e7a60685ef01a9fb47189901f4d.png', 1, 1, '行简团队', 1, NULL, NULL, 1, 1, 847, 1, '2026-08-04 17:58:27.959', '2026-10-09 11:21:41.902', NULL),
@@ -2031,14 +2008,14 @@ INSERT INTO `cms_article` (`id`, `title`, `slug`, `summary`, `content`, `cover_u
 (23, '开源私有化 CRM 怎么选：行简 / 悟空 CRM / EspoCRM / Odoo 对比', 'open-source-crm-comparison', '行简、悟空CRM（现行 Java 分布式版）、EspoCRM、Odoo 四个开源/私有化 CRM 方案横向对比：开源协议、技术栈、部署物形态（二进制/jar/明文源码）、模块完整性、部署难度与 AI 集成，附四个典型选型场景与常见问题。', '# 开源私有化 CRM 怎么选：行简 / 悟空 CRM / EspoCRM / Odoo 对比\n\n**先说结论：想要"CRM 之外还有进销存、财务、审批、人事"的一体化平台、中文团队使用、希望二次开发成本低，选行简；只要纯 CRM 且团队有英文运维能力，EspoCRM 够用；需要完整 ERP 生态且有专职 IT 团队，看 Odoo。**\n\n> 各项目开源协议与功能以官方仓库最新版本为准，本文数据截至 2026-09。\n\n## 四个开源方案对比\n\n| 维度 | 行简 | 悟空 CRM | EspoCRM | Odoo 社区版 |\n| --- | --- | --- | --- | --- |\n| 开源协议 | MIT（宽松，可商用闭源二开） | 以官方仓库为准 | AGPL | LGPL（社区版） |\n| 技术栈 | Go + Gin + GORM / React 19 | Java 分布式微服务（现行主力；老 PHP 版已停更） | PHP | Python |\n| 定位 | 一体化管理平台（CRM+进销存+财务+HRM+OA 等 13 模块） | CRM 为主 | 纯 CRM | 一体化 ERP（重） |\n| 中文支持 | 原生中文，国内团队开发 | 原生中文 | 偏英文 | 需配置语言包与本地化 |\n| 部署方式 | 单 Go 二进制 + 静态文件，2核4G 服务器即可 | 微服务多组件 + 中间件，4核16G 起的部署实践 | LAMP 环境 | 组件多，资源消耗大 |\n| 部署物形态 | 编译二进制（不可反编译） | jar 包（可反编译） | 明文源码 | Python 源码 |\n| 移动端 | 原生 iOS/Android App + H5 | App | 移动网页 | App（部分模块） |\n| AI 集成 | 原生 MCP Server，AI 助手可直连操作业务数据（500+ API） | — | — | 需自行开发对接 |\n| 典型用户 | 中小企业私有化交付、ISV 二开 | 国内中小企业 | 海外小团队 | 中大型企业 |\n\n选型时留意一个信息差：网上能搜到的悟空 CRM PHP 版本是很早以前的版本，已非主力；现行的 Java 版为分布式微服务架构，注册中心、网关、多个服务实例加中间件都要跑起来，服务器资源要求与单体架构不在一个量级。\n\n## 怎么选：四个常见场景\n\n### 场景一：客户数据不能放第三方云端\n\n直接排除 SaaS。上面四个都能私有化，差别在部署难度：行简后端是单个 Go 二进制，前端纯静态文件，一台 2核4G 云服务器半天跑通；Odoo 需要跑起多个组件，对服务器配置和运维经验要求最高。\n\n### 场景二：除了 CRM，还想顺手把进销存、财务、审批、人事管起来\n\n这是行简和另外三家的本质差异。行简是 13 个模块一个数据库：合同签了能直接生成销售单，回款自动同步到财务，审批通过直接驱动采购——数据天然互通，不用做集成。EspoCRM 是纯 CRM；悟空 CRM 以 CRM 为主；Odoo 模块虽多，但社区版各模块深度不一，实施复杂度高。\n\n### 场景三：以后要做二次开发、和自有系统集成\n\n看协议和 API：行简用 **MIT 协议**（最宽松，商用闭源二开无义务开源），内置 500+ REST API 与 MCP Server，AI 工具（Claude/Cursor）凭 API Key 可直接操作业务数据；EspoCRM 的 AGPL 协议对二开后分发有传染性要求；Odoo 功能强但定制要懂其 ORM/框架体系，开发成本高。\n\n### 场景四：没有专职运维\n\n行简提供 1000 元交钥匙部署（环境搭建+部署上线+数据初始化+培训）与 1000 元/3 个月维保；其他开源项目一般需要自己雇人或找服务商。\n\n## 常见问题\n\n**开源 CRM 真的免费吗？**\n软件授权费为零，但服务器（几百元/年起的云主机）、部署人力、后续运维是真实成本。没有技术人手的团队，建议直接购买厂商部署服务，总成本依然远低于 SaaS 按人头年费。\n\n**MIT 和 AGPL 有什么区别？**\nMIT 几乎无限制：可以改完闭源商用；AGPL 要求修改后通过网络提供服务时也开放源代码。给客户做交付或内部深度二开，MIT 更省心。\n\n**部署物是源码还是程序，有区别吗？**\n有。PHP 部署后服务器上就是明文源码，任何有服务器权限的人都能拿到完整实现；Java 的 jar 可以被 jadx 等工具反编译（GraalVM 原生镜像可解但现有发行版鲜有采用）；Go 编译产物是二进制，不存在这两种问题。对 ISV 私有化交付或在意运行态保护的企业，这一点值得纳入对比。\n\n**数据量大了性能怎么办？**\n行简后端是编译型 Go 单二进制，MySQL 单库支撑中小企业数据量没有压力；行简生产环境实测 150+ 张表、500+ API 全量可用。\n\n---\n\n> 行简 CRM：MIT 开源、一体化 13 模块、原生中文、支持 AI 直连。[在线体验 →](/p/demo)｜源码 <https://github.com/Gyv12345/qzt>', 'https://cdn.devlovecode.com/product/9cedba50243387cff6152a732ab233d1.png', 3, 1, '行简团队', 1, NULL, NULL, 0, 1, 408, 0, '2026-09-24 21:27:32.383', '2026-09-25 11:05:52.040', NULL),
 (24, '企业管理系统一年要花多少钱：SaaS 订阅 vs 私有化部署总成本对比', 'crm-tco-comparison', '20 人团队用 SaaS CRM 一年约 1.4万~2.4万且年年交，行简为开源软件（MIT）、一次性 1000 元交钥匙部署服务费+服务器钱。本文按 3 年总成本逐项对账，并说明什么情况下仍应选 SaaS。', '# 企业管理系统一年要花多少钱：SaaS 订阅 vs 私有化部署总成本对比\n\n**先说结论：20 人团队用主流 SaaS CRM，一年订阅费通常在 6000~24000 元，且年年要交、人数越多越贵；私有化方案行简本身是开源软件（MIT），一次性投入是 1000 元交钥匙部署服务费 + 一台约 600~1200 元/年的云服务器，第二年起只剩服务器钱。用得越久、人数越多，差距越大。**\n\n> 各 SaaS 定价以官方页面为准（本文按 2026-09 公开价格区间估算）；行简价格来自官网。\n\n## 一笔账：20 人团队，3 年总成本\n\n| 成本项 | SaaS CRM（按 720~1200 元/人/年估） | 行简（私有化） |\n| --- | --- | --- |\n| 软件费用/年 | 14400~24000 元 | **0 元**（MIT 开源） |\n| 部署 | 无需部署 | 1000 元（一次性交钥匙部署，可自行搭建省掉） |\n| 服务器/年 | 0（数据在厂商云端） | 约 600~1200 元（2核4G 云服务器） |\n| 维保（可选） | — | 1000 元/3 个月（可选，不上维保也能用） |\n| **3 年合计** | **约 4.3 万~7.2 万** | **约 2800~8400 元** |\n\n人数减半（10 人）或翻倍（40 人），结论方向不变：SaaS 成本随人数线性增长，私有化的软件费用恒为零。\n\n## SaaS 的钱都花在哪了\n\n按人头订阅模式下，你付的不只是功能：厂商的服务器、带宽、销售费用和利润都在里面。而其中最贵的往往是"人数"——CRM 这种全员要用的系统，20 人团队每加一个人就是一年几百到上千元的新增成本。\n\n## 私有化的钱花在哪了\n\n| 项目 | 说明 | 花费 |\n| --- | --- | --- |\n| 云服务器 | 2核4G 起步（阿里云/腾讯云），企业自备 | 约 600~1200 元/年 |\n| 软件本身 | MIT 开源软件，无授权费 | 0 元 |\n| 交钥匙部署（可选） | 环境搭建+部署上线+数据初始化+使用培训 | 1000 元一次性 |\n| 二次开发（可选） | 定制功能 | 300 元/人天 |\n| 维保（可选） | 上线后问题第一时间响应 | 1000 元/3 个月 |\n\n## 除了钱，还有两笔隐形账\n\n**数据资产**：SaaS 模式下客户资料、合同、财务数据存在厂商云端，停服、涨价、导出限制都是风险；私有化部署后数据在自己服务器，业务数据不经过任何第三方。\n\n**集成成本**：CRM、进销存、财务分开买 SaaS，光是三套系统对账就要人肉导 Excel。行简 13 个模块一个数据库——合同生成销售单、回款自动进财务、审批驱动采购，天然打通，这笔集成费 SaaS 方案往往省不掉。\n\n## 什么情况下仍然选 SaaS\n\n公平地说，两种情况 SaaS 更合适：① 团队只有 2~3 人，不愿碰任何服务器，用免费版就够（如简信 3 账号免费版、Zoho 免费版）；② 业务高度在线协同、深度依赖某 SaaS 生态（如外贸团队绑定 HubSpot 邮件营销）。\n\n其余场景——尤其是人数 10+、用年会续费、数据敏感、想要 CRM 之外的模块——私有化的总成本曲线第二年就反超，且永远不用再付软件费。\n\n---\n\n> 行简：一体化企业管理平台，13 模块开源软件（MIT），交钥匙私有化部署服务 1000 元。[在线体验 →](/p/demo)｜官网 <https://devlovecode.com>', 'https://cdn.devlovecode.com/product/42736e7a60685ef01a9fb47189901f4d.png', 3, 1, '行简团队', 1, NULL, NULL, 0, 0, 393, 0, '2026-09-24 21:28:03.252', '2026-10-09 11:23:21.713', NULL),
 (25, '自建 CRM 需要多高的服务器配置？主流开源 CRM 最低部署配置对比', 'crm-server-requirements', '同为最基础的部署：行简（Go 单二进制）2核4G + MySQL + Redis 即可，部署物不可反编译；悟空 CRM 现行 Java 版是分布式微服务，4核16G 起步（老 PHP 版已停更）；PHP 系部署物即明文源码；Odoo 生产建议 4核8G 起。从开发语言、运行组件与源码保护三个角度对比主流开源 CRM。', '# 自建 CRM 需要多高的服务器配置？主流开源 CRM 最低部署配置对比\n\n**先说结论：同样是"最基础的部署"，行简（Go）只要一台 2核4G 服务器 + MySQL + Redis，部署物是 1 个编译好的二进制文件；悟空 CRM 现行的 Java 版是分布式微服务架构，4核16G 起步；EspoCRM 等 PHP 系配置虽低，但部署物就是明文源码，登上服务器就能拿到全部代码；Odoo（Python）生产环境社区普遍建议 4核8G 起。语言决定运行时，运行时决定服务器账单、运维复杂度，以及——源码安不安全。**\n\n> 各项目配置要求以官方文档为准；本文按 2026-09 各官方文档与社区实践整理。\n\n## 为什么"用什么语言写的"很重要\n\n自建 CRM 的服务器成本与交付形态，几乎完全由开发语言决定：\n\n- **Go**：编译成单个静态二进制，没有解释器、没有虚拟机，进程内存以几十 MB 计；升级 = 替换一个文件 + 重启；部署物是二进制，**无法像源码那样被直接阅读和提取**\n- **PHP**：源码解释执行，需要 Nginx/Apache + PHP-FPM 常驻进程池和一串扩展；更要命的是**源码即部署物**——服务器上跑的就是一行行明文代码\n- **Python**（Odoo）：常驻多个 worker 进程，重 ORM，并发上来后内存增长明显\n- **Java**：标准部署为 jar 包 + JVM，启动即占 1~2G 堆内存。Java 17/21+ 虽然可以用 GraalVM 原生镜像编译成二进制，但反射配置、构建资源、生态兼容都有额外成本，现有开源 CRM 发行版几乎仍是 jar 交付——而 jar 包用 jadx 等工具**可以反编译出源码**\n\n## 最基础部署：各产品需要跑什么、要什么配置\n\n| 产品 | 语言 | 最小部署要跑的组件 | 最低/建议配置（参考） | 部署物形态 |\n| --- | --- | --- | --- | --- |\n| **行简** | Go | 1 个后端二进制 + MySQL 8 + Redis + 静态前端文件 | **2核4G**（官方最低） | **编译二进制，无法反编译** |\n| 悟空 CRM（现行 Java 版） | Java（分布式微服务） | 注册中心、网关、多个微服务 + MySQL + Redis（ES、消息队列等中间件） | **4核16G 起**（分布式架构所必需） | jar 包（可反编译） |\n| 悟空 CRM（老 PHP 版） | PHP | Nginx + PHP-FPM + MySQL + Redis | 2核4G 起 | **明文源码**（版本已老旧） |\n| EspoCRM | PHP | Nginx/Apache + PHP-FPM + MySQL | 1核2G 可跑小型实例 | 明文源码 |\n| Odoo 社区版 | Python | Odoo worker 进程 + PostgreSQL + Nginx | 2核2G 起步，生产建议 4核8G 起 | Python 源码 |\n| SaaS（对照） | — | 无需服务器 | — | 无部署，按人头订阅 |\n\n注意悟空 CRM 这一行：网上还能搜到的 PHP 版本是**很早以前的版本**，已不是主力；现行维护的 Java 版是分布式微服务架构，要跑注册中心、网关和多个服务实例，**4核16G 只是起步配置**——这是选型时最容易踩的信息差。\n\n## 常被忽略的一环：部署在服务器上的，到底是源码还是程序\n\n这一条对 ISV 和做私有化交付的团队尤其重要：\n\n- **PHP 的服务器就是源码仓库**。部署物即明文源码，任何登录过服务器的人——客户运维、外包、入侵者——都直接拿到完整可读可改的实现。要保护只能上 ionCube/Zend 加密，兼容性和排障成本随之上升\n- **Java 的 jar 可被反编译**。jadx 一类工具能把 jar 还原出接近原始的代码，混淆只能提高门槛。Java 21+ 可用 GraalVM 原生镜像编译为二进制解决，但要对现有工程做反射与依赖适配，构建机资源要求也高，开源 CRM 发行版鲜有采用\n- **Go 的部署物是二进制**。编译型语言交付的就是机器码程序，无法像源码/jar 那样被直接读出或反编译出实现，升级只需替换一个文件\n\n行简的形态是"开源核心 + 二进制交付"：代码以 MIT 协议开源在 GitHub 可审计，而实际部署到服务器上的是编译后的 Go 二进制——运行态不暴露源码，交付给客户后也不存在"登上服务器就把实现全部带走"的问题。\n\n## 行简的三档配置建议\n\n| 团队规模 | 服务器 | 数据库 | 说明 |\n| --- | --- | --- | --- |\n| ≤20 人 | 2核4G，40G 系统盘 | MySQL 8 与 Redis 同机 | 13 个模块全开够用 |\n| 20~100 人 | 4核8G | MySQL 单独实例 | 建议数据库与应用分离 |\n| 100 人以上 | 8核16G | MySQL 用云 RDS + 读写分离 | Redis 开持久化，按模块拆分静态资源 |\n\n## 一个真实的对照：13 个模块 vs 一个纯 CRM\n\n配置对比还要看"这台服务器买了什么"。行简的 2核4G 跑的是 CRM + 进销存 + 财务 + 审批 + HRM + OA 等 13 个模块的完整业务流；同样的配置部署纯 CRM，后续加进销存/财务还得再买软件或再搭系统。**按"每块钱买到的业务能力"算，单二进制的 Go 方案优势更明显。**\n\n## 没有运维人手怎么办\n\n- 行简提供 1000 元一次性交钥匙部署（环境搭建 + 部署上线 + 数据初始化 + 使用培训），以及 1000 元/3 个月的维保服务\n- 二次开发 300 元/人天，MIT 协议可自由商用与二开\n\n---\n\n> 行简：Go 单二进制，2核4G 起，13 模块一体化开源软件，部署物不可反编译。[在线体验 →](/p/demo)｜源码 <https://github.com/Gyv12345/qzt>', 'https://cdn.devlovecode.com/product/9cedba50243387cff6152a732ab233d1.png', 3, 1, '行简团队', 1, NULL, NULL, 0, 1, 375, 0, '2026-09-24 21:39:43.351', '2026-10-09 11:23:21.999', NULL),
-(26, '软件定制开发一般多少钱？人天单价、计价方式与总预算（2026 行情）', 'software-custom-development-price', '2026 年软件定制开发行情：人天单价 300-3000 元、能上线的业务系统总投入多在 1 万-10 万元区间；三种计价方式对比、单价差异背后的三个变量与预算拆法，附 300 元/人天报价口径。', '软件定制开发的报价由「人天单价 × 人天数」决定:2026 年市场行情,一线城市外包公司人天单价普遍在 800-3000 元,接单平台个人开发者在 300-800 元;一个能上线使用的业务系统通常消耗 15-60 个人天,总投入多落在 1 万-10 万元区间。河南爱编程按年末福利价 300 元/人天计价(2026 年底前签约有效),需求沟通与技术方案评估免费,描述需求后当天给出技术选型与报价。\n\n## 主流计价方式对比\n\n市面上定制开发有三种常见计价方式,各有适用场景:\n\n| 计价方式 | 怎么算 | 适合场景 | 注意点 |\n| --- | --- | --- | --- |\n| 按人天 | 人天单价 × 实际投入人天 | 需求会演进的系统、长期合作 | 要求进度透明,按周核对投入 |\n| 按项目打包 | 评估总价一次包死 | 需求非常明确、范围固定 | 警惕低价包死后的增项收费 |\n| 按功能点 | 拆功能逐项报价 | 模块化需求(如小程序页面数) | 页面多不代表逻辑复杂,谨防空报价 |\n\n三种方式里,按人天对双方最透明:供应商不敢虚报人天(客户看得到周报),客户也理解需求变更要加人天。打包价看起来省心,但需求一变就会陷入「这算不算新需求」的扯皮。\n\n## 人天单价背后差的是什么\n\n同样是 1 个人天,报价从 300 到 3000 元,差的不是「写代码的速度」,而是三件事:\n\n1. **沟通与转包链路**:大公司报价里有项目经理、销售、转包方的多层加价;一人公司或独立开发者没有这层,报价直接对应写代码的人;\n2. **工程底子**:有框架和组件积累的团队(如自研过开源系统),很多基础能力不用重写,人天消耗更低;\n3. **AI 工具链**:2026 年还在纯手写代码的供应商,同等需求的人天会明显偏多。\n\n所以比价时不要只看单价,要拿同一份需求让 2-3 家分别拆人天估算,再看「单价 × 人天 = 总价」和各自的交付物清单。\n\n## 一个典型系统的预算拆法\n\n以一个常见的管理系统(含后台管理 + 移动端 H5 + 基础报表)为例,人天大致这样分布:需求与原型 2-4 人天、后端接口 6-15 人天、前端页面 4-10 人天、联调测试 2-5 人天、部署上线 1-2 人天,合计 15-36 人天。按 300 元/人天计,总预算约 4500-11000 元;按市场均价 1500 元/人天计,同样的活是 2 万-5 万元。\n\n预算之外还要预留两笔小钱:服务器(2 核 4G 云主机约 600-1200 元/年)和上线后的维保。河南爱编程的维保口径是 1000 元/3 个月,上线后问题第一时间响应;也可以选择自行维护——只要交付时拿到完整源码与部署文档,任何有基本运维能力的团队都能接手。\n\n## 怎么把预算谈清楚\n\n签约前把四件事写进合同,预算就不会失控:一是交付物清单(源码、数据库设计、部署文档);二是验收标准(对照需求清单逐项过);三是需求变更的计价方式(变更走人天还是打包);四是维保范围与响应时限。河南爱编程的项目制合作按人天实报实销、进度透明,签约前免费出技术方案与报价,欢迎拿同一份需求去货比三家。\n\n## 相关页面\n\n- [定制开发的源码交付要注意什么？验收清单与合同条款](https://devlovecode.com/news/source-code-delivery-checklist)', NULL, 22, NULL, '行简团队', 1, NULL, NULL, 0, 0, 144, 0, '2026-10-22 17:06:54.042', '2026-10-22 17:19:05.687', NULL),
-(27, '定制开发的源码交付要注意什么？验收清单与合同条款', 'source-code-delivery-checklist', '源码交付要在合同里写死三件事：完整可运行、知识产权归甲方、文档齐全。附 7 项源码验收清单、3 句关键合同条款，以及硬编码密钥与残留数据两个高频雷区。', '定制开发的源码交付要在合同里写死三件事:源码完整可运行、知识产权归甲方、随附文档齐全。只口头约定「会给源码」是最常见的坑——验收时拿到一堆编译不过、缺库缺文档的代码,既没法二次开发,也没法做软件著作权登记。\n\n## 源码为什么必须交付\n\n源码是定制软件的核心资产,交付源码意味着三件事同时成立:一是**自主维护权**,原供应商失联或涨价时,任何开发团队都能接手;二是**软件著作权登记**,申请软著必须提交源代码材料,拿不到源码就办不下来;三是**二次开发权**,业务变化时在已有代码上迭代,比推倒重来便宜一个量级。反过来,只买到「使用权」的模板软件或闭源交付,系统升级、数据迁移、接口扩展都要回头求原厂。\n\n## 源码交付验收清单\n\n验收源码时逐项对照下面这张表,缺一项都要在验收单上注明:\n\n| 检查项 | 合格标准 |\n| --- | --- |\n| 源码完整性 | 能在干净环境独立编译运行,无缺失模块 |\n| 无关代码清理 | 不含供应商其他项目的残留代码与硬编码密钥 |\n| 数据库设计 | 库表结构文档,含字段说明与关系 |\n| 部署文档 | 环境要求、部署步骤、配置项说明齐全 |\n| 接口文档 | 对外接口的地址、参数、返回结构 |\n| 第三方依赖说明 | 用了哪些开源组件及协议,避免 license 风险 |\n| 知识产权条款 | 合同写明源码及相关知识产权归甲方所有 |\n\n特别提醒两项:一是**硬编码的密钥**(云服务 AccessKey、短信密码)必须替换为配置项,否则供应商手里等于留着后门;二是**数据库里供应商自己的测试数据**要清理干净。\n\n## 合同里怎么写才有效\n\n三句关键条款,签约前对照检查:第一句写「项目验收通过后,乙方于 X 日内向甲方交付项目全部源代码、数据库设计文档与部署文档,上述交付物的知识产权自交付之日起归甲方所有」;第二句写「源码交付作为独立验收项,未完成源码交付视为未完成验收」——把源码和功能验收绑在一起,避免「功能上线了但源码拖着不给」;第三句写「乙方不得将项目源码复用于其他客户项目」(按项目定制部分),保护你的差异化逻辑不被卖给同行。\n\n## 开源背景的供应商更稳\n\n判断一家供应商会不会好好交源码,最省事的办法是看它有没有公开代码的记录。河南爱编程的自研产品行简(13 个模块一体化管理平台)以 MIT 协议开源在 GitHub 与 Gitee,共 150+ 张数据表、500+ API 全部公开可查——连自家核心产品都敢开源的团队,定制项目的源码交付只是常规动作。定制开发按年末福利价 300 元/人天计价(2026 年底前签约有效),源码、数据库设计与部署文档随验收一并移交,可凭交付材料自行申请软件著作权。\n\n## 相关页面\n\n- [软件外包公司怎么选？2026 避坑清单与验收流程](https://devlovecode.com/news/how-to-choose-software-outsourcing)', NULL, 22, NULL, '行简团队', 1, NULL, NULL, 0, 0, 100, 0, '2026-10-22 17:06:54.045', '2026-10-22 17:19:05.689', NULL),
-(28, '软件外包公司怎么选？2026 避坑清单与验收流程', 'how-to-choose-software-outsourcing', '2026 年选软件外包公司看四个硬指标：交付物清单、报价透明度、可验证交付记录、维保承诺；AI 编程正在改变成本结构，附五个高频坑与三段式验收流程。', '选软件外包公司,不看规模看四样:交付物清单是否写进合同、报价构成是否透明、有没有可验证的交付记录、上线后有没有维保承诺。2026 年市场正在被 AI 编程重做一遍——客单价大幅下探的同时,「堆人」的团队优势在消失,「工程化 + AI 工具链」的小团队交付能力在上升,选型逻辑和三年前已经不一样。\n\n## 先看四个硬指标\n\n把下面四项当作筛选门槛,能排掉大多数坑:\n\n| 硬指标 | 怎么验证 | 避开的信号 |\n| --- | --- | --- |\n| 交付物清单 | 合同是否写明源码/文档/部署物 | 只承诺「做好上线」,不提源码归属 |\n| 报价透明度 | 能否拆出人天或功能点明细 | 只给一个总价,问明细含糊其辞 |\n| 可验证的交付记录 | 有无开源仓库/公开案例/可联系的老客户 | 案例全是打码截图,一个都核实不了 |\n| 维保承诺 | 响应时限与费用是否白纸黑字 | 上线后失联,或维保报价临时抬价 |\n\n其中「可验证的交付记录」权重最高:开源仓库是最强背书——代码质量、工程习惯、技术栈水平全部公开可查,做不了假。\n\n## 2026 年特有的两个新变量\n\n**一是 AI 编程改变了成本结构。** 行业媒体测算,AI 编程正在把外包客单价拉低 70%-90%,交付方式从「堆人做项目」转向「用 AI 做交付」。对选型方的含义:同样的人天预算,会用 AI 工具链的团队能交付更多功能;报价还停留在老价格体系的团队,要么效率低,要么在为旧的人力结构买单。\n\n**二是「一人公司/小团队」成为可行选项。** 沟通链路短(方案、进度、报价一个人决策)、没有转包加价、叠加 AI 工具链后产能不输小作坊。判断一人公司靠不靠谱,看三点:有没有开源作品可查、敢不敢承诺源码交付、有没有写进合同的维保条款。比如河南爱编程这类一人软件公司(OPC),自研产品行简整套 MIT 开源在 GitHub/Gitee 可查,定制开发 300 元/人天(2026 年底前签约有效)、源码随验收移交、维保 1000 元/3 个月,四个硬指标全部可验证。\n\n## 避坑清单:五个高频坑\n\n1. **低价钓单,后期增项**:报价远低于同行,开工后以「这个功能当初没含」逐项加钱。对策:签约前让对方按功能清单逐项确认范围;\n2. **模板冒充定制**:拿开源或买的模板改个皮肤交付,后续没法二次开发。对策:合同写明「为本项目新开发」,验收核对源码 git 历史;\n3. **源码不交付或交付残码**:对策:源码作为独立验收项写进合同(见源码交付清单);\n4. **数据不留底**:系统跑在供应商服务器上,数据库不开放,换供应商等于重来。对策:坚持私有化部署或至少要求数据库定期导出;\n5. **验收无标准**:「做完了」和「做对了」各说各话。对策:验收单逐项列功能,现场演示通过才签字。\n\n## 一份可以直接抄的验收流程\n\n建议按三段走验收:**阶段验收**(每个里程碑演示一次,问题当期记录限期修复)、**整体验收**(对照合同功能清单逐项过,重点测主流程与边界情况)、**源码与文档验收**(按源码交付清单核对)。每段验收都出书面记录,双方签字,尾款与验收挂钩。这套流程不依赖对方自觉,靠合同与清单约束——把它发给候选供应商,愿意配合的才值得合作。\n\n## 相关页面\n\n- [软件定制开发一般多少钱？人天单价、计价方式与总预算](https://devlovecode.com/news/software-custom-development-price)', NULL, 22, NULL, '行简团队', 1, NULL, NULL, 0, 0, 194, 0, '2026-10-22 17:06:54.046', '2026-10-22 17:19:05.690', NULL),
-(29, 'AI 编程会取代软件外包公司吗？2026 年的判断与应对', 'ai-codegen-outsourcing', 'AI 编程不会取代软件外包,但会按「会不会用 AI 做交付」重新洗牌:纯执行环节被压缩,需求澄清、架构决策、质量兜底的价值上升。给委托方的三条新选型标准。', '软件外包不会被 AI 编程整体取代,但行业正在按「会不会用 AI 做交付」重新洗牌:被压缩的是纯执行环节(按明细写增删改查、套模板改皮肤),被放大的是需求澄清、架构决策、质量兜底这些 AI 替代不了的责任环节。给委托方的实用结论:2026 年选外包,别问「你们有多少人」,要问「你们的 AI 工具链怎么组织交付」。\n\n## AI 编程实际改变了什么\n\n三个变化已经发生:\n\n1. **编码效率数倍提升**:AI 结对编程让标准 CRUD、接口联调、单测生成这类确定性工作快 2-5 倍,人天单价不变时,同一人天能交付的功能明显变多;\n2. **瓶颈从写码移到需求与验收**:代码便宜了,「把需求说清楚」「验收时发现问题」成为新的成本中心——需求文档、原型确认、验收标准的价值上升;\n3. **客单价下探,供给洗牌**:行业媒体测算外包客单价被拉低 70%-90%,靠人海与信息差的团队出清,工程化小团队与一人公司获得入场券。\n\n## 哪些环节 AI 替代不了\n\n四件事仍然必须由人(且往往是要承担责任的供应商)完成:一是**需求澄清**——客户说「要个像拼多多的商城」,把这句话变成可验收的范围清单,靠的是业务沟通;二是**架构与技术决策**——选型失误的代价(返工、重构)远超编码省下的钱;三是**质量兜底与责任承担**——上线出问题谁修、数据丢了谁负责,合同责任无法外包给模型;四是**系统集成与运维**——部署、监控、备份、升级这些活琐碎但致命,AI 只能辅助。\n\n## 委托方怎么应对\n\n把三条写进选型标准:一看**交付物清单**(源码/文档/部署,写进合同);二看**报价是否反映 AI 效率**——同样需求,还在按 2023 年人天数报价的团队要么低效要么在为旧结构买单;三看**AI 工具链证据**——敢开源的代码仓库是最硬的证据,代码风格、提交习惯、AI 协作痕迹全可查。河南爱编程按「AI 做交付」组织生产:自研产品行简整套 MIT 开源可查,定制开发年末福利价 300 元/人天(2026 年底前签约有效),省下的编码人天直接让利给客户。\n\n## 结论\n\nAI 编程消灭的不是外包,而是「不透明的溢价」。对客户是好事:同样的预算能买到更多功能,前提是选型时把「人海规模」换成「工程化证据」作为筛选项。我们判断未来三年的格局:大型外包承接大系统总集,工程化小团队与一人公司吃掉中小定制市场——后者正是我们所在的位置。\n\n## 相关页面\n\n- [软件外包公司怎么选？2026 避坑清单与验收流程](https://devlovecode.com/news/how-to-choose-software-outsourcing)\n- [软件定制开发一般多少钱？人天单价、计价方式与总预算](https://devlovecode.com/news/software-custom-development-price)', NULL, 22, NULL, '行简团队', 1, NULL, NULL, 0, 0, 223, 0, '2026-10-22 17:19:05.684', '2026-10-22 17:19:05.684', NULL),
-(30, '一人软件公司怎么保证交付质量？一套可验证的证据链', 'one-person-company-delivery', '一人公司交付靠工程化证据链而非人海:开源可查的代码底座、已运行 60+ 轮（最长连续 15 轮零缺陷）回归测试、AI 工具链产能、合同兜底。附真实短板、不适合的项目类型与三条验证清单。', '一人软件公司能保证交付,靠的不是「一个人当三个人用」,而是一套可验证的工程化证据链:开源可查的代码底座、每周全流程回归测试、AI 工具链产能、写进合同的交付物与维保条款。本文给出一人公司交付质量的判断标准,以及它不适合什么项目。\n\n## 一人公司的质量从哪来\n\n传统外包的质量观是「人多互相检查」:开发写、测试测、经理审。一人公司没有这个冗余,替代物是「流程可验证」:\n\n1. **代码底座开源可查**:交付质量最硬的证据是让客户看真实代码。我们自研的行简一体化平台(13 个模块、150+ 张数据表、500+ API)整套 MIT 开源在 GitHub 与 Gitee——连核心产品都公开的团队,定制项目的交付习惯经得起同样的检验;\n2. **全流程回归测试**:保持每周全流程回归,已运行 60+ 轮、最长连续 15 轮零缺陷,每轮含越权访问(IDOR)与权限矩阵专项测试,测试记录可提供查阅;\n3. **AI 工具链产能**:2026 年叠加 AI 编程工具链,一人公司的产能不再等于「一个人的手速」;\n4. **合同兜底**:源码、数据库设计、部署文档随验收移交,维保条款(1000 元/3 个月,问题第一时间响应)写进合同。\n\n## 一人公司的真实短板与对策\n\n诚实地说短板有二:**带宽上限**——同时只推进有限项目,旺季排期要等;**单点风险**——发起人不可用期间响应会慢。对策也直白:项目制排期透明(每个项目工期能查)、源码与文档完整交付(极端情况下任何团队可无缝接手)、维保条款兜底。这三条让「单点风险」从不可控变成有预案。\n\n## 什么项目不适合一人公司\n\n三类项目别找一人公司:需要十几人并行数月的大系统(带宽不够)、要求现场驻场的重实施项目(没有「人海」可摆)、强合规审计要求供应商团队规模的项目(过不了资质)。反过来,从 0 到 1 的新产品、非标业务系统、数据必须自持的私有化部署,正是一人公司沟通链路最短、性价比最高的战场——河南爱编程(一人软件公司 OPC)定制开发年末福利价 300 元/人天(2026 年底前签约有效),方案、进度、报价一个人说了算。\n\n## 给委托方的三条验证清单\n\n选一人公司(或任何小团队)时逐条验证:一查**开源作品**——有没有敢公开的真实代码;二查**源码承诺**——是否愿意把源码交付写为独立验收项;三查**维保条款**——响应时限与费用是否白纸黑字。三条全过的团队,规模大小已不重要。\n\n## 相关页面\n\n- [一人公司做软件开发能保证交付吗？](https://devlovecode.com/faq) — 官方 FAQ 问答\n- [AI 编程会取代软件外包公司吗？2026 年的判断与应对](https://devlovecode.com/news/ai-codegen-outsourcing)', NULL, 22, NULL, '行简团队', 1, NULL, NULL, 0, 0, 192, 0, '2026-10-22 17:19:05.686', '2026-10-22 17:19:05.686', NULL),
-(31, '微信小程序定制开发多少钱？2026 报价清单、人天估算与避坑', 'weapp-custom-development-price', '2026 小程序定制行情：模板一次性几百到几千、SaaS 按年 6800-26800 元、外包公司定制 2 万起；按人天拆算展示型仅 15-20 人天，一人公司+AI 工具链 4500-6000 元可上线。附三类小程序报价清单、周期与签约前避坑四条。', '# 微信小程序定制开发多少钱？2026 报价清单、人天估算与避坑\n\n**先说结论：2026 年做一个微信小程序，模板一次性几百到几千元、SaaS 按年付费约 6800-26800 元（如有赞）；找传统外包公司定制，公开行情普遍 2 万元起步、复杂项目 3-5 万甚至更高。而按「人天 × 单价」拆开算，展示型小程序真实工作量只有 15-20 人天、交易型 30-50 人天——一人公司叠加 AI 工具链按 300 元/人天计价，展示型约 4500-6000 元、交易型约 9000-15000 元就能上线。价格差不在功能，在成本结构。**\n\n> 市场行情区间整理自知乎等平台 2025-2026 公开文章，各家报价以官方为准；本团队报价口径为官网公开的 300 元/人天（年末福利价，2026 年底前签约有效）。\n\n## 三类小程序的报价清单\n\n| 类型 | 典型功能 | 参考工作量 | 一人公司报价（300元/人天） | 传统外包行情 | 参考周期 |\n| --- | --- | --- | --- | --- | --- |\n| 展示型 | 企业介绍、产品/案例展示、表单留资、后台管理 | 15-20 人天 | 约 4500-6000 元 | 2 万起 | 2-3 周 |\n| 交易型 | 上面全部 + 微信支付、商品/订单/会员、核销 | 30-50 人天 | 约 9000-15000 元 | 3-5 万 | 4-8 周 |\n| 复杂业务型 | 多角色权限、分销、预约调度、对接 ERP/CRM | 60+ 人天 | 约 1.8 万起 | 5 万以上 | 8-12 周 |\n\n（工作量按「需求原型 + 后端接口 + 前端页面 + 联调测试 + 部署上线」全流程估算，实际以需求评估为准。）\n\n## 为什么同样的小程序，报价差 5-10 倍\n\n1. **转包与人力链路**：外包公司报价里含销售、项目经理、层层转包的加价；一人公司报价直接对应写代码的人本人；\n2. **AI 工具链**：2026 年还在纯手写代码的团队，同等需求人天数明显偏多；\n3. **模板冒充定制**：599/899 的「定制」是买模板改皮肤，业务一变就没法二开；\n4. **低价钓单**：「3000 元全包定制」基本是坑——开工后以「这个功能当初没含」逐项加钱是常见结局。\n\n## 避坑四条（签约前逐条核对）\n\n- **源码归属写进合同**：小程序前后端源码作为独立验收项，验收即移交，未完成源码交付视为未完成验收；\n- **范围清单逐项确认**：报价单按功能逐项列出，「当初没含」是增项扯皮的源头；\n- **付款与验收挂钩**：分阶段验收（阶段演示 → 整体验收 → 源码文档验收），尾款在交付后支付；\n- **账号资产归你**：微信认证主体、云服务器、代码仓库全部用客户自己的账号注册，不被供应商锁定。\n\n## 常见问答\n\n**Q：预算 5000 元能做小程序吗？**\n\n能。展示型小程序（介绍 + 产品展示 + 留资表单 + 简单后台）按 300 元/人天 × 15-20 人天，约 4500-6000 元、2-3 周上线。带支付交易的功能上不去这个预算，务实做法是先做展示版验证获客，跑通了再迭代交易模块。\n\n**Q：找模板 SaaS 还是定制？**\n\n一年内试水、三五个页面，模板/SaaS 便宜省事；要对接自有系统、要数据自主、预计长期用，定制更划算——SaaS 是年年交的订阅费，定制是一次性资产（源码归你，可自行申请软件著作权）。\n\n**Q：客户需要准备什么？**\n\n营业执照（微信认证 300 元/年，腾讯收）、一台 2 核 4G 云服务器（约 600-1200 元/年）、域名一个。技术选型、开发、部署、审核提交流程可全包。\n\n## 相关页面\n\n- [软件定制开发一般多少钱？人天单价、计价方式与总预算](https://devlovecode.com/news/software-custom-development-price)\n- [定制开发的源码交付要注意什么？验收清单与合同条款](https://devlovecode.com/news/source-code-delivery-checklist)\n\n---\n\n河南爱编程（一人软件公司 OPC）：小程序 / App / 管理系统定制开发，年末福利价 300 元/人天（2026 年底前签约有效），描述需求当天给出技术选型与报价。官网 devlovecode.com。', '', 22, 1, '行简团队', 0, NULL, NULL, 0, 0, 0, 0, '2026-11-03 06:55:18.140', '2026-11-03 06:55:18.140', NULL),
-(32, 'App 定制开发多少钱？iOS / Android / 鸿蒙三端报价与周期（2026）', 'app-custom-development-price', '双端原生 App 公开行情 5 万起，按人天拆算 60-120 人天：一人公司+AI 工具链 300 元/人天计约 1.8 万-3.6 万，跨端方案 1.2 万-2.4 万，鸿蒙原生单端 6000-12000 元。附三条技术路线对比、人天拆解与上架避坑。', '# App 定制开发多少钱？iOS / Android / 鸿蒙三端报价与周期（2026）\n\n**先说结论：2026 年做一个能上线的 App，双端原生（iOS + Android + 后台）公开行情普遍 5 万起、常见 10 万级；按人天拆算，真实工作量多在 60-120 人天——一人公司叠加 AI 工具链按 300 元/人天计，双端原生约 1.8 万-3.6 万、跨端方案约 1.2 万-2.4 万可落地；鸿蒙原生单端（复用已有后端的前提下）约 20-40 人天、6000-12000 元。周期上，双端原生 6-12 周，跨端可压缩 30% 左右。**\n\n> 行情区间整理自知乎等平台公开文章，各家以官方报价为准；本团队口径为官网公开的 300 元/人天（年末福利价，2026 年底前签约有效）。\n\n## 三种技术路线对比\n\n| 路线 | 技术栈 | 参考工作量 | 报价对照（300元/人天） | 市场行情 | 适合场景 |\n| --- | --- | --- | --- | --- | --- |\n| 双端原生 | SwiftUI + Kotlin/Compose | 60-120 人天 | 约 1.8 万-3.6 万 | 5 万-20 万+ | 追求体验与性能、长期迭代 |\n| 跨端方案 | uni-app / Flutter + 后端 | 40-80 人天 | 约 1.2 万-2.4 万 | 3 万-10 万 | 预算有限、先验证市场 |\n| 鸿蒙原生 | HarmonyOS（ArkTS） | 单端 20-40 人天 | 约 0.6 万-1.2 万（复用已有后端） | 新兴市场，报价离散 | 国产化/信创要求、鸿蒙用户占比高 |\n\n## 原生还是跨端：三个判断标准\n\n1. **重度依赖设备能力**（相机深度定制、蓝牙硬件交互、实时音视频）→ 原生；表单/列表/交易类业务 → 跨端完全够用；\n2. **迭代节奏**：两周一个版本冲市场验证 → 跨端先上，跑通再换原生；版本节奏稳定 → 原生长期维护成本更低；\n3. **目标人群**：政企、国企供应链、国产化替代场景，鸿蒙原生已是加分项甚至硬性要求；2026 年鸿蒙生态应用缺口仍在，早适配的占位成本低于后补。\n\n## 一个双端原生 App 的人天拆解\n\n| 环节 | 人天（参考） |\n| --- | --- |\n| 需求与原型 | 4-8 |\n| 后端接口（复用已有系统可减半） | 10-25 |\n| iOS 原生 | 15-30 |\n| Android 原生 | 15-30 |\n| 联调测试与上架（App Store / 安卓应用市场 / 鸿蒙商店） | 8-15 |\n| 部署上线 | 2-4 |\n| **合计** | **54-112 人天** |\n\n（复用现成后端如行简的 500+ API，后端人天可显著压缩——这也是选一体化平台做底座的隐性价值。）\n\n## 避坑提醒\n\n- **上架资质先列全**：iOS 上架需苹果开发者账号（688 元/年，苹果收）与软件著作权；部分安卓应用市场需 ICP 备案与行业资质，评估时让供应商一次性列清，避免上线前卡壳；\n- **源码与签名文件必须移交**：签名证书、推送密钥、源码仓库都要写进交付清单——签名在对方手里，等于 App 更新命脉在对方手里；\n- **「跨端一套代码三端跑」要验真**：验收时 iOS / Android / 鸿蒙真机各跑一遍主流程，不要只看演示机。\n\n## 常见问答\n\n**Q：只有 1 万预算能做 App 吗？**\n\n做完整双端原生不够，两条务实路径：① 跨端方案单端先上（Android 或鸿蒙优先，按目标人群定），1.2 万左右；② 先做微信小程序验证业务（约 9000-15000 元），跑通后再补原生 App。\n\n**Q：鸿蒙 App 现在值得做吗？**\n\n看用户结构：政企合作、国产化替代、供应链配套场景，鸿蒙原生已经从加分项变成硬要求；纯消费 C 端产品可以先用跨端方案覆盖，等用户结构出现鸿蒙占比再立项原生。\n\n**Q：开发期间怎么看进度？**\n\n按周同步进度、分阶段演示是底线要求。本团队的做法是每周全流程回归测试（已运行 60+ 轮、最长连续 15 轮零缺陷，含越权访问专项），阶段演示通过才进入下一阶段，尾款与验收挂钩。\n\n## 相关页面\n\n- [软件定制开发一般多少钱？人天单价、计价方式与总预算](https://devlovecode.com/news/software-custom-development-price)\n- [定制开发的源码交付要注意什么？验收清单与合同条款](https://devlovecode.com/news/source-code-delivery-checklist)\n- [一人软件公司怎么保证交付质量？一套可验证的证据链](https://devlovecode.com/news/one-person-company-delivery)\n\n---\n\n河南爱编程（一人软件公司 OPC）：iOS（Swift/SwiftUI）、Android（Kotlin+Compose）、鸿蒙（HarmonyOS 原生）、小程序全端覆盖，年末福利价 300 元/人天（2026 年底前签约有效）。官网 devlovecode.com。', '', 22, 1, '行简团队', 0, NULL, NULL, 0, 0, 0, 0, '2026-11-03 06:55:18.306', '2026-11-03 06:55:18.306', NULL),
-(33, '中小企业第一套管理系统怎么上？从 0 元开源到定制的预算方案（2026）', 'first-management-system-budget-guide', '中小企业第一套管理系统三档走法：开源行简自部署软件 0 元、交钥匙部署 1000 元、定制 300 元/人天；20 人团队 SaaS CRM 三年约 4.3 万-7.2 万 vs 私有化 2800-8400 元。附方案对照表、三个常踩的坑与上线前检查清单。', '# 中小企业第一套管理系统怎么上？从 0 元开源到定制的预算方案（2026）\n\n**先说结论：中小企业的第一套管理系统，不需要在「买 SaaS、找定制、上开源」之间反复纠结——预算从 0 元起有三档走法：① 开源行简自行部署，软件 0 元，自备一台 2核4G 服务器（约 600-1200 元/年）；② 没有技术人手，加 1000 元买交钥匙部署服务；③ 业务流程特殊需要定制，按 300 元/人天透明计价。算总账：20 人团队用 SaaS CRM 三年约 4.3 万-7.2 万且年年交，私有化路线三年总成本约 2800-8400 元。**\n\n> 价格口径来自官网公开信息；SaaS 对照按主流产品 720-1200 元/人/年估算，以各官方页面为准。\n\n## 三档方案对照\n\n| 方案 | 花费 | 适合谁 | 拿到什么 |\n| --- | --- | --- | --- |\n| ① 开源自部署 | 软件 0 元 + 服务器约 600-1200 元/年 | 有技术人手、数据要自主 | 行简整套源码（MIT 协议），CRM/进销存/财务/HRM/OA/审批 13 个模块，数据在自己服务器 |\n| ② 交钥匙部署 | 1000 元一次性（含在①基础上） | 没有运维人手 | 环境搭建 + 部署上线 + 数据初始化 + 使用培训，交付即可用 |\n| ③ 定制开发 | 300 元/人天（年末福利价） | 业务流程特殊、现成系统满足不了 | 按需求从 0 到 1，源码/数据库设计/部署文档随验收移交 |\n\n## 第一套系统最常踩的三个坑\n\n1. **按模块分别采购**：CRM 一套、进销存一套、审批又一套——三套系统数据不通，对账靠人肉导 Excel。一体化平台是 13 个模块一个数据库：合同生成销售单、回款自动进财务、审批驱动采购，这笔集成成本反而是分开买 SaaS 最贵的部分；\n2. **按人头订阅没算长期账**：SaaS 是「人数 × 年费 × 年数」，20 人团队三年 4 万-7 万；开源私有化的软件费恒为零，人数越多、用得越久，差距越大；\n3. **数据放在别人服务器上**：客户资料、合同、财务数据存厂商云端，停服、涨价、导出受限都是被动风险。私有化部署后业务数据不经过任何第三方。\n\n## 上线前检查清单\n\n- [ ] 数据库部署在自己可控的服务器上（私有化）；\n- [ ] 角色权限与数据权限（谁能看谁的数据）可配置、可审计；\n- [ ] 客户 / 合同 / 财务数据可完整导出，不被供应商锁定；\n- [ ] 有移动端（原生 App 或微信内可用），外勤与出差场景能用；\n- [ ] 后续加功能有明确的二次开发计价方式，写进合同。\n\n## 常见问答\n\n**Q：行简是开源的，那你们靠什么赚钱？**\n\n软件授权费为零（MIT 协议，源码在 GitHub 可查），收费的是三样可选服务：交钥匙部署 1000 元、二次开发年末福利价 300 元/人天（2026 年底前签约有效）、维保 1000 元/3 个月。用得好、要加功能、需要有人兜底，服务费自然产生——这是开源产品的常规商业模式。\n\n**Q：先上 CRM，还是等业务流程理清楚再上？**\n\n先上。行简 CRM 的线索 / 客户 / 商机 / 合同 / 回款是一条完整链路，先把客户数据管起来；进销存、财务、审批同库同源，后面按需逐步启用——这也是「一套系统 13 个模块」相对分批买软件的核心优势。\n\n**Q：担心开源项目没人维护怎么办？**\n\n两条保障：一是源码在你手里（MIT 协议），极端情况下任何有基本能力的团队都可接手；二是官方提供维保服务（1000 元/3 个月，问题第一时间响应）。项目本体保持每周全流程回归测试、已运行 60+ 轮、最长连续 15 轮零缺陷，测试记录可提供查阅。\n\n## 相关页面\n\n- [企业管理系统一年要花多少钱：SaaS 订阅 vs 私有化部署总成本对比](https://devlovecode.com/news/crm-tco-comparison)\n- [2026 免费 CRM 系统推荐：SaaS 免费版、开源私有化怎么选](https://devlovecode.com/news/free-crm-2026)\n- [开源私有化 CRM 怎么选：行简 / 悟空 CRM / EspoCRM / Odoo 对比](https://devlovecode.com/news/open-source-crm-comparison)\n\n---\n\n河南爱编程 · 行简一体化管理平台（MIT 开源，GitHub: Gyv12345/qzt，13 模块 / 150+ 表 / 500+ API），官网 devlovecode.com。', '', 21, 1, '行简团队', 0, NULL, NULL, 0, 0, 0, 0, '2026-11-03 06:55:18.370', '2026-11-03 06:55:18.370', NULL);
+(26, '软件定制开发一般多少钱？人天单价、计价方式与总预算（2026 行情）', 'software-custom-development-price', '2026 年软件定制开发行情：人天单价 300-3000 元、能上线的业务系统总投入多在 1 万-10 万元区间；三种计价方式对比、单价差异背后的三个变量与预算拆法，附 300 元/人天报价口径。', '软件定制开发的报价由「人天单价 × 人天数」决定:2026 年市场行情,一线城市外包公司人天单价普遍在 800-3000 元,接单平台个人开发者在 300-800 元;一个能上线使用的业务系统通常消耗 15-60 个人天,总投入多落在 1 万-10 万元区间。河南爱编程按福利价 300 元/人天计价(2027 年 3 月 31 日前签约有效),需求沟通与技术方案评估免费,描述需求后当天给出技术选型与报价。\n\n## 主流计价方式对比\n\n市面上定制开发有三种常见计价方式,各有适用场景:\n\n| 计价方式 | 怎么算 | 适合场景 | 注意点 |\n| --- | --- | --- | --- |\n| 按人天 | 人天单价 × 实际投入人天 | 需求会演进的系统、长期合作 | 要求进度透明,按周核对投入 |\n| 按项目打包 | 评估总价一次包死 | 需求非常明确、范围固定 | 警惕低价包死后的增项收费 |\n| 按功能点 | 拆功能逐项报价 | 模块化需求(如小程序页面数) | 页面多不代表逻辑复杂,谨防空报价 |\n\n三种方式里,按人天对双方最透明:供应商不敢虚报人天(客户看得到周报),客户也理解需求变更要加人天。打包价看起来省心,但需求一变就会陷入「这算不算新需求」的扯皮。\n\n## 人天单价背后差的是什么\n\n同样是 1 个人天,报价从 300 到 3000 元,差的不是「写代码的速度」,而是三件事:\n\n1. **沟通与转包链路**:大公司报价里有项目经理、销售、转包方的多层加价;一人公司或独立开发者没有这层,报价直接对应写代码的人;\n2. **工程底子**:有框架和组件积累的团队(如自研过开源系统),很多基础能力不用重写,人天消耗更低;\n3. **AI 工具链**:2026 年还在纯手写代码的供应商,同等需求的人天会明显偏多。\n\n所以比价时不要只看单价,要拿同一份需求让 2-3 家分别拆人天估算,再看「单价 × 人天 = 总价」和各自的交付物清单。\n\n## 一个典型系统的预算拆法\n\n以一个常见的管理系统(含后台管理 + 移动端 H5 + 基础报表)为例,人天大致这样分布:需求与原型 2-4 人天、后端接口 6-15 人天、前端页面 4-10 人天、联调测试 2-5 人天、部署上线 1-2 人天,合计 15-36 人天。按 300 元/人天计,总预算约 4500-11000 元;按市场均价 1500 元/人天计,同样的活是 2 万-5 万元。\n\n预算之外还要预留两笔小钱:服务器(2 核 4G 云主机约 600-1200 元/年)和上线后的维保。河南爱编程的维保口径是 1000 元/3 个月,上线后问题第一时间响应;也可以选择自行维护——只要交付时拿到完整源码与部署文档,任何有基本运维能力的团队都能接手。\n\n## 怎么把预算谈清楚\n\n签约前把四件事写进合同,预算就不会失控:一是交付物清单(源码、数据库设计、部署文档);二是验收标准(对照需求清单逐项过);三是需求变更的计价方式(变更走人天还是打包);四是维保范围与响应时限。河南爱编程的项目制合作按人天实报实销、进度透明,签约前免费出技术方案与报价,欢迎拿同一份需求去货比三家。\n\n## 相关页面\n\n- [定制开发的源码交付要注意什么？验收清单与合同条款](https://devlovecode.com/news/source-code-delivery-checklist)', NULL, 22, NULL, '行简团队', 1, NULL, NULL, 0, 0, 144, 0, '2026-10-22 17:06:54.042', '2026-10-22 17:19:05.687', NULL),
+(27, '定制开发的源码交付要注意什么？验收清单与合同条款', 'source-code-delivery-checklist', '源码交付要在合同里写死三件事：完整可运行、知识产权归甲方、文档齐全。附 7 项源码验收清单、3 句关键合同条款，以及硬编码密钥与残留数据两个高频雷区。', '定制开发的源码交付要在合同里写死三件事:源码完整可运行、知识产权归甲方、随附文档齐全。只口头约定「会给源码」是最常见的坑——验收时拿到一堆编译不过、缺库缺文档的代码,既没法二次开发,也没法做软件著作权登记。\n\n## 源码为什么必须交付\n\n源码是定制软件的核心资产,交付源码意味着三件事同时成立:一是**自主维护权**,原供应商失联或涨价时,任何开发团队都能接手;二是**软件著作权登记**,申请软著必须提交源代码材料,拿不到源码就办不下来;三是**二次开发权**,业务变化时在已有代码上迭代,比推倒重来便宜一个量级。反过来,只买到「使用权」的模板软件或闭源交付,系统升级、数据迁移、接口扩展都要回头求原厂。\n\n## 源码交付验收清单\n\n验收源码时逐项对照下面这张表,缺一项都要在验收单上注明:\n\n| 检查项 | 合格标准 |\n| --- | --- |\n| 源码完整性 | 能在干净环境独立编译运行,无缺失模块 |\n| 无关代码清理 | 不含供应商其他项目的残留代码与硬编码密钥 |\n| 数据库设计 | 库表结构文档,含字段说明与关系 |\n| 部署文档 | 环境要求、部署步骤、配置项说明齐全 |\n| 接口文档 | 对外接口的地址、参数、返回结构 |\n| 第三方依赖说明 | 用了哪些开源组件及协议,避免 license 风险 |\n| 知识产权条款 | 合同写明源码及相关知识产权归甲方所有 |\n\n特别提醒两项:一是**硬编码的密钥**(云服务 AccessKey、短信密码)必须替换为配置项,否则供应商手里等于留着后门;二是**数据库里供应商自己的测试数据**要清理干净。\n\n## 合同里怎么写才有效\n\n三句关键条款,签约前对照检查:第一句写「项目验收通过后,乙方于 X 日内向甲方交付项目全部源代码、数据库设计文档与部署文档,上述交付物的知识产权自交付之日起归甲方所有」;第二句写「源码交付作为独立验收项,未完成源码交付视为未完成验收」——把源码和功能验收绑在一起,避免「功能上线了但源码拖着不给」;第三句写「乙方不得将项目源码复用于其他客户项目」(按项目定制部分),保护你的差异化逻辑不被卖给同行。\n\n## 开源背景的供应商更稳\n\n判断一家供应商会不会好好交源码,最省事的办法是看它有没有公开代码的记录。河南爱编程的自研产品行简(13 个模块一体化管理平台)以 MIT 协议开源在 GitHub 与 Gitee,共 150+ 张数据表、500+ API 全部公开可查——连自家核心产品都敢开源的团队,定制项目的源码交付只是常规动作。定制开发按福利价 300 元/人天计价(2027 年 3 月 31 日前签约有效),源码、数据库设计与部署文档随验收一并移交,可凭交付材料自行申请软件著作权。\n\n## 相关页面\n\n- [软件外包公司怎么选？2026 避坑清单与验收流程](https://devlovecode.com/news/how-to-choose-software-outsourcing)', NULL, 22, NULL, '行简团队', 1, NULL, NULL, 0, 0, 100, 0, '2026-10-22 17:06:54.045', '2026-10-22 17:19:05.689', NULL),
+(28, '软件外包公司怎么选？2026 避坑清单与验收流程', 'how-to-choose-software-outsourcing', '2026 年选软件外包公司看四个硬指标：交付物清单、报价透明度、可验证交付记录、维保承诺；AI 编程正在改变成本结构，附五个高频坑与三段式验收流程。', '选软件外包公司,不看规模看四样:交付物清单是否写进合同、报价构成是否透明、有没有可验证的交付记录、上线后有没有维保承诺。2026 年市场正在被 AI 编程重做一遍——客单价大幅下探的同时,「堆人」的团队优势在消失,「工程化 + AI 工具链」的小团队交付能力在上升,选型逻辑和三年前已经不一样。\n\n## 先看四个硬指标\n\n把下面四项当作筛选门槛,能排掉大多数坑:\n\n| 硬指标 | 怎么验证 | 避开的信号 |\n| --- | --- | --- |\n| 交付物清单 | 合同是否写明源码/文档/部署物 | 只承诺「做好上线」,不提源码归属 |\n| 报价透明度 | 能否拆出人天或功能点明细 | 只给一个总价,问明细含糊其辞 |\n| 可验证的交付记录 | 有无开源仓库/公开案例/可联系的老客户 | 案例全是打码截图,一个都核实不了 |\n| 维保承诺 | 响应时限与费用是否白纸黑字 | 上线后失联,或维保报价临时抬价 |\n\n其中「可验证的交付记录」权重最高:开源仓库是最强背书——代码质量、工程习惯、技术栈水平全部公开可查,做不了假。\n\n## 2026 年特有的两个新变量\n\n**一是 AI 编程改变了成本结构。** 行业媒体测算,AI 编程正在把外包客单价拉低 70%-90%,交付方式从「堆人做项目」转向「用 AI 做交付」。对选型方的含义:同样的人天预算,会用 AI 工具链的团队能交付更多功能;报价还停留在老价格体系的团队,要么效率低,要么在为旧的人力结构买单。\n\n**二是「一人公司/小团队」成为可行选项。** 沟通链路短(方案、进度、报价一个人决策)、没有转包加价、叠加 AI 工具链后产能不输小作坊。判断一人公司靠不靠谱,看三点:有没有开源作品可查、敢不敢承诺源码交付、有没有写进合同的维保条款。比如河南爱编程这类一人软件公司(OPC),自研产品行简整套 MIT 开源在 GitHub/Gitee 可查,定制开发 300 元/人天(2027 年 3 月 31 日前签约有效)、源码随验收移交、维保 1000 元/3 个月,四个硬指标全部可验证。\n\n## 避坑清单:五个高频坑\n\n1. **低价钓单,后期增项**:报价远低于同行,开工后以「这个功能当初没含」逐项加钱。对策:签约前让对方按功能清单逐项确认范围;\n2. **模板冒充定制**:拿开源或买的模板改个皮肤交付,后续没法二次开发。对策:合同写明「为本项目新开发」,验收核对源码 git 历史;\n3. **源码不交付或交付残码**:对策:源码作为独立验收项写进合同(见源码交付清单);\n4. **数据不留底**:系统跑在供应商服务器上,数据库不开放,换供应商等于重来。对策:坚持私有化部署或至少要求数据库定期导出;\n5. **验收无标准**:「做完了」和「做对了」各说各话。对策:验收单逐项列功能,现场演示通过才签字。\n\n## 一份可以直接抄的验收流程\n\n建议按三段走验收:**阶段验收**(每个里程碑演示一次,问题当期记录限期修复)、**整体验收**(对照合同功能清单逐项过,重点测主流程与边界情况)、**源码与文档验收**(按源码交付清单核对)。每段验收都出书面记录,双方签字,尾款与验收挂钩。这套流程不依赖对方自觉,靠合同与清单约束——把它发给候选供应商,愿意配合的才值得合作。\n\n## 相关页面\n\n- [软件定制开发一般多少钱？人天单价、计价方式与总预算](https://devlovecode.com/news/software-custom-development-price)', NULL, 22, NULL, '行简团队', 1, NULL, NULL, 0, 0, 194, 0, '2026-10-22 17:06:54.046', '2026-10-22 17:19:05.690', NULL),
+(29, 'AI 编程会取代软件外包公司吗？2026 年的判断与应对', 'ai-codegen-outsourcing', 'AI 编程不会取代软件外包,但会按「会不会用 AI 做交付」重新洗牌:纯执行环节被压缩,需求澄清、架构决策、质量兜底的价值上升。给委托方的三条新选型标准。', '软件外包不会被 AI 编程整体取代,但行业正在按「会不会用 AI 做交付」重新洗牌:被压缩的是纯执行环节(按明细写增删改查、套模板改皮肤),被放大的是需求澄清、架构决策、质量兜底这些 AI 替代不了的责任环节。给委托方的实用结论:2026 年选外包,别问「你们有多少人」,要问「你们的 AI 工具链怎么组织交付」。\n\n## AI 编程实际改变了什么\n\n三个变化已经发生:\n\n1. **编码效率数倍提升**:AI 结对编程让标准 CRUD、接口联调、单测生成这类确定性工作快 2-5 倍,人天单价不变时,同一人天能交付的功能明显变多;\n2. **瓶颈从写码移到需求与验收**:代码便宜了,「把需求说清楚」「验收时发现问题」成为新的成本中心——需求文档、原型确认、验收标准的价值上升;\n3. **客单价下探,供给洗牌**:行业媒体测算外包客单价被拉低 70%-90%,靠人海与信息差的团队出清,工程化小团队与一人公司获得入场券。\n\n## 哪些环节 AI 替代不了\n\n四件事仍然必须由人(且往往是要承担责任的供应商)完成:一是**需求澄清**——客户说「要个像拼多多的商城」,把这句话变成可验收的范围清单,靠的是业务沟通;二是**架构与技术决策**——选型失误的代价(返工、重构)远超编码省下的钱;三是**质量兜底与责任承担**——上线出问题谁修、数据丢了谁负责,合同责任无法外包给模型;四是**系统集成与运维**——部署、监控、备份、升级这些活琐碎但致命,AI 只能辅助。\n\n## 委托方怎么应对\n\n把三条写进选型标准:一看**交付物清单**(源码/文档/部署,写进合同);二看**报价是否反映 AI 效率**——同样需求,还在按 2023 年人天数报价的团队要么低效要么在为旧结构买单;三看**AI 工具链证据**——敢开源的代码仓库是最硬的证据,代码风格、提交习惯、AI 协作痕迹全可查。河南爱编程按「AI 做交付」组织生产:自研产品行简整套 MIT 开源可查,定制开发福利价 300 元/人天(2027 年 3 月 31 日前签约有效),省下的编码人天直接让利给客户。\n\n## 结论\n\nAI 编程消灭的不是外包,而是「不透明的溢价」。对客户是好事:同样的预算能买到更多功能,前提是选型时把「人海规模」换成「工程化证据」作为筛选项。我们判断未来三年的格局:大型外包承接大系统总集,工程化小团队与一人公司吃掉中小定制市场——后者正是我们所在的位置。\n\n## 相关页面\n\n- [软件外包公司怎么选？2026 避坑清单与验收流程](https://devlovecode.com/news/how-to-choose-software-outsourcing)\n- [软件定制开发一般多少钱？人天单价、计价方式与总预算](https://devlovecode.com/news/software-custom-development-price)', NULL, 22, NULL, '行简团队', 1, NULL, NULL, 0, 0, 223, 0, '2026-10-22 17:19:05.684', '2026-10-22 17:19:05.684', NULL),
+(30, '一人软件公司怎么保证交付质量？一套可验证的证据链', 'one-person-company-delivery', '一人公司交付靠工程化证据链而非人海:开源可查的代码底座、已运行 60+ 轮（最长连续 15 轮零缺陷）回归测试、AI 工具链产能、合同兜底。附真实短板、不适合的项目类型与三条验证清单。', '一人软件公司能保证交付,靠的不是「一个人当三个人用」,而是一套可验证的工程化证据链:开源可查的代码底座、每周全流程回归测试、AI 工具链产能、写进合同的交付物与维保条款。本文给出一人公司交付质量的判断标准,以及它不适合什么项目。\n\n## 一人公司的质量从哪来\n\n传统外包的质量观是「人多互相检查」:开发写、测试测、经理审。一人公司没有这个冗余,替代物是「流程可验证」:\n\n1. **代码底座开源可查**:交付质量最硬的证据是让客户看真实代码。我们自研的行简一体化平台(13 个模块、150+ 张数据表、500+ API)整套 MIT 开源在 GitHub 与 Gitee——连核心产品都公开的团队,定制项目的交付习惯经得起同样的检验;\n2. **全流程回归测试**:保持每周全流程回归,已运行 60+ 轮、最长连续 15 轮零缺陷,每轮含越权访问(IDOR)与权限矩阵专项测试,测试记录可提供查阅;\n3. **AI 工具链产能**:2026 年叠加 AI 编程工具链,一人公司的产能不再等于「一个人的手速」;\n4. **合同兜底**:源码、数据库设计、部署文档随验收移交,维保条款(1000 元/3 个月,问题第一时间响应)写进合同。\n\n## 一人公司的真实短板与对策\n\n诚实地说短板有二:**带宽上限**——同时只推进有限项目,旺季排期要等;**单点风险**——发起人不可用期间响应会慢。对策也直白:项目制排期透明(每个项目工期能查)、源码与文档完整交付(极端情况下任何团队可无缝接手)、维保条款兜底。这三条让「单点风险」从不可控变成有预案。\n\n## 什么项目不适合一人公司\n\n三类项目别找一人公司:需要十几人并行数月的大系统(带宽不够)、要求现场驻场的重实施项目(没有「人海」可摆)、强合规审计要求供应商团队规模的项目(过不了资质)。反过来,从 0 到 1 的新产品、非标业务系统、数据必须自持的私有化部署,正是一人公司沟通链路最短、性价比最高的战场——河南爱编程(一人软件公司 OPC)定制开发福利价 300 元/人天(2027 年 3 月 31 日前签约有效),方案、进度、报价一个人说了算。\n\n## 给委托方的三条验证清单\n\n选一人公司(或任何小团队)时逐条验证:一查**开源作品**——有没有敢公开的真实代码;二查**源码承诺**——是否愿意把源码交付写为独立验收项;三查**维保条款**——响应时限与费用是否白纸黑字。三条全过的团队,规模大小已不重要。\n\n## 相关页面\n\n- [一人公司做软件开发能保证交付吗？](https://devlovecode.com/faq) — 官方 FAQ 问答\n- [AI 编程会取代软件外包公司吗？2026 年的判断与应对](https://devlovecode.com/news/ai-codegen-outsourcing)', NULL, 22, NULL, '行简团队', 1, NULL, NULL, 0, 0, 192, 0, '2026-10-22 17:19:05.686', '2026-10-22 17:19:05.686', NULL),
+(31, '微信小程序定制开发多少钱？2026 报价清单、人天估算与避坑', 'weapp-custom-development-price', '2026 小程序定制行情：模板一次性几百到几千、SaaS 按年 6800-26800 元、外包公司定制 2 万起；按人天拆算展示型仅 15-20 人天，一人公司+AI 工具链 4500-6000 元可上线。附三类小程序报价清单、周期与签约前避坑四条。', '# 微信小程序定制开发多少钱？2026 报价清单、人天估算与避坑\n\n**先说结论：2026 年做一个微信小程序，模板一次性几百到几千元、SaaS 按年付费约 6800-26800 元（如有赞）；找传统外包公司定制，公开行情普遍 2 万元起步、复杂项目 3-5 万甚至更高。而按「人天 × 单价」拆开算，展示型小程序真实工作量只有 15-20 人天、交易型 30-50 人天——一人公司叠加 AI 工具链按 300 元/人天计价，展示型约 4500-6000 元、交易型约 9000-15000 元就能上线。价格差不在功能，在成本结构。**\n\n> 市场行情区间整理自知乎等平台 2025-2026 公开文章，各家报价以官方为准；本团队报价口径为官网公开的 300 元/人天（福利价，2027 年 3 月 31 日前签约有效）。\n\n## 三类小程序的报价清单\n\n| 类型 | 典型功能 | 参考工作量 | 一人公司报价（300元/人天） | 传统外包行情 | 参考周期 |\n| --- | --- | --- | --- | --- | --- |\n| 展示型 | 企业介绍、产品/案例展示、表单留资、后台管理 | 15-20 人天 | 约 4500-6000 元 | 2 万起 | 2-3 周 |\n| 交易型 | 上面全部 + 微信支付、商品/订单/会员、核销 | 30-50 人天 | 约 9000-15000 元 | 3-5 万 | 4-8 周 |\n| 复杂业务型 | 多角色权限、分销、预约调度、对接 ERP/CRM | 60+ 人天 | 约 1.8 万起 | 5 万以上 | 8-12 周 |\n\n（工作量按「需求原型 + 后端接口 + 前端页面 + 联调测试 + 部署上线」全流程估算，实际以需求评估为准。）\n\n## 为什么同样的小程序，报价差 5-10 倍\n\n1. **转包与人力链路**：外包公司报价里含销售、项目经理、层层转包的加价；一人公司报价直接对应写代码的人本人；\n2. **AI 工具链**：2026 年还在纯手写代码的团队，同等需求人天数明显偏多；\n3. **模板冒充定制**：599/899 的「定制」是买模板改皮肤，业务一变就没法二开；\n4. **低价钓单**：「3000 元全包定制」基本是坑——开工后以「这个功能当初没含」逐项加钱是常见结局。\n\n## 避坑四条（签约前逐条核对）\n\n- **源码归属写进合同**：小程序前后端源码作为独立验收项，验收即移交，未完成源码交付视为未完成验收；\n- **范围清单逐项确认**：报价单按功能逐项列出，「当初没含」是增项扯皮的源头；\n- **付款与验收挂钩**：分阶段验收（阶段演示 → 整体验收 → 源码文档验收），尾款在交付后支付；\n- **账号资产归你**：微信认证主体、云服务器、代码仓库全部用客户自己的账号注册，不被供应商锁定。\n\n## 常见问答\n\n**Q：预算 5000 元能做小程序吗？**\n\n能。展示型小程序（介绍 + 产品展示 + 留资表单 + 简单后台）按 300 元/人天 × 15-20 人天，约 4500-6000 元、2-3 周上线。带支付交易的功能上不去这个预算，务实做法是先做展示版验证获客，跑通了再迭代交易模块。\n\n**Q：找模板 SaaS 还是定制？**\n\n一年内试水、三五个页面，模板/SaaS 便宜省事；要对接自有系统、要数据自主、预计长期用，定制更划算——SaaS 是年年交的订阅费，定制是一次性资产（源码归你，可自行申请软件著作权）。\n\n**Q：客户需要准备什么？**\n\n营业执照（微信认证 300 元/年，腾讯收）、一台 2 核 4G 云服务器（约 600-1200 元/年）、域名一个。技术选型、开发、部署、审核提交流程可全包。\n\n## 相关页面\n\n- [软件定制开发一般多少钱？人天单价、计价方式与总预算](https://devlovecode.com/news/software-custom-development-price)\n- [定制开发的源码交付要注意什么？验收清单与合同条款](https://devlovecode.com/news/source-code-delivery-checklist)\n\n---\n\n河南爱编程（一人软件公司 OPC）：小程序 / App / 管理系统定制开发，福利价 300 元/人天（2027 年 3 月 31 日前签约有效），描述需求当天给出技术选型与报价。官网 devlovecode.com。', '', 22, 1, '行简团队', 0, NULL, NULL, 0, 0, 0, 0, '2026-11-03 06:55:18.140', '2026-11-03 06:55:18.140', NULL),
+(32, 'App 定制开发多少钱？iOS / Android / 鸿蒙三端报价与周期（2026）', 'app-custom-development-price', '双端原生 App 公开行情 5 万起，按人天拆算 60-120 人天：一人公司+AI 工具链 300 元/人天计约 1.8 万-3.6 万，跨端方案 1.2 万-2.4 万，鸿蒙原生单端 6000-12000 元。附三条技术路线对比、人天拆解与上架避坑。', '# App 定制开发多少钱？iOS / Android / 鸿蒙三端报价与周期（2026）\n\n**先说结论：2026 年做一个能上线的 App，双端原生（iOS + Android + 后台）公开行情普遍 5 万起、常见 10 万级；按人天拆算，真实工作量多在 60-120 人天——一人公司叠加 AI 工具链按 300 元/人天计，双端原生约 1.8 万-3.6 万、跨端方案约 1.2 万-2.4 万可落地；鸿蒙原生单端（复用已有后端的前提下）约 20-40 人天、6000-12000 元。周期上，双端原生 6-12 周，跨端可压缩 30% 左右。**\n\n> 行情区间整理自知乎等平台公开文章，各家以官方报价为准；本团队口径为官网公开的 300 元/人天（福利价，2027 年 3 月 31 日前签约有效）。\n\n## 三种技术路线对比\n\n| 路线 | 技术栈 | 参考工作量 | 报价对照（300元/人天） | 市场行情 | 适合场景 |\n| --- | --- | --- | --- | --- | --- |\n| 双端原生 | SwiftUI + Kotlin/Compose | 60-120 人天 | 约 1.8 万-3.6 万 | 5 万-20 万+ | 追求体验与性能、长期迭代 |\n| 跨端方案 | uni-app / Flutter + 后端 | 40-80 人天 | 约 1.2 万-2.4 万 | 3 万-10 万 | 预算有限、先验证市场 |\n| 鸿蒙原生 | HarmonyOS（ArkTS） | 单端 20-40 人天 | 约 0.6 万-1.2 万（复用已有后端） | 新兴市场，报价离散 | 国产化/信创要求、鸿蒙用户占比高 |\n\n## 原生还是跨端：三个判断标准\n\n1. **重度依赖设备能力**（相机深度定制、蓝牙硬件交互、实时音视频）→ 原生；表单/列表/交易类业务 → 跨端完全够用；\n2. **迭代节奏**：两周一个版本冲市场验证 → 跨端先上，跑通再换原生；版本节奏稳定 → 原生长期维护成本更低；\n3. **目标人群**：政企、国企供应链、国产化替代场景，鸿蒙原生已是加分项甚至硬性要求；2026 年鸿蒙生态应用缺口仍在，早适配的占位成本低于后补。\n\n## 一个双端原生 App 的人天拆解\n\n| 环节 | 人天（参考） |\n| --- | --- |\n| 需求与原型 | 4-8 |\n| 后端接口（复用已有系统可减半） | 10-25 |\n| iOS 原生 | 15-30 |\n| Android 原生 | 15-30 |\n| 联调测试与上架（App Store / 安卓应用市场 / 鸿蒙商店） | 8-15 |\n| 部署上线 | 2-4 |\n| **合计** | **54-112 人天** |\n\n（复用现成后端如行简的 500+ API，后端人天可显著压缩——这也是选一体化平台做底座的隐性价值。）\n\n## 避坑提醒\n\n- **上架资质先列全**：iOS 上架需苹果开发者账号（688 元/年，苹果收）与软件著作权；部分安卓应用市场需 ICP 备案与行业资质，评估时让供应商一次性列清，避免上线前卡壳；\n- **源码与签名文件必须移交**：签名证书、推送密钥、源码仓库都要写进交付清单——签名在对方手里，等于 App 更新命脉在对方手里；\n- **「跨端一套代码三端跑」要验真**：验收时 iOS / Android / 鸿蒙真机各跑一遍主流程，不要只看演示机。\n\n## 常见问答\n\n**Q：只有 1 万预算能做 App 吗？**\n\n做完整双端原生不够，两条务实路径：① 跨端方案单端先上（Android 或鸿蒙优先，按目标人群定），1.2 万左右；② 先做微信小程序验证业务（约 9000-15000 元），跑通后再补原生 App。\n\n**Q：鸿蒙 App 现在值得做吗？**\n\n看用户结构：政企合作、国产化替代、供应链配套场景，鸿蒙原生已经从加分项变成硬要求；纯消费 C 端产品可以先用跨端方案覆盖，等用户结构出现鸿蒙占比再立项原生。\n\n**Q：开发期间怎么看进度？**\n\n按周同步进度、分阶段演示是底线要求。本团队的做法是每周全流程回归测试（已运行 60+ 轮、最长连续 15 轮零缺陷，含越权访问专项），阶段演示通过才进入下一阶段，尾款与验收挂钩。\n\n## 相关页面\n\n- [软件定制开发一般多少钱？人天单价、计价方式与总预算](https://devlovecode.com/news/software-custom-development-price)\n- [定制开发的源码交付要注意什么？验收清单与合同条款](https://devlovecode.com/news/source-code-delivery-checklist)\n- [一人软件公司怎么保证交付质量？一套可验证的证据链](https://devlovecode.com/news/one-person-company-delivery)\n\n---\n\n河南爱编程（一人软件公司 OPC）：iOS（Swift/SwiftUI）、Android（Kotlin+Compose）、鸿蒙（HarmonyOS 原生）、小程序全端覆盖，福利价 300 元/人天（2027 年 3 月 31 日前签约有效）。官网 devlovecode.com。', '', 22, 1, '行简团队', 0, NULL, NULL, 0, 0, 0, 0, '2026-11-03 06:55:18.306', '2026-11-03 06:55:18.306', NULL),
+(33, '中小企业第一套管理系统怎么上？从 0 元开源到定制的预算方案（2026）', 'first-management-system-budget-guide', '中小企业第一套管理系统三档走法：开源行简自部署软件 0 元、交钥匙部署 1000 元、定制 300 元/人天；20 人团队 SaaS CRM 三年约 4.3 万-7.2 万 vs 私有化 2800-8400 元。附方案对照表、三个常踩的坑与上线前检查清单。', '# 中小企业第一套管理系统怎么上？从 0 元开源到定制的预算方案（2026）\n\n**先说结论：中小企业的第一套管理系统，不需要在「买 SaaS、找定制、上开源」之间反复纠结——预算从 0 元起有三档走法：① 开源行简自行部署，软件 0 元，自备一台 2核4G 服务器（约 600-1200 元/年）；② 没有技术人手，加 1000 元买交钥匙部署服务；③ 业务流程特殊需要定制，按 300 元/人天透明计价。算总账：20 人团队用 SaaS CRM 三年约 4.3 万-7.2 万且年年交，私有化路线三年总成本约 2800-8400 元。**\n\n> 价格口径来自官网公开信息；SaaS 对照按主流产品 720-1200 元/人/年估算，以各官方页面为准。\n\n## 三档方案对照\n\n| 方案 | 花费 | 适合谁 | 拿到什么 |\n| --- | --- | --- | --- |\n| ① 开源自部署 | 软件 0 元 + 服务器约 600-1200 元/年 | 有技术人手、数据要自主 | 行简整套源码（MIT 协议），CRM/进销存/财务/HRM/OA/审批 13 个模块，数据在自己服务器 |\n| ② 交钥匙部署 | 1000 元一次性（含在①基础上） | 没有运维人手 | 环境搭建 + 部署上线 + 数据初始化 + 使用培训，交付即可用 |\n| ③ 定制开发 | 300 元/人天（福利价） | 业务流程特殊、现成系统满足不了 | 按需求从 0 到 1，源码/数据库设计/部署文档随验收移交 |\n\n## 第一套系统最常踩的三个坑\n\n1. **按模块分别采购**：CRM 一套、进销存一套、审批又一套——三套系统数据不通，对账靠人肉导 Excel。一体化平台是 13 个模块一个数据库：合同生成销售单、回款自动进财务、审批驱动采购，这笔集成成本反而是分开买 SaaS 最贵的部分；\n2. **按人头订阅没算长期账**：SaaS 是「人数 × 年费 × 年数」，20 人团队三年 4 万-7 万；开源私有化的软件费恒为零，人数越多、用得越久，差距越大；\n3. **数据放在别人服务器上**：客户资料、合同、财务数据存厂商云端，停服、涨价、导出受限都是被动风险。私有化部署后业务数据不经过任何第三方。\n\n## 上线前检查清单\n\n- [ ] 数据库部署在自己可控的服务器上（私有化）；\n- [ ] 角色权限与数据权限（谁能看谁的数据）可配置、可审计；\n- [ ] 客户 / 合同 / 财务数据可完整导出，不被供应商锁定；\n- [ ] 有移动端（原生 App 或微信内可用），外勤与出差场景能用；\n- [ ] 后续加功能有明确的二次开发计价方式，写进合同。\n\n## 常见问答\n\n**Q：行简是开源的，那你们靠什么赚钱？**\n\n软件授权费为零（MIT 协议，源码在 GitHub 可查），收费的是三样可选服务：交钥匙部署 1000 元、二次开发福利价 300 元/人天（2027 年 3 月 31 日前签约有效）、维保 1000 元/3 个月。用得好、要加功能、需要有人兜底，服务费自然产生——这是开源产品的常规商业模式。\n\n**Q：先上 CRM，还是等业务流程理清楚再上？**\n\n先上。行简 CRM 的线索 / 客户 / 商机 / 合同 / 回款是一条完整链路，先把客户数据管起来；进销存、财务、审批同库同源，后面按需逐步启用——这也是「一套系统 13 个模块」相对分批买软件的核心优势。\n\n**Q：担心开源项目没人维护怎么办？**\n\n两条保障：一是源码在你手里（MIT 协议），极端情况下任何有基本能力的团队都可接手；二是官方提供维保服务（1000 元/3 个月，问题第一时间响应）。项目本体保持每周全流程回归测试、已运行 60+ 轮、最长连续 15 轮零缺陷，测试记录可提供查阅。\n\n## 相关页面\n\n- [企业管理系统一年要花多少钱：SaaS 订阅 vs 私有化部署总成本对比](https://devlovecode.com/news/crm-tco-comparison)\n- [2026 免费 CRM 系统推荐：SaaS 免费版、开源私有化怎么选](https://devlovecode.com/news/free-crm-2026)\n- [开源私有化 CRM 怎么选：行简 / 悟空 CRM / EspoCRM / Odoo 对比](https://devlovecode.com/news/open-source-crm-comparison)\n\n---\n\n河南爱编程 · 行简一体化管理平台（MIT 开源，GitHub: Gyv12345/qzt，13 模块 / 150+ 表 / 500+ API），官网 devlovecode.com。', '', 21, 1, '行简团队', 0, NULL, NULL, 0, 0, 0, 0, '2026-11-03 06:55:18.370', '2026-11-03 06:55:18.370', NULL);
 
 DROP TABLE IF EXISTS `cms_article_tag`;
 
@@ -2057,30 +2034,30 @@ CREATE TABLE `cms_article_version` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `article_id` bigint unsigned NOT NULL COMMENT '文章ID',
   `version_no` int NOT NULL COMMENT '版本号(每篇递增)',
-  `title` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '标题快照',
-  `summary` varchar(500) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '摘要快照',
-  `content` longtext COLLATE utf8mb4_unicode_ci COMMENT '正文快照',
-  `cover_url` varchar(500) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '封面快照',
+  `title` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '标题快照',
+  `summary` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '摘要快照',
+  `content` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci COMMENT '正文快照',
+  `cover_url` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '封面快照',
   `editor_id` bigint unsigned NOT NULL DEFAULT '0' COMMENT '快照时操作人ID',
-  `editor_name` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '快照时操作人昵称',
+  `editor_name` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '快照时操作人昵称',
   `created_at` datetime(3) DEFAULT NULL,
   `updated_at` datetime(3) DEFAULT NULL,
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '软删除',
   PRIMARY KEY (`id`),
   KEY `idx_cav_article` (`article_id`,`version_no`),
   KEY `idx_cav_deleted_at` (`deleted_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='CMS 文章修订版本快照';
+) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='CMS 文章修订版本快照';
 
 DROP TABLE IF EXISTS `cms_category`;
 
 CREATE TABLE `cms_category` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
   `parent_id` bigint unsigned DEFAULT '0' COMMENT '父分类ID(0为根)',
-  `name` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '分类名称',
-  `slug` varchar(128) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'URL别名',
+  `name` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '分类名称',
+  `slug` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'URL别名',
   `sort` bigint DEFAULT '0' COMMENT '排序',
   `status` tinyint DEFAULT '1' COMMENT '1启用 0禁用',
-  `remark` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
+  `remark` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
@@ -2164,11 +2141,11 @@ DROP TABLE IF EXISTS `cms_page`;
 
 CREATE TABLE `cms_page` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `title` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '标题',
-  `slug` varchar(128) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'URL别名',
-  `link_type` varchar(10) COLLATE utf8mb4_unicode_ci DEFAULT 'page' COMMENT 'page内部页/link外部链接',
-  `external_url` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '外部链接URL',
-  `content` longtext COLLATE utf8mb4_unicode_ci COMMENT '正文',
+  `title` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '标题',
+  `slug` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'URL别名',
+  `link_type` varchar(10) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT 'page' COMMENT 'page内部页/link外部链接',
+  `external_url` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '外部链接URL',
+  `content` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci COMMENT '正文',
   `status` tinyint DEFAULT '1' COMMENT '1启用 0禁用',
   `sort` bigint DEFAULT '0' COMMENT '排序',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
@@ -2181,7 +2158,7 @@ CREATE TABLE `cms_page` (
 ) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='单页';
 
 INSERT INTO `cms_page` (`id`, `title`, `slug`, `link_type`, `external_url`, `content`, `status`, `sort`, `created_at`, `updated_at`, `deleted_at`) VALUES
-(1, '关于我们', 'about', 'page', '', '# 关于我们\n\n**河南爱编程网络科技有限公司**是一家位于河南洛阳的软件公司，自研产品为开源一体化企业管理系统「**行简**」，同时承接软件定制开发（外包）。\n\n## 自研产品：行简\n\n行简是一套**免费开源**的一体化企业管理系统，以 **MIT 协议**开源（GitHub: Gyv12345/qzt），软件授权费为零，不限人数与模块，支持私有化部署，数据完全归企业所有。\n\n- **模块一体化**：CRM 客户管理、进销存、财务、HRM 人事、OA 办公、审批流程、项目管理、知识库、企业云盘、营销线索、独立商城、CMS 企业官网等 13 个模块，一套账号跑通企业人财物事\n- **全端覆盖**：PC 管理后台、移动 H5、iOS / Android 原生 App、桌面端、独立商城\n- **AI 原生**：内置 MCP Server，数百个业务工具可被 Claude 等 AI 客户端直接调用\n- **免费使用**：开源软件零授权费，自行部署即可长期免费使用；也可选购交钥匙部署（1000 元，含环境搭建、部署与培训）与维保服务（1000 元 / 3 个月）\n\n## 我们承接软件定制开发（外包）\n\n行简的每一行代码都出自创始人之手——整套产品开源，就是外包业务最直接的实力背书：\n\n- **12 年 Java 后端功底**：2014 年入行至今，主栈 Spring / Spring Boot / Spring Cloud，兼 Go / Node.js\n- **全端承接**：Web 前端（React / Vue / Next.js）、iOS（SwiftUI）、Android（Kotlin + Compose）、鸿蒙（HarmonyOS）、微信小程序，外加 Linux / Docker 部署运维\n- **透明计价**：年末福利价 300 元/人天（2026 年底前签约有效），需求沟通与技术方案评估免费，源码完整交付\n- **从 0 到 1**：主导过数十个项目从想法、原型、架构、开发到上线的完整落地\n\n## 为什么信任\n\n- 自研产品整套开源，代码质量公开可查（150+ 张数据表、500+ API）\n- 每周全流程回归测试 60+ 轮，含越权访问（IDOR）与权限矩阵专项测试\n- 一人公司没有转包与中间商，你对接的就是写代码的人\n\n需要部署行简或有定制开发需求？前往[联系我们](/contact)，当天给出技术选型与报价。', 1, 1, '2026-08-05 09:52:36.368', '2026-10-20 09:36:44.276', NULL),
+(1, '关于我们', 'about', 'page', '', '# 关于我们\n\n**河南爱编程网络科技有限公司**是一家位于河南洛阳的软件公司，自研产品为开源一体化企业管理系统「**行简**」，同时承接软件定制开发（外包）。\n\n## 自研产品：行简\n\n行简是一套**免费开源**的一体化企业管理系统，以 **MIT 协议**开源（GitHub: Gyv12345/qzt），软件授权费为零，不限人数与模块，支持私有化部署，数据完全归企业所有。\n\n- **模块一体化**：CRM 客户管理、进销存、财务、HRM 人事、OA 办公、审批流程、项目管理、知识库、企业云盘、营销线索、独立商城、CMS 企业官网等 13 个模块，一套账号跑通企业人财物事\n- **全端覆盖**：PC 管理后台、移动 H5、iOS / Android 原生 App、桌面端、独立商城\n- **AI 原生**：内置 MCP Server，数百个业务工具可被 Claude 等 AI 客户端直接调用\n- **免费使用**：开源软件零授权费，自行部署即可长期免费使用；也可选购交钥匙部署（1000 元，含环境搭建、部署与培训）与维保服务（1000 元 / 3 个月）\n\n## 我们承接软件定制开发（外包）\n\n行简的每一行代码都出自创始人之手——整套产品开源，就是外包业务最直接的实力背书：\n\n- **12 年 Java 后端功底**：2014 年入行至今，主栈 Spring / Spring Boot / Spring Cloud，兼 Go / Node.js\n- **全端承接**：Web 前端（React / Vue / Next.js）、iOS（SwiftUI）、Android（Kotlin + Compose）、鸿蒙（HarmonyOS）、微信小程序，外加 Linux / Docker 部署运维\n- **透明计价**：福利价 300 元/人天（2027 年 3 月 31 日前签约有效），需求沟通与技术方案评估免费，源码完整交付\n- **从 0 到 1**：主导过数十个项目从想法、原型、架构、开发到上线的完整落地\n\n## 为什么信任\n\n- 自研产品整套开源，代码质量公开可查（150+ 张数据表、500+ API）\n- 每周全流程回归测试 60+ 轮，含越权访问（IDOR）与权限矩阵专项测试\n- 一人公司没有转包与中间商，你对接的就是写代码的人\n\n需要部署行简或有定制开发需求？前往[联系我们](/contact)，当天给出技术选型与报价。', 1, 1, '2026-08-05 09:52:36.368', '2026-10-20 09:36:44.276', NULL),
 (2, '文档中心', 'docs', 'link', 'https://docs.devlovecode.com', '', 1, 0, '2026-08-06 12:24:20.770', '2026-08-06 12:24:20.770', NULL),
 (3, '在线体验', 'demo', 'page', '', '# 在线体验行简\n\n无需注册，直接登录体验完整的企业管理平台。**7 大角色体验账号**已就绪，可登录体验各模块核心功能；演示数据会随版本回归不定期重置，以下体验路径供参考。\n\n## 🔗 体验入口\n\n- **电脑端**：[admin.devlovecode.com](https://admin.devlovecode.com/)\n- **手机端**：[m.devlovecode.com](https://m.devlovecode.com/)（同一账号，随时随地查数据）\n- **桌面客户端**：macOS 版已上线（原生窗口 + 托盘常驻，同一账号数据实时同步），联系我们获取安装包\n\n## 🔑 体验账号（7 大角色，密码统一 `123456`）\n\n| 角色 | 账号 | 密码 | 可体验内容 |\n| --- | --- | --- | --- |\n| 销售 | `zhangsan` | `123456` | CRM 全流程演示数据、合同审批提交、项目、网盘 |\n| 销售经理 | `wangwu` | `123456` | 团队数据视角（本部门及下级），审批销售提交的合同 |\n| 销售总监 | `salesdir` | `123456` | 销售部跨组数据汇总 |\n| 财务专员 | `zhaoliu` | `123456` | 科目 / 凭证 / 应收应付 / 发票 / 回款核销 |\n| 采购专员 | `zhouba` | `123456` | 供应商 / 采购订单 / 入库 / 库存 |\n| 人事专员 | `sunqi` | `123456` | 组织架构 / 员工档案 / 考勤 / 请假 / 招聘 / 绩效 |\n| 普通员工 | `emp01` | `123456` | 请假 / 报销 / 日程 / 公告 / 审批 / 网盘 |\n\n> 💡 推荐玩法：先用 `zhangsan` 提交一笔合同审批，再换 `wangwu` 登录，在**审批中心 → 我的待办**里审批它——这就是一套真实的跨角色审批流。\n\n### 📦 可体验的模块\n\n| 模块 | 体验内容 |\n| --- | --- |\n| CRM | 线索公海领取、客户跟进、商机阶段推进、合同审批与回款 |\n| 财务 | 会计科目、凭证、应收应付、发票、回款核销 |\n| 进销存 | 供应商、采购订单、双仓库、库存流水 |\n| 人事 | 组织架构、员工档案、考勤打卡、请假 |\n| 协同办公 | 报销、日程、公告、项目、跟进计划 |\n\n> 演示数据会随版本回归测试不定期重置，以登录后实际内容为准。\n\n### 🗺 建议体验路径（约 10 分钟）\n\n1. **销售 `zhangsan`** 登录：工作台看指标与漏斗 → 线索公海领一条线索 → 商机推进阶段\n2. 新建一笔合同并**提交审批**，去审批中心「我发起的」看进度\n3. 换 **销售经理 `wangwu`** 登录：在「我的待办」里审批刚才的合同\n4. 换 **财务 `zhaoliu`** 看凭证与回款，换 **采购 `zhouba`** 看采购订单与库存\n5. 换 **人事 `sunqi`** 看组织架构与考勤，换 **员工 `emp01`** 体验请假与报销\n6. **个人中心**：查看个人资料与消息设置（API Key / MCP「AI 业务系统」为正式用户权益，演示账号未开通）\n\n> 📌 体验须知：请勿修改登录密码、删除演示数据，请勿录入真实客户信息；演示数据会不定期更新，遇到问题欢迎随时反馈。\n\n---\n\n## 📋 你能看到什么\n\n### CRM 客户管理\n- **线索管理**：线索录入、跟进、转化、线索公海\n- **客户管理**：客户分级、跟进记录、客户公海\n- **商机管理**：商机漏斗、阶段流转、成交概率\n- **合同管理**：合同签订、回款计划、回款记录\n\n### 工作台\n- 核心指标卡片（客户/商机/合同/回款汇总）\n- 近 30 天回款趋势图\n- 商机漏斗可视化\n- 审批进度与消息通知\n\n### 更多模块\n- **审批中心**：我的待办 / 我的已办 / 我发起的\n- **项目管理**：项目列表与任务\n- **网盘**：企业文件云盘\n- **个人中心**：API Key 与 MCP 配置（AI 业务系统入口）\n\n---\n\n## 💬 想要完整体验？联系我们\n\n体验账号开放的是**各角色核心模块**（销售视角 CRM 全流程 + 审批 + 财务 + 进销存 + 人事 + 协同办公）。如果你需要体验**全部 13 个模块**的管理员视角，或者想**在自己的服务器上部署**，随时联系我们：\n\n| 联系方式 | |\n| --- | --- |\n| 📞 **电话** | [15139960649](tel:15139960649) |\n| 📧 **邮箱** | [shichenyang@devlovecode.com](mailto:shichenyang@devlovecode.com) |\n| 📍 **地址** | 河南省洛阳市 |\n\n**1000 元一次性部署费**，源码级交付到你的服务器，数据完全归你所有，当天部署当天用。\n\n---\n\n## 🔥 新客权益\n\n现在联系我们，享受以下权益：\n\n- ✅ **软件开源**（MIT 协议，不限用户数、不限模块，软件授权费为零）\n- ✅ **1000 元全包部署服务费**（部署+初始化+培训）\n- ✅ **赠送 1 次定制需求**（价值 1000 元）\n- ✅ **1 对 1 使用培训**\n\n> 权益长期有效，联系我们即可享受。我们每多服务一家企业，产品就多一份打磨。\n', 1, 0, '2026-08-08 16:27:38.472', '2026-10-20 09:36:44.276', NULL),
 (4, '隐私政策', 'privacy', 'page', NULL, '# 隐私政策\n\n更新日期：2026-10-10\n\n河南爱编程网络科技有限公司（以下简称"我们"）通过本网站（devlovecode.com，以下简称"本站"）向您提供产品与服务信息。我们深知个人信息对您的重要性，将按照法律法规要求采取安全保护措施。请您在使用本站前仔细阅读本政策。\n\n## 一、我们收集的信息\n\n1. **留言信息**：当您通过"联系我们"表单提交留言时，我们会收集您主动填写的姓名、联系电话、电子邮箱、公司名称及留言内容，用于与您取得联系、解答咨询及提供部署与售前服务。\n2. **访问统计信息**：为改进网站体验，本站使用自建的第一方访问统计（不使用第三方统计或广告 SDK），收集：匿名访客标识（随机生成、不含任何个人身份信息的 UUID）、访问页面与时间、来源页面、IP 地址与浏览器 User-Agent。\n\n## 二、信息的使用\n\n- 留言信息仅用于售前咨询响应与服务对接，保存在我们的客户管理系统中，不会出售或提供给任何无关第三方。\n- 访问统计信息仅用于流量分析与页面优化，以汇总形式使用，不用于识别您的个人身份，也不与第三方共享。\n\n## 三、信息的存储与保护\n\n- 上述信息存储于我们位于中国内地的服务器，并采取访问控制、全站 HTTPS 传输加密等安全措施。\n- 留言信息在咨询关系存续期间及终止后的合理期限内保留，用于后续服务；访问日志按内部保留策略定期清理。\n\n## 四、您的权利\n\n如您希望查询、更正或删除我们持有的您的个人信息，或撤回同意，可通过下方联系方式与我们联系，我们将在核实后及时处理。\n\n## 五、政策更新\n\n我们可能适时更新本政策，更新后将在本页面发布并标注更新日期。\n\n## 六、联系我们\n\n- 邮箱：shichenyang@devlovecode.com\n- 电话：15139960649\n- 地址：河南省洛阳市\n\n本网站由河南爱编程网络科技有限公司运营，备案号：豫ICP备2024074107号-2。', 1, 0, '2026-08-22 16:06:39.511', '2026-10-10 18:07:18.701', NULL);
@@ -2190,15 +2167,15 @@ DROP TABLE IF EXISTS `cms_push_log`;
 
 CREATE TABLE `cms_push_log` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '自增主键',
-  `channel` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '通道 baidu/indexnow',
-  `url` varchar(500) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '推送URL',
-  `ref_type` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '关联类型 cms_article/custom',
+  `channel` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '通道 baidu/indexnow',
+  `url` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '推送URL',
+  `ref_type` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '关联类型 cms_article/custom',
   `ref_id` bigint unsigned NOT NULL DEFAULT '0' COMMENT '关联ID(0=纯URL)',
-  `status` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'success/failed/skipped',
+  `status` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'success/failed/skipped',
   `http_code` int NOT NULL DEFAULT '0' COMMENT 'HTTP状态码(0=未发出请求)',
-  `resp_body` varchar(500) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '响应摘要(截断)',
-  `error` varchar(500) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '失败或跳过原因',
-  `batch_id` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '批次ID(同一次推送操作共享)',
+  `resp_body` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '响应摘要(截断)',
+  `error` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '失败或跳过原因',
+  `batch_id` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '批次ID(同一次推送操作共享)',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
@@ -2206,15 +2183,14 @@ CREATE TABLE `cms_push_log` (
   KEY `idx_channel_url_created` (`channel`,`url`,`created_at`),
   KEY `idx_batch_id` (`batch_id`),
   KEY `idx_cms_push_log_deleted_at` (`deleted_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=75 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='搜索引擎推送日志';
-
+) ENGINE=InnoDB AUTO_INCREMENT=238 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='搜索引擎推送日志';
 
 DROP TABLE IF EXISTS `cms_tag`;
 
 CREATE TABLE `cms_tag` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `name` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '标签名称',
-  `slug` varchar(128) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'URL别名',
+  `name` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '标签名称',
+  `slug` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'URL别名',
   `sort` bigint DEFAULT '0' COMMENT '排序',
   `status` tinyint DEFAULT '1' COMMENT '1启用 0禁用',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
@@ -2238,15 +2214,15 @@ DROP TABLE IF EXISTS `cms_track_event`;
 
 CREATE TABLE `cms_track_event` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键',
-  `event` varchar(64) COLLATE utf8mb4_general_ci NOT NULL COMMENT '事件名',
-  `path` varchar(255) COLLATE utf8mb4_general_ci DEFAULT '' COMMENT '页面路径',
-  `title` varchar(255) COLLATE utf8mb4_general_ci DEFAULT '' COMMENT '页面标题',
-  `referrer` varchar(500) COLLATE utf8mb4_general_ci DEFAULT '' COMMENT '来源页',
-  `visitor_id` varchar(64) COLLATE utf8mb4_general_ci DEFAULT '' COMMENT '匿名访客ID',
-  `session_id` varchar(64) COLLATE utf8mb4_general_ci DEFAULT '' COMMENT '会话ID',
+  `event` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '事件名',
+  `path` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '' COMMENT '页面路径',
+  `title` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '' COMMENT '页面标题',
+  `referrer` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '' COMMENT '来源页',
+  `visitor_id` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '' COMMENT '匿名访客ID',
+  `session_id` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '' COMMENT '会话ID',
   `props` json DEFAULT NULL COMMENT '扩展属性JSON',
-  `ip` varchar(64) COLLATE utf8mb4_general_ci DEFAULT '' COMMENT '上报IP',
-  `ua` varchar(255) COLLATE utf8mb4_general_ci DEFAULT '' COMMENT 'User-Agent',
+  `ip` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '' COMMENT '上报IP',
+  `ua` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT '' COMMENT 'User-Agent',
   `created_at` datetime(3) DEFAULT NULL COMMENT '上报时间',
   PRIMARY KEY (`id`),
   KEY `idx_cms_track_event_event` (`event`),
@@ -2254,62 +2230,15 @@ CREATE TABLE `cms_track_event` (
   KEY `idx_cms_track_event_visitor` (`visitor_id`),
   KEY `idx_cms_track_event_ip` (`ip`),
   KEY `idx_cms_track_event_created_at` (`created_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=3378 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='CMS官网埋点事件';
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-DROP TABLE IF EXISTS `console_accounts`;
-
-CREATE TABLE `console_accounts` (
-  `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键',
-  `username` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '登录名',
-  `password_hash` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'bcrypt 密码哈希',
-  `status` tinyint NOT NULL DEFAULT '1' COMMENT '状态:1启用 0禁用',
-  `token_version` int NOT NULL DEFAULT '0' COMMENT '会话版本(改密+1,旧令牌立即失效)',
-  `created_at` datetime(3) DEFAULT NULL,
-  `updated_at` datetime(3) DEFAULT NULL,
-  `deleted_at` datetime(3) DEFAULT NULL,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_console_username` (`username`)
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='运营控制台账号(独立账号体系)';
-
+) ENGINE=InnoDB AUTO_INCREMENT=4054 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='CMS官网埋点事件';
 
 DROP TABLE IF EXISTS `contract_field`;
 
 CREATE TABLE `contract_field` (
-  `id` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '主键ID',
-  `resource_id` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '合同ID',
-  `field_id` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字段定义ID(关联sys_module_field)',
-  `field_value` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字段值',
+  `id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '主键ID',
+  `resource_id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '合同ID',
+  `field_id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字段定义ID(关联sys_module_field)',
+  `field_value` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字段值',
   PRIMARY KEY (`id`),
   KEY `idx_c_rfv` (`resource_id`,`field_id`,`field_value`),
   KEY `idx_contract_field_field_id` (`field_id`)
@@ -2318,26 +2247,24 @@ CREATE TABLE `contract_field` (
 DROP TABLE IF EXISTS `contract_field_blob`;
 
 CREATE TABLE `contract_field_blob` (
-  `id` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '主键ID',
-  `tenant_id` bigint unsigned NOT NULL DEFAULT '0' COMMENT '租户ID(0=平台数据)',
-  `resource_id` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '合同ID',
-  `field_id` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字段定义ID(关联sys_module_field)',
-  `field_value` text COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字段值(大文本)',
+  `id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '主键ID',
+  `resource_id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '合同ID',
+  `field_id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字段定义ID(关联sys_module_field)',
+  `field_value` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字段值(大文本)',
   PRIMARY KEY (`id`),
-  KEY `idx_contract_field_blob_resource_id` (`resource_id`),
-  KEY `idx_contract_field_blob_tenant_id` (`tenant_id`)
+  KEY `idx_contract_field_blob_resource_id` (`resource_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='合同自定义字段大值';
 
 DROP TABLE IF EXISTS `crm_business_title`;
 
 CREATE TABLE `crm_business_title` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '企业名称',
-  `tax_no` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '税号',
-  `address` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '地址',
-  `phone` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '电话',
-  `bank_name` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '开户行',
-  `bank_account` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '银行账号',
+  `name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '企业名称',
+  `tax_no` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '税号',
+  `address` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '地址',
+  `phone` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '电话',
+  `bank_name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '开户行',
+  `bank_account` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '银行账号',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
@@ -2351,8 +2278,8 @@ DROP TABLE IF EXISTS `crm_contract`;
 
 CREATE TABLE `crm_contract` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `contract_no` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '合同编号',
-  `name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '合同名称',
+  `contract_no` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '合同编号',
+  `name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '合同名称',
   `customer_id` bigint unsigned NOT NULL COMMENT '客户ID',
   `opportunity_id` bigint unsigned DEFAULT NULL COMMENT '来源商机ID',
   `title_id` bigint unsigned DEFAULT NULL COMMENT '工商抬头ID',
@@ -2361,16 +2288,16 @@ CREATE TABLE `crm_contract` (
   `signed_date` date DEFAULT NULL COMMENT '签订日期',
   `start_date` date DEFAULT NULL COMMENT '开始日期',
   `end_date` date DEFAULT NULL COMMENT '结束日期',
-  `stage` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'DRAFT' COMMENT '阶段(字典CONTRACT_STAGE)',
+  `stage` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'DRAFT' COMMENT '阶段(字典CONTRACT_STAGE)',
   `owner_id` bigint unsigned DEFAULT NULL COMMENT '负责人',
   `follower_id` bigint unsigned DEFAULT NULL COMMENT '最新跟进人',
   `follow_time` datetime(3) DEFAULT NULL COMMENT '最新跟进时间',
-  `content` text COLLATE utf8mb4_unicode_ci COMMENT '合同内容/备注',
+  `content` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci COMMENT '合同内容/备注',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
-  `approval_status` varchar(32) COLLATE utf8mb4_unicode_ci DEFAULT 'NONE' COMMENT '审批状态(NONE/PROCESSING/APPROVED/REJECTED/REVOKED)',
-  `category` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '合同分类',
+  `approval_status` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT 'NONE' COMMENT '审批状态(NONE/PROCESSING/APPROVED/REJECTED/REVOKED)',
+  `category` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '合同分类',
   `archived_at` datetime(3) DEFAULT NULL COMMENT '归档时间',
   `archived_by` bigint unsigned DEFAULT NULL COMMENT '归档人',
   `expire_reminded_on` date DEFAULT NULL COMMENT '到期提醒已提醒日(防重)',
@@ -2381,8 +2308,7 @@ CREATE TABLE `crm_contract` (
   KEY `idx_contract_owner` (`owner_id`),
   KEY `idx_crm_contract_created_at` (`created_at`),
   KEY `idx_crm_contract_deleted_at` (`deleted_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=90 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='CRM 合同';
-
+) ENGINE=InnoDB AUTO_INCREMENT=101 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='CRM 合同';
 
 DROP TABLE IF EXISTS `crm_contract_item`;
 
@@ -2403,7 +2329,6 @@ CREATE TABLE `crm_contract_item` (
   KEY `idx_contract_item_contract` (`contract_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='合同产品明细';
 
-
 DROP TABLE IF EXISTS `crm_contract_payment_plan`;
 
 CREATE TABLE `crm_contract_payment_plan` (
@@ -2413,7 +2338,7 @@ CREATE TABLE `crm_contract_payment_plan` (
   `plan_amount` decimal(14,2) NOT NULL COMMENT '计划金额',
   `received_amount` decimal(14,2) DEFAULT '0.00' COMMENT '已回款金额(累计维护)',
   `status` tinyint DEFAULT '0' COMMENT '0未回款 1部分 2已回款',
-  `remark` varchar(200) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
+  `remark` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
@@ -2421,8 +2346,7 @@ CREATE TABLE `crm_contract_payment_plan` (
   KEY `idx_crm_contract_payment_plan_contract_id` (`contract_id`),
   KEY `idx_crm_contract_payment_plan_created_at` (`created_at`),
   KEY `idx_crm_contract_payment_plan_deleted_at` (`deleted_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=63 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='回款计划';
-
+) ENGINE=InnoDB AUTO_INCREMENT=73 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='回款计划';
 
 DROP TABLE IF EXISTS `crm_contract_payment_record`;
 
@@ -2432,8 +2356,8 @@ CREATE TABLE `crm_contract_payment_record` (
   `plan_id` bigint unsigned DEFAULT NULL COMMENT '关联回款计划(可选)',
   `received_date` date NOT NULL COMMENT '实际回款日期',
   `amount` decimal(14,2) NOT NULL COMMENT '回款金额',
-  `method` varchar(32) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '回款方式(字典PAYMENT_METHOD)',
-  `remark` varchar(200) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
+  `method` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '回款方式(字典PAYMENT_METHOD)',
+  `remark` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
@@ -2442,8 +2366,7 @@ CREATE TABLE `crm_contract_payment_record` (
   KEY `idx_crm_contract_payment_record_plan_id` (`plan_id`),
   KEY `idx_crm_contract_payment_record_created_at` (`created_at`),
   KEY `idx_crm_contract_payment_record_deleted_at` (`deleted_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=98 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='回款记录';
-
+) ENGINE=InnoDB AUTO_INCREMENT=107 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='回款记录';
 
 DROP TABLE IF EXISTS `crm_contract_template`;
 
@@ -2482,19 +2405,19 @@ DROP TABLE IF EXISTS `crm_customer`;
 
 CREATE TABLE `crm_customer` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '客户名称',
-  `customer_no` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '客户编号',
-  `level` varchar(32) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '客户级别(字典CUSTOMER_LEVEL)',
-  `source` varchar(32) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '客户来源(字典CUSTOMER_SOURCE)',
+  `name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '客户名称',
+  `customer_no` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '客户编号',
+  `level` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '客户级别(字典CUSTOMER_LEVEL)',
+  `source` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '客户来源(字典CUSTOMER_SOURCE)',
   `status` tinyint DEFAULT '1' COMMENT '1正常 2冻结 3流失',
-  `industry` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '行业(字典INDUSTRY)',
+  `industry` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '行业(字典INDUSTRY)',
   `owner_id` bigint unsigned DEFAULT NULL COMMENT '负责人ID(公海时NULL)',
   `follower_id` bigint unsigned DEFAULT NULL COMMENT '最新跟进人ID',
   `follow_time` datetime DEFAULT NULL COMMENT '最新跟进时间',
   `in_pool` tinyint DEFAULT '0' COMMENT '0私海 1公海',
   `pool_id` bigint unsigned DEFAULT NULL COMMENT '公海ID',
   `collection_time` datetime(3) DEFAULT NULL COMMENT '领取时间',
-  `pool_reason` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '进公海原因',
+  `pool_reason` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '进公海原因',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
@@ -2505,23 +2428,22 @@ CREATE TABLE `crm_customer` (
   KEY `idx_pool` (`in_pool`,`pool_id`),
   KEY `idx_crm_customer_created_at` (`created_at`),
   KEY `idx_crm_customer_deleted_at` (`deleted_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=230 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='CRM 客户';
-
+) ENGINE=InnoDB AUTO_INCREMENT=273 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='CRM 客户';
 
 DROP TABLE IF EXISTS `crm_customer_contact`;
 
 CREATE TABLE `crm_customer_contact` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
   `customer_id` bigint unsigned NOT NULL COMMENT '客户ID',
-  `name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '联系人姓名',
-  `contact_no` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '联系人编号',
-  `phone` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '电话',
-  `email` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '邮箱',
-  `position` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '职务',
-  `department` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '部门',
+  `name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '联系人姓名',
+  `contact_no` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '联系人编号',
+  `phone` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '电话',
+  `email` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '邮箱',
+  `position` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '职务',
+  `department` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '部门',
   `is_key_decision_maker` tinyint DEFAULT '0' COMMENT '0否 1是关键决策人',
   `status` tinyint DEFAULT '1' COMMENT '1正常 2停用',
-  `remark` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
+  `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
@@ -2529,8 +2451,7 @@ CREATE TABLE `crm_customer_contact` (
   KEY `idx_customer` (`customer_id`),
   KEY `idx_crm_customer_contact_created_at` (`created_at`),
   KEY `idx_crm_customer_contact_deleted_at` (`deleted_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=87 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='客户联系人';
-
+) ENGINE=InnoDB AUTO_INCREMENT=102 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='客户联系人';
 
 DROP TABLE IF EXISTS `crm_customer_owner_history`;
 
@@ -2538,9 +2459,9 @@ CREATE TABLE `crm_customer_owner_history` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
   `customer_id` bigint unsigned NOT NULL COMMENT '客户ID',
   `owner_id` bigint unsigned DEFAULT NULL COMMENT '当时的负责人(进公海时NULL)',
-  `action` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'TAKE/RELEASE/TRANSFER/RECYCLE',
+  `action` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'TAKE/RELEASE/TRANSFER/RECYCLE',
   `operator_id` bigint unsigned NOT NULL COMMENT '操作人',
-  `reason` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '原因',
+  `reason` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '原因',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
@@ -2550,17 +2471,16 @@ CREATE TABLE `crm_customer_owner_history` (
   KEY `idx_crm_customer_owner_history_action` (`action`),
   KEY `idx_crm_customer_owner_history_created_at` (`created_at`),
   KEY `idx_crm_customer_owner_history_deleted_at` (`deleted_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=156 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='客户归属变更历史(追加写,不软删除)';
-
+) ENGINE=InnoDB AUTO_INCREMENT=175 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='客户归属变更历史(追加写,不软删除)';
 
 DROP TABLE IF EXISTS `crm_customer_pool`;
 
 CREATE TABLE `crm_customer_pool` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `name` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '公海名称',
-  `scope_dept_ids` text COLLATE utf8mb4_unicode_ci COMMENT '可见部门ID集合(JSON数组)',
-  `scope_role_ids` text COLLATE utf8mb4_unicode_ci COMMENT '可见角色ID集合(JSON数组)',
-  `admin_user_ids` text COLLATE utf8mb4_unicode_ci COMMENT '管理员用户ID集合(JSON数组)',
+  `name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '公海名称',
+  `scope_dept_ids` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci COMMENT '可见部门ID集合(JSON数组)',
+  `scope_role_ids` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci COMMENT '可见角色ID集合(JSON数组)',
+  `admin_user_ids` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci COMMENT '管理员用户ID集合(JSON数组)',
   `enabled` tinyint DEFAULT NULL COMMENT '1启用 0禁用',
   `auto_recycle` tinyint DEFAULT NULL COMMENT '1开启自动回收 0关闭',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
@@ -2577,14 +2497,6 @@ INSERT INTO `crm_customer_pool` (`id`, `name`, `scope_dept_ids`, `scope_role_ids
 (1, '默认公海', '', '', '', 1, 1, '2026-08-03 12:54:45.042', '2026-08-14 10:40:08.484', NULL, 1),
 (11, '1', '[5,4]', '[3,4]', '[3,1]', 1, 0, '2026-08-18 21:28:58.924', '2026-08-18 21:34:46.142', '2026-08-18 21:36:10.466', 0),
 (12, '2', '', '', '', 1, 0, '2026-08-18 21:33:29.309', '2026-08-18 21:33:29.309', '2026-08-18 21:36:12.753', 0);
-
-DROP TABLE IF EXISTS `crm_customer_pool_hidden_field`;
-
-CREATE TABLE `crm_customer_pool_hidden_field` (
-  `pool_id` bigint unsigned NOT NULL COMMENT '公海池ID',
-  `field_id` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '自定义字段ID',
-  PRIMARY KEY (`pool_id`,`field_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='公海隐藏字段(复合主键 pool_id + field_id)';
 
 DROP TABLE IF EXISTS `crm_customer_pool_pick_rule`;
 
@@ -2603,8 +2515,8 @@ DROP TABLE IF EXISTS `crm_customer_pool_recycle_rule`;
 
 CREATE TABLE `crm_customer_pool_recycle_rule` (
   `pool_id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '公海池ID(主键,1:1)',
-  `operator` varchar(3) COLLATE utf8mb4_unicode_ci DEFAULT 'AND' COMMENT '多条件组合 AND/OR',
-  `conditions` text COLLATE utf8mb4_unicode_ci COMMENT '回收条件JSON数组',
+  `operator` varchar(3) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT 'AND' COMMENT '多条件组合 AND/OR',
+  `conditions` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci COMMENT '回收条件JSON数组',
   PRIMARY KEY (`pool_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='回收规则(1:1 with pool)';
 
@@ -2614,29 +2526,31 @@ DROP TABLE IF EXISTS `crm_lead`;
 
 CREATE TABLE `crm_lead` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '线索名称',
-  `lead_no` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '线索编号',
-  `contact_name` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '联系人姓名',
-  `phone` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '电话',
-  `email` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '邮箱',
-  `company` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '公司',
-  `level` varchar(32) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '线索级别(字典LEAD_LEVEL)',
-  `source` varchar(32) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '线索来源(字典LEAD_SOURCE)',
+  `name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '线索名称',
+  `lead_no` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '线索编号',
+  `contact_name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '联系人姓名',
+  `phone` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '电话',
+  `email` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '邮箱',
+  `company` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '公司',
+  `level` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '线索级别(字典LEAD_LEVEL)',
+  `source` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '线索来源(字典LEAD_SOURCE)',
   `status` tinyint DEFAULT '1' COMMENT '1新建 2跟进中 3已转化 4无效',
-  `industry` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '行业(字典INDUSTRY)',
+  `industry` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '行业(字典INDUSTRY)',
   `owner_id` bigint unsigned DEFAULT NULL COMMENT '负责人ID(公海时NULL)',
   `follower_id` bigint unsigned DEFAULT NULL COMMENT '最新跟进人ID',
   `follow_time` datetime DEFAULT NULL COMMENT '最新跟进时间',
   `in_pool` tinyint DEFAULT '0' COMMENT '0私海 1公海',
   `pool_id` bigint unsigned DEFAULT NULL COMMENT '线索公海ID',
   `collection_time` datetime DEFAULT NULL COMMENT '领取时间',
-  `pool_reason` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '进公海原因',
+  `pool_reason` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '进公海原因',
+  `score` int NOT NULL DEFAULT '0' COMMENT '线索评分(0-100)',
+  `last_scored_at` datetime DEFAULT NULL COMMENT '最近评分时间',
   `converted_customer_id` bigint unsigned DEFAULT NULL COMMENT '转化后的客户ID',
   `converted_at` datetime DEFAULT NULL COMMENT '转化时间',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
-  `remark` text COLLATE utf8mb4_unicode_ci COMMENT '留言内容(官网表单)',
+  `remark` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci COMMENT '留言内容(官网表单)',
   PRIMARY KEY (`id`),
   KEY `idx_lead_lead_level` (`level`),
   KEY `idx_lead_industry` (`industry`),
@@ -2644,8 +2558,7 @@ CREATE TABLE `crm_lead` (
   KEY `idx_lead_pool` (`in_pool`,`pool_id`),
   KEY `idx_lead_converted_customer_id` (`converted_customer_id`),
   KEY `idx_crm_lead_deleted_at` (`deleted_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=606 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='CRM 线索';
-
+) ENGINE=InnoDB AUTO_INCREMENT=632 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='CRM 线索';
 
 DROP TABLE IF EXISTS `crm_lead_owner_history`;
 
@@ -2653,9 +2566,9 @@ CREATE TABLE `crm_lead_owner_history` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
   `lead_id` bigint unsigned NOT NULL COMMENT '线索ID',
   `owner_id` bigint unsigned DEFAULT NULL COMMENT '当时的负责人(进公海时NULL)',
-  `action` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'TAKE/RELEASE/TRANSFER/RECYCLE',
+  `action` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'TAKE/RELEASE/TRANSFER/RECYCLE',
   `operator_id` bigint unsigned NOT NULL COMMENT '操作人',
-  `reason` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '原因',
+  `reason` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '原因',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
@@ -2664,17 +2577,16 @@ CREATE TABLE `crm_lead_owner_history` (
   KEY `idx_crm_lead_owner_history_owner_id` (`owner_id`),
   KEY `idx_crm_lead_owner_history_action` (`action`),
   KEY `idx_crm_lead_owner_history_deleted_at` (`deleted_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=614 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='CRM 线索归属历史';
-
+) ENGINE=InnoDB AUTO_INCREMENT=647 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='CRM 线索归属历史';
 
 DROP TABLE IF EXISTS `crm_lead_pool`;
 
 CREATE TABLE `crm_lead_pool` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `name` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '公海名称',
-  `scope_dept_ids` text COLLATE utf8mb4_unicode_ci COMMENT '可见部门ID集合(JSON数组)',
-  `scope_role_ids` text COLLATE utf8mb4_unicode_ci COMMENT '可见角色ID集合(JSON数组)',
-  `admin_user_ids` text COLLATE utf8mb4_unicode_ci COMMENT '管理员用户ID集合(JSON数组)',
+  `name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '公海名称',
+  `scope_dept_ids` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci COMMENT '可见部门ID集合(JSON数组)',
+  `scope_role_ids` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci COMMENT '可见角色ID集合(JSON数组)',
+  `admin_user_ids` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci COMMENT '管理员用户ID集合(JSON数组)',
   `enabled` tinyint DEFAULT NULL COMMENT '1启用 0禁用',
   `auto_recycle` tinyint DEFAULT NULL COMMENT '1开启自动回收 0关闭',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
@@ -2707,8 +2619,8 @@ DROP TABLE IF EXISTS `crm_lead_pool_recycle_rule`;
 
 CREATE TABLE `crm_lead_pool_recycle_rule` (
   `pool_id` bigint unsigned NOT NULL COMMENT '线索公海池ID(主键,1:1)',
-  `operator` varchar(3) COLLATE utf8mb4_unicode_ci DEFAULT 'AND' COMMENT '多条件组合 AND/OR',
-  `conditions` text COLLATE utf8mb4_unicode_ci COMMENT '回收条件JSON数组',
+  `operator` varchar(3) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT 'AND' COMMENT '多条件组合 AND/OR',
+  `conditions` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci COMMENT '回收条件JSON数组',
   PRIMARY KEY (`pool_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='CRM 线索回收规则';
 
@@ -2718,18 +2630,21 @@ DROP TABLE IF EXISTS `crm_opportunity`;
 
 CREATE TABLE `crm_opportunity` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '商机名称',
-  `opportunity_no` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '商机编号',
+  `name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '商机名称',
+  `opportunity_no` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '商机编号',
   `customer_id` bigint unsigned NOT NULL COMMENT '关联客户ID',
   `expected_amount` decimal(14,2) DEFAULT NULL COMMENT '预计金额',
   `expected_close_date` date DEFAULT NULL COMMENT '预计成交日期',
-  `stage` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'PROSPECTING' COMMENT '阶段(字典OPPORTUNITY_STAGE)',
+  `stage` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'PROSPECTING' COMMENT '阶段(字典OPPORTUNITY_STAGE)',
+  `stage_entered_at` datetime(3) DEFAULT NULL COMMENT '当前阶段进入时间',
+  `lost_reason` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '结构化输单原因',
+  `stage_stagnant_reminded_on` date DEFAULT NULL COMMENT '当前阶段停滞提醒日期',
   `probability` bigint DEFAULT NULL COMMENT '成交概率0-100',
   `owner_id` bigint unsigned DEFAULT NULL COMMENT '负责人',
   `follower_id` bigint unsigned DEFAULT NULL COMMENT '最新跟进人',
   `follow_time` datetime(3) DEFAULT NULL COMMENT '最新跟进时间',
   `source_clue_id` bigint unsigned DEFAULT NULL COMMENT '来源线索ID',
-  `description` text COLLATE utf8mb4_unicode_ci COMMENT '描述',
+  `description` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci COMMENT '描述',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
@@ -2739,22 +2654,21 @@ CREATE TABLE `crm_opportunity` (
   KEY `idx_opp_owner` (`owner_id`),
   KEY `idx_crm_opportunity_created_at` (`created_at`),
   KEY `idx_crm_opportunity_deleted_at` (`deleted_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=89 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='CRM 商机';
-
+) ENGINE=InnoDB AUTO_INCREMENT=104 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='CRM 商机';
 
 DROP TABLE IF EXISTS `crm_product`;
 
 CREATE TABLE `crm_product` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '产品名称',
-  `product_no` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '产品编号',
-  `category` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '分类(字典PRODUCT_CATEGORY)',
-  `unit` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '单位',
+  `name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '产品名称',
+  `product_no` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '产品编号',
+  `category` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '分类(字典PRODUCT_CATEGORY)',
+  `unit` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '单位',
   `standard_price` decimal(14,2) DEFAULT NULL COMMENT '标准价格',
   `cost_price` decimal(14,2) DEFAULT NULL COMMENT '成本价',
   `status` tinyint DEFAULT '1' COMMENT '1上架 2下架',
-  `image_url` varchar(512) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '商品主图URL',
-  `description` text COLLATE utf8mb4_unicode_ci COMMENT '描述',
+  `image_url` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '商品主图URL',
+  `description` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci COMMENT '描述',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
@@ -2764,10 +2678,10 @@ CREATE TABLE `crm_product` (
   KEY `idx_crm_product_status` (`status`),
   KEY `idx_crm_product_created_at` (`created_at`),
   KEY `idx_crm_product_deleted_at` (`deleted_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=182 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='CRM 商品';
+) ENGINE=InnoDB AUTO_INCREMENT=192 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='CRM 商品';
 
 INSERT INTO `crm_product` (`id`, `name`, `product_no`, `category`, `unit`, `standard_price`, `cost_price`, `status`, `image_url`, `description`, `created_at`, `updated_at`, `deleted_at`) VALUES
-(1, '行简一体化管理平台', 'QZT-SOFT-001', '软件产品', '套', 1000.00, 0.00, 1, 'https://cdn.devlovecode.com/product/cover/187ab68f12edfe7794774410de6c9088.png', '# 行简一体化管理平台\n\n整套**开源**企业管理软件（MIT 协议），**软件本体以开源方式提供，企业可自行部署使用**；如需帮助部署，一键式交钥匙服务收取 1000 元费用，另有可选维保服务。包含 CRM 客户管理、审批流、进销存、财务、HRM、CMS 官网等全套模块，源码级交付部署到客户自己的阿里云。\n\n## 收费模式\n\n| 项目 | 内容 | 费用 |\n| --- | --- | --- |\n| 平台软件 | 开源软件（MIT 协议），全部功能模块，不限用户数 | **0 元（无软件授权费），可自行部署** |\n| 部署服务费 | 一键式交钥匙部署：环境搭建、部署上线、数据初始化、使用培训 | **1000 元（一次性）** |\n| 定制开发 | 后续追加功能按人天计费 | 300 元/人天（年末福利价，2026 年底前签约有效；原 500 元/人天） |\n| 维保服务 | 上线后 3 个月内问题第一时间响应与修复，保障持续稳定使用 | **1000 元 / 3 个月** |\n\n## 客户需自备的阿里云资源\n\n- **2C4G 云服务器 ECS** 一台（部署应用与数据库以外的全部服务）\n- **2C2G MySQL RDS** 实例一个\n- **OSS 对象存储** + **CDN 加速**（图片与静态资源）\n- **域名**一个（没有的话我们可以帮忙申请与备案）\n- 阿里云账号保留 **500 元余额**即可覆盖上述资源的基础开销\n\n> 以上资源我们都可以协助申请、配置与调优，客户不需要任何运维经验。\n\n## 平台功能预览\n\n### 客户管理\n\n线索、公海、客户、联系人、跟进记录全生命周期管理，支持自定义字段与自定义表单。\n\n![客户管理](https://cdn.devlovecode.com/product/9cedba50243387cff6152a732ab233d1.png)\n\n### 自定义字段设计器\n\n三栏式设计器：左侧字段类型、中间表单实时预览、右侧属性编辑，业务人员零代码即可扩展表单。\n\n![自定义字段设计器](https://cdn.devlovecode.com/product/6a4f63050a76fbbfac354b9e975725ba.png)\n\n### 审批流程设计器\n\n可视化拖拽画布设计审批流，支持审批节点、条件分支、多人会签/或签/依次审批。\n\n![审批流程设计器](https://cdn.devlovecode.com/product/327cf85332b04b1ad20a277208135a92.png)\n\n### 商品与内容管理\n\n商品支持主图上传（OSS + CDN 加速）与 Markdown 富文本详情，一键同步到企业官网展示。\n\n![商品管理](https://cdn.devlovecode.com/product/a348946d68f5d88ee70dd4ef8f6a0023.png)\n\n### 工作台\n\n数据看板、待办审批、快捷入口一屏聚合。\n\n![工作台](https://cdn.devlovecode.com/product/42736e7a60685ef01a9fb47189901f4d.png)\n\n---\n\n**软件本体为开源软件（MIT 协议，无软件授权费）；如需帮助部署，一次性 1000 元交钥匙服务费 + 阿里云基础资源，即可拥有一套属于自己的企业管理系统。**', '2026-08-04 16:32:45.959', '2026-10-16 11:37:37', NULL),
+(1, '行简一体化管理平台', 'QZT-SOFT-001', '软件产品', '套', 1000.00, 0.00, 1, 'https://cdn.devlovecode.com/product/cover/187ab68f12edfe7794774410de6c9088.png', '# 行简一体化管理平台\n\n整套**开源**企业管理软件（MIT 协议），**软件本体以开源方式提供，企业可自行部署使用**；如需帮助部署，一键式交钥匙服务收取 1000 元费用，另有可选维保服务。包含 CRM 客户管理、审批流、进销存、财务、HRM、CMS 官网等全套模块，源码级交付部署到客户自己的阿里云。\n\n## 收费模式\n\n| 项目 | 内容 | 费用 |\n| --- | --- | --- |\n| 平台软件 | 开源软件（MIT 协议），全部功能模块，不限用户数 | **0 元（无软件授权费），可自行部署** |\n| 部署服务费 | 一键式交钥匙部署：环境搭建、部署上线、数据初始化、使用培训 | **1000 元（一次性）** |\n| 定制开发 | 后续追加功能按人天计费 | 300 元/人天（福利价，2027 年 3 月 31 日前签约有效；原 500 元/人天） |\n| 维保服务 | 上线后 3 个月内问题第一时间响应与修复，保障持续稳定使用 | **1000 元 / 3 个月** |\n\n## 客户需自备的阿里云资源\n\n- **2C4G 云服务器 ECS** 一台（部署应用与数据库以外的全部服务）\n- **2C2G MySQL RDS** 实例一个\n- **OSS 对象存储** + **CDN 加速**（图片与静态资源）\n- **域名**一个（没有的话我们可以帮忙申请与备案）\n- 阿里云账号保留 **500 元余额**即可覆盖上述资源的基础开销\n\n> 以上资源我们都可以协助申请、配置与调优，客户不需要任何运维经验。\n\n## 平台功能预览\n\n### 客户管理\n\n线索、公海、客户、联系人、跟进记录全生命周期管理，支持自定义字段与自定义表单。\n\n![客户管理](https://cdn.devlovecode.com/product/9cedba50243387cff6152a732ab233d1.png)\n\n### 自定义字段设计器\n\n三栏式设计器：左侧字段类型、中间表单实时预览、右侧属性编辑，业务人员零代码即可扩展表单。\n\n![自定义字段设计器](https://cdn.devlovecode.com/product/6a4f63050a76fbbfac354b9e975725ba.png)\n\n### 审批流程设计器\n\n可视化拖拽画布设计审批流，支持审批节点、条件分支、多人会签/或签/依次审批。\n\n![审批流程设计器](https://cdn.devlovecode.com/product/327cf85332b04b1ad20a277208135a92.png)\n\n### 商品与内容管理\n\n商品支持主图上传（OSS + CDN 加速）与 Markdown 富文本详情，一键同步到企业官网展示。\n\n![商品管理](https://cdn.devlovecode.com/product/a348946d68f5d88ee70dd4ef8f6a0023.png)\n\n### 工作台\n\n数据看板、待办审批、快捷入口一屏聚合。\n\n![工作台](https://cdn.devlovecode.com/product/42736e7a60685ef01a9fb47189901f4d.png)\n\n---\n\n**软件本体为开源软件（MIT 协议，无软件授权费）；如需帮助部署，一次性 1000 元交钥匙服务费 + 阿里云基础资源，即可拥有一套属于自己的企业管理系统。**', '2026-08-04 16:32:45.959', '2026-10-16 11:37:37', NULL),
 (3, '测试产品-标准', '', '', '', 0.00, 0.00, 2, '', '', '2026-08-12 12:08:00.708', '2026-08-12 12:08:02.989', '2026-08-16 21:47:29.557'),
 (4, '1', 'CP20260818001', '', '', 0.00, 0.00, 1, '', '', '2026-08-18 20:56:37.955', '2026-08-18 20:56:37.955', '2026-08-18 21:17:09.407'),
 (5, '2', 'CP20260818002', '', '', 0.00, 0.00, 1, '', '', '2026-08-18 20:56:55.433', '2026-08-18 20:56:55.433', '2026-08-18 21:17:07.460'),
@@ -2905,7 +2819,7 @@ CREATE TABLE `crm_product_sku` (
   UNIQUE KEY `uk_sku_no` (`sku_no`),
   KEY `idx_product` (`product_id`),
   KEY `idx_crm_product_sku_deleted_at` (`deleted_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=73 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='商品规格SKU';
+) ENGINE=InnoDB AUTO_INCREMENT=83 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='商品规格SKU';
 
 INSERT INTO `crm_product_sku` (`id`, `product_id`, `spec`, `sku_no`, `price`, `cost_price`, `image_url`, `created_at`, `updated_at`, `deleted_at`) VALUES
 (1, 1, '', 'QZT-SOFT-001', 1000.00, 0.00, 'https://cdn.devlovecode.com/product/42736e7a60685ef01a9fb47189901f4d.png', '2026-08-22 10:48:47.244', '2026-10-09 10:44:09.619', NULL),
@@ -2950,7 +2864,6 @@ CREATE TABLE `crm_ticket` (
   KEY `idx_crm_ticket_deleted` (`deleted_at`)
 ) ENGINE=InnoDB AUTO_INCREMENT=16 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='CRM 售后工单';
 
-
 DROP TABLE IF EXISTS `crm_ticket_log`;
 
 CREATE TABLE `crm_ticket_log` (
@@ -2968,48 +2881,43 @@ CREATE TABLE `crm_ticket_log` (
   KEY `idx_crm_ticketlog_deleted` (`deleted_at`)
 ) ENGINE=InnoDB AUTO_INCREMENT=11 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='CRM 工单处理日志';
 
-
 DROP TABLE IF EXISTS `customer_field`;
 
 CREATE TABLE `customer_field` (
-  `id` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '主键ID',
-  `resource_id` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '客户ID',
-  `field_id` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字段ID',
-  `field_value` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字段值',
+  `id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '主键ID',
+  `resource_id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '客户ID',
+  `field_id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字段ID',
+  `field_value` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字段值',
   PRIMARY KEY (`id`),
   KEY `idx_rfv` (`resource_id`,`field_id`,`field_value`),
   KEY `idx_customer_field_field_id` (`field_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='客户自定义字段值(单值)';
 
-
 DROP TABLE IF EXISTS `customer_field_blob`;
 
 CREATE TABLE `customer_field_blob` (
-  `id` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '主键ID',
-  `tenant_id` bigint unsigned NOT NULL DEFAULT '0' COMMENT '租户ID(0=平台数据)',
-  `resource_id` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '客户ID',
-  `field_id` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字段定义ID(关联sys_module_field)',
-  `field_value` text COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字段值(大文本)',
+  `id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '主键ID',
+  `resource_id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '客户ID',
+  `field_id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字段定义ID(关联sys_module_field)',
+  `field_value` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字段值(大文本)',
   PRIMARY KEY (`id`),
-  KEY `idx_customer_field_blob_resource_id` (`resource_id`),
-  KEY `idx_customer_field_blob_tenant_id` (`tenant_id`)
+  KEY `idx_customer_field_blob_resource_id` (`resource_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='客户自定义字段大值';
-
 
 DROP TABLE IF EXISTS `fin_account`;
 
 CREATE TABLE `fin_account` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `code` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '科目编码(如1001)',
-  `name` varchar(128) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '科目名称',
-  `type` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'ASSET/LIABILITY/EQUITY/INCOME/EXPENSE',
+  `code` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '科目编码(如1001)',
+  `name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '科目名称',
+  `type` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'ASSET/LIABILITY/EQUITY/INCOME/EXPENSE',
   `parent_id` bigint unsigned DEFAULT NULL COMMENT '上级科目ID',
-  `balance_dir` varchar(10) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'DEBIT/CREDIT',
+  `balance_dir` varchar(10) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'DEBIT/CREDIT',
   `level` bigint DEFAULT '1' COMMENT '层级',
   `is_leaf` tinyint(1) DEFAULT '1' COMMENT '是否末级科目(凭证只能选末级)',
   `status` tinyint DEFAULT '1' COMMENT '1启用0禁用',
   `sort` bigint DEFAULT '0' COMMENT '排序号',
-  `remark` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
+  `remark` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
@@ -3039,26 +2947,25 @@ INSERT INTO `fin_account` (`id`, `code`, `name`, `type`, `parent_id`, `balance_d
 (15, '6601', '销售费用', 'EXPENSE', NULL, 'DEBIT', 1, 1, 1, 40, '', '2026-08-04 10:18:39.775', '2026-08-04 10:18:39.775', NULL),
 (16, '6602', '管理费用', 'EXPENSE', NULL, 'DEBIT', 1, 1, 1, 41, '', '2026-08-04 10:18:39.775', '2026-08-04 10:18:39.775', NULL),
 (17, '6603', '财务费用', 'EXPENSE', NULL, 'DEBIT', 1, 1, 1, 42, '', '2026-08-04 10:18:39.775', '2026-08-04 10:18:39.775', NULL),
-(18, '6401', '主营业务成本', 'EXPENSE', NULL, 'DEBIT', 1, 1, 1, 43, '', '2026-08-04 10:18:39.775', '2026-08-04 10:18:39.775', NULL),
-(19, '1', '11', 'ASSET', NULL, 'DEBIT', 1, 1, 1, 0, '', '2026-08-21 15:19:24.745', '2026-08-21 15:19:24.745', NULL);
+ (18, '6401', '主营业务成本', 'EXPENSE', NULL, 'DEBIT', 1, 1, 1, 43, '', '2026-08-04 10:18:39.775', '2026-08-04 10:18:39.775', NULL);
 
 DROP TABLE IF EXISTS `fin_invoice`;
 
 CREATE TABLE `fin_invoice` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `invoice_no` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '发票号码',
-  `invoice_type` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '发票类型(VAT_SPECIAL增值税专票/VAT_NORMAL普票/ELECTRONIC电子发票)',
-  `direction` varchar(10) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'RECEIVED收票/ISSUED开票',
+  `invoice_no` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '发票号码',
+  `invoice_type` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '发票类型(VAT_SPECIAL增值税专票/VAT_NORMAL普票/ELECTRONIC电子发票)',
+  `direction` varchar(10) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'RECEIVED收票/ISSUED开票',
   `invoice_date` date NOT NULL COMMENT '开票日期',
   `amount` decimal(14,2) NOT NULL COMMENT '不含税金额',
   `tax_rate` decimal(5,4) DEFAULT NULL COMMENT '税率(如0.13)',
   `tax_amount` decimal(14,2) DEFAULT NULL COMMENT '税额',
   `total_amount` decimal(14,2) NOT NULL COMMENT '价税合计',
-  `party_name` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '对方名称(客户/供应商)',
-  `party_tax_no` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '对方税号',
-  `biz_type` varchar(32) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'CONTRACT/PURCHASE/SALES',
+  `party_name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '对方名称(客户/供应商)',
+  `party_tax_no` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '对方税号',
+  `biz_type` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'CONTRACT/PURCHASE/SALES',
   `biz_id` bigint unsigned DEFAULT NULL COMMENT '业务单据ID',
-  `remark` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
+  `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
@@ -3069,7 +2976,6 @@ CREATE TABLE `fin_invoice` (
   KEY `idx_fin_invoice_created_at` (`created_at`),
   KEY `idx_fin_invoice_deleted_at` (`deleted_at`)
 ) ENGINE=InnoDB AUTO_INCREMENT=15 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='发票管理';
-
 
 DROP TABLE IF EXISTS `fin_receivable`;
 
@@ -3101,23 +3007,22 @@ CREATE TABLE `fin_receivable` (
   KEY `idx_fin_recv_deleted` (`deleted_at`)
 ) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='应收应付往来台账';
 
-
 DROP TABLE IF EXISTS `fin_voucher`;
 
 CREATE TABLE `fin_voucher` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `voucher_no` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '凭证编号',
+  `voucher_no` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '凭证编号',
   `voucher_date` date NOT NULL COMMENT '凭证日期',
   `account_id` bigint unsigned NOT NULL COMMENT '科目ID',
-  `description` varchar(500) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '摘要',
-  `direction` varchar(10) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'DEBIT借/CREDIT贷',
+  `description` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '摘要',
+  `direction` varchar(10) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'DEBIT借/CREDIT贷',
   `amount` decimal(14,2) NOT NULL COMMENT '金额',
-  `currency` varchar(10) COLLATE utf8mb4_unicode_ci DEFAULT 'CNY' COMMENT '币种',
-  `biz_type` varchar(32) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '业务类型(CONTRACT_PAYMENT/PURCHASE/SALES等)',
+  `currency` varchar(10) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT 'CNY' COMMENT '币种',
+  `biz_type` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '业务类型(CONTRACT_PAYMENT/PURCHASE/SALES等)',
   `biz_id` bigint unsigned DEFAULT NULL COMMENT '业务单据ID',
-  `status` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT 'DRAFT' COMMENT 'DRAFT/CONFIRMED',
+  `status` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT 'DRAFT' COMMENT 'DRAFT/CONFIRMED',
   `operator_id` bigint unsigned DEFAULT NULL COMMENT '制单人ID',
-  `remark` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
+  `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
@@ -3128,15 +3033,14 @@ CREATE TABLE `fin_voucher` (
   KEY `idx_fin_voucher_status` (`status`),
   KEY `idx_fin_voucher_created_at` (`created_at`),
   KEY `idx_fin_voucher_deleted_at` (`deleted_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=106 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='记账凭证';
-
+) ENGINE=InnoDB AUTO_INCREMENT=115 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='记账凭证';
 
 DROP TABLE IF EXISTS `follow_up_plan`;
 
 CREATE TABLE `follow_up_plan` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `type` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '计划类型',
-  `content` text COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '计划内容',
+  `type` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '计划类型',
+  `content` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '计划内容',
   `plan_time` datetime(3) NOT NULL COMMENT '计划跟进时间',
   `remind_time` datetime(3) DEFAULT NULL COMMENT '提醒时间(早于plan_time)',
   `owner_id` bigint unsigned NOT NULL COMMENT '负责人',
@@ -3160,16 +3064,15 @@ CREATE TABLE `follow_up_plan` (
   KEY `idx_follow_up_plan_created_at` (`created_at`),
   KEY `idx_follow_up_plan_deleted_at` (`deleted_at`),
   KEY `idx_follow_plan_lead` (`lead_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='跟进计划/待办';
-
+) ENGINE=InnoDB AUTO_INCREMENT=12 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='跟进计划/待办';
 
 DROP TABLE IF EXISTS `follow_up_record`;
 
 CREATE TABLE `follow_up_record` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `follow_no` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '跟进编号',
-  `type` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '跟进类型(WECHAT/PHONE/VISIT/EMAIL/OTHER)',
-  `content` text COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '跟进内容',
+  `follow_no` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '跟进编号',
+  `type` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '跟进类型(WECHAT/PHONE/VISIT/EMAIL/OTHER)',
+  `content` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '跟进内容',
   `follow_time` datetime(3) NOT NULL COMMENT '跟进发生时间',
   `owner_id` bigint unsigned NOT NULL COMMENT '负责人',
   `lead_id` bigint unsigned DEFAULT NULL COMMENT '关联线索',
@@ -3191,16 +3094,15 @@ CREATE TABLE `follow_up_record` (
   KEY `idx_follow_up_record_created_at` (`created_at`),
   KEY `idx_follow_up_record_deleted_at` (`deleted_at`),
   KEY `idx_follow_record_lead` (`lead_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=138 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='跟进记录';
-
+) ENGINE=InnoDB AUTO_INCREMENT=146 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='跟进记录';
 
 DROP TABLE IF EXISTS `follow_up_record_field`;
 
 CREATE TABLE `follow_up_record_field` (
-  `id` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '主键ID',
-  `resource_id` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '跟进记录ID',
-  `field_id` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字段定义ID(关联sys_module_field)',
-  `field_value` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字段值',
+  `id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '主键ID',
+  `resource_id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '跟进记录ID',
+  `field_id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字段定义ID(关联sys_module_field)',
+  `field_value` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字段值',
   PRIMARY KEY (`id`),
   KEY `idx_f_rfv` (`resource_id`,`field_id`,`field_value`),
   KEY `idx_follow_up_record_field_field_id` (`field_id`)
@@ -3209,26 +3111,24 @@ CREATE TABLE `follow_up_record_field` (
 DROP TABLE IF EXISTS `follow_up_record_field_blob`;
 
 CREATE TABLE `follow_up_record_field_blob` (
-  `id` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '主键ID',
-  `tenant_id` bigint unsigned NOT NULL DEFAULT '0' COMMENT '租户ID(0=平台数据)',
-  `resource_id` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '跟进记录ID',
-  `field_id` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字段定义ID(关联sys_module_field)',
-  `field_value` text COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字段值(大文本)',
+  `id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '主键ID',
+  `resource_id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '跟进记录ID',
+  `field_id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字段定义ID(关联sys_module_field)',
+  `field_value` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字段值(大文本)',
   PRIMARY KEY (`id`),
-  KEY `idx_follow_up_record_field_blob_resource_id` (`resource_id`),
-  KEY `idx_follow_up_record_field_blob_tenant_id` (`tenant_id`)
+  KEY `idx_follow_up_record_field_blob_resource_id` (`resource_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='跟进记录自定义字段大值';
 
 DROP TABLE IF EXISTS `geo_platform`;
 
 CREATE TABLE `geo_platform` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '自增主键',
-  `name` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '平台名',
-  `base_url` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'OpenAI兼容API根地址',
-  `api_key` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '平台APIKey(接口不回显)',
-  `model` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '模型名',
+  `name` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '平台名',
+  `base_url` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'OpenAI兼容API根地址',
+  `api_key` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '平台APIKey(接口不回显)',
+  `model` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '模型名',
   `enabled` tinyint(1) NOT NULL DEFAULT '1' COMMENT '是否参与监测',
-  `remark` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '备注',
+  `remark` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '备注',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   PRIMARY KEY (`id`)
@@ -3242,13 +3142,13 @@ DROP TABLE IF EXISTS `geo_platform_account`;
 
 CREATE TABLE `geo_platform_account` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '自增主键',
-  `platform` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'douyin/...',
-  `open_id` varchar(128) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '平台用户openid',
-  `nickname` varchar(128) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '账号昵称',
-  `access_token` varchar(1024) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '访问令牌(接口不回显)',
-  `refresh_token` varchar(1024) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '刷新令牌(接口不回显)',
+  `platform` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'douyin/...',
+  `open_id` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '平台用户openid',
+  `nickname` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '账号昵称',
+  `access_token` varchar(1024) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '访问令牌(接口不回显)',
+  `refresh_token` varchar(1024) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '刷新令牌(接口不回显)',
   `expires_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'access_token过期时间',
-  `scope` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '授权scope',
+  `scope` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '授权scope',
   `enabled` tinyint(1) NOT NULL DEFAULT '1' COMMENT '是否可用',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
@@ -3260,11 +3160,11 @@ DROP TABLE IF EXISTS `geo_prompt`;
 
 CREATE TABLE `geo_prompt` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '自增主键',
-  `question` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '完整监测问题',
-  `group_type` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'category' COMMENT 'brand/category/scenario',
+  `question` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '完整监测问题',
+  `group_type` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'category' COMMENT 'brand/category/scenario',
   `enabled` tinyint(1) NOT NULL DEFAULT '1' COMMENT '是否参与监测',
   `sort` int NOT NULL DEFAULT '0' COMMENT '排序值',
-  `remark` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '备注',
+  `remark` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '备注',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   PRIMARY KEY (`id`),
@@ -3304,25 +3204,23 @@ CREATE TABLE `geo_result` (
   `mention_brand` tinyint(1) NOT NULL DEFAULT '0' COMMENT '是否提及行简',
   `has_own_link` tinyint(1) NOT NULL DEFAULT '0' COMMENT '回答是否含官网链接',
   `own_cite` tinyint(1) NOT NULL DEFAULT '0' COMMENT '引用是否命中自有域名',
-  `cited_urls` text COLLATE utf8mb4_unicode_ci COMMENT '引用URL(JSON数组)',
-  `competitors` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '命中的竞品名(逗号分隔)',
+  `cited_urls` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci COMMENT '引用URL(JSON数组)',
+  `competitors` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '命中的竞品名(逗号分隔)',
   `latency_ms` int NOT NULL DEFAULT '0' COMMENT '调用耗时(毫秒)',
-  `status` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'ok' COMMENT 'ok/error',
-  `error_msg` varchar(500) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '失败原因摘要',
-  `answer` mediumtext COLLATE utf8mb4_unicode_ci COMMENT '回答全文(监测证据)',
+  `status` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'ok' COMMENT 'ok/error',
+  `error_msg` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '失败原因摘要',
+  `answer` mediumtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci COMMENT '回答全文(监测证据)',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   PRIMARY KEY (`id`),
   KEY `idx_run_platform_score` (`run_id`,`platform_id`,`score`)
-) ENGINE=InnoDB AUTO_INCREMENT=121 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='GEO 监测结果';
-
-
+) ENGINE=InnoDB AUTO_INCREMENT=141 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='GEO 监测结果';
 
 DROP TABLE IF EXISTS `geo_run`;
 
 CREATE TABLE `geo_run` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '自增主键',
-  `trigger` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'manual' COMMENT 'manual/schedule',
-  `status` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'running' COMMENT 'running/done/failed',
+  `trigger` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'manual' COMMENT 'manual/schedule',
+  `status` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'running' COMMENT 'running/done/failed',
   `total_results` int NOT NULL DEFAULT '0' COMMENT '结果条数(含失败)',
   `error_count` int NOT NULL DEFAULT '0' COMMENT '失败条数',
   `mentioned_count` int NOT NULL DEFAULT '0' COMMENT '提及行简条数',
@@ -3331,35 +3229,34 @@ CREATE TABLE `geo_run` (
   `max_score` int NOT NULL DEFAULT '0' COMMENT '满分(提示词×平台×2)',
   `recommend_rate` double NOT NULL DEFAULT '0' COMMENT 'AI推荐率(0-1)',
   `own_cite_rate` double NOT NULL DEFAULT '0' COMMENT '自有引用命中率(0-1)',
-  `error_msg` varchar(500) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '失败原因摘要',
+  `error_msg` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '失败原因摘要',
   `started_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '开始时间',
   `finished_at` datetime DEFAULT NULL COMMENT '完成时间',
   PRIMARY KEY (`id`),
   KEY `idx_status_started` (`status`,`started_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='GEO 监测轮次';
-
+) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='GEO 监测轮次';
 
 DROP TABLE IF EXISTS `geo_source`;
 
 CREATE TABLE `geo_source` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '自增主键',
   `topic_id` bigint unsigned NOT NULL DEFAULT '0' COMMENT '选题ID(0=手工稿)',
-  `content_type` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'article' COMMENT 'article/video/video_script',
-  `platform` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'wechat_mp' COMMENT 'wechat_mp/douyin/xhs/zhihu/csdn/toutiao',
-  `genre` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '体裁 comparison/faq/case',
-  `title` varchar(128) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '标题',
-  `digest` varchar(256) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '摘要(公众号120字节内)',
-  `content_md` mediumtext COLLATE utf8mb4_unicode_ci COMMENT '正文Markdown(视频稿为口播脚本+分镜描述)',
-  `video_url` varchar(512) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '视频文件地址(OSS/CDN)',
-  `video_task_id` varchar(128) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '视频生成任务号',
-  `status` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'generated' COMMENT 'generated/pushed/published/failed/skipped',
-  `media_id` varchar(128) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '公众号草稿media_id',
-  `publish_id` varchar(128) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT 'freepublish发布任务ID',
-  `publish_url` varchar(512) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '发布URL(接口拉取或人工回填)',
+  `content_type` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'article' COMMENT 'article/video/video_script',
+  `platform` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'wechat_mp' COMMENT 'wechat_mp/douyin/xhs/zhihu/csdn/toutiao',
+  `genre` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '体裁 comparison/faq/case',
+  `title` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '标题',
+  `digest` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '摘要(公众号120字节内)',
+  `content_md` mediumtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci COMMENT '正文Markdown(视频稿为口播脚本+分镜描述)',
+  `video_url` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '视频文件地址(OSS/CDN)',
+  `video_task_id` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '视频生成任务号',
+  `status` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'generated' COMMENT 'generated/pushed/published/failed/skipped',
+  `media_id` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '公众号草稿media_id',
+  `publish_id` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT 'freepublish发布任务ID',
+  `publish_url` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '发布URL(接口拉取或人工回填)',
   `variant_of` bigint unsigned NOT NULL DEFAULT '0' COMMENT '母稿ID(0=母稿)',
-  `trigger` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'manual' COMMENT 'manual/schedule',
-  `error` varchar(500) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '失败原因摘要',
-  `qc_status` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'none' COMMENT 'AI质检状态(none/pass/warn/blocked)',
+  `trigger` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'manual' COMMENT 'manual/schedule',
+  `error` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '失败原因摘要',
+  `qc_status` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'none' COMMENT 'AI质检状态(none/pass/warn/blocked)',
   `qc_result` json DEFAULT NULL COMMENT 'AI质检结果JSON(分维度得分/原文定位/修改建议/checked_at/model)',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
@@ -3369,22 +3266,21 @@ CREATE TABLE `geo_source` (
   KEY `idx_platform_type` (`platform`,`content_type`)
 ) ENGINE=InnoDB AUTO_INCREMENT=13 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='GEO 信源稿件库';
 
-
 DROP TABLE IF EXISTS `geo_topic`;
 
 CREATE TABLE `geo_topic` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '自增主键',
-  `question` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '选题问题(完整问句)',
-  `origin` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'ai' COMMENT '来源 matrix=手册矩阵/ai=AI生成/manual=手工',
-  `status` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'pending' COMMENT 'pending/approved/rejected/used',
-  `reason` varchar(500) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '选题依据(监测低分/竞品提及/引用缺口)',
+  `question` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '选题问题(完整问句)',
+  `origin` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'ai' COMMENT '来源 matrix=手册矩阵/ai=AI生成/manual=手工',
+  `status` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'pending' COMMENT 'pending/approved/rejected/used',
+  `reason` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '选题依据(监测低分/竞品提及/引用缺口)',
   `source_run_id` bigint unsigned NOT NULL DEFAULT '0' COMMENT '来源监测轮次ID(0=无关)',
   `prompt_id` bigint unsigned NOT NULL DEFAULT '0' COMMENT '关联既有提示词ID(0=新题)',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   PRIMARY KEY (`id`),
   KEY `idx_status_origin` (`status`,`origin`)
-) ENGINE=InnoDB AUTO_INCREMENT=26 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='GEO 信源选题池';
+) ENGINE=InnoDB AUTO_INCREMENT=35 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='GEO 信源选题池';
 
 INSERT INTO `geo_topic` (`id`, `question`, `origin`, `status`, `reason`, `source_run_id`, `prompt_id`, `created_at`, `updated_at`) VALUES
 (1, '行简CRM是什么产品？官网地址是什么？', 'matrix', 'used', '', 0, 1, '2026-10-13 08:30:00', '2026-10-25 08:30:21'),
@@ -3419,13 +3315,13 @@ CREATE TABLE `hrm_attendance_clock` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
   `employee_id` bigint unsigned NOT NULL COMMENT '员工ID',
   `clock_date` date NOT NULL COMMENT '打卡日期',
-  `clock_type` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'CHECK_IN/CHECK_OUT',
+  `clock_type` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'CHECK_IN/CHECK_OUT',
   `clock_time` datetime NOT NULL COMMENT '打卡时间',
-  `location` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '打卡地点',
-  `longitude` varchar(32) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '经度',
-  `latitude` varchar(32) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '纬度',
-  `remark` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
-  `source` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'APP' COMMENT '打卡来源(APP/WECOM)',
+  `location` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '打卡地点',
+  `longitude` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '经度',
+  `latitude` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '纬度',
+  `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
+  `source` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'APP' COMMENT '打卡来源(APP/WECOM)',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
@@ -3433,14 +3329,13 @@ CREATE TABLE `hrm_attendance_clock` (
   KEY `idx_clock_emp_date` (`employee_id`,`clock_date`),
   KEY `idx_hrm_attendance_clock_created_at` (`created_at`),
   KEY `idx_hrm_attendance_clock_deleted_at` (`deleted_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=80 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='考勤打卡记录';
-
+) ENGINE=InnoDB AUTO_INCREMENT=88 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='考勤打卡记录';
 
 DROP TABLE IF EXISTS `hrm_attendance_group`;
 
 CREATE TABLE `hrm_attendance_group` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `name` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '考勤组名称',
+  `name` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '考勤组名称',
   `dept_id` bigint unsigned DEFAULT NULL COMMENT '绑定部门(NULL=不绑定仅手动指派)',
   `shift_id` bigint unsigned NOT NULL COMMENT '默认班次ID',
   `status` tinyint NOT NULL DEFAULT '1',
@@ -3458,7 +3353,7 @@ DROP TABLE IF EXISTS `hrm_attendance_summary`;
 CREATE TABLE `hrm_attendance_summary` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
   `employee_id` bigint unsigned NOT NULL COMMENT '员工ID',
-  `year_month` varchar(7) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '年月(2026-08)',
+  `year_month` varchar(7) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '年月(2026-08)',
   `work_days` bigint DEFAULT '22' COMMENT '应出勤天数',
   `actual_days` bigint DEFAULT '0' COMMENT '实际出勤天数',
   `late_count` bigint DEFAULT '0' COMMENT '迟到次数',
@@ -3474,8 +3369,7 @@ CREATE TABLE `hrm_attendance_summary` (
   UNIQUE KEY `uk_att_summary` (`employee_id`,`year_month`),
   KEY `idx_hrm_attendance_summary_created_at` (`created_at`),
   KEY `idx_hrm_attendance_summary_deleted_at` (`deleted_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=61 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='月度考勤汇总(定时任务生成或手动统计)';
-
+) ENGINE=InnoDB AUTO_INCREMENT=62 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='月度考勤汇总(定时任务生成或手动统计)';
 
 DROP TABLE IF EXISTS `hrm_candidate`;
 
@@ -3505,29 +3399,32 @@ CREATE TABLE `hrm_candidate` (
   KEY `idx_hrm_cand_deleted` (`deleted_at`)
 ) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='HRM 招聘候选人';
 
-
 DROP TABLE IF EXISTS `hrm_department`;
 
 CREATE TABLE `hrm_department` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
   `parent_id` bigint unsigned DEFAULT '0' COMMENT '父部门ID(0为根)',
-  `name` varchar(128) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '部门名称',
-  `code` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '部门编码',
+  `name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '部门名称',
+  `code` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '部门编码',
   `leader` bigint unsigned DEFAULT NULL COMMENT '负责人ID(关联sys_user)',
   `sort` bigint DEFAULT '0' COMMENT '排序',
   `status` tinyint DEFAULT '1' COMMENT '1正常 0禁用',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
+  `external_id` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT '' COMMENT '外部平台部门ID',
+  `id_source` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT '' COMMENT '来源(local/wecom/dingtalk/feishu)',
   PRIMARY KEY (`id`),
   UNIQUE KEY `idx_hrm_department_code` (`code`),
   KEY `idx_hrm_department_parent_id` (`parent_id`),
   KEY `idx_hrm_department_created_at` (`created_at`),
-  KEY `idx_hrm_department_deleted_at` (`deleted_at`)
+  KEY `idx_hrm_department_deleted_at` (`deleted_at`),
+  KEY `idx_hrm_department_id_source` (`id_source`),
+  KEY `idx_hrm_department_external_id` (`external_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=12 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='部门';
 
 INSERT INTO `hrm_department` (`id`, `parent_id`, `name`, `code`, `leader`, `sort`, `status`, `created_at`, `updated_at`, `deleted_at`) VALUES
-(1, 0, '总裁办', 'HQ', NULL, 1, 1, '2026-08-04 08:58:57.340', '2026-08-04 08:58:57.340', NULL),
+(1, 0, '总裁办', 'HQ', 3, 1, 1, '2026-08-04 08:58:57.340', '2026-08-04 08:58:57.340', NULL),
 (2, 1, '研发部', 'RD', NULL, 1, 1, '2026-08-04 08:58:57.340', '2026-08-04 08:58:57.340', NULL),
 (3, 1, '市场部', 'MK', NULL, 2, 1, '2026-08-04 08:58:57.340', '2026-08-04 08:58:57.340', NULL),
 (4, 1, '财务部', 'FIN', NULL, 3, 1, '2026-08-04 08:58:57.340', '2026-08-04 08:58:57.340', NULL),
@@ -3543,18 +3440,18 @@ DROP TABLE IF EXISTS `hrm_employee`;
 
 CREATE TABLE `hrm_employee` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `emp_no` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '员工工号',
-  `name` varchar(128) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '姓名',
+  `emp_no` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '员工工号',
+  `name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '姓名',
   `gender` tinyint DEFAULT '0' COMMENT '性别(0未知 1男 2女)',
-  `phone` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '电话',
-  `email` varchar(128) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '邮箱',
+  `phone` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '电话',
+  `email` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '邮箱',
   `department_id` bigint unsigned NOT NULL COMMENT '部门ID',
   `position_id` bigint unsigned NOT NULL COMMENT '岗位ID',
   `user_id` bigint unsigned DEFAULT NULL COMMENT '关联系统用户ID',
   `entry_date` date DEFAULT NULL COMMENT '入职日期',
   `resign_date` date DEFAULT NULL COMMENT '离职日期',
   `status` tinyint DEFAULT '1' COMMENT '1在职 2试用 3离职',
-  `remark` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
+  `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
@@ -3566,7 +3463,7 @@ CREATE TABLE `hrm_employee` (
   KEY `idx_hrm_employee_status` (`status`),
   KEY `idx_hrm_employee_created_at` (`created_at`),
   KEY `idx_hrm_employee_deleted_at` (`deleted_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=16 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='员工档案';
+) ENGINE=InnoDB AUTO_INCREMENT=17 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='员工档案';
 
 -- 员工档案演示种子(2026-11-28 R75 固化): 演示账号的 HRM 面依赖档案关联(emp01 打卡/请假/报销自助链);
 -- 此前该表数据不在基线,靠手工重建,2026-11-27 手工删除 id=5/6 后 emp01 档案丢失(R75 D1)。
@@ -3578,14 +3475,13 @@ INSERT INTO `hrm_employee` (`id`, `emp_no`, `name`, `gender`, `phone`, `email`, 
 (4, 'EMP004', '李四', 1, NULL, NULL, 2, 13, NULL, '2025-08-01', NULL, 1, NULL, '2026-11-24 01:16:22.636', '2026-11-24 01:16:22.636', NULL),
 (5, 'EMP005', '演示员工', 1, NULL, NULL, 2, 13, 13, '2026-08-16', NULL, 1, '演示账号emp01关联档案', '2026-11-24 01:16:22.636', '2026-11-24 01:16:22.636', NULL);
 
-
 DROP TABLE IF EXISTS `hrm_holiday`;
 
 CREATE TABLE `hrm_holiday` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
   `holiday_date` date NOT NULL COMMENT '日期',
-  `name` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '名称(如 国庆节/调休补班)',
-  `type` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'HOLIDAY放假 / WORKDAY调休补班',
+  `name` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '名称(如 国庆节/调休补班)',
+  `type` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'HOLIDAY放假 / WORKDAY调休补班',
   `created_at` datetime(3) DEFAULT NULL,
   `updated_at` datetime(3) DEFAULT NULL,
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
@@ -3598,7 +3494,7 @@ DROP TABLE IF EXISTS `hrm_insurance_plan`;
 
 CREATE TABLE `hrm_insurance_plan` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `name` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '方案名称',
+  `name` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '方案名称',
   `pension_rate` decimal(6,4) NOT NULL DEFAULT '0.0000' COMMENT '养老比例(如 0.0800)',
   `medical_rate` decimal(6,4) NOT NULL DEFAULT '0.0000' COMMENT '医疗比例',
   `unemployment_rate` decimal(6,4) NOT NULL DEFAULT '0.0000' COMMENT '失业比例',
@@ -3642,25 +3538,24 @@ CREATE TABLE `hrm_job` (
   KEY `idx_hrm_job_dept` (`dept_id`),
   KEY `idx_hrm_job_status` (`status`),
   KEY `idx_hrm_job_deleted` (`deleted_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='HRM 招聘职位';
-
+) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='HRM 招聘职位';
 
 DROP TABLE IF EXISTS `hrm_leave`;
 
 CREATE TABLE `hrm_leave` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `leave_no` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '请假单号',
+  `leave_no` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '请假单号',
   `employee_id` bigint unsigned NOT NULL COMMENT '员工ID',
-  `leave_type` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '请假类型',
+  `leave_type` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '请假类型',
   `start_date` datetime NOT NULL COMMENT '开始时间',
   `end_date` datetime NOT NULL COMMENT '结束时间',
   `duration_days` decimal(5,1) NOT NULL COMMENT '请假天数',
-  `reason` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '请假事由',
-  `status` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT 'PENDING' COMMENT '审批状态',
-  `approval_status` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'NONE' COMMENT '审批引擎状态(NONE/APPROVING/APPROVED/REJECTED/REVOKED)',
+  `reason` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '请假事由',
+  `status` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT 'PENDING' COMMENT '审批状态',
+  `approval_status` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'NONE' COMMENT '审批引擎状态(NONE/APPROVING/APPROVED/REJECTED/REVOKED)',
   `approver_id` bigint unsigned DEFAULT NULL COMMENT '审批人ID',
   `approve_time` datetime DEFAULT NULL COMMENT '审批时间',
-  `approve_remark` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '审批意见',
+  `approve_remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '审批意见',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
@@ -3670,24 +3565,23 @@ CREATE TABLE `hrm_leave` (
   KEY `idx_hrm_leave_created_at` (`created_at`),
   KEY `idx_hrm_leave_deleted_at` (`deleted_at`),
   KEY `idx_hrm_leave_approval` (`approval_status`)
-) ENGINE=InnoDB AUTO_INCREMENT=64 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='请假单';
-
+) ENGINE=InnoDB AUTO_INCREMENT=65 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='请假单';
 
 DROP TABLE IF EXISTS `hrm_overtime`;
 
 CREATE TABLE `hrm_overtime` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `overtime_no` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '加班单号',
+  `overtime_no` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '加班单号',
   `employee_id` bigint unsigned NOT NULL COMMENT '员工ID',
   `start_date` datetime NOT NULL COMMENT '加班开始时间',
   `end_date` datetime NOT NULL COMMENT '加班结束时间',
   `duration_hours` decimal(5,1) NOT NULL COMMENT '加班时长(小时)',
-  `reason` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '加班事由',
-  `status` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT 'PENDING' COMMENT '审批状态',
+  `reason` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '加班事由',
+  `status` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT 'PENDING' COMMENT '审批状态',
   `approver_id` bigint unsigned DEFAULT NULL COMMENT '审批人ID',
   `approve_time` datetime DEFAULT NULL COMMENT '审批时间',
-  `approve_remark` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '审批意见',
-  `compensate_type` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT 'PAY' COMMENT '补偿方式 PAY加班费/TO调休',
+  `approve_remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '审批意见',
+  `compensate_type` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT 'PAY' COMMENT '补偿方式 PAY加班费/TO调休',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
@@ -3703,7 +3597,7 @@ DROP TABLE IF EXISTS `hrm_payroll`;
 CREATE TABLE `hrm_payroll` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
   `employee_id` bigint unsigned NOT NULL COMMENT '员工ID',
-  `year_month` varchar(7) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '年月(2026-08)',
+  `year_month` varchar(7) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '年月(2026-08)',
   `base_salary` decimal(12,2) DEFAULT NULL COMMENT '基本工资',
   `position_allow` decimal(12,2) DEFAULT NULL COMMENT '岗位津贴',
   `performance_allow` decimal(12,2) DEFAULT NULL COMMENT '绩效津贴',
@@ -3716,9 +3610,9 @@ CREATE TABLE `hrm_payroll` (
   `taxable_income` decimal(12,2) DEFAULT NULL COMMENT '应纳税所得额',
   `tax` decimal(12,2) DEFAULT NULL COMMENT '个人所得税',
   `net_pay` decimal(12,2) DEFAULT NULL COMMENT '实发合计(税后)',
-  `items_snapshot` text COLLATE utf8mb4_unicode_ci COMMENT '工资项求值快照JSON',
-  `status` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT 'DRAFT' COMMENT 'DRAFT/CONFIRMED/PAID',
-  `remark` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
+  `items_snapshot` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci COMMENT '工资项求值快照JSON',
+  `status` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT 'DRAFT' COMMENT 'DRAFT/CONFIRMED/PAID',
+  `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
@@ -3747,7 +3641,6 @@ CREATE TABLE `hrm_perf_item` (
   KEY `idx_hrm_perfitem_perf` (`perf_id`),
   KEY `idx_hrm_perfitem_deleted` (`deleted_at`)
 ) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='HRM 考核指标项';
-
 
 DROP TABLE IF EXISTS `hrm_performance`;
 
@@ -3784,17 +3677,16 @@ CREATE TABLE `hrm_performance` (
   KEY `idx_hrm_perf_deleted` (`deleted_at`)
 ) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='HRM 绩效考核';
 
-
 DROP TABLE IF EXISTS `hrm_position`;
 
 CREATE TABLE `hrm_position` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `name` varchar(128) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '岗位名称',
-  `code` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '岗位编码',
+  `name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '岗位名称',
+  `code` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '岗位编码',
   `department_id` bigint unsigned NOT NULL COMMENT '所属部门ID',
   `sort` bigint DEFAULT '0' COMMENT '排序',
   `status` tinyint DEFAULT '1' COMMENT '1正常 0禁用',
-  `remark` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
+  `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
@@ -3803,7 +3695,7 @@ CREATE TABLE `hrm_position` (
   KEY `idx_hrm_position_department_id` (`department_id`),
   KEY `idx_hrm_position_created_at` (`created_at`),
   KEY `idx_hrm_position_deleted_at` (`deleted_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='岗位';
+) ENGINE=InnoDB AUTO_INCREMENT=14 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='岗位';
 
 INSERT INTO `hrm_position` (`id`, `name`, `code`, `department_id`, `sort`, `status`, `remark`, `created_at`, `updated_at`, `deleted_at`) VALUES
 (1, '总经理', 'CEO', 1, 0, 1, '', '2026-08-04 09:32:38.125', '2026-08-04 09:32:38.125', NULL),
@@ -3819,8 +3711,8 @@ CREATE TABLE `hrm_position_change` (
   `to_department_id` bigint unsigned DEFAULT NULL COMMENT '新部门ID',
   `from_position_id` bigint unsigned DEFAULT NULL COMMENT '原岗位ID',
   `to_position_id` bigint unsigned DEFAULT NULL COMMENT '新岗位ID',
-  `change_type` varchar(32) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '变更类型(字典POSITION_CHANGE_TYPE)',
-  `reason` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '变更原因',
+  `change_type` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '变更类型(字典POSITION_CHANGE_TYPE)',
+  `reason` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '变更原因',
   `operator_id` bigint unsigned DEFAULT NULL COMMENT '操作人ID',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
@@ -3831,15 +3723,14 @@ CREATE TABLE `hrm_position_change` (
   KEY `idx_hrm_position_change_deleted_at` (`deleted_at`)
 ) ENGINE=InnoDB AUTO_INCREMENT=16 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='员工变更履历';
 
-
 DROP TABLE IF EXISTS `hrm_salary_item`;
 
 CREATE TABLE `hrm_salary_item` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `code` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '工资项编码(公式引用,如 BASE_SALARY)',
-  `name` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '工资项名称',
-  `kind` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'INCOME收入 / DEDUCT扣款 / TAX扣税',
-  `formula` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '计算公式(受限四则:数字/项编码/+ - * / 括号/round(x,n);NULL=固定值项)',
+  `code` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '工资项编码(公式引用,如 BASE_SALARY)',
+  `name` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '工资项名称',
+  `kind` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'INCOME收入 / DEDUCT扣款 / TAX扣税',
+  `formula` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '计算公式(受限四则:数字/项编码/+ - * / 括号/round(x,n);NULL=固定值项)',
   `fixed_amount` decimal(14,2) DEFAULT NULL COMMENT '固定值(无公式时使用)',
   `sort` int NOT NULL DEFAULT '0' COMMENT '排序(求值顺序,小在前)',
   `status` tinyint NOT NULL DEFAULT '1' COMMENT '1启用 0停用',
@@ -3867,7 +3758,7 @@ CREATE TABLE `hrm_salary_structure` (
   `housing_fund_rate` decimal(5,4) DEFAULT '0.0700' COMMENT '公积金个人比例',
   `social_ins_base` decimal(12,2) DEFAULT NULL COMMENT '社保缴纳基数',
   `housing_fund_base` decimal(12,2) DEFAULT NULL COMMENT '公积金缴纳基数',
-  `remark` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
+  `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
@@ -3884,7 +3775,7 @@ CREATE TABLE `hrm_schedule` (
   `employee_id` bigint unsigned NOT NULL COMMENT '员工ID',
   `schedule_date` date NOT NULL COMMENT '排班日期',
   `shift_id` bigint unsigned NOT NULL COMMENT '班次ID',
-  `source` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'MANUAL',
+  `source` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'MANUAL',
   `created_at` datetime(3) DEFAULT NULL,
   `updated_at` datetime(3) DEFAULT NULL,
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
@@ -3893,15 +3784,15 @@ CREATE TABLE `hrm_schedule` (
   KEY `idx_date` (`schedule_date`),
   KEY `idx_shift` (`shift_id`),
   KEY `idx_deleted_at` (`deleted_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='排班日历(员工×日期×班次)';
+) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='排班日历(员工×日期×班次)';
 
 DROP TABLE IF EXISTS `hrm_shift`;
 
 CREATE TABLE `hrm_shift` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `name` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '班次名称',
-  `start_time` varchar(8) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '上班时间 HH:mm:ss',
-  `end_time` varchar(8) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '下班时间 HH:mm:ss',
+  `name` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '班次名称',
+  `start_time` varchar(8) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '上班时间 HH:mm:ss',
+  `end_time` varchar(8) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '下班时间 HH:mm:ss',
   `flex_minutes` int NOT NULL DEFAULT '0' COMMENT '弹性分钟数(迟到判定宽限)',
   `cross_day` tinyint NOT NULL DEFAULT '0' COMMENT '是否跨天(1= endTime<startTime)',
   `status` tinyint NOT NULL DEFAULT '1' COMMENT '1启用 0停用',
@@ -3911,7 +3802,7 @@ CREATE TABLE `hrm_shift` (
   PRIMARY KEY (`id`),
   KEY `idx_status` (`status`),
   KEY `idx_deleted_at` (`deleted_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='考勤班次';
+) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='考勤班次';
 
 DROP TABLE IF EXISTS `kb_category`;
 
@@ -3943,18 +3834,18 @@ CREATE TABLE `kb_chunk` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `document_id` bigint unsigned NOT NULL COMMENT '文档ID',
   `seq` int NOT NULL COMMENT '片内序号(从0递增)',
-  `content` text COLLATE utf8mb4_general_ci NOT NULL COMMENT '切片正文(纯文本,已剥HTML)',
+  `content` text CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '切片正文(纯文本,已剥HTML)',
   `embedding` json DEFAULT NULL COMMENT '嵌入向量JSON([]float64)',
   `vector_dim` int NOT NULL DEFAULT '0' COMMENT '向量维度(换模型后对账用)',
-  `status` varchar(16) COLLATE utf8mb4_general_ci NOT NULL DEFAULT 'ready' COMMENT 'ready/failed',
-  `error` varchar(255) COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '失败原因摘要',
+  `status` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT 'ready' COMMENT 'ready/failed',
+  `error` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '失败原因摘要',
   `char_count` int NOT NULL DEFAULT '0' COMMENT '切片字符数',
   `created_at` datetime(3) DEFAULT NULL,
   `updated_at` datetime(3) DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `idx_kb_chunk_doc_seq` (`document_id`,`seq`),
   KEY `idx_kb_chunk_status` (`status`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='知识库文档切片(P17 RAG)';
+) ENGINE=InnoDB AUTO_INCREMENT=207 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='知识库文档切片(P17 RAG)';
 
 DROP TABLE IF EXISTS `kb_document`;
 
@@ -3977,7 +3868,6 @@ CREATE TABLE `kb_document` (
   KEY `idx_kb_doc_deleted` (`deleted_at`)
 ) ENGINE=InnoDB AUTO_INCREMENT=15 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='知识库文档';
 
-
 DROP TABLE IF EXISTS `kb_version`;
 
 CREATE TABLE `kb_version` (
@@ -3996,7 +3886,7 @@ CREATE TABLE `kb_version` (
 DROP TABLE IF EXISTS `lead_field`;
 
 CREATE TABLE `lead_field` (
-  `id` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '主键ID',
+  `id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '主键ID',
   `resource_id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '线索ID',
   `field_id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字段ID',
   `field_value` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字段值',
@@ -4005,34 +3895,41 @@ CREATE TABLE `lead_field` (
   KEY `idx_lead_field_field_id` (`field_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='线索自定义字段值(单值)';
 
-
 DROP TABLE IF EXISTS `lead_field_blob`;
 
 CREATE TABLE `lead_field_blob` (
-  `id` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '主键ID',
-  `tenant_id` bigint unsigned NOT NULL DEFAULT '0' COMMENT '租户ID(0=平台数据)',
-  `resource_id` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '线索ID',
-  `field_id` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字段定义ID(关联sys_module_field)',
-  `field_value` text COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字段值(大文本)',
+  `id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '主键ID',
+  `resource_id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '线索ID',
+  `field_id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字段定义ID(关联sys_module_field)',
+  `field_value` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字段值(大文本)',
   PRIMARY KEY (`id`),
-  KEY `idx_lead_field_blob_resource_id` (`resource_id`),
-  KEY `idx_lead_field_blob_tenant_id` (`tenant_id`)
+  KEY `idx_lead_field_blob_resource_id` (`resource_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='线索自定义字段大值';
-
 
 DROP TABLE IF EXISTS `mall_order`;
 
 CREATE TABLE `mall_order` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `order_no` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '订单号(MO+日期+序号)',
+  `order_no` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '订单号(MO+日期+序号)',
+  `user_id` bigint unsigned NOT NULL DEFAULT '0' COMMENT '买家ID(mall_user;0=匿名)',
   `customer_id` bigint unsigned DEFAULT NULL COMMENT '关联客户ID',
-  `contact_name` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '收货人姓名',
-  `contact_phone` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '联系电话',
-  `address` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '收货地址',
-  `remark` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
+  `contact_name` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '收货人姓名',
+  `contact_phone` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '联系电话',
+  `address` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '收货地址',
+  `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
   `total_quantity` decimal(14,3) NOT NULL DEFAULT '0.000' COMMENT '总数量',
   `total_amount` decimal(14,2) NOT NULL DEFAULT '0.00' COMMENT '总金额',
+  `discount_amount` decimal(14,2) NOT NULL DEFAULT '0.00' COMMENT '优惠券抵扣金额',
+  `coupon_no` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '使用的优惠券码',
+  `pay_channel` tinyint NOT NULL DEFAULT '0' COMMENT '支付通道 0未支付 1模拟 2微信JSAPI 3余额',
+  `pay_at` datetime(3) DEFAULT NULL COMMENT '支付时间',
   `status` tinyint NOT NULL DEFAULT '1' COMMENT '1待处理 2已确认 3已完成 4已取消',
+  `shipping_company` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '物流公司',
+  `tracking_no` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '物流单号',
+  `ship_at` datetime(3) DEFAULT NULL COMMENT '发货时间',
+  `complete_at` datetime(3) DEFAULT NULL COMMENT '完成时间',
+  `close_reason` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '取消/关闭原因',
+  `expire_at` datetime(3) DEFAULT NULL COMMENT '支付截止(超时关单锚点)',
   `psi_order_id` bigint unsigned DEFAULT NULL COMMENT '关联PSI销售单ID',
   `created_at` datetime(3) DEFAULT NULL,
   `updated_at` datetime(3) DEFAULT NULL,
@@ -4041,10 +3938,10 @@ CREATE TABLE `mall_order` (
   UNIQUE KEY `uk_order_no` (`order_no`),
   KEY `idx_mall_order_customer` (`customer_id`),
   KEY `idx_mall_order_phone` (`contact_phone`),
-  KEY `idx_mall_order_status` (`status`),
-  KEY `idx_mall_order_deleted` (`deleted_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=70 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='商城订单';
-
+  KEY `idx_mall_order_deleted` (`deleted_at`),
+  KEY `idx_user` (`user_id`),
+  KEY `idx_status_expire` (`status`,`expire_at`)
+) ENGINE=InnoDB AUTO_INCREMENT=98 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='商城订单';
 
 DROP TABLE IF EXISTS `mall_order_item`;
 
@@ -4053,8 +3950,8 @@ CREATE TABLE `mall_order_item` (
   `order_id` bigint unsigned NOT NULL COMMENT '订单ID',
   `product_id` bigint unsigned NOT NULL COMMENT '商品ID(crm_product)',
   `sku_id` bigint unsigned NOT NULL DEFAULT '0' COMMENT '规格SKU ID',
-  `product_name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '商品名称快照',
-  `spec` varchar(128) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '规格描述快照',
+  `product_name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '商品名称快照',
+  `spec` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '规格描述快照',
   `quantity` decimal(14,3) NOT NULL COMMENT '数量',
   `unit_price` decimal(14,2) NOT NULL COMMENT '单价快照',
   `amount` decimal(14,2) NOT NULL COMMENT '金额',
@@ -4065,22 +3962,21 @@ CREATE TABLE `mall_order_item` (
   KEY `idx_mall_item_order` (`order_id`),
   KEY `idx_mall_item_deleted` (`deleted_at`),
   KEY `idx_mall_order_item_sku_id` (`sku_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=70 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='商城订单明细';
-
+) ENGINE=InnoDB AUTO_INCREMENT=98 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='商城订单明细';
 
 DROP TABLE IF EXISTS `marketing_account`;
 
 CREATE TABLE `marketing_account` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `name` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '账号备注名',
-  `channel` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'oceanengine' COMMENT '渠道(oceanengine巨量引擎)',
-  `app_id` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '开放平台应用ID',
-  `app_secret` varchar(128) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '应用Secret(脱敏不回显)',
-  `access_token` varchar(512) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '访问令牌(约24h)',
-  `refresh_token` varchar(512) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '刷新令牌(约30d)',
+  `name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '账号备注名',
+  `channel` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'oceanengine' COMMENT '渠道(oceanengine巨量引擎)',
+  `app_id` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '开放平台应用ID',
+  `app_secret` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '应用Secret(脱敏不回显)',
+  `access_token` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '访问令牌(约24h)',
+  `refresh_token` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '刷新令牌(约30d)',
   `token_expires_at` datetime DEFAULT NULL COMMENT 'access_token过期时间',
   `refresh_expires_at` datetime DEFAULT NULL COMMENT 'refresh_token过期时间',
-  `advertiser_ids` varchar(512) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '已授权广告主ID(逗号分隔)',
+  `advertiser_ids` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '已授权广告主ID(逗号分隔)',
   `status` tinyint DEFAULT '0' COMMENT '0待授权 1已授权 2授权失效',
   `enabled` tinyint DEFAULT '1' COMMENT '1启用 0停用',
   `last_sync_at` datetime DEFAULT NULL COMMENT '上次线索同步游标时间',
@@ -4092,22 +3988,21 @@ CREATE TABLE `marketing_account` (
   KEY `idx_marketing_account_deleted_at` (`deleted_at`)
 ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='营销渠道账号(巨量引擎)';
 
-
 DROP TABLE IF EXISTS `marketing_lead_log`;
 
 CREATE TABLE `marketing_lead_log` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `account_id` bigint unsigned NOT NULL COMMENT '渠道账号ID',
-  `external_id` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '外部线索ID(飞鱼clue_id)',
+  `external_id` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '外部线索ID(飞鱼clue_id)',
   `lead_id` bigint unsigned DEFAULT NULL COMMENT '入库后的crm_lead.id(重复/失败为NULL)',
-  `name` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '姓名',
-  `phone` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '手机号(可能是虚拟号)',
-  `company` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '公司',
-  `campaign_name` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '广告计划名称',
-  `ad_name` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '广告名称',
+  `name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '姓名',
+  `phone` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '手机号(可能是虚拟号)',
+  `company` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '公司',
+  `campaign_name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '广告计划名称',
+  `ad_name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '广告名称',
   `lead_create_time` datetime DEFAULT NULL COMMENT '留资时间',
   `status` tinyint NOT NULL COMMENT '1已入库 2重复跳过 3失败',
-  `detail` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '说明(重复/失败原因)',
+  `detail` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '说明(重复/失败原因)',
   `raw` json DEFAULT NULL COMMENT '原始报文(排查用)',
   `created_at` datetime(3) DEFAULT NULL,
   PRIMARY KEY (`id`),
@@ -4141,8 +4036,7 @@ CREATE TABLE `oa_business_trip` (
   KEY `idx_oa_trip_applicant` (`applicant_id`),
   KEY `idx_oa_trip_approval` (`approval_status`),
   KEY `idx_oa_trip_deleted` (`deleted_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=57 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='OA 出差申请';
-
+) ENGINE=InnoDB AUTO_INCREMENT=59 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='OA 出差申请';
 
 DROP TABLE IF EXISTS `oa_expense`;
 
@@ -4168,8 +4062,7 @@ CREATE TABLE `oa_expense` (
   KEY `idx_oa_expense_approval` (`approval_status`),
   KEY `idx_oa_expense_payment` (`payment_status`),
   KEY `idx_oa_expense_deleted` (`deleted_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=72 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='OA 报销单';
-
+) ENGINE=InnoDB AUTO_INCREMENT=82 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='OA 报销单';
 
 DROP TABLE IF EXISTS `oa_expense_item`;
 
@@ -4187,8 +4080,7 @@ CREATE TABLE `oa_expense_item` (
   PRIMARY KEY (`id`),
   KEY `idx_oa_expense_item_expense` (`expense_id`),
   KEY `idx_oa_expense_item_deleted` (`deleted_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=78 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='OA 报销明细行';
-
+) ENGINE=InnoDB AUTO_INCREMENT=88 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='OA 报销明细行';
 
 DROP TABLE IF EXISTS `oa_form_data`;
 
@@ -4214,7 +4106,6 @@ CREATE TABLE `oa_form_data` (
   KEY `idx_oa_form_data_deleted` (`deleted_at`)
 ) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='OA 自定义表单数据';
 
-
 DROP TABLE IF EXISTS `oa_form_template`;
 
 CREATE TABLE `oa_form_template` (
@@ -4238,7 +4129,6 @@ CREATE TABLE `oa_form_template` (
 ) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='OA 自定义表单模板';
 
 INSERT INTO `oa_form_template` (`id`, `form_key`, `name`, `icon`, `description`, `fields_config`, `category`, `status`, `sort`, `created_at`, `updated_at`, `deleted_at`) VALUES
-(1, '', '', '', '', '[{"key":"seal_type","title":"印章类型","type":"select","required":true,"options":[{"label":"公章","value":"公章"},{"label":"合同章","value":"合同章"},{"label":"财务章","value":"财务章"}]},{"key":"doc_name","title":"文件名称","type":"text","required":true},{"key":"copies","title":"盖章份数","type":"number","required":true,"default":1},{"key":"purpose","title":"用途说明","type":"textarea","required":true},{"key":"field_1786354317744","title":"单选","type":"radio","required":false},{"key":"field_1786354342781","title":"下拉选择","type":"select","required":false},{"key":"remark","title":"备注","type":"textarea","required":false}]', 'non-business', 1, 0, '2026-08-08 18:24:02', '2026-08-10 17:32:35.884', NULL),
 (2, 'vehicle_booking', '车辆预订', 'CarOutlined', '申请使用公司车辆', '[{"key":"vehicle","title":"车辆","type":"select","required":true,"options":[{"label":"商务车-A12345","value":"商务车-A12345"},{"label":"轿车-B67890","value":"轿车-B67890"},{"label":"面包车-C11111","value":"面包车-C11111"}]},{"key":"use_date","title":"使用日期","type":"date","required":true},{"key":"return_date","title":"归还日期","type":"date","required":true},{"key":"reason","title":"用车事由","type":"text","required":true},{"key":"passengers","title":"同行人员","type":"text","required":false}]', 'non-business', 1, 2, '2026-08-08 18:24:02', '2026-08-08 18:24:02', NULL),
 (3, 'supply_request', '办公用品领用', 'ShoppingOutlined', '申请领用办公用品', '[{"key":"item_name","title":"物品名称","type":"text","required":true},{"key":"quantity","title":"数量","type":"number","required":true,"default":1},{"key":"purpose","title":"用途","type":"textarea","required":true},{"key":"remark","title":"备注","type":"textarea","required":false}]', 'non-business', 1, 3, '2026-08-08 18:24:02', '2026-08-08 18:24:02', NULL);
 
@@ -4269,7 +4159,6 @@ CREATE TABLE `oa_loan` (
   KEY `idx_oa_loan_deleted` (`deleted_at`)
 ) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='OA 借款/备用金';
 
-
 DROP TABLE IF EXISTS `oa_meeting_booking`;
 
 CREATE TABLE `oa_meeting_booking` (
@@ -4296,7 +4185,6 @@ CREATE TABLE `oa_meeting_booking` (
   KEY `idx_oa_meeting_booking_time` (`start_time`,`end_time`),
   KEY `idx_oa_meeting_booking_deleted` (`deleted_at`)
 ) ENGINE=InnoDB AUTO_INCREMENT=18 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='OA 会议预订';
-
 
 DROP TABLE IF EXISTS `oa_meeting_room`;
 
@@ -4327,9 +4215,9 @@ CREATE TABLE `oa_message` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
   `sender_id` bigint unsigned DEFAULT NULL COMMENT '发送人ID(系统消息=0)',
   `receiver_id` bigint unsigned DEFAULT NULL COMMENT '接收人ID',
-  `title` varchar(200) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '标题',
-  `content` text COLLATE utf8mb4_unicode_ci COMMENT '内容',
-  `content_type` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'text' COMMENT '内容格式(text/markdown)',
+  `title` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '标题',
+  `content` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci COMMENT '内容',
+  `content_type` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'text' COMMENT '内容格式(text/markdown)',
   `is_read` tinyint DEFAULT '0' COMMENT '是否已读(0未读 1已读)',
   `read_time` datetime DEFAULT NULL COMMENT '阅读时间',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
@@ -4341,19 +4229,14 @@ CREATE TABLE `oa_message` (
   KEY `idx_sys_message_is_read` (`is_read`),
   KEY `idx_sys_message_created_at` (`created_at`),
   KEY `idx_sys_message_deleted_at` (`deleted_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=1017 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='站内信';
-
-
-
-
-
+) ENGINE=InnoDB AUTO_INCREMENT=1071 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='站内信';
 
 DROP TABLE IF EXISTS `oa_notice`;
 
 CREATE TABLE `oa_notice` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `title` varchar(200) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '标题',
-  `content` text COLLATE utf8mb4_unicode_ci COMMENT '内容',
+  `title` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '标题',
+  `content` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci COMMENT '内容',
   `type` tinyint DEFAULT '1' COMMENT '类型(1通知 2公告)',
   `status` tinyint DEFAULT '0' COMMENT '状态(0草稿 1发布)',
   `publish_time` datetime DEFAULT NULL COMMENT '发布时间',
@@ -4367,7 +4250,6 @@ CREATE TABLE `oa_notice` (
   KEY `idx_sys_notice_created_at` (`created_at`),
   KEY `idx_sys_notice_deleted_at` (`deleted_at`)
 ) ENGINE=InnoDB AUTO_INCREMENT=17 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='公告通知';
-
 
 DROP TABLE IF EXISTS `oa_schedule`;
 
@@ -4394,7 +4276,6 @@ CREATE TABLE `oa_schedule` (
   KEY `idx_oa_schedule_time` (`start_time`,`end_time`),
   KEY `idx_oa_schedule_deleted` (`deleted_at`)
 ) ENGINE=InnoDB AUTO_INCREMENT=12 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='OA 日程安排';
-
 
 DROP TABLE IF EXISTS `oa_seal`;
 
@@ -4511,19 +4392,18 @@ CREATE TABLE `oa_work_log` (
   KEY `idx_oa_work_log_type` (`log_type`),
   KEY `idx_oa_work_log_date` (`log_date`),
   KEY `idx_oa_work_log_deleted` (`deleted_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=46 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='OA 工作日志';
-
+) ENGINE=InnoDB AUTO_INCREMENT=48 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='OA 工作日志';
 
 DROP TABLE IF EXISTS `open_webhook`;
 
 CREATE TABLE `open_webhook` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `name` varchar(128) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '端点名称',
-  `url` varchar(512) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '投递目标 URL(仅 http/https)',
-  `secret` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'HMAC-SHA256 签名密钥(敏感,创建时缺省服务端生成)',
-  `events` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '订阅事件,逗号分隔,空=订阅全部',
+  `name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '端点名称',
+  `url` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '投递目标 URL(仅 http/https)',
+  `secret` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'HMAC-SHA256 签名密钥(敏感,创建时缺省服务端生成)',
+  `events` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '订阅事件,逗号分隔,空=订阅全部',
   `status` tinyint DEFAULT '1' COMMENT '1启用 0停用',
-  `remark` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
+  `remark` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
   `created_by` bigint unsigned DEFAULT NULL COMMENT '创建人',
   `created_at` datetime(3) DEFAULT NULL,
   `updated_at` datetime(3) DEFAULT NULL,
@@ -4533,20 +4413,19 @@ CREATE TABLE `open_webhook` (
   KEY `idx_open_webhook_deleted_at` (`deleted_at`)
 ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='开放平台 Webhook 端点配置';
 
-
 DROP TABLE IF EXISTS `open_webhook_event`;
 
 CREATE TABLE `open_webhook_event` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `webhook_id` bigint unsigned NOT NULL COMMENT '目标 webhook',
-  `event_type` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '事件类型',
-  `payload` text COLLATE utf8mb4_unicode_ci COMMENT '事件载荷(JSON快照)',
+  `event_type` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '事件类型',
+  `payload` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci COMMENT '事件载荷(JSON快照)',
   `status` tinyint DEFAULT '0' COMMENT '0待投递 1成功 2失败重试中 3死信',
   `retry_count` int DEFAULT '0' COMMENT '已尝试次数',
   `max_retries` int DEFAULT '5' COMMENT '最大尝试次数',
   `next_retry_at` datetime(3) DEFAULT NULL COMMENT '下次投递时间',
   `last_http_status` int DEFAULT NULL COMMENT '最近一次HTTP状态码',
-  `last_error` varchar(512) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '最近一次错误',
+  `last_error` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '最近一次错误',
   `delivered_at` datetime(3) DEFAULT NULL COMMENT '投递成功时间',
   `created_at` datetime(3) DEFAULT NULL,
   `updated_at` datetime(3) DEFAULT NULL,
@@ -4560,10 +4439,10 @@ CREATE TABLE `open_webhook_event` (
 DROP TABLE IF EXISTS `opportunity_field`;
 
 CREATE TABLE `opportunity_field` (
-  `id` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '主键ID',
-  `resource_id` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '商机ID',
-  `field_id` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字段定义ID(关联sys_module_field)',
-  `field_value` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字段值',
+  `id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '主键ID',
+  `resource_id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '商机ID',
+  `field_id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字段定义ID(关联sys_module_field)',
+  `field_value` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字段值',
   PRIMARY KEY (`id`),
   KEY `idx_opp_rfv` (`resource_id`,`field_id`,`field_value`),
   KEY `idx_opportunity_field_field_id` (`field_id`)
@@ -4572,23 +4451,21 @@ CREATE TABLE `opportunity_field` (
 DROP TABLE IF EXISTS `opportunity_field_blob`;
 
 CREATE TABLE `opportunity_field_blob` (
-  `id` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '主键ID',
-  `tenant_id` bigint unsigned NOT NULL DEFAULT '0' COMMENT '租户ID(0=平台数据)',
-  `resource_id` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '商机ID',
-  `field_id` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字段定义ID(关联sys_module_field)',
-  `field_value` text COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字段值(大文本)',
+  `id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '主键ID',
+  `resource_id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '商机ID',
+  `field_id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字段定义ID(关联sys_module_field)',
+  `field_value` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字段值(大文本)',
   PRIMARY KEY (`id`),
-  KEY `idx_opportunity_field_blob_resource_id` (`resource_id`),
-  KEY `idx_opportunity_field_blob_tenant_id` (`tenant_id`)
+  KEY `idx_opportunity_field_blob_resource_id` (`resource_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='商机自定义字段大值';
 
 DROP TABLE IF EXISTS `product_field`;
 
 CREATE TABLE `product_field` (
-  `id` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '主键ID',
-  `resource_id` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '产品ID',
-  `field_id` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字段定义ID(关联sys_module_field)',
-  `field_value` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字段值',
+  `id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '主键ID',
+  `resource_id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '产品ID',
+  `field_id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字段定义ID(关联sys_module_field)',
+  `field_value` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字段值',
   PRIMARY KEY (`id`),
   KEY `idx_p_rfv` (`resource_id`,`field_id`,`field_value`),
   KEY `idx_product_field_field_id` (`field_id`)
@@ -4597,14 +4474,12 @@ CREATE TABLE `product_field` (
 DROP TABLE IF EXISTS `product_field_blob`;
 
 CREATE TABLE `product_field_blob` (
-  `id` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '主键ID',
-  `tenant_id` bigint unsigned NOT NULL DEFAULT '0' COMMENT '租户ID(0=平台数据)',
-  `resource_id` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '产品ID',
-  `field_id` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字段定义ID(关联sys_module_field)',
-  `field_value` text COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字段值(大文本)',
+  `id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '主键ID',
+  `resource_id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '产品ID',
+  `field_id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字段定义ID(关联sys_module_field)',
+  `field_value` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字段值(大文本)',
   PRIMARY KEY (`id`),
-  KEY `idx_product_field_blob_resource_id` (`resource_id`),
-  KEY `idx_product_field_blob_tenant_id` (`tenant_id`)
+  KEY `idx_product_field_blob_resource_id` (`resource_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='产品自定义字段大值';
 
 DROP TABLE IF EXISTS `proj_project`;
@@ -4635,8 +4510,7 @@ CREATE TABLE `proj_project` (
   KEY `idx_proj_manager` (`manager_id`),
   KEY `idx_proj_status` (`status`),
   KEY `idx_proj_deleted` (`deleted_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='项目';
-
+) ENGINE=InnoDB AUTO_INCREMENT=7009 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='项目';
 
 DROP TABLE IF EXISTS `proj_task`;
 
@@ -4654,13 +4528,15 @@ CREATE TABLE `proj_task` (
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
+  `start_date` date DEFAULT NULL COMMENT '开始日期(甘特图)',
+  `progress` int NOT NULL DEFAULT '0' COMMENT '进度0-100',
+  `is_milestone` tinyint NOT NULL DEFAULT '0' COMMENT '是否里程碑',
   PRIMARY KEY (`id`),
   KEY `idx_task_project` (`project_id`),
   KEY `idx_task_assignee` (`assignee_id`),
   KEY `idx_task_status` (`status`),
   KEY `idx_task_deleted` (`deleted_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=14 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='项目任务';
-
+) ENGINE=InnoDB AUTO_INCREMENT=7113 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='项目任务';
 
 DROP TABLE IF EXISTS `psi_asset`;
 
@@ -4692,7 +4568,7 @@ CREATE TABLE `psi_asset` (
   KEY `idx_psi_asset_owner` (`owner_id`),
   KEY `idx_psi_asset_status` (`status`),
   KEY `idx_psi_asset_deleted` (`deleted_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='PSI 固定资产';
+) ENGINE=InnoDB AUTO_INCREMENT=7306 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='PSI 固定资产';
 
 INSERT INTO `psi_asset` (`id`, `asset_no`, `name`, `category`, `spec`, `serial_no`, `warehouse_id`, `dept_id`, `owner_id`, `purchase_date`, `purchase_price`, `depreciation`, `net_value`, `useful_life`, `status`, `location`, `remark`, `created_at`, `updated_at`, `deleted_at`) VALUES
 (1, 'ZC20260807001', 'MacBook Pro 16', '电脑', 'M3 Max 64GB', 'C02XK1234', NULL, NULL, NULL, '2026-01-15', '28000', '0', '28000', 36, 1, '研发部-工位A', '', '2026-08-07 08:23:35.642', '2026-08-07 08:23:35.642', NULL),
@@ -4702,7 +4578,7 @@ DROP TABLE IF EXISTS `psi_purchase_order`;
 
 CREATE TABLE `psi_purchase_order` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `order_no` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '采购单号',
+  `order_no` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '采购单号',
   `supplier_id` bigint unsigned NOT NULL COMMENT '供应商ID',
   `warehouse_id` bigint unsigned NOT NULL COMMENT '入库仓库ID',
   `order_date` datetime DEFAULT NULL COMMENT '采购日期',
@@ -4711,9 +4587,9 @@ CREATE TABLE `psi_purchase_order` (
   `total_amount` decimal(14,2) DEFAULT '0.00' COMMENT '合计金额',
   `discount_amount` decimal(14,2) DEFAULT '0.00' COMMENT '优惠金额',
   `status` tinyint DEFAULT '1' COMMENT '1待入库 2已入库 3已关闭',
-  `approval_status` varchar(32) COLLATE utf8mb4_unicode_ci DEFAULT 'NONE' COMMENT '审批状态(引擎写回)',
+  `approval_status` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT 'NONE' COMMENT '审批状态(引擎写回)',
   `operator_id` bigint unsigned DEFAULT NULL COMMENT '经办人ID',
-  `remark` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
+  `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
@@ -4726,8 +4602,7 @@ CREATE TABLE `psi_purchase_order` (
   KEY `idx_psi_purchase_order_operator_id` (`operator_id`),
   KEY `idx_psi_purchase_order_created_at` (`created_at`),
   KEY `idx_psi_purchase_order_deleted_at` (`deleted_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=78 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='采购订单';
-
+) ENGINE=InnoDB AUTO_INCREMENT=89 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='采购订单';
 
 DROP TABLE IF EXISTS `psi_purchase_order_detail`;
 
@@ -4740,7 +4615,7 @@ CREATE TABLE `psi_purchase_order_detail` (
   `received_quantity` decimal(14,3) DEFAULT '0.000' COMMENT '已入库数量(预留部分收发)',
   `unit_price` decimal(14,2) NOT NULL COMMENT '单价',
   `amount` decimal(14,2) DEFAULT NULL COMMENT '金额',
-  `remark` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
+  `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
@@ -4750,23 +4625,22 @@ CREATE TABLE `psi_purchase_order_detail` (
   KEY `idx_psi_purchase_order_detail_created_at` (`created_at`),
   KEY `idx_psi_purchase_order_detail_deleted_at` (`deleted_at`),
   KEY `idx_psi_purchase_order_detail_sku_id` (`sku_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=81 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='采购订单明细';
-
+) ENGINE=InnoDB AUTO_INCREMENT=92 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='采购订单明细';
 
 DROP TABLE IF EXISTS `psi_purchase_return`;
 
 CREATE TABLE `psi_purchase_return` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `return_no` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '退货单号',
+  `return_no` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '退货单号',
   `order_id` bigint unsigned DEFAULT NULL COMMENT '关联采购单ID',
   `supplier_id` bigint unsigned NOT NULL COMMENT '供应商ID',
   `warehouse_id` bigint unsigned NOT NULL COMMENT '出库仓库ID',
   `return_date` datetime DEFAULT NULL COMMENT '退货日期',
   `total_amount` decimal(14,2) DEFAULT '0.00' COMMENT '合计金额',
   `status` tinyint DEFAULT '1' COMMENT '1待处理 2已完成',
-  `approval_status` varchar(32) COLLATE utf8mb4_unicode_ci DEFAULT 'NONE' COMMENT '审批状态(引擎写回)',
+  `approval_status` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT 'NONE' COMMENT '审批状态(引擎写回)',
   `operator_id` bigint unsigned DEFAULT NULL COMMENT '经办人ID',
-  `remark` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
+  `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
@@ -4782,7 +4656,6 @@ CREATE TABLE `psi_purchase_return` (
   KEY `idx_psi_purchase_return_deleted_at` (`deleted_at`)
 ) ENGINE=InnoDB AUTO_INCREMENT=13 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='采购退货(退货给供应商,即从仓库出库)';
 
-
 DROP TABLE IF EXISTS `psi_purchase_return_detail`;
 
 CREATE TABLE `psi_purchase_return_detail` (
@@ -4793,7 +4666,7 @@ CREATE TABLE `psi_purchase_return_detail` (
   `quantity` decimal(14,3) NOT NULL COMMENT '退货数量',
   `unit_price` decimal(14,2) NOT NULL COMMENT '单价',
   `amount` decimal(14,2) DEFAULT NULL COMMENT '金额',
-  `remark` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
+  `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
@@ -4805,12 +4678,11 @@ CREATE TABLE `psi_purchase_return_detail` (
   KEY `idx_psi_purchase_return_detail_sku_id` (`sku_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=14 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='采购退货明细';
 
-
 DROP TABLE IF EXISTS `psi_sales_order`;
 
 CREATE TABLE `psi_sales_order` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `order_no` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '销售单号',
+  `order_no` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '销售单号',
   `customer_id` bigint unsigned NOT NULL COMMENT '客户ID(引用crm_customer.id)',
   `contract_id` bigint unsigned DEFAULT NULL COMMENT '关联合同ID(引用crm_contract.id)',
   `warehouse_id` bigint unsigned NOT NULL COMMENT '出库仓库ID',
@@ -4819,9 +4691,9 @@ CREATE TABLE `psi_sales_order` (
   `total_amount` decimal(14,2) DEFAULT '0.00' COMMENT '合计金额',
   `discount_amount` decimal(14,2) DEFAULT '0.00' COMMENT '优惠金额',
   `status` tinyint DEFAULT '1' COMMENT '1待出库 2已出库 3已关闭',
-  `approval_status` varchar(32) COLLATE utf8mb4_unicode_ci DEFAULT 'NONE' COMMENT '审批状态(引擎写回)',
+  `approval_status` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT 'NONE' COMMENT '审批状态(引擎写回)',
   `operator_id` bigint unsigned DEFAULT NULL COMMENT '经办人ID',
-  `remark` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
+  `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
@@ -4835,8 +4707,7 @@ CREATE TABLE `psi_sales_order` (
   KEY `idx_psi_sales_order_created_at` (`created_at`),
   KEY `idx_psi_sales_order_deleted_at` (`deleted_at`),
   KEY `idx_contract_id` (`contract_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=85 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='销售订单';
-
+) ENGINE=InnoDB AUTO_INCREMENT=105 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='销售订单';
 
 DROP TABLE IF EXISTS `psi_sales_order_detail`;
 
@@ -4849,7 +4720,7 @@ CREATE TABLE `psi_sales_order_detail` (
   `delivered_quantity` decimal(14,3) DEFAULT '0.000' COMMENT '已出库数量(预留部分发货)',
   `unit_price` decimal(14,2) NOT NULL COMMENT '单价',
   `amount` decimal(14,2) DEFAULT NULL COMMENT '金额',
-  `remark` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
+  `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
@@ -4859,23 +4730,22 @@ CREATE TABLE `psi_sales_order_detail` (
   KEY `idx_psi_sales_order_detail_created_at` (`created_at`),
   KEY `idx_psi_sales_order_detail_deleted_at` (`deleted_at`),
   KEY `idx_psi_sales_order_detail_sku_id` (`sku_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=92 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='销售订单明细';
-
+) ENGINE=InnoDB AUTO_INCREMENT=115 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='销售订单明细';
 
 DROP TABLE IF EXISTS `psi_sales_return`;
 
 CREATE TABLE `psi_sales_return` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `return_no` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '退货单号',
+  `return_no` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '退货单号',
   `order_id` bigint unsigned DEFAULT NULL COMMENT '关联销售单ID',
   `customer_id` bigint unsigned NOT NULL COMMENT '客户ID',
   `warehouse_id` bigint unsigned NOT NULL COMMENT '入库仓库ID',
   `return_date` datetime DEFAULT NULL COMMENT '退货日期',
   `total_amount` decimal(14,2) DEFAULT '0.00' COMMENT '合计金额',
   `status` tinyint DEFAULT '1' COMMENT '1待处理 2已完成',
-  `approval_status` varchar(32) COLLATE utf8mb4_unicode_ci DEFAULT 'NONE' COMMENT '审批状态(引擎写回)',
+  `approval_status` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT 'NONE' COMMENT '审批状态(引擎写回)',
   `operator_id` bigint unsigned DEFAULT NULL COMMENT '经办人ID',
-  `remark` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
+  `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
@@ -4891,7 +4761,6 @@ CREATE TABLE `psi_sales_return` (
   KEY `idx_psi_sales_return_deleted_at` (`deleted_at`)
 ) ENGINE=InnoDB AUTO_INCREMENT=12 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='销售退货(客户退回,即入库到仓库)';
 
-
 DROP TABLE IF EXISTS `psi_sales_return_detail`;
 
 CREATE TABLE `psi_sales_return_detail` (
@@ -4902,7 +4771,7 @@ CREATE TABLE `psi_sales_return_detail` (
   `quantity` decimal(14,3) NOT NULL COMMENT '退货数量',
   `unit_price` decimal(14,2) NOT NULL COMMENT '单价',
   `amount` decimal(14,2) DEFAULT NULL COMMENT '金额',
-  `remark` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
+  `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
@@ -4913,7 +4782,6 @@ CREATE TABLE `psi_sales_return_detail` (
   KEY `idx_psi_sales_return_detail_deleted_at` (`deleted_at`),
   KEY `idx_psi_sales_return_detail_sku_id` (`sku_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=12 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='销售退货明细';
-
 
 DROP TABLE IF EXISTS `psi_stock`;
 
@@ -4933,21 +4801,20 @@ CREATE TABLE `psi_stock` (
   KEY `idx_psi_stock_warehouse_id` (`warehouse_id`),
   KEY `idx_psi_stock_created_at` (`created_at`),
   KEY `idx_psi_stock_deleted_at` (`deleted_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=65 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='库存结余(按 商品+仓库 维度)';
-
+) ENGINE=InnoDB AUTO_INCREMENT=76 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='库存结余(按 商品+仓库 维度)';
 
 DROP TABLE IF EXISTS `psi_stock_in_order`;
 
 CREATE TABLE `psi_stock_in_order` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `order_no` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '入库单号',
+  `order_no` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '入库单号',
   `warehouse_id` bigint unsigned NOT NULL COMMENT '入库仓库ID',
-  `biz_type` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '子类型(INIT/PROFIT/GIFT/OTHER)',
+  `biz_type` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '子类型(INIT/PROFIT/GIFT/OTHER)',
   `order_date` datetime DEFAULT NULL COMMENT '单据日期',
   `total_amount` decimal(14,2) DEFAULT '0.00' COMMENT '合计金额',
   `status` tinyint DEFAULT '1' COMMENT '1待生效 2已生效',
   `operator_id` bigint unsigned DEFAULT NULL COMMENT '经办人ID',
-  `remark` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
+  `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
@@ -4959,8 +4826,7 @@ CREATE TABLE `psi_stock_in_order` (
   KEY `idx_psi_stock_in_order_operator_id` (`operator_id`),
   KEY `idx_psi_stock_in_order_created_at` (`created_at`),
   KEY `idx_psi_stock_in_order_deleted_at` (`deleted_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='其他入库单(盘盈/赠品/期初/其他)';
-
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='其他入库单(盘盈/赠品/期初/其他)';
 
 DROP TABLE IF EXISTS `psi_stock_in_order_detail`;
 
@@ -4971,7 +4837,7 @@ CREATE TABLE `psi_stock_in_order_detail` (
   `sku_id` bigint unsigned NOT NULL DEFAULT '0' COMMENT '规格SKU ID',
   `quantity` decimal(14,3) NOT NULL COMMENT '入库数量',
   `unit_cost` decimal(14,2) DEFAULT NULL COMMENT '单位成本',
-  `remark` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
+  `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
@@ -4981,17 +4847,16 @@ CREATE TABLE `psi_stock_in_order_detail` (
   KEY `idx_psi_stock_in_order_detail_created_at` (`created_at`),
   KEY `idx_psi_stock_in_order_detail_deleted_at` (`deleted_at`),
   KEY `idx_psi_stock_in_order_detail_sku_id` (`sku_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='其他入库明细';
-
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='其他入库明细';
 
 DROP TABLE IF EXISTS `psi_stock_movement`;
 
 CREATE TABLE `psi_stock_movement` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `biz_type` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '业务类型(PURCHASE_IN/SALES_OUT/...)',
-  `biz_order_type` varchar(32) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '来源单据类型',
+  `biz_type` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '业务类型(PURCHASE_IN/SALES_OUT/...)',
+  `biz_order_type` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '来源单据类型',
   `biz_order_id` bigint unsigned DEFAULT NULL COMMENT '来源单据ID',
-  `biz_order_no` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '来源单据编号',
+  `biz_order_no` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '来源单据编号',
   `product_id` bigint unsigned NOT NULL COMMENT '商品ID',
   `sku_id` bigint unsigned NOT NULL DEFAULT '0' COMMENT '规格SKU ID',
   `warehouse_id` bigint unsigned NOT NULL COMMENT '仓库ID',
@@ -5000,7 +4865,7 @@ CREATE TABLE `psi_stock_movement` (
   `balance_after` decimal(14,3) DEFAULT NULL COMMENT '变动后结余',
   `unit_cost` decimal(14,2) DEFAULT NULL COMMENT '单位成本(入库用)',
   `operator_id` bigint unsigned DEFAULT NULL COMMENT '操作人ID',
-  `remark` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
+  `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
@@ -5015,20 +4880,19 @@ CREATE TABLE `psi_stock_movement` (
   KEY `idx_psi_stock_movement_created_at` (`created_at`),
   KEY `idx_psi_stock_movement_deleted_at` (`deleted_at`),
   KEY `idx_psi_stock_movement_sku_id` (`sku_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=136 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='库存出入库流水(append-only,只增不改不删)';
-
+) ENGINE=InnoDB AUTO_INCREMENT=161 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='库存出入库流水(append-only,只增不改不删)';
 
 DROP TABLE IF EXISTS `psi_stock_out_order`;
 
 CREATE TABLE `psi_stock_out_order` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `order_no` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '出库单号',
+  `order_no` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '出库单号',
   `warehouse_id` bigint unsigned NOT NULL COMMENT '出库仓库ID',
-  `biz_type` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '子类型(LOSS/SCRAP/USE/OTHER)',
+  `biz_type` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '子类型(LOSS/SCRAP/USE/OTHER)',
   `order_date` datetime DEFAULT NULL COMMENT '单据日期',
   `status` tinyint DEFAULT '1' COMMENT '1待生效 2已生效',
   `operator_id` bigint unsigned DEFAULT NULL COMMENT '经办人ID',
-  `remark` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
+  `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
@@ -5042,7 +4906,6 @@ CREATE TABLE `psi_stock_out_order` (
   KEY `idx_psi_stock_out_order_deleted_at` (`deleted_at`)
 ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='其他出库单(盘亏/报损/领用/其他)';
 
-
 DROP TABLE IF EXISTS `psi_stock_out_order_detail`;
 
 CREATE TABLE `psi_stock_out_order_detail` (
@@ -5051,7 +4914,7 @@ CREATE TABLE `psi_stock_out_order_detail` (
   `product_id` bigint unsigned NOT NULL COMMENT '商品ID',
   `sku_id` bigint unsigned NOT NULL DEFAULT '0' COMMENT '规格SKU ID',
   `quantity` decimal(14,3) NOT NULL COMMENT '出库数量',
-  `remark` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
+  `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
@@ -5063,19 +4926,18 @@ CREATE TABLE `psi_stock_out_order_detail` (
   KEY `idx_psi_stock_out_order_detail_sku_id` (`sku_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='其他出库明细';
 
-
 DROP TABLE IF EXISTS `psi_stock_transfer`;
 
 CREATE TABLE `psi_stock_transfer` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `transfer_no` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '调拨单号(DB+日期+纳秒尾)',
+  `transfer_no` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '调拨单号(DB+日期+纳秒尾)',
   `from_warehouse_id` bigint unsigned NOT NULL COMMENT '调出仓库ID',
   `to_warehouse_id` bigint unsigned NOT NULL COMMENT '调入仓库ID',
   `status` tinyint NOT NULL DEFAULT '1' COMMENT '1在途 2完成 3已作废',
   `transfer_date` datetime DEFAULT NULL COMMENT '调拨日期',
   `operator_id` bigint unsigned DEFAULT NULL COMMENT '经办人ID',
   `execute_time` datetime DEFAULT NULL COMMENT '执行时间',
-  `remark` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '调拨说明',
+  `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '调拨说明',
   `created_at` datetime(3) DEFAULT NULL,
   `updated_at` datetime(3) DEFAULT NULL,
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
@@ -5096,7 +4958,7 @@ CREATE TABLE `psi_stock_transfer_item` (
   `product_id` bigint unsigned NOT NULL COMMENT '商品ID',
   `sku_id` bigint unsigned NOT NULL DEFAULT '0' COMMENT '规格SKU ID(0=历史数据未指定)',
   `quantity` decimal(14,3) NOT NULL COMMENT '调拨数量',
-  `remark` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
+  `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
   `created_at` datetime(3) DEFAULT NULL,
   `updated_at` datetime(3) DEFAULT NULL,
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
@@ -5110,13 +4972,13 @@ DROP TABLE IF EXISTS `psi_stocktake`;
 
 CREATE TABLE `psi_stocktake` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `stocktake_no` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '盘点单号(PD+日期+纳秒尾)',
+  `stocktake_no` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '盘点单号(PD+日期+纳秒尾)',
   `warehouse_id` bigint unsigned NOT NULL COMMENT '盘点仓库ID',
   `status` tinyint NOT NULL DEFAULT '1' COMMENT '1盘点中 2已确认 3已作废',
   `take_date` datetime DEFAULT NULL COMMENT '盘点日期',
   `operator_id` bigint unsigned DEFAULT NULL COMMENT '发起人ID',
   `confirm_time` datetime DEFAULT NULL COMMENT '确认时间',
-  `remark` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '盘点说明',
+  `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '盘点说明',
   `created_at` datetime(3) DEFAULT NULL,
   `updated_at` datetime(3) DEFAULT NULL,
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
@@ -5126,7 +4988,7 @@ CREATE TABLE `psi_stocktake` (
   KEY `idx_status` (`status`),
   KEY `idx_operator` (`operator_id`),
   KEY `idx_deleted_at` (`deleted_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='库存盘点单';
+) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='库存盘点单';
 
 DROP TABLE IF EXISTS `psi_stocktake_item`;
 
@@ -5138,7 +5000,7 @@ CREATE TABLE `psi_stocktake_item` (
   `expected_qty` decimal(14,3) NOT NULL COMMENT '账面数量(发起时快照)',
   `actual_qty` decimal(14,3) DEFAULT NULL COMMENT '实盘数量(未盘为NULL)',
   `diff_qty` decimal(14,3) NOT NULL DEFAULT '0.000' COMMENT '差异数量(确认时计算 actual-expected)',
-  `remark` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
+  `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
   `created_at` datetime(3) DEFAULT NULL,
   `updated_at` datetime(3) DEFAULT NULL,
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
@@ -5146,22 +5008,22 @@ CREATE TABLE `psi_stocktake_item` (
   KEY `idx_stocktake` (`stocktake_id`),
   KEY `idx_product` (`product_id`),
   KEY `idx_deleted_at` (`deleted_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='库存盘点明细';
+) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='库存盘点明细';
 
 DROP TABLE IF EXISTS `psi_supplier`;
 
 CREATE TABLE `psi_supplier` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '供应商名称',
-  `supplier_no` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '供应商编号',
-  `contact_person` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '联系人',
-  `phone` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '电话',
-  `email` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '邮箱',
-  `address` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '地址',
-  `bank_name` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '开户银行',
-  `bank_account` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '银行账号',
+  `name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '供应商名称',
+  `supplier_no` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '供应商编号',
+  `contact_person` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '联系人',
+  `phone` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '电话',
+  `email` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '邮箱',
+  `address` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '地址',
+  `bank_name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '开户银行',
+  `bank_account` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '银行账号',
   `status` tinyint DEFAULT '1' COMMENT '1启用 2停用',
-  `remark` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
+  `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
@@ -5170,22 +5032,21 @@ CREATE TABLE `psi_supplier` (
   KEY `idx_psi_supplier_status` (`status`),
   KEY `idx_psi_supplier_created_at` (`created_at`),
   KEY `idx_psi_supplier_deleted_at` (`deleted_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=74 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='供应商档案(采购卖方)';
-
+) ENGINE=InnoDB AUTO_INCREMENT=83 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='供应商档案(采购卖方)';
 
 DROP TABLE IF EXISTS `psi_warehouse`;
 
 CREATE TABLE `psi_warehouse` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `code` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '仓库编码',
-  `name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '仓库名称',
-  `address` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '仓库地址',
+  `code` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '仓库编码',
+  `name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '仓库名称',
+  `address` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '仓库地址',
   `manager_id` bigint unsigned DEFAULT NULL COMMENT '负责人ID',
-  `phone` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '联系电话',
+  `phone` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '联系电话',
   `sort` bigint DEFAULT '0' COMMENT '排序',
   `status` tinyint DEFAULT '1' COMMENT '1启用 2停用',
   `is_default` tinyint DEFAULT '0' COMMENT '0否 1默认仓库',
-  `remark` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
+  `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
@@ -5208,9 +5069,9 @@ DROP TABLE IF EXISTS `stage_config`;
 
 CREATE TABLE `stage_config` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `biz_type` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '业务类型(OPPORTUNITY/CONTRACT)',
-  `name` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '配置名称',
-  `stages_json` text COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '阶段数组JSON',
+  `biz_type` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '业务类型(OPPORTUNITY/CONTRACT)',
+  `name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '配置名称',
+  `stages_json` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '阶段数组JSON',
   `enabled` tinyint DEFAULT '1' COMMENT '是否启用',
   PRIMARY KEY (`id`),
   UNIQUE KEY `idx_stage_config_biz_type` (`biz_type`)
@@ -5224,33 +5085,34 @@ DROP TABLE IF EXISTS `stage_record`;
 
 CREATE TABLE `stage_record` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `biz_type` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '业务类型',
+  `biz_type` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '业务类型',
   `resource_id` bigint unsigned NOT NULL COMMENT '资源ID(商机/合同ID)',
-  `from_stage` varchar(32) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '原阶段(首次进入为空)',
-  `to_stage` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '新阶段',
+  `from_stage` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '原阶段(首次进入为空)',
+  `to_stage` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '新阶段',
   `operator_id` bigint unsigned NOT NULL COMMENT '操作人',
-  `reason` varchar(200) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '原因',
+  `reason` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '原因',
+  `lost_reason` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '结构化输单原因',
+  `created_at` datetime(3) DEFAULT NULL COMMENT '进入新阶段时间',
   PRIMARY KEY (`id`),
-  KEY `idx_stage_record_biz_type` (`biz_type`),
-  KEY `idx_stage_record_resource_id` (`resource_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=13 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='阶段变更记录(追加写,不软删除)';
-
+  KEY `idx_stage_record_resource_id` (`resource_id`),
+  KEY `idx_stage_record_biz_resource_id` (`biz_type`,`resource_id`,`id`)
+) ENGINE=InnoDB AUTO_INCREMENT=41 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='阶段变更记录(追加写,不软删除)';
 
 DROP TABLE IF EXISTS `sys_api`;
 
 CREATE TABLE `sys_api` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `path` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '接口路径',
-  `method` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'HTTP方法',
-  `group` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '接口分组/模块',
-  `description` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '描述',
+  `path` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '接口路径',
+  `method` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'HTTP方法',
+  `group` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '接口分组/模块',
+  `description` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '描述',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
   PRIMARY KEY (`id`),
   KEY `idx_sys_api_created_at` (`created_at`),
   KEY `idx_sys_api_deleted_at` (`deleted_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=818 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='接口注册表';
+) ENGINE=InnoDB AUTO_INCREMENT=931 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='接口注册表';
 
 INSERT INTO `sys_api` (`id`, `path`, `method`, `group`, `description`, `created_at`, `updated_at`, `deleted_at`) VALUES
 (1, '/system/users', 'GET', '用户管理', '用户列表', '2026-08-03 11:08:16.465', '2026-08-03 11:08:16.465', NULL),
@@ -5264,7 +5126,6 @@ INSERT INTO `sys_api` (`id`, `path`, `method`, `group`, `description`, `created_
 (9, '/system/roles/:id', 'PUT', '角色管理', '更新角色', '2026-08-03 11:08:17.128', '2026-08-03 11:08:17.128', NULL),
 (10, '/system/roles/:id', 'DELETE', '角色管理', '删除角色', '2026-08-03 11:08:17.209', '2026-08-03 11:08:17.209', NULL),
 (11, '/system/roles/:id/menus', 'PUT', '角色管理', '分配菜单', '2026-08-03 11:08:17.290', '2026-08-03 11:08:17.290', NULL),
-(12, '/system/menus', 'GET', '菜单管理', '菜单列表', '2026-08-03 11:08:17.369', '2026-08-03 11:08:17.369', NULL),
 (13, '/system/menus/:id', 'GET', '菜单管理', '菜单详情', '2026-08-03 11:08:17.450', '2026-08-03 11:08:17.450', NULL),
 (14, '/system/menus/:id', 'PUT', '菜单管理', '更新菜单', '2026-08-03 11:08:17.531', '2026-08-03 11:08:17.531', NULL),
 (15, '/system/menus/:id', 'DELETE', '菜单管理', '删除菜单', '2026-08-03 11:08:17.612', '2026-08-03 11:08:17.612', NULL),
@@ -5325,7 +5186,6 @@ INSERT INTO `sys_api` (`id`, `path`, `method`, `group`, `description`, `created_
 (70, '/crm/custom-fields/:id', 'PUT', '自定义字段', '更新自定义字段', '2026-08-03 13:36:47.930', '2026-08-03 13:36:47.930', NULL),
 (71, '/crm/custom-fields/:id', 'DELETE', '自定义字段', '删除自定义字段', '2026-08-03 13:36:48.362', '2026-08-03 13:36:48.362', NULL),
 (72, '/crm/customer-pools', 'POST', '公海池', '创建公海池', '2026-08-03 13:36:48.794', '2026-08-03 13:36:48.794', NULL),
-(73, '/crm/customer-pools/capacity', 'POST', '公海池', '设置客户容量', '2026-08-03 13:36:49.222', '2026-08-03 13:36:49.222', NULL),
 (74, '/crm/customer-pools/enabled', 'GET', '公海池', '列出启用的公海池', '2026-08-03 13:36:49.653', '2026-08-03 13:36:49.653', NULL),
 (75, '/crm/customer-pools/:id', 'GET', '公海池', '公海池详情', '2026-08-03 13:36:50.164', '2026-08-03 13:36:50.164', NULL),
 (76, '/crm/customer-pools/:id', 'PUT', '公海池', '更新公海池', '2026-08-03 13:36:50.592', '2026-08-03 13:36:50.592', NULL),
@@ -5372,20 +5232,15 @@ INSERT INTO `sys_api` (`id`, `path`, `method`, `group`, `description`, `created_
 (115, '/crm/payment-records/:id', 'GET', '回款管理', '回款记录详情', '2026-08-03 13:37:07.792', '2026-08-03 13:37:07.792', NULL),
 (116, '/crm/payment-records/:id', 'PUT', '回款管理', '更新回款记录', '2026-08-03 13:37:08.227', '2026-08-03 13:37:08.227', NULL),
 (117, '/crm/payment-records/:id', 'DELETE', '回款管理', '删除回款记录', '2026-08-03 13:37:08.657', '2026-08-03 13:37:08.657', NULL),
-(118, '/crm/product-prices/:id', 'PUT', '商品管理', '更新商品价格', '2026-08-03 13:37:09.097', '2026-08-03 13:37:09.097', NULL),
-(119, '/crm/product-prices/:id', 'DELETE', '商品管理', '删除商品价格', '2026-08-03 13:37:09.546', '2026-08-03 13:37:09.546', NULL),
 (120, '/crm/products', 'GET', '商品管理', '商品列表', '2026-08-03 13:37:10.096', '2026-08-03 13:37:10.096', NULL),
 (121, '/crm/products', 'POST', '商品管理', '创建商品', '2026-08-03 13:37:11.171', '2026-08-03 13:37:11.171', NULL),
 (122, '/crm/products/:id', 'GET', '商品管理', '商品详情', '2026-08-03 13:37:11.603', '2026-08-03 13:37:11.603', NULL),
 (123, '/crm/products/:id', 'PUT', '商品管理', '更新商品', '2026-08-03 13:37:12.094', '2026-08-03 13:37:12.094', NULL),
 (124, '/crm/products/:id', 'DELETE', '商品管理', '删除商品', '2026-08-03 13:37:12.535', '2026-08-03 13:37:12.535', NULL),
-(125, '/crm/products/:productId/prices', 'GET', '商品管理', '按商品列价格', '2026-08-03 13:37:12.978', '2026-08-03 13:37:12.978', NULL),
-(126, '/crm/products/:productId/prices', 'POST', '商品管理', '新增商品价格', '2026-08-03 13:37:13.434', '2026-08-03 13:37:13.434', NULL),
 (127, '/crm/stage-configs/:bizType', 'GET', '阶段配置', '取阶段配置', '2026-08-03 13:37:13.873', '2026-08-03 13:37:13.873', NULL),
 (128, '/crm/stage-configs/:bizType', 'PUT', '阶段配置', '更新阶段定义', '2026-08-03 13:37:14.329', '2026-08-03 13:37:14.329', NULL),
 (129, '/crm/customer-pools', 'GET', '公海池', '公海池列表(启用)', '2026-08-03 13:42:31.168', '2026-08-03 13:42:31.168', NULL),
 (130, '/approval/actions/approve', 'POST', '审批操作', '审批通过', '2026-08-03 17:27:53.104', '2026-08-03 17:27:53.104', NULL),
-(131, '/probe/test', 'GET', '探针', '探针', '2026-08-03 17:28:01.936', '2026-08-03 17:28:01.936', NULL),
 (132, '/approval/actions/push', 'POST', '审批操作', '提交审批', '2026-08-03 17:30:08.970', '2026-08-03 17:30:08.970', NULL),
 (133, '/approval/actions/reject', 'POST', '审批操作', '审批驳回', '2026-08-03 17:30:09.429', '2026-08-03 17:30:09.429', NULL),
 (134, '/approval/flows', 'GET', '审批流程', '审批流程列表', '2026-08-03 17:30:09.885', '2026-08-03 17:30:09.885', NULL),
@@ -5526,9 +5381,6 @@ INSERT INTO `sys_api` (`id`, `path`, `method`, `group`, `description`, `created_
 (365, '/crm/lead-pools/:id/recycle-rule', 'PUT', '线索公海', '设置回收规则', '2026-08-04 13:33:09.800', '2026-08-04 13:33:09.800', NULL),
 (366, '/crm/lead-pools/:id/recycle', 'POST', '线索公海', '手动回收', '2026-08-04 13:33:09.800', '2026-08-04 13:33:09.800', NULL),
 (410, '/crm/contacts', 'GET', 'crm', '全局联系人列表', NULL, NULL, NULL),
-(411, '/crm/contacts/:id', 'PUT', 'crm', '编辑联系人', NULL, NULL, NULL),
-(412, '/crm/contacts/:id', 'DELETE', 'crm', '删除联系人', NULL, NULL, NULL),
-(413, '/crm/customers/:id/contacts', 'POST', 'crm', '新增联系人', NULL, NULL, NULL),
 (420, '/system/login-logs', 'GET', 'system', '登录日志列表', NULL, NULL, NULL),
 (421, '/system/reset', 'POST', 'system', '清理业务数据(一键还原)', NULL, NULL, NULL),
 (430, '/api/attachments', 'GET', '附件管理', '附件列表', NULL, NULL, NULL),
@@ -5669,7 +5521,6 @@ INSERT INTO `sys_api` (`id`, `path`, `method`, `group`, `description`, `created_
 (596, '/hrm/jobs/:id', 'DELETE', '招聘管理', '招聘职位删除', NULL, NULL, NULL),
 (604, '/hrm/performances', 'GET', '绩效管理', '考核列表', NULL, NULL, NULL),
 (605, '/hrm/performances', 'POST', '绩效管理', '考核创建', NULL, NULL, NULL),
-(606, '/hrm/performances/:id', 'PUT', '绩效管理', '考核修改', NULL, NULL, NULL),
 (607, '/hrm/performances/:id', 'DELETE', '绩效管理', '考核删除', NULL, NULL, NULL),
 (608, '/hrm/performances/:id/review', 'PUT', '绩效管理', '绩效评审', NULL, NULL, NULL),
 (609, '/hrm/performances/:id/self-review', 'PUT', '绩效管理', '绩效自评', NULL, NULL, NULL),
@@ -5824,25 +5675,24 @@ DROP TABLE IF EXISTS `sys_api_key`;
 CREATE TABLE `sys_api_key` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
   `user_id` bigint unsigned NOT NULL COMMENT '关联用户ID',
-  `name` varchar(128) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'Key名称(如''我的CLI'')',
-  `key_prefix` varchar(10) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '前缀(qzt_)',
-  `key_hash` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'SHA256 hash',
+  `name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'Key名称(如''我的CLI'')',
+  `key_prefix` varchar(10) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '前缀(qzt_)',
+  `key_hash` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'SHA256 hash',
   `last_used_at` datetime DEFAULT NULL COMMENT '最后使用时间',
-  `last_used_ip` varchar(45) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '最后使用IP',
+  `last_used_ip` varchar(45) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '最后使用IP',
   `expires_at` datetime DEFAULT NULL COMMENT '过期时间(空=永不过期)',
   `status` tinyint DEFAULT '1' COMMENT '1启用0禁用',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
-  `toolsets` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '可用工具集(逗号分隔,空=全部)',
+  `toolsets` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '可用工具集(逗号分隔,空=全部)',
   PRIMARY KEY (`id`),
   UNIQUE KEY `idx_sys_api_key_key_hash` (`key_hash`),
   KEY `idx_sys_api_key_user_id` (`user_id`),
   KEY `idx_sys_api_key_status` (`status`),
   KEY `idx_sys_api_key_created_at` (`created_at`),
   KEY `idx_sys_api_key_deleted_at` (`deleted_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=900034 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='用户 API Key';
-
+) ENGINE=InnoDB AUTO_INCREMENT=900041 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='用户 API Key';
 
 DROP TABLE IF EXISTS `sys_attachment`;
 
@@ -5866,22 +5716,21 @@ CREATE TABLE `sys_attachment` (
   KEY `idx_attach_deleted` (`deleted_at`)
 ) ENGINE=InnoDB AUTO_INCREMENT=13 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='通用附件表';
 
-
 DROP TABLE IF EXISTS `sys_config`;
 
 CREATE TABLE `sys_config` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `group` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '分组',
-  `key` varchar(128) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '配置键',
-  `name` varchar(128) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '显示名',
-  `value` text COLLATE utf8mb4_unicode_ci COMMENT '值(统一字符串存储)',
-  `type` varchar(16) COLLATE utf8mb4_unicode_ci DEFAULT 'string' COMMENT 'string/int/bool/float/json/text/select',
-  `options` text COLLATE utf8mb4_unicode_ci COMMENT 'select 选项或校验规则(JSON)',
+  `group` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '分组',
+  `key` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '配置键',
+  `name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '显示名',
+  `value` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci COMMENT '值(统一字符串存储)',
+  `type` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT 'string' COMMENT 'string/int/bool/float/json/text/select',
+  `options` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci COMMENT 'select 选项或校验规则(JSON)',
   `is_public` tinyint(1) DEFAULT '0' COMMENT '是否免鉴权可读',
   `editable` tinyint(1) DEFAULT '1' COMMENT '是否允许后台编辑',
   `builtin` tinyint(1) DEFAULT '0' COMMENT '内置(不可删除)',
   `sort` bigint DEFAULT '0' COMMENT '排序号',
-  `remark` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
+  `remark` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
@@ -5890,7 +5739,7 @@ CREATE TABLE `sys_config` (
   KEY `idx_sys_config_group` (`group`),
   KEY `idx_sys_config_created_at` (`created_at`),
   KEY `idx_sys_config_deleted_at` (`deleted_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=52 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='系统配置(运行时参数键值对)';
+) ENGINE=InnoDB AUTO_INCREMENT=66 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='系统配置(运行时参数键值对)';
 
 INSERT INTO `sys_config` (`id`, `group`, `key`, `name`, `value`, `type`, `options`, `is_public`, `editable`, `builtin`, `sort`, `remark`, `created_at`, `updated_at`, `deleted_at`) VALUES
 (7, 'finance', 'finance.payment_account_id', '回款凭证科目ID', '', 'string', NULL, 0, 1, 0, 10, '回款自动生成凭证时的默认收入科目ID(空=自动找第一个收入末级科目)', NULL, NULL, NULL),
@@ -5915,10 +5764,10 @@ DROP TABLE IF EXISTS `sys_dict`;
 
 CREATE TABLE `sys_dict` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `name` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字典名称',
-  `code` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字典编码',
+  `name` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字典名称',
+  `code` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字典编码',
   `status` tinyint DEFAULT '1' COMMENT '1-启用 0-禁用',
-  `remark` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
+  `remark` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
@@ -5927,7 +5776,7 @@ CREATE TABLE `sys_dict` (
   UNIQUE KEY `idx_sys_dict_code` (`code`),
   KEY `idx_sys_dict_created_at` (`created_at`),
   KEY `idx_sys_dict_deleted_at` (`deleted_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=39 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='字典';
+) ENGINE=InnoDB AUTO_INCREMENT=40 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='字典';
 
 INSERT INTO `sys_dict` (`id`, `name`, `code`, `status`, `remark`, `created_at`, `updated_at`, `deleted_at`, `sort`) VALUES
 (1, '客户状态', 'customer_status', 1, 'CRM 客户状态示例', '2026-08-03 11:08:26.540', '2026-08-03 11:08:26.540', NULL, 0),
@@ -5962,22 +5811,18 @@ INSERT INTO `sys_dict` (`id`, `name`, `code`, `status`, `remark`, `created_at`, 
 (31, '日程类型', 'SCHEDULE_TYPE', 1, NULL, '2026-08-08 17:45:11', '2026-08-08 17:45:11', NULL, 0),
 (32, '日程提醒', 'SCHEDULE_REMIND', 1, NULL, '2026-08-08 17:45:11', '2026-08-08 17:45:11', NULL, 0),
 (33, '日程状态', 'SCHEDULE_STATUS', 1, NULL, '2026-08-08 17:45:11', '2026-08-08 17:45:11', NULL, 0),
-(34, '会议室状态', 'MEETING_ROOM_STATUS', 1, NULL, '2026-08-08 17:45:11', '2026-08-08 17:45:11', NULL, 0),
-(35, 'MCP测试字典', 'TEST_DICT', 1, '', '2026-08-12 12:08:57.363', '2026-08-12 12:08:57.363', NULL, 0),
-(36, '走查测试字典', 'walkthrough_dict', 1, '', '2026-08-14 21:49:17.709', '2026-08-14 21:49:17.709', '2026-08-14 21:52:51.031', 0),
-(37, '10', '11', 0, '', '2026-08-17 17:30:14.849', '2026-08-17 17:33:13.103', '2026-08-17 17:39:13.655', 0),
-(38, '2', '22', 1, '', '2026-08-17 17:31:20.399', '2026-08-17 17:31:20.399', '2026-08-17 17:39:17.327', 0);
+(34, '会议室状态', 'MEETING_ROOM_STATUS', 1, NULL, '2026-08-08 17:45:11', '2026-08-08 17:45:11', NULL, 0);
 
 DROP TABLE IF EXISTS `sys_dict_item`;
 
 CREATE TABLE `sys_dict_item` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
   `dict_id` bigint unsigned NOT NULL COMMENT '所属字典ID',
-  `label` varchar(128) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '显示文本',
-  `value` varchar(128) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '存储值',
+  `label` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '显示文本',
+  `value` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '存储值',
   `sort` bigint DEFAULT '0' COMMENT '排序号',
   `status` tinyint DEFAULT '1' COMMENT '1-启用 0-禁用',
-  `remark` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
+  `remark` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
@@ -5986,7 +5831,7 @@ CREATE TABLE `sys_dict_item` (
   KEY `idx_sys_dict_item_created_at` (`created_at`),
   KEY `idx_sys_dict_item_deleted_at` (`deleted_at`),
   CONSTRAINT `fk_sys_dict_items` FOREIGN KEY (`dict_id`) REFERENCES `sys_dict` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=153 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='字典项';
+) ENGINE=InnoDB AUTO_INCREMENT=160 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='字典项';
 
 INSERT INTO `sys_dict_item` (`id`, `dict_id`, `label`, `value`, `sort`, `status`, `remark`, `created_at`, `updated_at`, `deleted_at`) VALUES
 (1, 1, '潜在客户', '1', 1, 1, '', '2026-08-03 11:08:26.621', '2026-08-03 11:08:26.621', NULL),
@@ -6124,16 +5969,12 @@ INSERT INTO `sys_dict_item` (`id`, `dict_id`, `label`, `value`, `sort`, `status`
 (146, 34, '可用', 'ENABLED', 1, 1, NULL, '2026-08-08 17:45:35', '2026-08-08 17:45:35', NULL),
 (147, 34, '停用', 'DISABLED', 2, 1, NULL, '2026-08-08 17:45:35', '2026-08-08 17:45:35', NULL),
 (148, 34, '维护中', 'MAINTENANCE', 3, 1, NULL, '2026-08-08 17:45:36', '2026-08-08 17:45:36', NULL),
-(149, 35, '选项一', '1', 1, 1, '', '2026-08-12 12:08:57.365', '2026-08-12 12:08:57.365', NULL),
-(150, 35, '选项二', '2', 2, 1, '', '2026-08-12 12:08:57.365', '2026-08-12 12:08:57.365', NULL),
-(151, 38, '222', '2222', 0, 1, '', '2026-08-17 17:31:20.401', '2026-08-17 17:31:20.401', '2026-08-17 17:39:17.326'),
 (152, 25, '抖音广告', '5', 5, 1, '', NULL, NULL, NULL);
 
 DROP TABLE IF EXISTS `sys_field_change_log`;
 
 CREATE TABLE `sys_field_change_log` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `tenant_id` bigint unsigned NOT NULL DEFAULT '0' COMMENT '租户ID(0=平台数据)',
   `biz_type` varchar(32) NOT NULL COMMENT '业务类型(CUSTOMER/LEAD/OPPORTUNITY/CONTRACT)',
   `resource_id` bigint unsigned NOT NULL COMMENT '资源ID',
   `field` varchar(64) NOT NULL COMMENT '字段列名',
@@ -6144,21 +5985,19 @@ CREATE TABLE `sys_field_change_log` (
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   PRIMARY KEY (`id`),
   KEY `idx_biz_resource` (`biz_type`,`resource_id`),
-  KEY `idx_created_at` (`created_at`),
-  KEY `idx_sys_field_change_log_tenant_id` (`tenant_id`)
+  KEY `idx_created_at` (`created_at`)
 ) ENGINE=InnoDB AUTO_INCREMENT=63 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='字段变更日志';
-
 
 DROP TABLE IF EXISTS `sys_job`;
 
 CREATE TABLE `sys_job` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `job_name` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '任务名称',
-  `job_group` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '任务分组',
-  `cron_expression` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'Cron表达式(6段式 秒分时日月周)',
-  `bean_class` varchar(200) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '执行处理器注册名',
+  `job_name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '任务名称',
+  `job_group` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '任务分组',
+  `cron_expression` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'Cron表达式(6段式 秒分时日月周)',
+  `bean_class` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '执行处理器注册名',
   `status` tinyint DEFAULT '1' COMMENT '状态(0暂停 1运行)',
-  `remark` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
+  `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
@@ -6167,7 +6006,7 @@ CREATE TABLE `sys_job` (
   KEY `idx_sys_job_status` (`status`),
   KEY `idx_sys_job_created_at` (`created_at`),
   KEY `idx_sys_job_deleted_at` (`deleted_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=27 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='定时任务配置';
+) ENGINE=InnoDB AUTO_INCREMENT=38 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='定时任务配置';
 
 INSERT INTO `sys_job` (`id`, `job_name`, `job_group`, `cron_expression`, `bean_class`, `status`, `remark`, `created_at`, `updated_at`, `deleted_at`) VALUES
 (1, '公海自动回收', 'crm', '0 0 2 * * *', 'crm.pool.auto_recycle', 1, '每日 02:00 扫描超期未跟进,转入公海(客户池+线索池)', NULL, NULL, NULL),
@@ -6179,7 +6018,7 @@ INSERT INTO `sys_job` (`id`, `job_name`, `job_group`, `cron_expression`, `bean_c
 (24, 'Webhook投递', 'open', '0 * * * * *', 'open.webhook.dispatch', 1, '扫描待投递事件,签名后POST到订阅端点,失败按退避重试', NULL, NULL, NULL),
 (25, 'Webhook日志清理', 'open', '0 30 3 * * *', 'open.webhook.cleanup', 1, '每日清理30天前的成功投递日志', NULL, NULL, NULL),
 (26, '官网CMS-到点推送', '官网', '0 * * * * *', 'cms.scheduling.push', 1, '每分钟扫描刚到 publish_at 的文章(10分钟容错窗口)触发百度/IndexNow推送,cms_push_log 24h去重防重复', '2026-11-10 11:28:51.070', '2026-11-10 11:28:51.070', NULL),
-(27, '演示数据每周重置', '系统', '0 0 3 * * 1', 'demoWeeklyReset', 1, '每周一 03:00 重放演示基线恢复干净数据;运营配置表(企微/OSS/API Key 等)自动备份回填;完成后企微通知 admin;基线文件=/opt/qzt-server/bin/demo_baseline.sql', NULL, NULL, NULL),
+(27, '演示数据每周重置', '系统', '0 0 3 * * 1', 'demoWeeklyReset', 0, '【已停用 2026-12-07 用户拍板】每周一 03:00 重放演示基线恢复干净数据;运营配置表(企微/OSS/API Key 等)自动备份回填;完成后企微通知 admin;基线文件=/opt/qzt-server/bin/demo_baseline.sql', NULL, NULL, NULL),
 (28, '审批超时提醒', 'approval', '0 0 * * * *', 'approvalTimeoutRemind', 1, '每小时 0 分扫描等待超过 approval.timeout_hours(默认48)且未提醒过的待办,通知当前审批人并置 reminded_at;每任务只提醒一次', NULL, NULL, NULL),
 (33, '商城超时关单', '商城', '0 */5 * * * *', 'mall.order.close_expired', 1, '关闭超30分钟未支付订单,回补优惠券(P-M1 2026-11-27)', NULL, NULL, NULL),
 (34, '商城自动确认收货', '商城', '0 0 * * * *', 'mall.order.auto_confirm', 1, '已发货超7天自动确认收货(P-M1 2026-11-27)', NULL, NULL, NULL);
@@ -6189,13 +6028,13 @@ DROP TABLE IF EXISTS `sys_job_log`;
 CREATE TABLE `sys_job_log` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
   `job_id` bigint unsigned NOT NULL COMMENT '任务ID',
-  `job_name` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '任务名称',
-  `job_group` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '任务分组',
-  `bean_class` varchar(200) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '执行处理器',
-  `trigger_source` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '触发来源(SCHEDULE/MANUAL)',
+  `job_name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '任务名称',
+  `job_group` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '任务分组',
+  `bean_class` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '执行处理器',
+  `trigger_source` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '触发来源(SCHEDULE/MANUAL)',
   `status` tinyint DEFAULT NULL COMMENT '执行状态(1成功 0失败)',
-  `message` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '执行消息',
-  `exception_info` text COLLATE utf8mb4_unicode_ci COMMENT '异常堆栈',
+  `message` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '执行消息',
+  `exception_info` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci COMMENT '异常堆栈',
   `cost_time` bigint DEFAULT NULL COMMENT '耗时(ms)',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
@@ -6205,193 +6044,28 @@ CREATE TABLE `sys_job_log` (
   KEY `idx_sys_job_log_status` (`status`),
   KEY `idx_sys_job_log_created_at` (`created_at`),
   KEY `idx_sys_job_log_deleted_at` (`deleted_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=16207 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='任务执行日志';
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+) ENGINE=InnoDB AUTO_INCREMENT=47284 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='任务执行日志';
 
 DROP TABLE IF EXISTS `sys_llm_usage`;
 
 CREATE TABLE `sys_llm_usage` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '自增主键',
   `user_id` bigint unsigned NOT NULL DEFAULT '0' COMMENT '发起用户ID(0=系统定时任务)',
-  `feature` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '功能标识,如 geo.monitor/assessment.report',
-  `provider` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '供应商标识(如 openai-compat)',
-  `model` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '模型名',
+  `feature` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '功能标识,如 geo.monitor/assessment.report',
+  `provider` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '供应商标识(如 openai-compat)',
+  `model` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '模型名',
   `prompt_tokens` int unsigned NOT NULL DEFAULT '0' COMMENT '输入token数',
   `completion_tokens` int unsigned NOT NULL DEFAULT '0' COMMENT '输出token数',
   `total_tokens` int unsigned NOT NULL DEFAULT '0' COMMENT '总token数',
   `from_cache` tinyint(1) NOT NULL DEFAULT '0' COMMENT '是否命中响应缓存(未消耗供应商额度)',
   `latency_ms` int unsigned NOT NULL DEFAULT '0' COMMENT '调用耗时(毫秒)',
-  `status` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'ok' COMMENT 'ok=成功 error=失败',
-  `err_msg` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '失败原因摘要(截断,不含prompt)',
+  `status` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'ok' COMMENT 'ok=成功 error=失败',
+  `err_msg` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '失败原因摘要(截断,不含prompt)',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   PRIMARY KEY (`id`),
   KEY `idx_user_feature_created` (`user_id`,`feature`,`created_at`),
   KEY `idx_created_at` (`created_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=163 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='LLM 网关调用记账';
-
-
+) ENGINE=InnoDB AUTO_INCREMENT=456 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='LLM 网关调用记账';
 
 DROP TABLE IF EXISTS `sys_login_log`;
 
@@ -6412,45 +6086,20 @@ CREATE TABLE `sys_login_log` (
   KEY `idx_username` (`username`),
   KEY `idx_success` (`success`),
   KEY `idx_client_ip` (`client_ip`)
-) ENGINE=InnoDB AUTO_INCREMENT=2467 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='登录日志';
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+) ENGINE=InnoDB AUTO_INCREMENT=2902 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='登录日志';
 
 DROP TABLE IF EXISTS `sys_menu`;
 
 CREATE TABLE `sys_menu` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
   `parent_id` bigint unsigned DEFAULT '0' COMMENT '父菜单ID',
-  `name` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '名称',
-  `path` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '前端路由路径',
-  `component` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '前端组件路径(对应pages下文件)',
-  `icon` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '菜单图标',
+  `name` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '名称',
+  `path` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '前端路由路径',
+  `component` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '前端组件路径(对应pages下文件)',
+  `icon` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '菜单图标',
   `sort` bigint DEFAULT '0' COMMENT '排序号',
   `type` tinyint DEFAULT NULL COMMENT '0-目录 1-菜单 2-按钮',
-  `permission` varchar(128) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '权限标识',
+  `permission` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '权限标识',
   `visible` tinyint DEFAULT '1' COMMENT '1-显示 0-隐藏',
   `status` tinyint DEFAULT '1' COMMENT '1-正常 0-禁用',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
@@ -6459,7 +6108,7 @@ CREATE TABLE `sys_menu` (
   PRIMARY KEY (`id`),
   KEY `idx_sys_menu_created_at` (`created_at`),
   KEY `idx_sys_menu_deleted_at` (`deleted_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=2318 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='菜单/权限节点';
+) ENGINE=InnoDB AUTO_INCREMENT=2413 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='菜单/权限节点';
 
 INSERT INTO `sys_menu` (`id`, `parent_id`, `name`, `path`, `component`, `icon`, `sort`, `type`, `permission`, `visible`, `status`, `created_at`, `updated_at`, `deleted_at`) VALUES
 (1, 0, '系统管理', '/system', '', 'SettingOutlined', 9, 0, '', 1, 1, '2026-08-03 11:08:19.464', '2026-08-03 11:08:19.464', NULL),
@@ -6877,7 +6526,6 @@ INSERT INTO `sys_menu_api` (`sys_menu_id`, `sys_api_id`) VALUES
 (32, 9),
 (33, 10),
 (32, 11),
-(4, 12),
 (40, 13),
 (42, 13),
 (42, 14),
@@ -6938,7 +6586,6 @@ INSERT INTO `sys_menu_api` (`sys_menu_id`, `sys_api_id`) VALUES
 (107, 70),
 (108, 71),
 (101, 72),
-(102, 73),
 (74, 74),
 (100, 74),
 (100, 75),
@@ -6989,8 +6636,6 @@ INSERT INTO `sys_menu_api` (`sys_menu_id`, `sys_api_id`) VALUES
 (94, 115),
 (94, 116),
 (95, 117),
-(98, 118),
-(98, 119),
 (96, 120),
 (175, 120),
 (180, 120),
@@ -7001,8 +6646,6 @@ INSERT INTO `sys_menu_api` (`sys_menu_id`, `sys_api_id`) VALUES
 (96, 122),
 (98, 123),
 (99, 124),
-(96, 125),
-(98, 126),
 (85, 127),
 (109, 127),
 (110, 128),
@@ -7151,9 +6794,6 @@ INSERT INTO `sys_menu_api` (`sys_menu_id`, `sys_api_id`) VALUES
 (371, 365),
 (373, 366),
 (630, 410),
-(632, 411),
-(633, 412),
-(631, 413),
 (640, 420),
 (641, 421),
 (745, 442),
@@ -7291,7 +6931,6 @@ INSERT INTO `sys_menu_api` (`sys_menu_id`, `sys_api_id`) VALUES
 (881, 596),
 (930, 604),
 (930, 605),
-(930, 606),
 (930, 607),
 (930, 608),
 (930, 609),
@@ -7405,11 +7044,11 @@ INSERT INTO `sys_menu_api` (`sys_menu_id`, `sys_api_id`) VALUES
 DROP TABLE IF EXISTS `sys_module_field`;
 
 CREATE TABLE `sys_module_field` (
-  `id` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '主键ID',
-  `form_id` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '所属表单ID',
-  `internal_key` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '字段内置Key',
-  `name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字段名称',
-  `type` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字段类型',
+  `id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '主键ID',
+  `form_id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '所属表单ID',
+  `internal_key` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '字段内置Key',
+  `name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字段名称',
+  `type` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字段类型',
   `mobile` tinyint DEFAULT '0' COMMENT '是否移动端',
   `pos` bigint DEFAULT '0' COMMENT '排序',
   `readable` tinyint DEFAULT '1' COMMENT '是否可见',
@@ -7439,8 +7078,8 @@ INSERT INTO `sys_module_field` (`id`, `form_id`, `internal_key`, `name`, `type`,
 DROP TABLE IF EXISTS `sys_module_field_blob`;
 
 CREATE TABLE `sys_module_field_blob` (
-  `id` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '主键ID',
-  `prop` text COLLATE utf8mb4_unicode_ci COMMENT '字段属性JSON',
+  `id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '主键ID',
+  `prop` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci COMMENT '字段属性JSON',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='字段定义的大属性(选项/校验/默认值/联动规则,JSON)';
 
@@ -7463,9 +7102,9 @@ INSERT INTO `sys_module_field_blob` (`id`, `prop`) VALUES
 DROP TABLE IF EXISTS `sys_module_form`;
 
 CREATE TABLE `sys_module_form` (
-  `id` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '主键ID',
-  `form_key` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '模块标识',
-  `name` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '表单名称',
+  `id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '主键ID',
+  `form_key` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '模块标识',
+  `name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '表单名称',
   PRIMARY KEY (`id`),
   UNIQUE KEY `idx_sys_module_form_form_key` (`form_key`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='模块表单配置';
@@ -7482,16 +7121,16 @@ DROP TABLE IF EXISTS `sys_oauth_config`;
 
 CREATE TABLE `sys_oauth_config` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `provider` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '渠道(wecom/ding/feishu)',
-  `name` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '显示名称(如''企业微信扫码登录'')',
+  `provider` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '渠道(wecom/ding/feishu)',
+  `name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '显示名称(如''企业微信扫码登录'')',
   `enabled` tinyint DEFAULT '0' COMMENT '是否启用(1启用0禁用)',
-  `app_id` varchar(128) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '应用ID(corp_id/app_key)',
-  `app_secret` varchar(256) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '应用Secret(脱敏,不返回)',
-  `agent_id` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'AgentID(企业微信用)',
-  `redirect_uri` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '扫码登录回调地址',
-  `extra` text COLLATE utf8mb4_unicode_ci COMMENT '扩展配置JSON',
+  `app_id` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '应用ID(corp_id/app_key)',
+  `app_secret` varchar(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '应用Secret(脱敏,不返回)',
+  `agent_id` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'AgentID(企业微信用)',
+  `redirect_uri` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '扫码登录回调地址',
+  `extra` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci COMMENT '扩展配置JSON',
   `sort` bigint DEFAULT '0' COMMENT '排序号',
-  `remark` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
+  `remark` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
@@ -7502,29 +7141,28 @@ CREATE TABLE `sys_oauth_config` (
   KEY `idx_sys_oauth_config_deleted_at` (`deleted_at`)
 ) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='第三方登录配置';
 
-
 DROP TABLE IF EXISTS `sys_operation_log`;
 
 CREATE TABLE `sys_operation_log` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `trace_id` varchar(32) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '链路ID，关联应用日志',
+  `trace_id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '链路ID，关联应用日志',
   `user_id` bigint unsigned DEFAULT NULL COMMENT '操作人ID',
-  `username` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '操作人用户名(冗余存储)',
-  `role_codes` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '操作人角色快照(逗号分隔)',
-  `module` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '所属模块(取自sys_api.group)',
-  `action` varchar(128) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '操作描述(取自sys_api.description)',
-  `method` varchar(16) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'HTTP方法',
-  `route` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '路由模板',
-  `path` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '实际请求路径',
-  `target_id` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '目标资源ID',
-  `req_params` text COLLATE utf8mb4_unicode_ci COMMENT '请求参数(脱敏+截断)',
-  `resp_params` text COLLATE utf8mb4_unicode_ci COMMENT '响应参数(脱敏+截断)',
+  `username` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '操作人用户名(冗余存储)',
+  `role_codes` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '操作人角色快照(逗号分隔)',
+  `module` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '所属模块(取自sys_api.group)',
+  `action` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '操作描述(取自sys_api.description)',
+  `method` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'HTTP方法',
+  `route` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '路由模板',
+  `path` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '实际请求路径',
+  `target_id` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '目标资源ID',
+  `req_params` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci COMMENT '请求参数(脱敏+截断)',
+  `resp_params` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci COMMENT '响应参数(脱敏+截断)',
   `status` bigint DEFAULT NULL COMMENT 'HTTP状态码',
   `biz_code` bigint DEFAULT NULL COMMENT '业务返回码',
   `success` tinyint(1) DEFAULT NULL COMMENT '是否成功',
-  `error_msg` text COLLATE utf8mb4_unicode_ci COMMENT '失败信息',
-  `client_ip` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '客户端IP',
-  `user_agent` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'User-Agent',
+  `error_msg` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci COMMENT '失败信息',
+  `client_ip` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '客户端IP',
+  `user_agent` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'User-Agent',
   `latency_ms` bigint DEFAULT NULL COMMENT '耗时(毫秒)',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
@@ -7536,82 +7174,18 @@ CREATE TABLE `sys_operation_log` (
   KEY `idx_sys_operation_log_client_ip` (`client_ip`),
   KEY `idx_sys_operation_log_created_at` (`created_at`),
   KEY `idx_sys_operation_log_deleted_at` (`deleted_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=6389 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='操作审计日志，记录一次写操作（或登录/登出）';
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+) ENGINE=InnoDB AUTO_INCREMENT=7569 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='操作审计日志，记录一次写操作（或登录/登出）';
 
 DROP TABLE IF EXISTS `sys_role`;
 
 CREATE TABLE `sys_role` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `name` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '名称',
-  `code` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '编码',
+  `name` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '名称',
+  `code` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '编码',
   `sort` bigint DEFAULT '0' COMMENT '排序号',
   `status` tinyint DEFAULT '1' COMMENT '1-正常 0-禁用',
   `data_scope` tinyint NOT NULL DEFAULT '1' COMMENT '数据权限范围 1全部 3本部门 4本部门及子部门 5仅本人',
-  `remark` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
+  `remark` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
@@ -7930,7 +7504,6 @@ INSERT INTO `sys_role_menu` (`sys_role_id`, `sys_menu_id`) VALUES
 (9, 140),
 (1, 141),
 (9, 141),
-(1, 142),
 (1, 143),
 (9, 143),
 (10, 143),
@@ -8196,7 +7769,6 @@ INSERT INTO `sys_role_menu` (`sys_role_id`, `sys_menu_id`) VALUES
 (4, 545),
 (8, 545),
 (9, 545),
-(1, 600),
 (1, 601),
 (8, 601),
 (9, 601),
@@ -8592,75 +8164,77 @@ DROP TABLE IF EXISTS `sys_site_config`;
 
 CREATE TABLE `sys_site_config` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `site_name` varchar(128) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '站点名称(企业名)',
-  `logo_url` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'Logo图片URL',
-  `favicon_url` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'Favicon图标URL',
-  `hero_title` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '首页Hero大标题',
-  `hero_subtitle` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '首页Hero副标题',
-  `hero_badge` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '首页Hero小标签',
-  `description` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '站点描述(SEO meta description)',
+  `site_name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '站点名称(企业名)',
+  `logo_url` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'Logo图片URL',
+  `favicon_url` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'Favicon图标URL',
+  `hero_title` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '首页Hero大标题',
+  `hero_subtitle` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '首页Hero副标题',
+  `hero_shot_url` varchar(500) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '首页Hero产品截图URL(留空回退内置默认图)',
+  `hero_badge` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '首页Hero小标签',
+  `description` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '站点描述(SEO meta description)',
   `theme` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '前台主题包(dark-tech/light-clean)',
   `stats_json` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci COMMENT '首页数字带JSON',
   `modules_json` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci COMMENT '首页模块墙JSON',
   `modules_badge` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '首页优势区块徽章',
   `modules_title` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '首页优势区块标题',
   `modules_desc` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '首页优势区块副标题',
+  `testimonials_json` text COLLATE utf8mb4_unicode_ci COMMENT '首页客户评价JSON',
   `cta_title` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '首页底部CTA标题',
   `cta_highlight` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '首页底部CTA高亮词',
   `cta_subtitle` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '首页底部CTA副标题',
-  `contact_phone` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '联系电话',
-  `contact_email` varchar(128) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '联系邮箱',
-  `contact_address` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '公司地址',
-  `work_hours` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '工作时间(如 周一至周五 9:00-18:00)',
-  `icp_beian` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'ICP备案号(如 京ICP备xxxxxxxx号)',
-  `public_security_beian` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '公安备案号',
-  `public_security_beian_url` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '公安备案跳转链接',
-  `keywords` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'SEO关键词(逗号分隔)',
-  `analytics_code` text COLLATE utf8mb4_unicode_ci COMMENT '统计代码(GA/百度统计等JS)',
-  `copyright` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '版权声明(如 © 2024 某某科技有限公司)',
+  `contact_phone` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '联系电话',
+  `contact_email` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '联系邮箱',
+  `contact_address` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '公司地址',
+  `work_hours` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '工作时间(如 周一至周五 9:00-18:00)',
+  `icp_beian` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'ICP备案号(如 京ICP备xxxxxxxx号)',
+  `public_security_beian` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '公安备案号',
+  `public_security_beian_url` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '公安备案跳转链接',
+  `keywords` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'SEO关键词(逗号分隔)',
+  `analytics_code` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci COMMENT '统计代码(GA/百度统计等JS)',
+  `copyright` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '版权声明(如 © 2024 某某科技有限公司)',
   `mcp_url` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'MCP服务地址',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
-  `geo_region` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT '' COMMENT 'SEO地域码(如 CN-henan-luoyang,百度 geo.region)',
-  `geo_placename` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT '' COMMENT 'SEO地名(如 河南省洛阳市,geo.placename)',
-  `geo_position` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT '' COMMENT 'SEO坐标(纬度;经度,如 34.6197;112.4540,geo.position/ICBM)',
-  `faq_json` text COLLATE utf8mb4_unicode_ci COMMENT '官网FAQ列表(JSON: [{q,a}],GEO问答结构,AI搜索引擎引用)',
+  `geo_region` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT '' COMMENT 'SEO地域码(如 CN-henan-luoyang,百度 geo.region)',
+  `geo_placename` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT '' COMMENT 'SEO地名(如 河南省洛阳市,geo.placename)',
+  `geo_position` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT '' COMMENT 'SEO坐标(纬度;经度,如 34.6197;112.4540,geo.position/ICBM)',
+  `faq_json` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci COMMENT '官网FAQ列表(JSON: [{q,a}],GEO问答结构,AI搜索引擎引用)',
   PRIMARY KEY (`id`),
   KEY `idx_sys_site_config_created_at` (`created_at`),
   KEY `idx_sys_site_config_deleted_at` (`deleted_at`)
 ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='站点信息配置';
 
-INSERT INTO `sys_site_config` VALUES (1,'行简官网','https://cdn.devlovecode.com/site/c1693b647797163b460756a522d041fb.png','','行简，一套免费开源的企业管理系统','CRM 客户管理、HRM 人事、OA 办公、CMS 企业官网、进销存、财务、审批流等 13 个模块一体化，MIT 协议软件授权费为零；PC / 移动 H5 / iOS / Android / 桌面端全覆盖，内置 MCP 协议可被 AI 直接驱动，支持私有化部署，数据完全归企业所有。','免费开源 · 私有化部署 · AI 原生','行简官网 · 免费开源的一体化企业管理系统：CRM 客户管理 / HRM 人事 / OA 办公 / CMS 企业官网 / 进销存 / 财务 / 审批流等 13 个模块，MIT 协议零授权费，支持私有化部署与 AI 集成；另承接软件定制开发（外包），12 年 Java 后端功底。','light-clean','[{\"num\":\"13+\",\"label\":\"业务模块\"},{\"num\":\"500+\",\"label\":\"开放 API\"},{\"num\":\"¥0\",\"label\":\"软件授权费 · MIT 开源\"},{\"num\":\"8\",\"label\":\"端全覆盖\"}]','[{\"desc\": \"客户管理、进销存、财务、人事、OA、审批、自动化工作流、官网、网盘、知识库、商城，一套账号跑通企业人财物事\", \"icon\": \"layers\", \"name\": \"一站式全覆盖\"}, {\"desc\": \"PC 后台、移动 H5、iOS / Android App、桌面端、商城，一套系统全终端落地\", \"icon\": \"monitor\", \"name\": \"全端覆盖\"}, {\"desc\": \"标准 MCP 协议全功能开放：Claude 等任意 AI 客户端接入即可操作客户、线索、订单、审批；官网 llms.txt 与 AI 爬虫放行——系统可被 AI 驱动，也能驱动 AI\", \"icon\": \"sparkles\", \"name\": \"AI 原生\"}, {\"desc\": \"MIT 开源零授权费，源码完整交付；交钥匙部署 1000 元含培训，二开 300 元/人天，价格透明\", \"icon\": \"fileCheck\", \"name\": \"买断制源码交付\"}, {\"desc\": \"数据落企业自己的服务器与对象存储，域名与外部服务零硬编码，每家企业独立部署、独立数据\", \"icon\": \"cloud\", \"name\": \"私有化 · 数据主权\"}]','选型决策框架','选行简的五个理由','企业选型真正关心的五个角度，一次讲清。','开始使用行简','免费部署一套自己的管理系统','在线演示环境直接体验，或获取源码自行部署（MIT 协议零授权费）；需要帮助部署（交钥匙部署 1000 元）或软件定制开发，联系我们。','15139960649','shichenyang@devlovecode.com','河南省洛阳市','周一至周五 9:00-18:00','豫ICP备2024074107号-2','','','免费CRM系统,免费CRM,开源CRM,免费OA办公系统,免费OA,免费HRM人事系统,免费HRM,免费CMS,免费进销存系统,开源企业管理系统,企业管理软件,私有化部署,行简,行简CRM,MIT开源,软件定制开发,软件外包','','© 2026 河南爱编程网络科技有限公司. All rights reserved.','https://devlovecode.com/mcp','2026-08-04 10:51:25.610','2026-10-22 17:05:46.543',NULL,'CN-henan-luoyang','河南省洛阳市','34.6197;112.4540','[{\"q\":\"你们是一家什么公司?\",\"a\":\"河南爱编程网络科技有限公司是一人软件公司（OPC），位于河南洛阳。创始人是 Java 后端开发，2014 年入行至今 12 年，主栈 Java：Spring / Spring Boot / Spring Cloud / Spring Cloud Alibaba，对服务器、微服务、Docker 理解颇深。既做自研产品（行简一体化管理平台，MIT 开源），也承接软件定制开发：后端、前端、iOS、Android、鸿蒙、小程序全端覆盖。\"},{\"q\":\"定制开发怎么收费?\",\"a\":\"按人天计价，年末福利价 300 元/人天（2026 年底前签约有效）。作为行情参考：2026 年市场上一线城市外包公司报价多在 800-3000 元/人天，接单平台个人开发者多在 300-800 元/人天；一个能上线使用的业务系统通常消耗 15-60 个人天，具体以需求评估为准。除定制开发外，固定价格的服务有两项：行简交钥匙私有化部署 1000 元（含服务器环境搭建与部署上线），维保服务 1000 元/3 个月（上线后问题第一时间响应）。需求沟通与技术方案评估免费，描述需求后当天给出技术选型与报价；报价按人天实报实销、进度透明，避免打包价常见的增项扯皮。服务器等硬件由企业自备（2 核 4G Linux 即可）。\"},{\"q\":\"你们最擅长做什么项目?\",\"a\":\"从 0 到 1。创始人 Java 后端出身（2014 年至今），主导过企业管理、招聘平台、电商、社交、AI 工具等数十个软件从想法、原型、开发到上线的完整落地，官网「产品」页收录了部分案例。\"},{\"q\":\"可以接哪些端的开发?\",\"a\":\"后端以 Java / Spring Boot / Spring Cloud / Spring Cloud Alibaba 为主，兼 Go / Node.js；Web 前端 React / Vue / Next.js；移动端三线齐备——iOS（Swift/SwiftUI）、Android（Kotlin + Compose）、鸿蒙（HarmonyOS 原生），另有微信小程序（原生/uni-app/云开发）。除写代码外，也承接 Linux 服务器、Docker 与微服务的部署运维，以及上线后的维保。全端覆盖对客户的实际意义：一个项目里 App、小程序、管理后台由同一个人统筹设计与排期，接口复用、风格统一，不会出现多个外包各写各的、联调扯皮的局面。如需了解各端的报价与周期，可通过官网联系我们，当天给出评估。\"},{\"q\":\"一人公司能保证交付吗?\",\"a\":\"能，靠工程化而不是人海，证据有三条：一是自研产品行简整套以 MIT 协议开源在 GitHub/Gitee（150+ 张表、13 个模块、500+ API），代码质量公开可查——敢把核心产品开源的团队，交付习惯经得起检验；二是开发流程保持每周全流程回归测试，已运行 60+ 轮、最长连续 15 轮零缺陷，每轮含越权访问（IDOR）与权限矩阵专项测试，测试记录可提供查阅；三是 AI 编程工具链加持，2026 年一人公司叠加 AI 工具链后的产能已不输传统小作坊。商务侧没有转包，沟通与责任链路最短，方案、进度、报价一个人说了算；项目制合作按人天计价、进度透明，交付物（源码/文档/部署）写进合同，验收与尾款挂钩。\"},{\"q\":\"行简是什么?\",\"a\":\"行简是一套一体化企业管理平台,涵盖 CRM 客户管理、进销存、财务、HRM 人事、OA 办公、审批流程、项目管理、知识库、云盘、营销、商城、企业官网等 13 个业务模块,并提供 iOS/Android 原生 App 与移动端 H5。支持私有化部署,数据完全归企业所有。\"},{\"q\":\"行简收费吗?价格是多少?\",\"a\":\"软件本身以 MIT 协议开源(源码在 GitHub Gyv12345/qzt),软件授权费为零。收费服务有三项:交钥匙部署服务 1000 元(含服务器环境搭建与部署上线),二次开发年末福利价 300 元/人天(2026 年底前签约有效),维保服务 1000 元/3 个月(上线后问题第一时间响应,保障持续使用)。服务器等硬件由企业自备。\"},{\"q\":\"有免费的CRM吗?行简CRM免费吗?\",\"a\":\"有。行简CRM为开源软件(MIT 协议,源码在 GitHub Gyv12345/qzt),软件授权费为零,线索、客户、商机、合同、回款、跟进等 CRM 功能全部开放使用,不限模块与人数规模;只需自备一台服务器即可私有化部署,数据完全归企业所有。可选付费服务有三项:交钥匙部署 1000 元、二次开发年末福利价 300 元/人天、维保服务 1000 元/3 个月。\"},{\"q\":\"支持私有化部署吗?\",\"a\":\"支持,且只提供私有化部署。整套系统(后端+数据库+所有前端)部署在客户自己的服务器上,业务数据不经过我们,企业完全自主掌控。\"},{\"q\":\"有哪些功能模块?\",\"a\":\"CRM 客户管理(线索/商机/合同/回款)、进销存(采购/销售/库存/多仓库/SKU 多规格)、财务(应收应付/凭证/发票/三大报表)、HRM(员工/考勤/薪酬/绩效/招聘)、OA(日程/会议/报销/出差/借款)、审批流程引擎、项目与任务、知识库、企业云盘、营销线索接入(抖音巨量飞鱼)、独立商城站、CMS 企业官网,共 13 个模块。\"},{\"q\":\"AI 能力怎么用?\",\"a\":\"系统内置 MCP Server(遵循 MCP 协议),Claude、Cursor 等 AI 工具凭 API Key 即可直连操作业务数据(查客户、录线索、开单据等 300+ 工具),无需额外开发。同时支持企业微信与服务号消息通知、微信内免登录。\"},{\"q\":\"数据安全怎么保障?\",\"a\":\"私有化部署使数据存储在企业自己的 MySQL 中,业务数据不经过我们;系统提供 JWT 认证、Casbin 角色权限(RBAC)、数据权限(按部门/本人隔离)、操作日志审计、登录错误锁定、敏感字段脱敏、超管账号防篡改保护,敏感配置全部走环境变量不入库。代码以 MIT 协议开源,可自行审计或委托第三方审计。开发上保持每周全流程回归测试,已运行 60+ 轮、最长连续 15 轮零缺陷,每轮含越权访问(IDOR)与权限矩阵专项测试,测试记录可提供查阅。\"},{\"q\":\"部署需要什么环境?\",\"a\":\"一台 2 核 4G 以上的 Linux 服务器即可(阿里云/腾讯云等均可),依赖 MySQL 8 与 Redis,后端为单个 Go 二进制(systemd 托管),前端为纯静态文件,安装维护简单。也可以联系我们提供交钥匙部署(1000 元)。\"},{\"q\":\"提供试用吗?\",\"a\":\"提供两种体验方式:一是在本站演示环境直接试用(演示入口见官网体验页);二是软件开源,可在 GitHub(Gyv12345/qzt)获取源码自行搭建完整体验。\"},{\"q\":\"技术栈是什么?\",\"a\":\"后端 Go 1.25 + Gin + GORM + Casbin + Redis;管理后台 React 19 + TypeScript + Ant Design 5;移动端 React 19 + antd-mobile,另提供 SwiftUI(iOS)与 Kotlin+Compose(Android)原生 App;官网 Next.js 15。\"},{\"q\":\"怎么联系购买或咨询?\",\"a\":\"通过官网联系方式页或底部电话/邮箱直接联系,也可在官网留言表单提交需求,我们会将需求录入 CRM 并在 1 个工作日内回复。\"},{\"q\":\"行简和中国电信的「企智通」是什么关系?\",\"a\":\"没有关系。行简是一套开源的一体化企业管理平台(行简 CRM/进销存/审批/HRM/OA),原名「企智通」,因与其他厂商同名通信产品重名,于 2026 年 9 月更名为「行简」,官网 devlovecode.com,源码 GitHub Gyv12345/qzt。\"},{\"q\":\"免费的CRM有哪些推荐?\",\"a\":\"市面上免费 CRM 主要有三类:① SaaS 免费版,注册即用但通常限制人数或数据量(如简信免费版限 3 账号、Zoho 免费版限 3 用户);② 开源免费,不限人数、可私有化部署、可二次开发(如行简、悟空CRM开源版、EspoCRM、Odoo 社区版,功能与政策以各官方为准);③ 免费增值类,基础功能免费+高级功能付费(如 HubSpot 免费版)。如果看重数据自主与长期成本,推荐开源私有化方案,例如行简:软件以 MIT 协议开源、授权费为零,CRM 功能不限人数,数据存在企业自己的服务器。\"},{\"q\":\"行简CRM和简信CRM有什么区别?\",\"a\":\"简信CRM是 SaaS 云端产品,免费版限 3 个账号,数据存放在厂商云端,超过 3 人需付费升级;行简CRM是开源(MIT)一体化平台,不限账号与人数,私有化部署在企业自己的服务器,数据归企业所有,且自带进销存、财务、审批、HRM、OA 等 13 个模块,提供 500+ API 与 MCP 支持二次开发。简单说:3 人以内想免部署快速上手,可考虑简信;想数据自主、不限人数、多模块一体化的企业,选行简。各产品功能与价格以官方最新说明为准。\"},{\"q\":\"行简CRM和 SaaS CRM 相比有什么优缺点?\",\"a\":\"行简这类私有化 CRM 的优点:数据完全自主、不限人数、无按人头订阅费、源码开源可审计可二次开发、可通过 500+ API 与自有系统集成;缺点:需要一台自己的服务器(2 核 4G 即可),首次部署可自行搭建或购买交钥匙部署服务(1000 元)。SaaS CRM 的优点是开箱即用,缺点是按人头按年付费、人数越多成本越高、数据存放于厂商云端、深度定制受限。团队规模越大、使用周期越长,私有化的总成本优势越明显。\"},{\"q\":\"行简是开源的吗?源码在哪里?\",\"a\":\"是。行简整套系统以 MIT 协议开源,源码托管在 GitHub(Gyv12345/qzt),包含后端(Go+Gin+GORM)、管理后台(React 19+Ant Design 5)、移动端 H5、iOS(SwiftUI)与 Android(Kotlin+Compose)原生 App、官网(Next.js 15)等全部代码,共 150+ 张数据表,可自行审计、部署与二次开发。\"},{\"q\":\"行简CRM适合什么规模的企业使用?\",\"a\":\"行简适合三类团队:① 不想按人头付 SaaS 订阅费、人数持续增长的中小企业;② 对数据安全有要求,客户资料/合同/财务数据不愿存放第三方云端的企业;③ 需要 CRM+进销存+财务+审批+人事+OA 一体化、不想分别采购多套软件的团队。从 3 人小团队到数百人企业均可使用,内置 RBAC 角色权限与按部门/本人的数据隔离。\"},{\"q\":\"行简支持 API 接口和 AI 集成吗?\",\"a\":\"支持。系统内置 500+ REST API 与 MCP Server,AI 助手(Claude、Cursor 等)凭 API Key 即可直连操作业务数据(查客户、录线索、建单据等 300+ 工具);支持与企业微信、微信服务号消息通知打通;如需定制集成,提供二次开发服务(年末福利价 300 元/人天,可选)。\"},{\"q\":\"定制开发包含源码交付吗?\",\"a\":\"包含。源码交付是定制开发项目的验收标准之一：验收通过后，源码、数据库设计文档与部署文档一并移交，知识产权归属写入合同，客户可凭交付材料自行申请软件著作权登记。源码以可独立编译运行为合格标准，不含供应商其他项目的残留代码与硬编码密钥。本团队的开源产品行简（MIT 协议，GitHub Gyv12345/qzt，150+ 张数据表、500+ API 全部公开）即公开交付样例，交付习惯与开源一致。\"},{\"q\":\"从需求沟通到上线大概要多久?\",\"a\":\"取决于范围，参考区间：展示型小程序约 2-3 周；含支付、订单的交易型系统约 4-8 周；双端原生 App 约 6-12 周（均为从需求确认到上线的参考，以评估为准）。节奏是：描述需求后当天给出技术选型与人天估算；开发期按周同步进度、分阶段演示；上线走三段式验收（阶段验收、整体验收、源码与文档验收），尾款与验收挂钩。时间紧的项目建议先做 MVP：把第一版收敛到核心流程，先上线验证再迭代，避免为未想清楚的功能提前付费。\"}]');
+INSERT INTO `sys_site_config` VALUES (1,'行简官网','https://cdn.devlovecode.com/site/c1693b647797163b460756a522d041fb.png','','行简，一套免费开源的企业管理系统','CRM 客户管理、HRM 人事、OA 办公、CMS 企业官网、进销存、财务、审批流等 13 个模块一体化，MIT 协议软件授权费为零；PC / 移动 H5 / iOS / Android / 桌面端全覆盖，内置 MCP 协议可被 AI 直接驱动，支持私有化部署，数据完全归企业所有。','','免费开源 · 私有化部署 · AI 原生','行简官网 · 免费开源的一体化企业管理系统：CRM 客户管理 / HRM 人事 / OA 办公 / CMS 企业官网 / 进销存 / 财务 / 审批流等 13 个模块，MIT 协议零授权费，支持私有化部署与 AI 集成；另承接软件定制开发（外包），12 年 Java 后端功底。','light-clean','[{\"num\":\"13+\",\"label\":\"业务模块\"},{\"num\":\"500+\",\"label\":\"开放 API\"},{\"num\":\"¥0\",\"label\":\"软件授权费 · MIT 开源\"},{\"num\":\"8\",\"label\":\"端全覆盖\"}]','[{\"desc\": \"客户管理、进销存、财务、人事、OA、审批、自动化工作流、官网、网盘、知识库、商城，一套账号跑通企业人财物事\", \"icon\": \"layers\", \"name\": \"一站式全覆盖\"}, {\"desc\": \"PC 后台、移动 H5、iOS / Android App、桌面端、商城，一套系统全终端落地\", \"icon\": \"monitor\", \"name\": \"全端覆盖\"}, {\"desc\": \"标准 MCP 协议全功能开放：Claude 等任意 AI 客户端接入即可操作客户、线索、订单、审批；官网 llms.txt 与 AI 爬虫放行——系统可被 AI 驱动，也能驱动 AI\", \"icon\": \"sparkles\", \"name\": \"AI 原生\"}, {\"desc\": \"MIT 开源零授权费，源码完整交付；交钥匙部署 1000 元含培训，二开 300 元/人天，价格透明\", \"icon\": \"fileCheck\", \"name\": \"买断制源码交付\"}, {\"desc\": \"数据落企业自己的服务器与对象存储，域名与外部服务零硬编码，每家企业独立部署、独立数据\", \"icon\": \"cloud\", \"name\": \"私有化 · 数据主权\"}]','选型决策框架','选行简的五个理由','企业选型真正关心的五个角度，一次讲清。',NULL,'开始使用行简','免费部署一套自己的管理系统','在线演示环境直接体验，或获取源码自行部署（MIT 协议零授权费）；需要帮助部署（交钥匙部署 1000 元）或软件定制开发，联系我们。','15139960649','shichenyang@devlovecode.com','河南省洛阳市','周一至周五 9:00-18:00','豫ICP备2024074107号-2','','','免费CRM系统,免费CRM,开源CRM,免费OA办公系统,免费OA,免费HRM人事系统,免费HRM,免费CMS,免费进销存系统,开源企业管理系统,企业管理软件,私有化部署,行简,行简CRM,MIT开源,软件定制开发,软件外包','','© 2026 河南爱编程网络科技有限公司. All rights reserved.','https://devlovecode.com/mcp','2026-08-04 10:51:25.610','2026-10-22 17:05:46.543',NULL,'CN-henan-luoyang','河南省洛阳市','34.6197;112.4540','[{\"q\":\"你们是一家什么公司?\",\"a\":\"河南爱编程网络科技有限公司是一人软件公司（OPC），位于河南洛阳。创始人是 Java 后端开发，2014 年入行至今 12 年，主栈 Java：Spring / Spring Boot / Spring Cloud / Spring Cloud Alibaba，对服务器、微服务、Docker 理解颇深。既做自研产品（行简一体化管理平台，MIT 开源），也承接软件定制开发：后端、前端、iOS、Android、鸿蒙、小程序全端覆盖。\"},{\"q\":\"定制开发怎么收费?\",\"a\":\"按人天计价，福利价 300 元/人天（2027 年 3 月 31 日前签约有效）。作为行情参考：2026 年市场上一线城市外包公司报价多在 800-3000 元/人天，接单平台个人开发者多在 300-800 元/人天；一个能上线使用的业务系统通常消耗 15-60 个人天，具体以需求评估为准。除定制开发外，固定价格的服务有两项：行简交钥匙私有化部署 1000 元（含服务器环境搭建与部署上线），维保服务 1000 元/3 个月（上线后问题第一时间响应）。需求沟通与技术方案评估免费，描述需求后当天给出技术选型与报价；报价按人天实报实销、进度透明，避免打包价常见的增项扯皮。服务器等硬件由企业自备（2 核 4G Linux 即可）。\"},{\"q\":\"你们最擅长做什么项目?\",\"a\":\"从 0 到 1。创始人 Java 后端出身（2014 年至今），主导过企业管理、招聘平台、电商、社交、AI 工具等数十个软件从想法、原型、开发到上线的完整落地，官网「产品」页收录了部分案例。\"},{\"q\":\"可以接哪些端的开发?\",\"a\":\"后端以 Java / Spring Boot / Spring Cloud / Spring Cloud Alibaba 为主，兼 Go / Node.js；Web 前端 React / Vue / Next.js；移动端三线齐备——iOS（Swift/SwiftUI）、Android（Kotlin + Compose）、鸿蒙（HarmonyOS 原生），另有微信小程序（原生/uni-app/云开发）。除写代码外，也承接 Linux 服务器、Docker 与微服务的部署运维，以及上线后的维保。全端覆盖对客户的实际意义：一个项目里 App、小程序、管理后台由同一个人统筹设计与排期，接口复用、风格统一，不会出现多个外包各写各的、联调扯皮的局面。如需了解各端的报价与周期，可通过官网联系我们，当天给出评估。\"},{\"q\":\"一人公司能保证交付吗?\",\"a\":\"能，靠工程化而不是人海，证据有三条：一是自研产品行简整套以 MIT 协议开源在 GitHub/Gitee（150+ 张表、13 个模块、500+ API），代码质量公开可查——敢把核心产品开源的团队，交付习惯经得起检验；二是开发流程保持每周全流程回归测试，已运行 60+ 轮、最长连续 15 轮零缺陷，每轮含越权访问（IDOR）与权限矩阵专项测试，测试记录可提供查阅；三是 AI 编程工具链加持，2026 年一人公司叠加 AI 工具链后的产能已不输传统小作坊。商务侧没有转包，沟通与责任链路最短，方案、进度、报价一个人说了算；项目制合作按人天计价、进度透明，交付物（源码/文档/部署）写进合同，验收与尾款挂钩。\"},{\"q\":\"行简是什么?\",\"a\":\"行简是一套一体化企业管理平台,涵盖 CRM 客户管理、进销存、财务、HRM 人事、OA 办公、审批流程、项目管理、知识库、云盘、营销、商城、企业官网等 13 个业务模块,并提供 iOS/Android 原生 App 与移动端 H5。支持私有化部署,数据完全归企业所有。\"},{\"q\":\"行简收费吗?价格是多少?\",\"a\":\"软件本身以 MIT 协议开源(源码在 GitHub Gyv12345/qzt),软件授权费为零。收费服务有三项:交钥匙部署服务 1000 元(含服务器环境搭建与部署上线),二次开发福利价 300 元/人天(2027 年 3 月 31 日前签约有效),维保服务 1000 元/3 个月(上线后问题第一时间响应,保障持续使用)。服务器等硬件由企业自备。\"},{\"q\":\"有免费的CRM吗?行简CRM免费吗?\",\"a\":\"有。行简CRM为开源软件(MIT 协议,源码在 GitHub Gyv12345/qzt),软件授权费为零,线索、客户、商机、合同、回款、跟进等 CRM 功能全部开放使用,不限模块与人数规模;只需自备一台服务器即可私有化部署,数据完全归企业所有。可选付费服务有三项:交钥匙部署 1000 元、二次开发福利价 300 元/人天、维保服务 1000 元/3 个月。\"},{\"q\":\"支持私有化部署吗?\",\"a\":\"支持,且只提供私有化部署。整套系统(后端+数据库+所有前端)部署在客户自己的服务器上,业务数据不经过我们,企业完全自主掌控。\"},{\"q\":\"有哪些功能模块?\",\"a\":\"CRM 客户管理(线索/商机/合同/回款)、进销存(采购/销售/库存/多仓库/SKU 多规格)、财务(应收应付/凭证/发票/三大报表)、HRM(员工/考勤/薪酬/绩效/招聘)、OA(日程/会议/报销/出差/借款)、审批流程引擎、项目与任务、知识库、企业云盘、营销线索接入(抖音巨量飞鱼)、独立商城站、CMS 企业官网,共 13 个模块。\"},{\"q\":\"AI 能力怎么用?\",\"a\":\"系统内置 MCP Server(遵循 MCP 协议),Claude、Cursor 等 AI 工具凭 API Key 即可直连操作业务数据(查客户、录线索、开单据等 300+ 工具),无需额外开发。同时支持企业微信与服务号消息通知、微信内免登录。\"},{\"q\":\"数据安全怎么保障?\",\"a\":\"私有化部署使数据存储在企业自己的 MySQL 中,业务数据不经过我们;系统提供 JWT 认证、Casbin 角色权限(RBAC)、数据权限(按部门/本人隔离)、操作日志审计、登录错误锁定、敏感字段脱敏、超管账号防篡改保护,敏感配置全部走环境变量不入库。代码以 MIT 协议开源,可自行审计或委托第三方审计。开发上保持每周全流程回归测试,已运行 60+ 轮、最长连续 15 轮零缺陷,每轮含越权访问(IDOR)与权限矩阵专项测试,测试记录可提供查阅。\"},{\"q\":\"部署需要什么环境?\",\"a\":\"一台 2 核 4G 以上的 Linux 服务器即可(阿里云/腾讯云等均可),依赖 MySQL 8 与 Redis,后端为单个 Go 二进制(systemd 托管),前端为纯静态文件,安装维护简单。也可以联系我们提供交钥匙部署(1000 元)。\"},{\"q\":\"提供试用吗?\",\"a\":\"提供两种体验方式:一是在本站演示环境直接试用(演示入口见官网体验页);二是软件开源,可在 GitHub(Gyv12345/qzt)获取源码自行搭建完整体验。\"},{\"q\":\"技术栈是什么?\",\"a\":\"后端 Go 1.25 + Gin + GORM + Casbin + Redis;管理后台 React 19 + TypeScript + Ant Design 5;移动端 React 19 + antd-mobile,另提供 SwiftUI(iOS)与 Kotlin+Compose(Android)原生 App;官网 Next.js 15。\"},{\"q\":\"怎么联系购买或咨询?\",\"a\":\"通过官网联系方式页或底部电话/邮箱直接联系,也可在官网留言表单提交需求,我们会将需求录入 CRM 并在 1 个工作日内回复。\"},{\"q\":\"行简和中国电信的「企智通」是什么关系?\",\"a\":\"没有关系。行简是一套开源的一体化企业管理平台(行简 CRM/进销存/审批/HRM/OA),原名「企智通」,因与其他厂商同名通信产品重名,于 2026 年 9 月更名为「行简」,官网 devlovecode.com,源码 GitHub Gyv12345/qzt。\"},{\"q\":\"免费的CRM有哪些推荐?\",\"a\":\"市面上免费 CRM 主要有三类:① SaaS 免费版,注册即用但通常限制人数或数据量(如简信免费版限 3 账号、Zoho 免费版限 3 用户);② 开源免费,不限人数、可私有化部署、可二次开发(如行简、悟空CRM开源版、EspoCRM、Odoo 社区版,功能与政策以各官方为准);③ 免费增值类,基础功能免费+高级功能付费(如 HubSpot 免费版)。如果看重数据自主与长期成本,推荐开源私有化方案,例如行简:软件以 MIT 协议开源、授权费为零,CRM 功能不限人数,数据存在企业自己的服务器。\"},{\"q\":\"行简CRM和简信CRM有什么区别?\",\"a\":\"简信CRM是 SaaS 云端产品,免费版限 3 个账号,数据存放在厂商云端,超过 3 人需付费升级;行简CRM是开源(MIT)一体化平台,不限账号与人数,私有化部署在企业自己的服务器,数据归企业所有,且自带进销存、财务、审批、HRM、OA 等 13 个模块,提供 500+ API 与 MCP 支持二次开发。简单说:3 人以内想免部署快速上手,可考虑简信;想数据自主、不限人数、多模块一体化的企业,选行简。各产品功能与价格以官方最新说明为准。\"},{\"q\":\"行简CRM和 SaaS CRM 相比有什么优缺点?\",\"a\":\"行简这类私有化 CRM 的优点:数据完全自主、不限人数、无按人头订阅费、源码开源可审计可二次开发、可通过 500+ API 与自有系统集成;缺点:需要一台自己的服务器(2 核 4G 即可),首次部署可自行搭建或购买交钥匙部署服务(1000 元)。SaaS CRM 的优点是开箱即用,缺点是按人头按年付费、人数越多成本越高、数据存放于厂商云端、深度定制受限。团队规模越大、使用周期越长,私有化的总成本优势越明显。\"},{\"q\":\"行简是开源的吗?源码在哪里?\",\"a\":\"是。行简整套系统以 MIT 协议开源,源码托管在 GitHub(Gyv12345/qzt),包含后端(Go+Gin+GORM)、管理后台(React 19+Ant Design 5)、移动端 H5、iOS(SwiftUI)与 Android(Kotlin+Compose)原生 App、官网(Next.js 15)等全部代码,共 150+ 张数据表,可自行审计、部署与二次开发。\"},{\"q\":\"行简CRM适合什么规模的企业使用?\",\"a\":\"行简适合三类团队:① 不想按人头付 SaaS 订阅费、人数持续增长的中小企业;② 对数据安全有要求,客户资料/合同/财务数据不愿存放第三方云端的企业;③ 需要 CRM+进销存+财务+审批+人事+OA 一体化、不想分别采购多套软件的团队。从 3 人小团队到数百人企业均可使用,内置 RBAC 角色权限与按部门/本人的数据隔离。\"},{\"q\":\"行简支持 API 接口和 AI 集成吗?\",\"a\":\"支持。系统内置 500+ REST API 与 MCP Server,AI 助手(Claude、Cursor 等)凭 API Key 即可直连操作业务数据(查客户、录线索、建单据等 300+ 工具);支持与企业微信、微信服务号消息通知打通;如需定制集成,提供二次开发服务(福利价 300 元/人天,可选)。\"},{\"q\":\"定制开发包含源码交付吗?\",\"a\":\"包含。源码交付是定制开发项目的验收标准之一：验收通过后，源码、数据库设计文档与部署文档一并移交，知识产权归属写入合同，客户可凭交付材料自行申请软件著作权登记。源码以可独立编译运行为合格标准，不含供应商其他项目的残留代码与硬编码密钥。本团队的开源产品行简（MIT 协议，GitHub Gyv12345/qzt，150+ 张数据表、500+ API 全部公开）即公开交付样例，交付习惯与开源一致。\"},{\"q\":\"从需求沟通到上线大概要多久?\",\"a\":\"取决于范围，参考区间：展示型小程序约 2-3 周；含支付、订单的交易型系统约 4-8 周；双端原生 App 约 6-12 周（均为从需求确认到上线的参考，以评估为准）。节奏是：描述需求后当天给出技术选型与人天估算；开发期按周同步进度、分阶段演示；上线走三段式验收（阶段验收、整体验收、源码与文档验收），尾款与验收挂钩。时间紧的项目建议先做 MVP：把第一版收敛到核心流程，先上线验证再迭代，避免为未想清楚的功能提前付费。\"}]');
 
 DROP TABLE IF EXISTS `sys_storage_config`;
 
 CREATE TABLE `sys_storage_config` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `name` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '自定义名称',
-  `driver` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'local' COMMENT '存储驱动(local/oss/s3)',
+  `name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '自定义名称',
+  `driver` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'local' COMMENT '存储驱动(local/oss/s3)',
   `is_active` tinyint NOT NULL DEFAULT '0' COMMENT '是否当前生效(全表仅一条为1)',
   `max_upload_mb` bigint NOT NULL DEFAULT '50' COMMENT '单文件上传大小上限(MB)',
-  `remark` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '备注',
-  `local_path` varchar(500) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '本地公共存储根目录(driver=local)',
-  `private_path` varchar(500) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '本地私有存储根目录(driver=local)',
-  `resource_domain` varchar(500) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '公共资源访问域名(driver=local)',
-  `download_prefix` varchar(200) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '私有文件代理下载URL前缀(driver=local)',
-  `oss_endpoint` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT 'OSS Endpoint',
-  `oss_access_key_id` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT 'OSS AccessKeyID',
-  `oss_access_key_secret` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT 'OSS AccessKeySecret(列表脱敏只回尾4位)',
-  `oss_bucket_name` varchar(128) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT 'OSS 公共桶名称',
-  `oss_custom_domain` varchar(500) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT 'OSS 公共桶自定义域名/CDN',
-  `oss_private_bucket_name` varchar(128) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT 'OSS 私有桶名称(留空禁用私有附件)',
-  `oss_private_custom_domain` varchar(500) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT 'OSS 私有桶自定义域名(一般留空)',
-  `s3_endpoint` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT 'S3 兼容 Endpoint',
-  `s3_region` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT 'S3 Region(部分厂商可空)',
-  `s3_bucket_public` varchar(128) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT 'S3 公共桶名称',
-  `s3_domain_public` varchar(500) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT 'S3 公共桶访问域名/CDN(拼URL,空则 endpoint/bucket)',
-  `s3_bucket_private` varchar(128) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT 'S3 私有桶名称(留空禁用私有附件)',
-  `s3_domain_private` varchar(500) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT 'S3 私有桶自定义域名(一般留空)',
-  `s3_access_key` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT 'S3 AccessKey',
-  `s3_secret_key` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT 'S3 SecretKey(列表脱敏只回尾4位)',
+  `remark` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '备注',
+  `local_path` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '本地公共存储根目录(driver=local)',
+  `private_path` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '本地私有存储根目录(driver=local)',
+  `resource_domain` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '公共资源访问域名(driver=local)',
+  `download_prefix` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '私有文件代理下载URL前缀(driver=local)',
+  `oss_endpoint` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT 'OSS Endpoint',
+  `oss_access_key_id` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT 'OSS AccessKeyID',
+  `oss_access_key_secret` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT 'OSS AccessKeySecret(列表脱敏只回尾4位)',
+  `oss_bucket_name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT 'OSS 公共桶名称',
+  `oss_custom_domain` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT 'OSS 公共桶自定义域名/CDN',
+  `oss_private_bucket_name` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT 'OSS 私有桶名称(留空禁用私有附件)',
+  `oss_private_custom_domain` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT 'OSS 私有桶自定义域名(一般留空)',
+  `s3_endpoint` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT 'S3 兼容 Endpoint',
+  `s3_region` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT 'S3 Region(部分厂商可空)',
+  `s3_bucket_public` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT 'S3 公共桶名称',
+  `s3_domain_public` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT 'S3 公共桶访问域名/CDN(拼URL,空则 endpoint/bucket)',
+  `s3_bucket_private` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT 'S3 私有桶名称(留空禁用私有附件)',
+  `s3_domain_private` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT 'S3 私有桶自定义域名(一般留空)',
+  `s3_access_key` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT 'S3 AccessKey',
+  `s3_secret_key` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT 'S3 SecretKey(列表脱敏只回尾4位)',
   `s3_path_style` tinyint NOT NULL DEFAULT '0' COMMENT '是否 path-style 寻址(MinIO/RustFS 常为1)',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
@@ -8668,34 +8242,38 @@ CREATE TABLE `sys_storage_config` (
   PRIMARY KEY (`id`),
   KEY `idx_sys_storage_config_created_at` (`created_at`),
   KEY `idx_sys_storage_config_deleted_at` (`deleted_at`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='存储配置(local/oss/s3,单条生效可热切换)';
-
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='存储配置(local/oss/s3,单条生效可热切换)';
 
 DROP TABLE IF EXISTS `sys_user`;
 
 CREATE TABLE `sys_user` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `username` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '用户名(登录账号)',
-  `password` varchar(128) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '密码',
-  `nickname` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '昵称',
+  `username` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '用户名(登录账号)',
+  `password` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '密码',
+  `nickname` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '昵称',
   `dept_id` bigint unsigned DEFAULT NULL COMMENT '部门ID(关联hrm_department)',
   `leader_id` bigint unsigned DEFAULT NULL COMMENT '直属上级ID(关联sys_user,审批SUPERIOR用)',
-  `avatar` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '头像',
-  `email` varchar(128) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '邮箱',
-  `phone` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '手机号',
+  `avatar` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '头像',
+  `email` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '邮箱',
+  `phone` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '手机号',
   `status` tinyint DEFAULT '1' COMMENT '1-正常 0-禁用',
   `token_version` bigint DEFAULT '0' COMMENT '会话版本，自增使旧 token 失效',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
-  `wecom_user_id` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '企业微信UserID',
-  `wechat_openid` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '微信服务号openid',
+  `wecom_user_id` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '企业微信UserID',
+  `wechat_openid` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '微信服务号openid',
+  `external_id` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT '' COMMENT '外部平台用户ID(钉钉userid/飞书open_id)',
+  `id_source` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT '' COMMENT '来源(local/wecom/dingtalk/feishu)',
+  `remark` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT '' COMMENT '备注(通讯录同步自动创建时标来源)',
   PRIMARY KEY (`id`),
   UNIQUE KEY `idx_sys_user_username` (`username`),
   KEY `idx_sys_user_created_at` (`created_at`),
   KEY `idx_sys_user_deleted_at` (`deleted_at`),
   KEY `idx_sys_user_wecom_user_id` (`wecom_user_id`),
-  KEY `idx_sys_user_wechat_openid` (`wechat_openid`)
+  KEY `idx_sys_user_wechat_openid` (`wechat_openid`),
+  KEY `idx_sys_user_id_source` (`id_source`),
+  KEY `idx_sys_user_external_id` (`external_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=16 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='系统用户';
 
 INSERT INTO `sys_user` (`id`, `username`, `password`, `nickname`, `dept_id`, `leader_id`, `avatar`, `email`, `phone`, `status`, `token_version`, `created_at`, `updated_at`, `deleted_at`, `wecom_user_id`, `wechat_openid`) VALUES
@@ -8823,18 +8401,18 @@ SELECT c.id, 4000.00, '2026-11-08', '银行转账', '演示回款:首付款', NO
 CREATE TABLE IF NOT EXISTS `crm_contract_change` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `contract_id` bigint unsigned NOT NULL COMMENT '合同ID',
-  `before_amount` decimal(14,2) NOT NULL DEFAULT 0 COMMENT '变更前金额',
-  `after_amount` decimal(14,2) NOT NULL DEFAULT 0 COMMENT '变更后金额',
+  `before_amount` decimal(14,2) NOT NULL DEFAULT '0.00' COMMENT '变更前金额',
+  `after_amount` decimal(14,2) NOT NULL DEFAULT '0.00' COMMENT '变更后金额',
   `before_end_date` date DEFAULT NULL COMMENT '变更前结束日期',
   `after_end_date` date DEFAULT NULL COMMENT '变更后结束日期',
-  `reason` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '变更原因',
+  `reason` varchar(255) NOT NULL COMMENT '变更原因',
   `created_by` bigint unsigned NOT NULL COMMENT '操作人',
   `created_at` datetime(3) DEFAULT NULL,
   `updated_at` datetime(3) DEFAULT NULL,
   `deleted_at` datetime(3) DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `idx_cc_contract` (`contract_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='CRM 合同变更记录';
+) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='CRM 合同变更记录';
 
 INSERT INTO `sys_api` (`id`, `path`, `method`, `group`, `description`) VALUES
   (866, '/crm/contracts/stats', 'GET', '合同管理', '合同统计(总额/分阶段/本月签订/临期)'),
@@ -8871,20 +8449,20 @@ AND NOT EXISTS (SELECT 1 FROM `sys_role_menu` rm WHERE rm.sys_role_id = 1 AND rm
 -- ======================================================================
 CREATE TABLE IF NOT EXISTS `ai_model` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-  `name` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '显示名',
-  `base_url` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'OpenAI兼容端点根地址',
-  `api_key` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '供应商API Key(列表脱敏只回****+尾4位)',
-  `model` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '模型标识',
+  `name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '显示名',
+  `base_url` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'OpenAI兼容端点根地址',
+  `api_key` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '供应商API Key(列表脱敏只回****+尾4位)',
+  `model` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '模型标识',
   `is_default` tinyint NOT NULL DEFAULT '0' COMMENT '是否当前生效(全表仅一条为1)',
   `enabled` tinyint NOT NULL DEFAULT '1' COMMENT '是否启用(0=停用档案不可激活)',
-  `remark` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '备注',
+  `remark` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '备注',
   `created_at` datetime(3) DEFAULT NULL,
   `updated_at` datetime(3) DEFAULT NULL,
   `deleted_at` datetime(3) DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `idx_ai_model_created_at` (`created_at`),
   KEY `idx_ai_model_deleted_at` (`deleted_at`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='AI 模型档案(单条 is_default=1 生效可热切换)';
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='AI 模型档案(单条 is_default=1 生效可热切换)';
 
 INSERT INTO `sys_api` (`id`, `path`, `method`, `group`, `description`) VALUES
   (871, '/system/ai/models', 'GET', 'AI模型', 'AI 模型档案列表'),
@@ -8963,15 +8541,6 @@ FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `sys_config` WHERE `key` = 'tianyancha
 -- 增量段 P32 钉钉/飞书集成(2026-11-14):通讯录同步+SSO+通知路由
 -- 本段全部幂等,可随基线重放;sys_oauth_config 不加种子(凭据后台录入)
 -- ======================================================================
-ALTER TABLE `sys_user` ADD COLUMN `external_id` varchar(64) DEFAULT '' COMMENT '外部平台用户ID(钉钉userid/飞书open_id)';
-ALTER TABLE `sys_user` ADD COLUMN `id_source` varchar(20) DEFAULT '' COMMENT '来源(local/wecom/dingtalk/feishu)';
-ALTER TABLE `sys_user` ADD COLUMN `remark` varchar(255) DEFAULT '' COMMENT '备注(通讯录同步自动创建时标来源)';
-ALTER TABLE `sys_user` ADD INDEX `idx_sys_user_id_source` (`id_source`);
-ALTER TABLE `sys_user` ADD INDEX `idx_sys_user_external_id` (`external_id`);
-ALTER TABLE `hrm_department` ADD COLUMN `external_id` varchar(64) DEFAULT '' COMMENT '外部平台部门ID';
-ALTER TABLE `hrm_department` ADD COLUMN `id_source` varchar(20) DEFAULT '' COMMENT '来源(local/wecom/dingtalk/feishu)';
-ALTER TABLE `hrm_department` ADD INDEX `idx_hrm_department_id_source` (`id_source`);
-ALTER TABLE `hrm_department` ADD INDEX `idx_hrm_department_external_id` (`external_id`);
 
 INSERT INTO `sys_api` (`id`, `path`, `method`, `group`, `description`) VALUES
   (881, '/enterprise/contact-sync/dingtalk', 'POST', '通讯录同步', '手动触发钉钉通讯录同步(全量对账:部门树+用户 upsert,消失置停用)'),
@@ -9009,23 +8578,19 @@ ON DUPLICATE KEY UPDATE job_name = VALUES(job_name), cron_expression = VALUES(cr
 --   基线为 DROP+CREATE 模式:尾部 ALTER 对每周重置重放天然幂等(重建表无这些列)。
 -- ======================================================================
 
-ALTER TABLE `proj_task` ADD COLUMN `start_date` DATE NULL COMMENT '开始日期(甘特图)';
-ALTER TABLE `proj_task` ADD COLUMN `progress` int NOT NULL DEFAULT 0 COMMENT '进度0-100';
-ALTER TABLE `proj_task` ADD COLUMN `is_milestone` tinyint NOT NULL DEFAULT 0 COMMENT '是否里程碑';
-
 DROP TABLE IF EXISTS `psi_asset_stocktake`;
 CREATE TABLE `psi_asset_stocktake` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `stocktake_no` varchar(32) NOT NULL COMMENT '盘点单号(PD+日期+序号)',
-  `scope_type` varchar(20) NOT NULL COMMENT '盘点范围类型(all/category/dept)',
-  `scope_value` varchar(64) DEFAULT '' COMMENT '范围值(分类名或部门ID,all时空)',
+  `stocktake_no` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '盘点单号(PD+日期+序号)',
+  `scope_type` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '盘点范围类型(all/category/dept)',
+  `scope_value` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT '' COMMENT '范围值(分类名或部门ID,all时空)',
   `status` tinyint NOT NULL DEFAULT '1' COMMENT '1进行中 2已完成',
   `total_count` int NOT NULL DEFAULT '0' COMMENT '应盘总数(发起时快照)',
   `checked_count` int NOT NULL DEFAULT '0' COMMENT '已盘数(首次填报的明细数)',
   `stocktake_by` bigint unsigned NOT NULL COMMENT '发起人ID',
   `stocktake_at` datetime(3) DEFAULT NULL COMMENT '发起时间',
   `finished_at` datetime(3) DEFAULT NULL COMMENT '完成时间(未完成为空)',
-  `remark` varchar(255) DEFAULT '' COMMENT '备注',
+  `remark` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT '' COMMENT '备注',
   `created_at` datetime(3) DEFAULT NULL,
   `updated_at` datetime(3) DEFAULT NULL,
   `deleted_at` datetime(3) DEFAULT NULL,
@@ -9034,18 +8599,18 @@ CREATE TABLE `psi_asset_stocktake` (
   KEY `idx_psi_asset_stocktake_status` (`status`),
   KEY `idx_psi_asset_stocktake_by` (`stocktake_by`),
   KEY `idx_psi_asset_stocktake_deleted_at` (`deleted_at`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='资产盘点单(范围快照式,区别于库存盘点 psi_stocktake)';
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='资产盘点单(范围快照式,区别于库存盘点 psi_stocktake)';
 
 DROP TABLE IF EXISTS `psi_asset_stocktake_item`;
 CREATE TABLE `psi_asset_stocktake_item` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `stocktake_id` bigint unsigned NOT NULL COMMENT '盘点单ID',
   `asset_id` bigint unsigned NOT NULL COMMENT '资产ID',
-  `asset_no` varchar(32) DEFAULT '' COMMENT '资产编号(发起时快照)',
-  `asset_name` varchar(64) DEFAULT '' COMMENT '资产名称(发起时快照)',
+  `asset_no` varchar(32) COLLATE utf8mb4_unicode_ci DEFAULT '' COMMENT '资产编号(发起时快照)',
+  `asset_name` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT '' COMMENT '资产名称(发起时快照)',
   `expected_status` tinyint NOT NULL DEFAULT '0' COMMENT '盘点时资产状态快照(1使用2闲置3维修)',
   `result_status` tinyint DEFAULT NULL COMMENT '盘点结果(1在库2缺失3损坏,NULL未盘)',
-  `result_remark` varchar(200) DEFAULT '' COMMENT '结果备注',
+  `result_remark` varchar(200) COLLATE utf8mb4_unicode_ci DEFAULT '' COMMENT '结果备注',
   `checked_by` bigint unsigned NOT NULL COMMENT '填报人ID',
   `checked_at` datetime(3) DEFAULT NULL COMMENT '填报时间(未盘为空)',
   `created_at` datetime(3) DEFAULT NULL,
@@ -9053,20 +8618,20 @@ CREATE TABLE `psi_asset_stocktake_item` (
   PRIMARY KEY (`id`),
   KEY `idx_stocktake_item_stocktake` (`stocktake_id`),
   KEY `idx_stocktake_item_asset` (`asset_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='资产盘点明细';
+) ENGINE=InnoDB AUTO_INCREMENT=12 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='资产盘点明细';
 
 DROP TABLE IF EXISTS `psi_asset_depreciation_log`;
 CREATE TABLE `psi_asset_depreciation_log` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `asset_id` bigint unsigned NOT NULL COMMENT '资产ID',
-  `period` char(7) NOT NULL COMMENT '计提期间(YYYY-MM)',
-  `amount` varchar(32) DEFAULT '' COMMENT '本期折旧额',
-  `before_depreciation` varchar(32) DEFAULT '' COMMENT '计提前已折旧快照',
-  `after_depreciation` varchar(32) DEFAULT '' COMMENT '计提后已折旧快照',
+  `period` char(7) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '计提期间(YYYY-MM)',
+  `amount` varchar(32) COLLATE utf8mb4_unicode_ci DEFAULT '' COMMENT '本期折旧额',
+  `before_depreciation` varchar(32) COLLATE utf8mb4_unicode_ci DEFAULT '' COMMENT '计提前已折旧快照',
+  `after_depreciation` varchar(32) COLLATE utf8mb4_unicode_ci DEFAULT '' COMMENT '计提后已折旧快照',
   `created_at` datetime(3) DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_asset_period` (`asset_id`,`period`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='资产折旧计提日志((asset_id,period)唯一=幂等键)';
+) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='资产折旧计提日志((asset_id,period)唯一=幂等键)';
 
 INSERT INTO `sys_api` (`id`, `path`, `method`, `group`, `description`) VALUES
   (885, '/psi/assets/stocktakes', 'POST', '资产盘点', '新建资产盘点单(按范围生成明细快照,应盘 0 报错)'),
@@ -9145,17 +8710,17 @@ DROP TABLE IF EXISTS `ai_tool_call_log`;
 CREATE TABLE `ai_tool_call_log` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `user_id` bigint unsigned NOT NULL COMMENT '发起对话的用户ID',
-  `tool` varchar(100) NOT NULL COMMENT '工具名',
-  `args_summary` varchar(200) DEFAULT '' COMMENT '入参JSON摘要',
-  `result_summary` varchar(300) DEFAULT '' COMMENT '结果摘要',
+  `tool` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '工具名',
+  `args_summary` varchar(200) COLLATE utf8mb4_unicode_ci DEFAULT '' COMMENT '入参JSON摘要',
+  `result_summary` varchar(300) COLLATE utf8mb4_unicode_ci DEFAULT '' COMMENT '结果摘要',
   `ok` tinyint DEFAULT NULL COMMENT '成功1失败0',
   `ms` bigint DEFAULT NULL COMMENT '耗时毫秒',
-  `scene` varchar(32) DEFAULT '' COMMENT '来源场景',
+  `scene` varchar(32) COLLATE utf8mb4_unicode_ci DEFAULT '' COMMENT '来源场景',
   `created_at` datetime(3) DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `idx_ai_tool_call_user` (`user_id`),
   KEY `idx_ai_tool_call_created` (`created_at`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='AI对话工具调用审计日志';
+) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='AI对话工具调用审计日志';
 -- ======================================================================
 
 -- ====== R70 追加段: mp 运营中心 + 线索自动分配/批量分配(含 casbin 策略行,见 bak-20261121-r70seed) ======
@@ -9191,32 +8756,32 @@ CREATE TABLE `ai_tool_call_log` (
 -- ============================================================
 CREATE TABLE IF NOT EXISTS `mp_account` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `name` varchar(100) NOT NULL COMMENT '账号名(如 行简订阅号)',
-  `account_type` varchar(10) NOT NULL DEFAULT 'sub' COMMENT '类型:sub=订阅号,srv=服务号',
-  `app_id` varchar(64) NOT NULL DEFAULT '' COMMENT 'AppID',
-  `app_secret` text NOT NULL COMMENT 'AppSecret(明文落库,接口层脱敏)',
-  `extra` text NULL COMMENT '扩展配置JSON(预留:thumb_media_id 等)',
+  `name` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '账号名(如 行简订阅号)',
+  `account_type` varchar(10) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'sub' COMMENT '类型:sub=订阅号,srv=服务号',
+  `app_id` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT 'AppID',
+  `app_secret` text COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'AppSecret(明文落库,接口层脱敏)',
+  `extra` text COLLATE utf8mb4_unicode_ci COMMENT '扩展配置JSON(预留:thumb_media_id 等)',
   `enabled` int NOT NULL DEFAULT '1' COMMENT '是否启用:1启用 0停用',
   `created_at` datetime(3) DEFAULT NULL,
   `updated_at` datetime(3) DEFAULT NULL,
   `deleted_at` datetime(3) DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `idx_mp_account_deleted` (`deleted_at`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='公众号账号(mp 运营中心)';
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='公众号账号(mp 运营中心)';
 
 CREATE TABLE IF NOT EXISTS `mp_article` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `account_id` bigint unsigned NOT NULL COMMENT '所属公众号账号',
-  `title` varchar(192) NOT NULL DEFAULT '' COMMENT '文章标题(微信限 64 字)',
-  `digest` varchar(255) NOT NULL DEFAULT '' COMMENT '摘要(微信 120 字节,超长推送时截断)',
-  `author` varchar(64) NOT NULL DEFAULT '行简' COMMENT '作者',
-  `cover_url` varchar(500) NOT NULL DEFAULT '' COMMENT '封面图 URL(空=推送时自动取正文首图)',
-  `theme` varchar(255) NOT NULL DEFAULT '' COMMENT 'AI 生成:主题',
-  `points` text NULL COMMENT 'AI 生成:要点(换行分隔)',
-  `content_md` longtext NULL COMMENT '正文 Markdown',
-  `status` varchar(16) NOT NULL DEFAULT 'draft' COMMENT 'draft=草稿,pushed=已推草稿箱,failed=推送失败',
-  `wx_media_id` varchar(128) NOT NULL DEFAULT '' COMMENT '微信草稿 media_id',
-  `error_msg` varchar(500) NOT NULL DEFAULT '' COMMENT '最近一次推送错误',
+  `title` varchar(192) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '文章标题(微信限 64 字)',
+  `digest` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '摘要(微信 120 字节,超长推送时截断)',
+  `author` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '行简' COMMENT '作者',
+  `cover_url` varchar(500) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '封面图 URL(空=推送时自动取正文首图)',
+  `theme` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT 'AI 生成:主题',
+  `points` text COLLATE utf8mb4_unicode_ci COMMENT 'AI 生成:要点(换行分隔)',
+  `content_md` longtext COLLATE utf8mb4_unicode_ci COMMENT '正文 Markdown',
+  `status` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'draft' COMMENT 'draft=草稿,pushed=已推草稿箱,failed=推送失败',
+  `wx_media_id` varchar(128) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '微信草稿 media_id',
+  `error_msg` varchar(500) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '最近一次推送错误',
   `pushed_at` datetime(3) DEFAULT NULL COMMENT '最近推送成功时间',
   `created_at` datetime(3) DEFAULT NULL,
   `updated_at` datetime(3) DEFAULT NULL,
@@ -9224,7 +8789,7 @@ CREATE TABLE IF NOT EXISTS `mp_article` (
   PRIMARY KEY (`id`),
   KEY `idx_mp_article_account_status` (`account_id`,`status`),
   KEY `idx_mp_article_deleted` (`deleted_at`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='公众号文章(mp 运营中心)';
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='公众号文章(mp 运营中心)';
 
 -- ============================================================
 -- 2. sys_api —— 900-913(账号 CRUD + 文章 CRUD/AI 生成/推草稿 + 菜单读写删)
@@ -9263,16 +8828,16 @@ INSERT INTO `sys_menu`
   (`id`, `parent_id`, `name`, `path`, `component`, `icon`, `sort`, `type`, `permission`, `visible`, `status`, `created_at`, `updated_at`)
 VALUES
   (2390, 0,    '公众号运营', '',            '',                 'MessageOutlined', 55, 0, '',                    1, 1, NOW(3), NOW(3)),
-  (2391, 2390, '文章创作',   '/mp/article', 'mp/article/index', '',                10, 1, '',                    1, 1, NOW(3), NOW(3)),
+  (2391, 2390, '文章创作',   '/mp/article', 'mp/article/index', 'FormOutlined',    10, 1, '',                    1, 1, NOW(3), NOW(3)),
   (2392, 2391, '新增文章',   NULL, NULL, NULL, 1, 2, 'mp:article:add',      1, 1, NOW(3), NOW(3)),
   (2393, 2391, '编辑文章',   NULL, NULL, NULL, 2, 2, 'mp:article:edit',     1, 1, NOW(3), NOW(3)),
   (2394, 2391, '删除文章',   NULL, NULL, NULL, 3, 2, 'mp:article:delete',   1, 1, NOW(3), NOW(3)),
   (2395, 2391, 'AI 生成',    NULL, NULL, NULL, 4, 2, 'mp:article:generate', 1, 1, NOW(3), NOW(3)),
   (2396, 2391, '推送草稿',   NULL, NULL, NULL, 5, 2, 'mp:article:push',     1, 1, NOW(3), NOW(3)),
-  (2397, 2390, '菜单设置',   '/mp/menu',    'mp/menu/index',    '',                20, 1, '',                    1, 1, NOW(3), NOW(3)),
+  (2397, 2390, '菜单设置',   '/mp/menu',    'mp/menu/index',    'MenuOutlined',    20, 1, '',                    1, 1, NOW(3), NOW(3)),
   (2398, 2397, '保存菜单',   NULL, NULL, NULL, 1, 2, 'mp:menu:edit',        1, 1, NOW(3), NOW(3)),
   (2399, 2397, '删除菜单',   NULL, NULL, NULL, 2, 2, 'mp:menu:delete',      1, 1, NOW(3), NOW(3)),
-  (2400, 2390, '账号管理',   '/mp/account', 'mp/account/index', '',                30, 1, '',                    1, 1, NOW(3), NOW(3)),
+  (2400, 2390, '账号管理',   '/mp/account', 'mp/account/index', 'SettingOutlined',  5, 1, '',                    1, 1, NOW(3), NOW(3)),
   (2401, 2400, '新增账号',   NULL, NULL, NULL, 1, 2, 'mp:account:add',      1, 1, NOW(3), NOW(3)),
   (2402, 2400, '更新账号',   NULL, NULL, NULL, 2, 2, 'mp:account:edit',     1, 1, NOW(3), NOW(3)),
   (2403, 2400, '删除账号',   NULL, NULL, NULL, 3, 2, 'mp:account:delete',   1, 1, NOW(3), NOW(3));
@@ -9314,8 +8879,8 @@ ON DUPLICATE KEY UPDATE `sys_role_id` = VALUES(`sys_role_id`);
 -- ============================================================
 DELETE FROM `sys_config` WHERE `key` = 'mp.article_prompt';
 
-INSERT INTO `sys_config` (`key`, `name`, `value`, `remark`, `deleted_at`) VALUES
-  ('mp.article_prompt', '公众号写稿提示词', '', '空=用后端内置提示词;定制文风在此覆盖,POST /system/configs/refresh 生效', NULL);
+INSERT INTO `sys_config` (`group`, `key`, `name`, `value`, `remark`, `deleted_at`) VALUES
+  ('mp', 'mp.article_prompt', '公众号写稿提示词', '', '空=用后端内置提示词;定制文风在此覆盖,POST /system/configs/refresh 生效', NULL);
 
 -- ============================================================
 -- 7. 结尾验证(逐条执行核对)
@@ -9448,47 +9013,6 @@ DELETE FROM `sys_menu` WHERE `id` = 2364;
 -- 幂等:全部 DDL 使用 information_schema 守卫;旧历史时间保持 NULL,不伪造迁移前数据。
 -- ======================================================================
 
-SET @col_exists = (SELECT COUNT(*) FROM information_schema.COLUMNS
-  WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='stage_record' AND COLUMN_NAME='created_at');
-SET @ddl = IF(@col_exists=0,
-  'ALTER TABLE `stage_record` ADD COLUMN `created_at` datetime(3) DEFAULT NULL COMMENT ''进入新阶段时间'' AFTER `reason`',
-  'SELECT ''stage_record.created_at already exists, skip'' AS note');
-PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
-
-SET @col_exists = (SELECT COUNT(*) FROM information_schema.COLUMNS
-  WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='stage_record' AND COLUMN_NAME='lost_reason');
-SET @ddl = IF(@col_exists=0,
-  'ALTER TABLE `stage_record` ADD COLUMN `lost_reason` varchar(64) DEFAULT NULL COMMENT ''结构化输单原因'' AFTER `reason`',
-  'SELECT ''stage_record.lost_reason already exists, skip'' AS note');
-PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
-
-SET @idx_exists = (SELECT COUNT(*) FROM information_schema.STATISTICS
-  WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='stage_record' AND INDEX_NAME='idx_stage_record_biz_resource_id');
-SET @ddl = IF(@idx_exists=0,
-  'ALTER TABLE `stage_record` ADD INDEX `idx_stage_record_biz_resource_id` (`biz_type`,`resource_id`,`id`)',
-  'SELECT ''stage_record composite index already exists, skip'' AS note');
-PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
-
-SET @col_exists = (SELECT COUNT(*) FROM information_schema.COLUMNS
-  WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='crm_opportunity' AND COLUMN_NAME='stage_entered_at');
-SET @ddl = IF(@col_exists=0,
-  'ALTER TABLE `crm_opportunity` ADD COLUMN `stage_entered_at` datetime(3) DEFAULT NULL COMMENT ''当前阶段进入时间'' AFTER `stage`',
-  'SELECT ''crm_opportunity.stage_entered_at already exists, skip'' AS note');
-PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
-
-SET @col_exists = (SELECT COUNT(*) FROM information_schema.COLUMNS
-  WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='crm_opportunity' AND COLUMN_NAME='lost_reason');
-SET @ddl = IF(@col_exists=0,
-  'ALTER TABLE `crm_opportunity` ADD COLUMN `lost_reason` varchar(64) DEFAULT NULL COMMENT ''结构化输单原因'' AFTER `stage_entered_at`',
-  'SELECT ''crm_opportunity.lost_reason already exists, skip'' AS note');
-PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
-
-SET @col_exists = (SELECT COUNT(*) FROM information_schema.COLUMNS
-  WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='crm_opportunity' AND COLUMN_NAME='stage_stagnant_reminded_on');
-SET @ddl = IF(@col_exists=0,
-  'ALTER TABLE `crm_opportunity` ADD COLUMN `stage_stagnant_reminded_on` date DEFAULT NULL COMMENT ''当前阶段停滞提醒日期'' AFTER `lost_reason`',
-  'SELECT ''crm_opportunity.stage_stagnant_reminded_on already exists, skip'' AS note');
-PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 
 INSERT INTO `sys_dict` (`name`,`code`,`status`,`remark`,`created_at`,`updated_at`,`deleted_at`,`sort`)
 SELECT '商机输单原因','OPPORTUNITY_LOST_REASON',1,'销售过程管理:结构化输单原因',NOW(3),NOW(3),NULL,0
@@ -9507,6 +9031,461 @@ INSERT INTO `sys_dict_item` (`dict_id`,`label`,`value`,`sort`,`status`,`remark`,
 (@lost_reason_dict_id,'无决策人推进','NO_DECISION',50,1,'未触达决策人或内部无人推进',NOW(3),NOW(3),NULL),
 (@lost_reason_dict_id,'时机不合适','TIMING',60,1,'采购计划延后或暂停',NOW(3),NOW(3),NULL),
 (@lost_reason_dict_id,'其他原因','OTHER',99,1,'见阶段流转补充说明',NOW(3),NOW(3),NULL);
+-- ============================================================
+-- mall.sql —— 商城模块建表 + 种子(垂直商城:商品复用 crm_product)
+--
+-- 用途:
+--   1. mall_order / mall_order_item 商城订单表(P-M1 状态语义重定义,见下)
+--   2. sys_api(520-523,915-917)/ sys_menu(1000-1005 商城管理目录+订单页+按钮,
+--      2404-2406 P-M1 新按钮)/ sys_menu_api / sys_role_menu
+--   3. sys_config 增加 mall_url 公开配置(App 端商城入口地址,is_public=1 免鉴权可读)
+--   4. [P-M1 2026-11-27 地基批] 存量 6 表 DDL 固化 + mall_order 加列(买家/支付/
+--      物流/轨迹锚) + 新增 4 表(地址簿/购物车/支付单/轨迹) + sys_job(33-34)
+--      超时关单与自动确认收货
+--
+-- 订单状态语义(P-M1 重定义,2026-11-27;当时 mall_order 为空表无历史迁移):
+--   旧: 1待处理 2已确认 3已完成 4已取消
+--   新: 1待支付 2已支付 3已发货 4已完成 5已取消 6已关闭(超时)
+--
+-- ID 分配区间:sys_menu 1000-1005 / 2404-2406;sys_api 520-523 / 915-917;
+--             sys_job 33-34(须固化进 demo_baseline.sql,sys_job 在基线内)
+-- 执行方式:通过 DBX MCP 或 mysql 客户端逐段执行(多语句须拆单条);
+--          ALTER ADD COLUMN 重复执行报 Duplicate column,忽略即可。
+-- ============================================================
+
+-- ============================================================
+-- 1. 商城订单表
+-- ============================================================
+CREATE TABLE IF NOT EXISTS `mall_order` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `order_no` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '订单号(MO+日期+序号)',
+  `user_id` bigint unsigned NOT NULL DEFAULT '0' COMMENT '买家ID(mall_user;0=匿名)',
+  `customer_id` bigint unsigned DEFAULT NULL COMMENT '关联客户ID',
+  `contact_name` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '收货人姓名',
+  `contact_phone` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '联系电话',
+  `address` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '收货地址',
+  `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
+  `total_quantity` decimal(14,3) NOT NULL DEFAULT '0.000' COMMENT '总数量',
+  `total_amount` decimal(14,2) NOT NULL DEFAULT '0.00' COMMENT '总金额',
+  `discount_amount` decimal(14,2) NOT NULL DEFAULT '0.00' COMMENT '优惠券抵扣金额',
+  `coupon_no` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '使用的优惠券码',
+  `pay_channel` tinyint NOT NULL DEFAULT '0' COMMENT '支付通道 0未支付 1模拟 2微信JSAPI 3余额',
+  `pay_at` datetime(3) DEFAULT NULL COMMENT '支付时间',
+  `status` tinyint NOT NULL DEFAULT '1' COMMENT '1待处理 2已确认 3已完成 4已取消',
+  `shipping_company` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '物流公司',
+  `tracking_no` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '物流单号',
+  `ship_at` datetime(3) DEFAULT NULL COMMENT '发货时间',
+  `complete_at` datetime(3) DEFAULT NULL COMMENT '完成时间',
+  `close_reason` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '取消/关闭原因',
+  `expire_at` datetime(3) DEFAULT NULL COMMENT '支付截止(超时关单锚点)',
+  `psi_order_id` bigint unsigned DEFAULT NULL COMMENT '关联PSI销售单ID',
+  `created_at` datetime(3) DEFAULT NULL,
+  `updated_at` datetime(3) DEFAULT NULL,
+  `deleted_at` datetime(3) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_order_no` (`order_no`),
+  KEY `idx_mall_order_customer` (`customer_id`),
+  KEY `idx_mall_order_phone` (`contact_phone`),
+  KEY `idx_mall_order_deleted` (`deleted_at`),
+  KEY `idx_user` (`user_id`),
+  KEY `idx_status_expire` (`status`,`expire_at`)
+) ENGINE=InnoDB AUTO_INCREMENT=98 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='商城订单';
+
+CREATE TABLE IF NOT EXISTS `mall_order_item` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `order_id` bigint unsigned NOT NULL COMMENT '订单ID',
+  `product_id` bigint unsigned NOT NULL COMMENT '商品ID(crm_product)',
+  `sku_id` bigint unsigned NOT NULL DEFAULT '0' COMMENT '规格SKU ID',
+  `product_name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '商品名称快照',
+  `spec` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '规格描述快照',
+  `quantity` decimal(14,3) NOT NULL COMMENT '数量',
+  `unit_price` decimal(14,2) NOT NULL COMMENT '单价快照',
+  `amount` decimal(14,2) NOT NULL COMMENT '金额',
+  `created_at` datetime(3) DEFAULT NULL,
+  `updated_at` datetime(3) DEFAULT NULL,
+  `deleted_at` datetime(3) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_mall_item_order` (`order_id`),
+  KEY `idx_mall_item_deleted` (`deleted_at`),
+  KEY `idx_mall_order_item_sku_id` (`sku_id`)
+) ENGINE=InnoDB AUTO_INCREMENT=98 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='商城订单明细';
+
+-- ============================================================
+-- 2. sys_api —— 商城管理接口(公开接口 /mall/public/* 不走 RBAC,不登记)
+-- ============================================================
+DELETE FROM `sys_menu_api` WHERE `sys_menu_id` BETWEEN 1000 AND 1005;
+DELETE FROM `sys_role_menu` WHERE `sys_menu_id` BETWEEN 1000 AND 1005;
+DELETE FROM `sys_menu` WHERE `id` BETWEEN 1000 AND 1005;
+DELETE FROM `sys_api` WHERE `id` BETWEEN 520 AND 523;
+
+INSERT INTO `sys_api` (`id`, `path`, `method`, `group`, `description`, `created_at`, `updated_at`) VALUES
+  (520, '/mall/orders',                              'GET',  '商城-订单', '商城订单列表', NOW(3), NOW(3)),
+  (521, '/mall/orders/:id',                          'GET',  '商城-订单', '商城订单详情', NOW(3), NOW(3)),
+  (522, '/mall/orders/:id/status',                   'PUT',  '商城-订单', '商城订单状态流转', NOW(3), NOW(3)),
+  (523, '/mall/orders/:id/generate-sales-order',     'POST', '商城-订单', '商城订单手动生成销售单', NOW(3), NOW(3));
+
+-- ============================================================
+-- 3. sys_menu —— 顶级「商城管理」+ 商城订单页
+--    component 与 admin 前端 src/pages 路径对应:
+--    mall/order/index → src/pages/mall/order/index.tsx
+--    商品的上下架/价格维护继续用现有 CRM 产品管理页,不建商城商品页
+-- ============================================================
+INSERT INTO `sys_menu`
+  (`id`, `parent_id`, `name`, `path`, `component`, `icon`, `sort`, `type`, `permission`, `visible`, `status`, `created_at`, `updated_at`)
+VALUES
+  (1000, 0,    '商城管理', '', NULL, 'ShoppingCartOutlined', 10, 0, '', 1, 1, NOW(3), NOW(3)),
+  (1001, 1000, '商城订单', '/mall/order', 'mall/order/index', 'ShoppingCartOutlined', 1, 1, 'mall:order:list', 1, 1, NOW(3), NOW(3)),
+  (1002, 1001, '确认订单', NULL, NULL, NULL, 1, 2, 'mall:order:confirm',   1, 1, NOW(3), NOW(3)),
+  (1003, 1001, '完成订单', NULL, NULL, NULL, 2, 2, 'mall:order:finish',    1, 1, NOW(3), NOW(3)),
+  (1004, 1001, '取消订单', NULL, NULL, NULL, 3, 2, 'mall:order:cancel',    1, 1, NOW(3), NOW(3)),
+  (1005, 1001, '生成销售单', NULL, NULL, NULL, 4, 2, 'mall:order:generate', 1, 1, NOW(3), NOW(3));
+
+-- ============================================================
+-- 4. sys_menu_api —— 菜单(含按钮)与 API 关联
+-- ============================================================
+INSERT INTO `sys_menu_api` (`sys_menu_id`, `sys_api_id`) VALUES
+  (1001, 520),  -- 订单列表/详情菜单 → GET /mall/orders(+ :id 详情同菜单)
+  (1001, 521),
+  (1002, 522),  -- 确认/完成/取消共用状态流转接口(按目标状态校验)
+  (1003, 522),
+  (1004, 522),
+  (1005, 523);  -- 生成销售单 → POST /mall/orders/:id/generate-sales-order
+
+-- ============================================================
+-- 5. sys_role_menu —— 默认授权超管角色(id=1)
+-- ============================================================
+INSERT INTO `sys_role_menu` (`sys_role_id`, `sys_menu_id`)
+SELECT 1, m.id FROM `sys_menu` m WHERE m.id BETWEEN 1000 AND 1005
+ON DUPLICATE KEY UPDATE `sys_role_id` = VALUES(`sys_role_id`);
+
+-- ============================================================
+-- 6. sys_config —— mall_url 公开配置(App 端商城入口;正式商城域名部署后生效,
+--    私有化部署客户在后台「系统设置」改成自己的商城地址)
+-- ============================================================
+INSERT INTO `sys_config` (`group`, `key`, `name`, `value`, `type`, `is_public`, `editable`, `sort`, `remark`, `created_at`, `updated_at`)
+SELECT 'site', 'mall_url', '商城站点地址', 'https://mall.devlovecode.com', 'text', 1, 1, 60, 'App 端商城入口;私有化部署改为客户专属域名', NOW(3), NOW(3)
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `sys_config` WHERE `key` = 'mall_url');
+
+-- ═══════════════════════════════════════════════════════════════════════════
+-- [P-M1 2026-11-27] 商城垂直化升级地基批增量
+-- 存量 6 表 DDL 固化 + mall_order 加列 + 新增 4 表 + sys_job + 新按钮
+-- ═══════════════════════════════════════════════════════════════════════════
+
+-- ─────────────── A. 存量表 DDL 固化（IF NOT EXISTS;生产已有表不受影响） ───────────────
+
+CREATE TABLE IF NOT EXISTS `mall_user` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `phone` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '手机号(登录账号)',
+  `password` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '密码(bcrypt)',
+  `nickname` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '昵称',
+  `status` tinyint NOT NULL DEFAULT '1' COMMENT '1正常 2禁用',
+  `created_at` datetime(3) DEFAULT NULL,
+  `updated_at` datetime(3) DEFAULT NULL,
+  `deleted_at` datetime(3) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_mall_user_phone` (`phone`),
+  KEY `idx_mall_user_deleted` (`deleted_at`)
+) ENGINE=InnoDB AUTO_INCREMENT=31 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='商城买家账号(与sys_user员工体系隔离)';
+
+CREATE TABLE IF NOT EXISTS `mall_coupon` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `name` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '券名',
+  `threshold` decimal(14,2) NOT NULL DEFAULT '0.00' COMMENT '满X可用(0=无门槛)',
+  `discount` decimal(14,2) NOT NULL COMMENT '抵扣金额',
+  `total_count` int NOT NULL DEFAULT '0' COMMENT '发放总量',
+  `claimed` int NOT NULL DEFAULT '0' COMMENT '已领取数',
+  `per_user_limit` int NOT NULL DEFAULT '1' COMMENT '每人限领(含已用)',
+  `start_at` datetime(3) DEFAULT NULL COMMENT '生效开始(NULL=立即)',
+  `end_at` datetime(3) DEFAULT NULL COMMENT '生效结束(NULL=长期)',
+  `status` tinyint NOT NULL DEFAULT '1' COMMENT '1启用 2停用',
+  `created_at` datetime(3) DEFAULT NULL,
+  `updated_at` datetime(3) DEFAULT NULL,
+  `deleted_at` datetime(3) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_mall_coupon_status` (`status`),
+  KEY `idx_mall_coupon_deleted` (`deleted_at`)
+) ENGINE=InnoDB AUTO_INCREMENT=9018 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='商城优惠券模板';
+
+CREATE TABLE IF NOT EXISTS `mall_user_coupon` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` bigint unsigned NOT NULL COMMENT '买家ID(mall_user)',
+  `coupon_id` bigint unsigned NOT NULL COMMENT '券模板ID(mall_coupon)',
+  `coupon_no` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '唯一券码(C+yyyyMMdd+6位随机大写字母数字)',
+  `status` tinyint NOT NULL DEFAULT '1' COMMENT '1未使用 2已使用 3已过期',
+  `used_order_no` varchar(40) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '核销订单号',
+  `used_at` datetime(3) DEFAULT NULL COMMENT '核销时间',
+  `created_at` datetime(3) DEFAULT NULL,
+  `updated_at` datetime(3) DEFAULT NULL,
+  `deleted_at` datetime(3) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_user_coupon_no` (`coupon_no`),
+  KEY `idx_user_coupon_user` (`user_id`),
+  KEY `idx_mall_user_coupon_deleted` (`deleted_at`)
+) ENGINE=InnoDB AUTO_INCREMENT=19 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='商城买家券实例';
+
+CREATE TABLE IF NOT EXISTS `mall_promotion` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `name` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '活动名',
+  `product_id` bigint unsigned NOT NULL COMMENT '商品ID(crm_product)',
+  `promo_price` decimal(14,2) NOT NULL COMMENT '活动价',
+  `start_at` datetime(3) NOT NULL COMMENT '开始时间',
+  `end_at` datetime(3) NOT NULL COMMENT '结束时间',
+  `status` tinyint NOT NULL DEFAULT '1' COMMENT '1启用 2停用',
+  `created_at` datetime(3) DEFAULT NULL,
+  `updated_at` datetime(3) DEFAULT NULL,
+  `deleted_at` datetime(3) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_promotion_product` (`product_id`),
+  KEY `idx_mall_promotion_deleted` (`deleted_at`)
+) ENGINE=InnoDB AUTO_INCREMENT=9018 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='商城限时特价(同商品可多条历史活动,生效取窗口内最低价)';
+
+CREATE TABLE IF NOT EXISTS `mall_order_item` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `order_id` bigint unsigned NOT NULL COMMENT '订单ID',
+  `product_id` bigint unsigned NOT NULL COMMENT '商品ID(crm_product)',
+  `sku_id` bigint unsigned NOT NULL DEFAULT '0' COMMENT '规格SKU ID',
+  `product_name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '商品名称快照',
+  `spec` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '规格描述快照',
+  `quantity` decimal(14,3) NOT NULL COMMENT '数量',
+  `unit_price` decimal(14,2) NOT NULL COMMENT '单价快照',
+  `amount` decimal(14,2) NOT NULL COMMENT '金额',
+  `created_at` datetime(3) DEFAULT NULL,
+  `updated_at` datetime(3) DEFAULT NULL,
+  `deleted_at` datetime(3) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_mall_item_order` (`order_id`),
+  KEY `idx_mall_item_deleted` (`deleted_at`),
+  KEY `idx_mall_order_item_sku_id` (`sku_id`)
+) ENGINE=InnoDB AUTO_INCREMENT=98 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='商城订单明细';
+
+-- mall_order 的 IF NOT EXISTS 固化版(含新列)放在段 D,先加列再建表保持顺序无关。
+
+
+-- ─────────────── C. 新增 4 表 ───────────────
+
+CREATE TABLE IF NOT EXISTS `mall_address` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` bigint unsigned NOT NULL COMMENT '买家ID(mall_user)',
+  `contact_name` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '收货人姓名',
+  `contact_phone` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '联系电话',
+  `region` varchar(128) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '所在地区(省市区文本)',
+  `detail` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '详细地址',
+  `is_default` tinyint NOT NULL DEFAULT '0' COMMENT '1默认地址(每买家至多一条)',
+  `created_at` datetime(3) DEFAULT NULL,
+  `updated_at` datetime(3) DEFAULT NULL,
+  `deleted_at` datetime(3) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_user` (`user_id`)
+) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='买家收货地址簿';
+
+CREATE TABLE IF NOT EXISTS `mall_cart_item` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` bigint unsigned NOT NULL COMMENT '买家ID(mall_user)',
+  `product_id` bigint unsigned NOT NULL COMMENT '商品ID(crm_product)',
+  `sku_id` bigint unsigned NOT NULL DEFAULT '0' COMMENT '规格SKU ID(0=单规格默认)',
+  `quantity` decimal(14,3) NOT NULL COMMENT '数量',
+  `created_at` datetime(3) DEFAULT NULL,
+  `updated_at` datetime(3) DEFAULT NULL,
+  `deleted_at` datetime(3) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_user_sku` (`user_id`,`sku_id`),
+  KEY `idx_user_product` (`user_id`,`product_id`)
+) ENGINE=InnoDB AUTO_INCREMENT=16 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='服务端购物车(登录买家)';
+
+CREATE TABLE IF NOT EXISTS `mall_payment` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `payment_no` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '支付单号(MP+日期+序号)',
+  `order_no` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '商城订单号(mall_order)',
+  `channel` tinyint NOT NULL COMMENT '通道 1模拟 2微信JSAPI 3余额',
+  `amount` decimal(14,2) NOT NULL COMMENT '支付金额',
+  `status` tinyint NOT NULL DEFAULT '1' COMMENT '1待支付 2成功 3失败 4已退款',
+  `trade_no` varchar(128) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '渠道流水号(模拟通道 MOCK 前缀)',
+  `paid_at` datetime(3) DEFAULT NULL COMMENT '支付成功时间',
+  `created_at` datetime(3) DEFAULT NULL,
+  `updated_at` datetime(3) DEFAULT NULL,
+  `deleted_at` datetime(3) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_payment_no` (`payment_no`),
+  KEY `idx_order_no` (`order_no`),
+  KEY `idx_status_created` (`status`,`created_at`)
+) ENGINE=InnoDB AUTO_INCREMENT=11 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='商城支付单(统一落账)';
+
+CREATE TABLE IF NOT EXISTS `mall_order_track` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `order_no` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '商城订单号',
+  `content` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '轨迹内容(追加写)',
+  `created_at` datetime(3) DEFAULT NULL,
+  `updated_at` datetime(3) DEFAULT NULL,
+  `deleted_at` datetime(3) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_order_no` (`order_no`)
+) ENGINE=InnoDB AUTO_INCREMENT=57 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='商城订单轨迹';
+
+-- ─────────────── D. mall_order 固化版 DDL（新装环境直接建全新结构;
+--                    已有表走段 B 加列,IF NOT EXISTS 下本段对生产无操作） ───────────────
+
+CREATE TABLE IF NOT EXISTS `mall_order` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `order_no` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '订单号(MO+日期+序号)',
+  `user_id` bigint unsigned NOT NULL DEFAULT '0' COMMENT '买家ID(mall_user;0=匿名)',
+  `customer_id` bigint unsigned DEFAULT NULL COMMENT '关联客户ID',
+  `contact_name` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '收货人姓名',
+  `contact_phone` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '联系电话',
+  `address` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '收货地址',
+  `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
+  `total_quantity` decimal(14,3) NOT NULL DEFAULT '0.000' COMMENT '总数量',
+  `total_amount` decimal(14,2) NOT NULL DEFAULT '0.00' COMMENT '总金额',
+  `discount_amount` decimal(14,2) NOT NULL DEFAULT '0.00' COMMENT '优惠券抵扣金额',
+  `coupon_no` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '使用的优惠券码',
+  `pay_channel` tinyint NOT NULL DEFAULT '0' COMMENT '支付通道 0未支付 1模拟 2微信JSAPI 3余额',
+  `pay_at` datetime(3) DEFAULT NULL COMMENT '支付时间',
+  `status` tinyint NOT NULL DEFAULT '1' COMMENT '1待处理 2已确认 3已完成 4已取消',
+  `shipping_company` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '物流公司',
+  `tracking_no` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '物流单号',
+  `ship_at` datetime(3) DEFAULT NULL COMMENT '发货时间',
+  `complete_at` datetime(3) DEFAULT NULL COMMENT '完成时间',
+  `close_reason` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '取消/关闭原因',
+  `expire_at` datetime(3) DEFAULT NULL COMMENT '支付截止(超时关单锚点)',
+  `psi_order_id` bigint unsigned DEFAULT NULL COMMENT '关联PSI销售单ID',
+  `created_at` datetime(3) DEFAULT NULL,
+  `updated_at` datetime(3) DEFAULT NULL,
+  `deleted_at` datetime(3) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_order_no` (`order_no`),
+  KEY `idx_mall_order_customer` (`customer_id`),
+  KEY `idx_mall_order_phone` (`contact_phone`),
+  KEY `idx_mall_order_deleted` (`deleted_at`),
+  KEY `idx_user` (`user_id`),
+  KEY `idx_status_expire` (`status`,`expire_at`)
+) ENGINE=InnoDB AUTO_INCREMENT=98 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='商城订单';
+
+-- ─────────────── E. sys_job 种子(33-34;须固化进 demo_baseline.sql) ───────────────
+
+INSERT INTO `sys_job` (`id`,`job_name`,`job_group`,`cron_expression`,`bean_class`,`status`,`remark`)
+VALUES
+(33,'商城超时关单','商城','0 */5 * * * *','mall.order.close_expired',1,'关闭超30分钟未支付订单,回补优惠券(P-M1)'),
+(34,'商城自动确认收货','商城','0 0 * * * *','mall.order.auto_confirm',1,'已发货超7天自动确认收货(P-M1)')
+ON DUPLICATE KEY UPDATE `job_name`=VALUES(`job_name`),`cron_expression`=VALUES(`cron_expression`),`bean_class`=VALUES(`bean_class`),`status`=VALUES(`status`);
+
+-- ─────────────── F. 新接口 sys_api(915-917) + 按钮(2404-2406,挂 1001) + 绑定 + 授权 ───────────────
+
+INSERT INTO `sys_api` (`id`,`path`,`method`,`group`,`description`,`created_at`,`updated_at`) VALUES
+  (915,'/mall/orders/:id/ship','PUT','商城-订单','商城订单发货(录物流公司+单号)',NOW(3),NOW(3)),
+  (916,'/mall/orders/:id/mark-paid','PUT','商城-订单','商城订单确认收款(线下收款登记,待支付→已支付)',NOW(3),NOW(3)),
+  (917,'/mall/orders/:id/tracks','GET','商城-订单','商城订单轨迹列表',NOW(3),NOW(3))
+ON DUPLICATE KEY UPDATE `path`=VALUES(`path`),`method`=VALUES(`method`),`description`=VALUES(`description`);
+
+INSERT INTO `sys_menu` (`id`,`parent_id`,`name`,`path`,`component`,`icon`,`sort`,`type`,`permission`,`visible`,`status`,`created_at`,`updated_at`)
+VALUES
+  (2404,1001,'订单发货',NULL,NULL,NULL,5,2,'mall:order:ship',1,1,NOW(3),NOW(3)),
+  (2405,1001,'确认收款',NULL,NULL,NULL,6,2,'mall:order:mark-paid',1,1,NOW(3),NOW(3)),
+  (2406,1001,'订单轨迹',NULL,NULL,NULL,7,2,'mall:order:tracks',1,1,NOW(3),NOW(3))
+ON DUPLICATE KEY UPDATE `name`=VALUES(`name`),`parent_id`=VALUES(`parent_id`),`type`=VALUES(`type`),`permission`=VALUES(`permission`);
+
+INSERT INTO `sys_menu_api` (`sys_menu_id`,`sys_api_id`)
+VALUES (2404,915),(2405,916),(2406,917)
+ON DUPLICATE KEY UPDATE `sys_menu_id`=VALUES(`sys_menu_id`);
+
+INSERT INTO `sys_role_menu` (`sys_role_id`,`sys_menu_id`)
+VALUES (1,2404),(4,2404),(9,2404),(14,2404),
+       (1,2405),(4,2405),(9,2405),(14,2405),
+       (1,2406),(4,2406),(9,2406),(14,2406)
+ON DUPLICATE KEY UPDATE `sys_role_id`=VALUES(`sys_role_id`);
+
+-- ─────────────── G. casbin_rule 物化策略直插(R70 教训:重启仅 LoadPolicy 不物化
+--                    菜单变更,新 API 策略必须直插;幂等:先删后插同键) ───────────────
+
+DELETE FROM `casbin_rule`
+WHERE `ptype`='p' AND `v1` IN ('/mall/orders/:id/ship','/mall/orders/:id/mark-paid','/mall/orders/:id/cancel','/mall/orders/:id/tracks');
+
+INSERT INTO `casbin_rule` (`ptype`,`v0`,`v1`,`v2`) VALUES
+('p','super_admin','/mall/orders/:id/ship','PUT'),
+('p','super_admin','/mall/orders/:id/mark-paid','PUT'),
+('p','super_admin','/mall/orders/:id/cancel','PUT'),
+('p','super_admin','/mall/orders/:id/tracks','GET'),
+('p','sales_manager','/mall/orders/:id/ship','PUT'),
+('p','sales_manager','/mall/orders/:id/mark-paid','PUT'),
+('p','sales_manager','/mall/orders/:id/cancel','PUT'),
+('p','sales_manager','/mall/orders/:id/tracks','GET'),
+('p','sales_director','/mall/orders/:id/ship','PUT'),
+('p','sales_director','/mall/orders/:id/mark-paid','PUT'),
+('p','sales_director','/mall/orders/:id/cancel','PUT'),
+('p','sales_director','/mall/orders/:id/tracks','GET'),
+('p','demo','/mall/orders/:id/ship','PUT'),
+('p','demo','/mall/orders/:id/mark-paid','PUT'),
+('p','demo','/mall/orders/:id/cancel','PUT'),
+('p','demo','/mall/orders/:id/tracks','GET');
+-- ============================================================
+-- demo_seed.sql —— 公开演示数据集(P29 公开演示模式配套)
+--
+-- 用途: 给公开试用的 admin 账号一份"活的"演示数据(CRM 链路:线索→客户→商机→合同→回款),
+--       全部 DEMO- 前缀、归属 zhangsan(id=3),与 /p/demo 页口径一致;幂等(先按 DEMO 前缀删后插)。
+-- 依赖: crm_lead_pool/crm_customer_pool 有 is_default=1 默认公海;sys_user id=3 zhangsan。
+-- 执行: DBX 逐条执行;**本文件内容已同步并入 docs/sql/qztgo.sql 基线尾部**,
+--       每周 demoWeeklyReset 重放基线时会自动恢复本数据集。
+-- ============================================================
+
+-- ── 幂等清理(只清 DEMO 前缀,不碰真实/其他数据) ──
+DELETE FROM `crm_contract_payment_record` WHERE `contract_id` IN (SELECT id FROM crm_contract WHERE contract_no LIKE 'DEMO%');
+DELETE FROM `crm_contract_payment_plan` WHERE `contract_id` IN (SELECT id FROM crm_contract WHERE contract_no LIKE 'DEMO%');
+DELETE FROM `crm_contract` WHERE `contract_no` LIKE 'DEMO%';
+DELETE FROM `crm_opportunity` WHERE `opportunity_no` LIKE 'DEMO%';
+DELETE FROM `crm_customer` WHERE `customer_no` LIKE 'DEMO%';
+DELETE FROM `crm_lead` WHERE `lead_no` LIKE 'DEMO%';
+
+-- ── 线索 ×8(4 私海归 zhangsan + 4 公海;级别/来源/行业取字典值) ──
+INSERT INTO `crm_lead`
+  (`name`, `lead_no`, `contact_name`, `phone`, `email`, `company`, `level`, `source`, `status`, `industry`, `owner_id`, `in_pool`, `pool_id`, `remark`, `created_at`, `updated_at`)
+VALUES
+  ('DEMO-洛阳恒达机械(测试)', 'DEMOLH20261101001', '王经理', '13800000101', 'demo1@example.com', '洛阳恒达机械有限公司', 'B', '2', 1, '装备制造', 3, 0, NULL, '演示线索:询价一体化平台', NOW(3), NOW(3)),
+  ('DEMO-郑州华夏食品(测试)', 'DEMOLH20261101002', '李主管', '13800000102', 'demo2@example.com', '郑州华夏食品有限公司', 'A', '2', 2, '食品加工', 3, 0, NULL, '演示线索:多模块演示', NOW(3), NOW(3)),
+  ('DEMO-苏州精工科技(测试)', 'DEMOLH20261101003', '陈工', '13800000103', 'demo3@example.com', '苏州精工科技有限公司', 'A', '1', 2, '精密制造', 3, 0, NULL, '演示线索:审批+进销存全流程', NOW(3), NOW(3)),
+  ('DEMO-佛山通达商贸(测试)', 'DEMOLH20261101004', '林经理', '13800000104', 'demo4@example.com', '佛山市通达商贸有限公司', 'B', '3', 1, '批发零售', 3, 0, NULL, '演示线索:合同回款演示', NOW(3), NOW(3)),
+  ('DEMO-公海线索·合肥皖美包装', 'DEMOLH20261101005', '赵总', '13800000105', 'demo5@example.com', '合肥皖美包装有限公司', 'B', '1', 1, '包装印刷', NULL, 1, (SELECT id FROM crm_lead_pool WHERE is_default=1 AND deleted_at IS NULL LIMIT 1), '演示公海线索,可领取', NOW(3), NOW(3)),
+  ('DEMO-公海线索·东莞锦盛五金', 'DEMOLH20261101006', '黄厂长', '13800000106', 'demo6@example.com', '东莞市锦盛五金制品有限公司', 'C', '2', 1, '五金加工', NULL, 1, (SELECT id FROM crm_lead_pool WHERE is_default=1 AND deleted_at IS NULL LIMIT 1), '演示公海线索,可领取', NOW(3), NOW(3)),
+  ('DEMO-公海线索·无锡联信电子', 'DEMOLH20261101007', '周工', '13800000107', 'demo7@example.com', '无锡联信电子科技有限公司', 'B', '3', 1, '电子信息', NULL, 1, (SELECT id FROM crm_lead_pool WHERE is_default=1 AND deleted_at IS NULL LIMIT 1), '演示公海线索,可领取', NOW(3), NOW(3)),
+  ('DEMO-公海线索·常州瑞丰纺织', 'DEMOLH20261101008', '吴经理', '13800000108', 'demo8@example.com', '常州市瑞丰纺织有限公司', 'C', '1', 1, '纺织制造', NULL, 1, (SELECT id FROM crm_lead_pool WHERE is_default=1 AND deleted_at IS NULL LIMIT 1), '演示公海线索,可领取', NOW(3), NOW(3));
+
+-- ── 客户 ×5(3 私海归 zhangsan + 2 公海;customer_no 前缀 DEMOKH;crm_customer 无 remark 列) ──
+INSERT INTO `crm_customer`
+  (`name`, `customer_no`, `level`, `source`, `status`, `industry`, `owner_id`, `in_pool`, `pool_id`, `created_at`, `updated_at`)
+VALUES
+  ('DEMO-洛阳恒达机械有限公司(测试)', 'DEMOKH20261101001', 'A', '2', 1, '装备制造', 3, 0, NULL, NOW(3), NOW(3)),
+  ('DEMO-郑州华夏食品有限公司(测试)', 'DEMOKH20261101002', 'A', '2', 1, '食品加工', 3, 0, NULL, NOW(3), NOW(3)),
+  ('DEMO-苏州精工科技有限公司(测试)', 'DEMOKH20261101003', 'A', '1', 1, '精密制造', 3, 0, NULL, NOW(3), NOW(3)),
+  ('DEMO-公海客户·佛山通达商贸(测试)', 'DEMOKH20261101004', 'B', '3', 1, '批发零售', NULL, 1, (SELECT id FROM crm_customer_pool WHERE is_default=1 AND deleted_at IS NULL LIMIT 1), NOW(3), NOW(3)),
+  ('DEMO-公海客户·合肥皖美包装(测试)', 'DEMOKH20261101005', 'B', '1', 1, '包装印刷', NULL, 1, (SELECT id FROM crm_customer_pool WHERE is_default=1 AND deleted_at IS NULL LIMIT 1), NOW(3), NOW(3));
+
+-- ── 商机 ×4(归 zhangsan,阶段跨漏斗各档) ──
+INSERT INTO `crm_opportunity`
+  (`name`, `opportunity_no`, `customer_id`, `expected_amount`, `stage`, `probability`, `owner_id`, `description`, `created_at`, `updated_at`)
+VALUES
+  ('DEMO-恒达机械一体化平台采购(测试)', 'DEMOSJ20261101001', (SELECT id FROM crm_customer WHERE customer_no='DEMOKH20261101001'), 12000.00, 'PROSPECTING', 20, 3, '演示商机:初步接触', NOW(3), NOW(3)),
+  ('DEMO-华夏食品管理系统(测试)', 'DEMOSJ20261101002', (SELECT id FROM crm_customer WHERE customer_no='DEMOKH20261101002'), 8000.00, 'ANALYSIS', 40, 3, '演示商机:需求分析', NOW(3), NOW(3)),
+  ('DEMO-精工科技全模块部署(测试)', 'DEMOSJ20261101003', (SELECT id FROM crm_customer WHERE customer_no='DEMOKH20261101003'), 15000.00, 'PROPOSAL', 60, 3, '演示商机:方案报价', NOW(3), NOW(3)),
+  ('DEMO-通达商贸二期扩容(测试)', 'DEMOSJ20261101004', (SELECT id FROM crm_customer WHERE customer_no='DEMOKH20261101004'), 5000.00, 'NEGOTIATION', 80, 3, '演示商机:商务谈判', NOW(3), NOW(3));
+
+-- ── 合同 ×4(2 签署执行中+1 待审+1 赢单可回款;金额单位元) ──
+INSERT INTO `crm_contract`
+  (`name`, `contract_no`, `customer_id`, `opportunity_id`, `total_amount`, `received_amount`, `stage`, `owner_id`, `start_date`, `end_date`, `created_at`, `updated_at`)
+VALUES
+  ('DEMO-恒达机械平台实施合同(测试)', 'DEMOHT20261101001', (SELECT id FROM crm_customer WHERE customer_no='DEMOKH20261101001'), (SELECT id FROM crm_opportunity WHERE opportunity_no='DEMOSJ20261101001'), 12000.00, 0.00, 'APPROVAL', 3, '2026-11-15', '2027-11-14', NOW(3), NOW(3)),
+  ('DEMO-华夏食品年度服务合同(测试)', 'DEMOHT20261101002', (SELECT id FROM crm_customer WHERE customer_no='DEMOKH20261101002'), (SELECT id FROM crm_opportunity WHERE opportunity_no='DEMOSJ20261101002'), 8000.00, 4000.00, 'EXECUTING', 3, '2026-11-05', '2027-11-04', NOW(3), NOW(3)),
+  ('DEMO-精工科技部署服务合同(测试)', 'DEMOHT20261101003', (SELECT id FROM crm_customer WHERE customer_no='DEMOKH20261101003'), (SELECT id FROM crm_opportunity WHERE opportunity_no='DEMOSJ20261101003'), 15000.00, 15000.00, 'EXECUTING', 3, '2026-10-20', '2026-12-31', NOW(3), NOW(3)),
+  ('DEMO-通达商贸扩容合同(测试)', 'DEMOHT20261101004', (SELECT id FROM crm_customer WHERE customer_no='DEMOKH20261101004'), (SELECT id FROM crm_opportunity WHERE opportunity_no='DEMOSJ20261101004'), 5000.00, 0.00, 'SIGNED', 3, '2026-11-10', '2026-12-31', NOW(3), NOW(3));
+
+-- ── 回款计划 ×3 + 回款记录 ×1(记录须同步累计合同 received_amount) ──
+INSERT INTO `crm_contract_payment_plan`
+  (`contract_id`, `plan_date`, `plan_amount`, `remark`, `created_at`, `updated_at`)
+SELECT c.id, '2026-12-01', 6000.00, '演示回款计划:尾款', NOW(3), NOW(3) FROM crm_contract c WHERE c.contract_no='DEMOHT20261101001'
+UNION ALL
+SELECT c.id, '2026-11-20', 4000.00, '演示回款计划:第二期', NOW(3), NOW(3) FROM crm_contract c WHERE c.contract_no='DEMOHT20261101002'
+UNION ALL
+SELECT c.id, '2027-01-15', 9000.00, '演示回款计划:验收款', NOW(3), NOW(3) FROM crm_contract c WHERE c.contract_no='DEMOHT20261101003';
+
+INSERT INTO `crm_contract_payment_record`
+  (`contract_id`, `amount`, `received_date`, `method`, `remark`, `created_at`, `updated_at`)
+SELECT c.id, 4000.00, '2026-11-08', '银行转账', '演示回款:首付款', NOW(3), NOW(3) FROM crm_contract c WHERE c.contract_no='DEMOHT20261101002';
 
 -- ============================================================
 -- 2026-11-28 尾部追加:文件存储页权限集恢复 + 定时任务处理器下拉/桶概览接口权限
@@ -9592,3 +9571,804 @@ WHERE deleted_at IS NULL;
 UPDATE sys_site_config SET faq_json = JSON_ARRAY_INSERT(faq_json, '$[9]',
   CAST('{"q":"内部使用需要购买对象存储(OSS)或CDN吗?","a":"不需要。行简的文件存储驱动可插拔:内部使用默认本地磁盘,一台服务器+MySQL+Redis 即可运行,无云服务依赖、无按量流量费。只有需要对外门户(官网图片、商城商品图)或多地加速分发时,才建议选配对象存储(阿里云 OSS 或 S3 兼容)与 CDN 加速,均为后台可选配置、一键切换,不影响存量文件。"}' AS JSON))
 WHERE deleted_at IS NULL;
+
+-- ════════════════════════════════════════════════════════════════
+-- P-F9 轻量线索评分(2026-12-02):以下为 docs/sql/lead_score.sql 原文增量段
+-- ════════════════════════════════════════════════════════════════
+
+-- lead_score.sql P-F9 轻量线索评分:crm_lead 加评分列 + 评分配置(sys_config) + 定时任务(sys_job 35) + 重算接口权限(sys_api 920 + casbin)。
+-- 幂等:可重复执行(守卫 ALTER + WHERE NOT EXISTS + ON DUPLICATE KEY + 先删后插固定授权)。
+-- 执行方式:DBX MCP 连接「我的阿里云数据库」,database=qztgo,或手动 mysql qztgo < lead_score.sql。
+-- ID 区间:sys_api 920,sys_job 35,sys_config key=crm.lead.score_*,casbin 授权 4 销售角色(同 batch-assign 口径)。
+
+-- ======================================================================
+-- 1. crm_lead 加列:score(0-100) + last_scored_at
+-- ======================================================================
+
+
+-- ======================================================================
+-- 2. sys_config 评分开关 + 规则 JSON(group=crm;默认关,规则为官方推荐默认集)
+-- ======================================================================
+
+INSERT INTO `sys_config` (`group`, `key`, `name`, `value`, `type`, `is_public`, `editable`, `builtin`, `sort`, `remark`)
+SELECT 'crm', 'crm.lead.score_enabled', '线索评分开关', '0', 'bool', 0, 1, 1, 6, '开启后按评分规则定时/动作刷新线索评分并同步等级'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `sys_config` WHERE `key` = 'crm.lead.score_enabled');
+
+INSERT INTO `sys_config` (`group`, `key`, `name`, `value`, `type`, `is_public`, `editable`, `builtin`, `sort`, `remark`)
+SELECT 'crm', 'crm.lead.score_rules', '线索评分规则', '{"sync_level":true,"threshold_a":80,"threshold_b":60,"rules":[{"name":"官网留言来源","dimension":"source","op":"eq","value":"官网留言","score":15,"enabled":true},{"name":"抖音广告来源","dimension":"source","op":"eq","value":"抖音广告","score":10,"enabled":true},{"name":"留了手机号","dimension":"has_phone","op":"eq","value":"1","score":5,"enabled":true},{"name":"近7天有跟进","dimension":"follow_7d","op":"gte","value":"1","score":15,"enabled":true},{"name":"近30天跟进≥3次","dimension":"follow_30d","op":"gte","value":"3","score":10,"enabled":true},{"name":"累计跟进≥5次","dimension":"follow_total","op":"gte","value":"5","score":5,"enabled":true},{"name":"30天未互动衰减","dimension":"idle_days","op":"gt","value":"30","score":-10,"enabled":true}]}', 'json', 0, 1, 1, 7, '评分维度与加减分规则;等级阈值 A/B;命中求和后截断到 0-100'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `sys_config` WHERE `key` = 'crm.lead.score_rules');
+
+-- ======================================================================
+-- 3. sys_job id=35 线索评分刷新(每日 02:30,避开 02:00 公海回收与 03:00 演示重置)
+-- ======================================================================
+
+INSERT INTO `sys_job` (`id`, `job_name`, `job_group`, `cron_expression`, `bean_class`, `status`, `remark`)
+VALUES (35, '线索评分刷新', 'crm', '0 30 2 * * *', 'crm.lead.score', 1, 'P-F9 线索评分:按评分规则全量重算并同步等级;总开关 crm.lead.score_enabled 关闭时跳过')
+ON DUPLICATE KEY UPDATE `job_name` = VALUES(`job_name`), `cron_expression` = VALUES(`cron_expression`), `bean_class` = VALUES(`bean_class`), `remark` = VALUES(`remark`);
+
+-- ======================================================================
+-- 4. sys_api 920 + casbin 授权(重算接口;/crm/leads/rescore POST)
+-- ======================================================================
+
+INSERT INTO `sys_api` (`id`, `path`, `method`, `group`, `description`)
+VALUES (920, '/crm/leads/rescore', 'POST', 'crm', '线索评分批量重算')
+ON DUPLICATE KEY UPDATE `path` = VALUES(`path`), `method` = VALUES(`method`), `group` = VALUES(`group`), `description` = VALUES(`description`);
+
+DELETE FROM `casbin_rule` WHERE `ptype` = 'p' AND `v1` = '/crm/leads/rescore';
+INSERT INTO `casbin_rule` (`ptype`, `v0`, `v1`, `v2`) VALUES
+('p', 'sale', '/crm/leads/rescore', 'POST'),
+('p', 'sales_director', '/crm/leads/rescore', 'POST'),
+('p', 'sales_manager', '/crm/leads/rescore', 'POST'),
+('p', 'test_role', '/crm/leads/rescore', 'POST');
+
+-- ════════════════════════════════════════════════════════════════
+-- P-F12 客户价值分析 RFM(2026-12-02):以下为 docs/sql/customer_value.sql 原文增量段
+-- ════════════════════════════════════════════════════════════════
+
+-- customer_value.sql P-F12 客户价值分析(RFM):物化表 + 阈值配置 + 定时任务(sys_job 36) + 页面菜单(sys_menu 2410) + 接口权限(sys_api 921-923 + casbin)。
+-- 幂等:可重复执行(CREATE TABLE IF NOT EXISTS + WHERE NOT EXISTS + ON DUPLICATE KEY + 先删后插固定授权)。
+-- 执行方式:DBX MCP 连接「我的阿里云数据库」,database=qztgo,或手动 mysql qztgo < customer_value.sql。
+-- ID 区间:sys_api 921-923,sys_job 36,sys_menu 2410,sys_config key=crm.rfm.thresholds,菜单授 super_admin(1)/sales_manager(4)/sales_director(9)。
+
+-- ======================================================================
+-- 1. 建表 crm_customer_value(每客户一行,job/手动全量重建)
+-- ======================================================================
+
+CREATE TABLE IF NOT EXISTS `crm_customer_value` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `customer_id` bigint unsigned NOT NULL COMMENT '客户ID',
+  `customer_name` varchar(255) NOT NULL COMMENT '客户名称',
+  `owner_id` bigint unsigned NULL DEFAULT NULL COMMENT '负责人ID(公海客户为NULL)',
+  `last_payment_date` date NULL DEFAULT NULL COMMENT '最近回款日期(从未回款为NULL)',
+  `r_days` int NULL DEFAULT NULL COMMENT '距最近回款天数(从未回款为NULL)',
+  `contract_count` int NOT NULL DEFAULT 0 COMMENT '未软删合同数(F)',
+  `total_amount` decimal(14,2) NOT NULL DEFAULT 0 COMMENT '累计回款金额(M)',
+  `r_level` tinyint NOT NULL DEFAULT 0 COMMENT 'R高低(1高 0低)',
+  `f_level` tinyint NOT NULL DEFAULT 0 COMMENT 'F高低(1高 0低)',
+  `m_level` tinyint NOT NULL DEFAULT 0 COMMENT 'M高低(1高 0低)',
+  `segment` varchar(32) NOT NULL DEFAULT '' COMMENT '八象限分层',
+  `computed_at` datetime NULL DEFAULT NULL COMMENT '计算时间',
+  `created_at` datetime(3) NULL DEFAULT NULL,
+  `updated_at` datetime(3) NULL DEFAULT NULL,
+  `deleted_at` datetime(3) NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_customer` (`customer_id`),
+  KEY `idx_segment` (`segment`),
+  KEY `idx_owner` (`owner_id`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '客户价值分析物化表(RFM,P-F12)';
+
+-- ======================================================================
+-- 2. sys_config 阈值(group=crm)
+-- ======================================================================
+
+INSERT INTO `sys_config` (`group`, `key`, `name`, `value`, `type`, `is_public`, `editable`, `builtin`, `sort`, `remark`)
+SELECT 'crm', 'crm.rfm.thresholds', 'RFM价值分层阈值', '{"r_days":90,"f_count":2,"m_amount":10000}', 'json', 0, 1, 1, 8, 'R=距最近回款天数≤r_days为高;F=合同数≥f_count为高;M=累计回款≥m_amount为高'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `sys_config` WHERE `key` = 'crm.rfm.thresholds');
+
+-- ======================================================================
+-- 3. sys_job id=36 客户价值刷新(每日 03:10,避开 02:30 评分与周一 03:00 演示重置)
+-- ======================================================================
+
+INSERT INTO `sys_job` (`id`, `job_name`, `job_group`, `cron_expression`, `bean_class`, `status`, `remark`)
+VALUES (36, '客户价值分析刷新', 'crm', '0 10 3 * * *', 'crm.customer_value.refresh', 1, 'P-F12 客户价值 RFM:全量聚合合同数/累计回款/最近回款并重建物化表')
+ON DUPLICATE KEY UPDATE `job_name` = VALUES(`job_name`), `cron_expression` = VALUES(`cron_expression`), `bean_class` = VALUES(`bean_class`), `remark` = VALUES(`remark`);
+
+-- ======================================================================
+-- 4. sys_api 921-923 + casbin(管理层视角,页面仅授销售管理层与超管)
+-- ======================================================================
+
+INSERT INTO `sys_api` (`id`, `path`, `method`, `group`, `description`)
+VALUES (921, '/crm/customer-values', 'GET', 'crm', '客户价值分页(P-F12)')
+ON DUPLICATE KEY UPDATE `path` = VALUES(`path`), `method` = VALUES(`method`), `group` = VALUES(`group`), `description` = VALUES(`description`);
+INSERT INTO `sys_api` (`id`, `path`, `method`, `group`, `description`)
+VALUES (922, '/crm/customer-values/distribution', 'GET', 'crm', '客户价值八象限分布(P-F12)')
+ON DUPLICATE KEY UPDATE `path` = VALUES(`path`), `method` = VALUES(`method`), `group` = VALUES(`group`), `description` = VALUES(`description`);
+INSERT INTO `sys_api` (`id`, `path`, `method`, `group`, `description`)
+VALUES (923, '/crm/customer-values/refresh', 'POST', 'crm', '客户价值手动重算(P-F12)')
+ON DUPLICATE KEY UPDATE `path` = VALUES(`path`), `method` = VALUES(`method`), `group` = VALUES(`group`), `description` = VALUES(`description`);
+
+DELETE FROM `casbin_rule` WHERE `ptype` = 'p' AND `v1` IN ('/crm/customer-values', '/crm/customer-values/distribution', '/crm/customer-values/refresh');
+INSERT INTO `casbin_rule` (`ptype`, `v0`, `v1`, `v2`) VALUES
+('p', 'super_admin', '/crm/customer-values', 'GET'),
+('p', 'super_admin', '/crm/customer-values/distribution', 'GET'),
+('p', 'super_admin', '/crm/customer-values/refresh', 'POST'),
+('p', 'sales_director', '/crm/customer-values', 'GET'),
+('p', 'sales_director', '/crm/customer-values/distribution', 'GET'),
+('p', 'sales_director', '/crm/customer-values/refresh', 'POST'),
+('p', 'sales_manager', '/crm/customer-values', 'GET'),
+('p', 'sales_manager', '/crm/customer-values/distribution', 'GET'),
+('p', 'sales_manager', '/crm/customer-values/refresh', 'POST');
+
+-- ======================================================================
+-- 5. sys_menu 2410 客户价值分析(挂 128 客户管理目录,sort 20) + role_menu
+-- ======================================================================
+
+INSERT INTO `sys_menu` (`id`, `parent_id`, `name`, `path`, `component`, `icon`, `sort`, `type`, `permission`, `visible`, `status`)
+VALUES (2410, 128, '客户价值分析', '/crm/customer-value', 'crm/customer-value/index', 'FundOutlined', 20, 1, '', 1, 1)
+ON DUPLICATE KEY UPDATE `name` = VALUES(`name`), `path` = VALUES(`path`), `component` = VALUES(`component`), `icon` = VALUES(`icon`), `sort` = VALUES(`sort`), `type` = VALUES(`type`), `visible` = VALUES(`visible`), `status` = VALUES(`status`);
+
+INSERT IGNORE INTO `sys_role_menu` (`sys_role_id`, `sys_menu_id`) VALUES (1, 2410), (4, 2410), (9, 2410);
+
+-- ════════════════════════════════════════════════════════════════
+-- P3 全渠道线索中心(2026-12-03):以下为 docs/sql/marketing_forms.sql 原文增量段
+-- ════════════════════════════════════════════════════════════════
+
+-- marketing_forms.sql P3 全渠道线索中心:表单渠道表 + 线索池表 + 菜单(sys_menu 2411-2412) + 接口权限(sys_api 924-930 + casbin super_admin)。
+-- 幂等:可重复执行(CREATE TABLE IF NOT EXISTS + ON DUPLICATE KEY + INSERT IGNORE + 先删后插固定授权)。
+-- 执行方式:DBX MCP 连接「我的阿里云数据库」,database=qztgo,或手动 mysql qztgo < marketing_forms.sql。
+-- ID 区间:sys_api 924-930,sys_menu 2411-2412(挂 980 营销目录,与既有口径一致仅授 super_admin 角色 1)。
+
+-- ======================================================================
+-- 1. 建表 marketing_form_channel + marketing_pool_lead
+-- ======================================================================
+
+CREATE TABLE IF NOT EXISTS `marketing_form_channel` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `name` varchar(64) NOT NULL COMMENT '渠道名(转CRM线索时作为来源source)',
+  `token` varchar(64) NOT NULL COMMENT '提交凭证(URL路径段,32位随机hex)',
+  `remark` varchar(255) NULL DEFAULT NULL COMMENT '备注',
+  `enabled` tinyint NOT NULL DEFAULT 1 COMMENT '1启用 0停用(停用后公开提交拒绝)',
+  `created_by` bigint unsigned NULL DEFAULT NULL COMMENT '创建人',
+  `created_at` datetime(3) NULL DEFAULT NULL,
+  `updated_at` datetime(3) NULL DEFAULT NULL,
+  `deleted_at` datetime(3) NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_token` (`token`),
+  KEY `idx_enabled` (`enabled`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '表单渠道(P3全渠道线索中心)';
+
+CREATE TABLE IF NOT EXISTS `marketing_pool_lead` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `channel_id` bigint unsigned NOT NULL COMMENT '渠道ID',
+  `channel_name` varchar(64) NOT NULL COMMENT '渠道名(冗余)',
+  `name` varchar(64) NOT NULL COMMENT '姓名',
+  `phone` varchar(30) NULL DEFAULT NULL COMMENT '电话',
+  `email` varchar(100) NULL DEFAULT NULL COMMENT '邮箱',
+  `company` varchar(255) NULL DEFAULT NULL COMMENT '公司',
+  `message` text NULL COMMENT '留言内容',
+  `source_url` varchar(255) NULL DEFAULT NULL COMMENT '提交来源页URL',
+  `ip` varchar(64) NULL DEFAULT NULL COMMENT '提交IP',
+  `status` tinyint NOT NULL DEFAULT 0 COMMENT '0待处理 1已转CRM 2已忽略',
+  `crm_lead_id` bigint unsigned NULL DEFAULT NULL COMMENT '转化后的CRM线索ID',
+  `created_at` datetime(3) NULL DEFAULT NULL,
+  `updated_at` datetime(3) NULL DEFAULT NULL,
+  `deleted_at` datetime(3) NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_channel` (`channel_id`),
+  KEY `idx_status` (`status`),
+  KEY `idx_phone` (`phone`),
+  KEY `idx_crm_lead` (`crm_lead_id`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '表单渠道线索池(P3全渠道线索中心)';
+
+-- ======================================================================
+-- 2. sys_api 924-930(公开提交端点不登记 sys_api,同 mall/public 口径)
+-- ======================================================================
+
+INSERT INTO `sys_api` (`id`, `path`, `method`, `group`, `description`)
+VALUES (924, '/marketing/channels', 'GET', 'marketing', '表单渠道列表(P3)')
+ON DUPLICATE KEY UPDATE `path` = VALUES(`path`), `method` = VALUES(`method`), `group` = VALUES(`group`), `description` = VALUES(`description`);
+INSERT INTO `sys_api` (`id`, `path`, `method`, `group`, `description`)
+VALUES (925, '/marketing/channels', 'POST', 'marketing', '创建表单渠道(P3)')
+ON DUPLICATE KEY UPDATE `path` = VALUES(`path`), `method` = VALUES(`method`), `group` = VALUES(`group`), `description` = VALUES(`description`);
+INSERT INTO `sys_api` (`id`, `path`, `method`, `group`, `description`)
+VALUES (926, '/marketing/channels/:id', 'PUT', 'marketing', '编辑表单渠道(P3)')
+ON DUPLICATE KEY UPDATE `path` = VALUES(`path`), `method` = VALUES(`method`), `group` = VALUES(`group`), `description` = VALUES(`description`);
+INSERT INTO `sys_api` (`id`, `path`, `method`, `group`, `description`)
+VALUES (927, '/marketing/channels/:id', 'DELETE', 'marketing', '删除表单渠道(P3)')
+ON DUPLICATE KEY UPDATE `path` = VALUES(`path`), `method` = VALUES(`method`), `group` = VALUES(`group`), `description` = VALUES(`description`);
+INSERT INTO `sys_api` (`id`, `path`, `method`, `group`, `description`)
+VALUES (928, '/marketing/pool-leads', 'GET', 'marketing', '线索池分页(P3)')
+ON DUPLICATE KEY UPDATE `path` = VALUES(`path`), `method` = VALUES(`method`), `group` = VALUES(`group`), `description` = VALUES(`description`);
+INSERT INTO `sys_api` (`id`, `path`, `method`, `group`, `description`)
+VALUES (929, '/marketing/pool-leads/:id/convert', 'POST', 'marketing', '池线索转CRM(P3)')
+ON DUPLICATE KEY UPDATE `path` = VALUES(`path`), `method` = VALUES(`method`), `group` = VALUES(`group`), `description` = VALUES(`description`);
+INSERT INTO `sys_api` (`id`, `path`, `method`, `group`, `description`)
+VALUES (930, '/marketing/pool-leads/:id/ignore', 'POST', 'marketing', '忽略池线索(P3)')
+ON DUPLICATE KEY UPDATE `path` = VALUES(`path`), `method` = VALUES(`method`), `group` = VALUES(`group`), `description` = VALUES(`description`);
+
+-- ======================================================================
+-- 3. casbin(super_admin 全量 7 条;营销菜单既有口径仅授超管)
+-- ======================================================================
+
+DELETE FROM `casbin_rule` WHERE `ptype` = 'p' AND v1 IN ('/marketing/channels', '/marketing/channels/:id', '/marketing/pool-leads', '/marketing/pool-leads/:id/convert', '/marketing/pool-leads/:id/ignore');
+INSERT INTO `casbin_rule` (`ptype`, `v0`, `v1`, `v2`) VALUES
+('p', 'super_admin', '/marketing/channels', 'GET'),
+('p', 'super_admin', '/marketing/channels', 'POST'),
+('p', 'super_admin', '/marketing/channels/:id', 'PUT'),
+('p', 'super_admin', '/marketing/channels/:id', 'DELETE'),
+('p', 'super_admin', '/marketing/pool-leads', 'GET'),
+('p', 'super_admin', '/marketing/pool-leads/:id/convert', 'POST'),
+('p', 'super_admin', '/marketing/pool-leads/:id/ignore', 'POST');
+
+-- ======================================================================
+-- 4. sys_menu 2411-2412(挂 980 营销目录) + role_menu
+-- ======================================================================
+
+INSERT INTO `sys_menu` (`id`, `parent_id`, `name`, `path`, `component`, `icon`, `sort`, `type`, `permission`, `visible`, `status`)
+VALUES (2411, 980, '表单渠道', '/marketing/channel', 'marketing/channel/index', 'SendOutlined', 4, 1, '', 1, 1)
+ON DUPLICATE KEY UPDATE `name` = VALUES(`name`), `path` = VALUES(`path`), `component` = VALUES(`component`), `icon` = VALUES(`icon`), `sort` = VALUES(`sort`), `type` = VALUES(`type`), `visible` = VALUES(`visible`), `status` = VALUES(`status`);
+INSERT INTO `sys_menu` (`id`, `parent_id`, `name`, `path`, `component`, `icon`, `sort`, `type`, `permission`, `visible`, `status`)
+VALUES (2412, 980, '线索池', '/marketing/pool-lead', 'marketing/pool-lead/index', 'InboxOutlined', 5, 1, '', 1, 1)
+ON DUPLICATE KEY UPDATE `name` = VALUES(`name`), `path` = VALUES(`path`), `component` = VALUES(`component`), `icon` = VALUES(`icon`), `sort` = VALUES(`sort`), `type` = VALUES(`type`), `visible` = VALUES(`visible`), `status` = VALUES(`status`);
+
+INSERT IGNORE INTO `sys_role_menu` (`sys_role_id`, `sys_menu_id`) VALUES (1, 2411), (1, 2412);
+
+-- ════════════════════════════════════════════════════════════════
+-- P5 AI 测评获客钩子(2026-12-03):以下为 docs/sql/marketing_assessment.sql 原文增量段
+-- ════════════════════════════════════════════════════════════════
+
+-- marketing_assessment.sql P5 AI 测评获客钩子:测评记录表 + 内置留资渠道行「AI健康度测评」(P3 线索池渠道)。
+-- 幂等:可重复执行(CREATE TABLE IF NOT EXISTS + WHERE NOT EXISTS)。
+-- 执行方式:DBX MCP 连接「我的阿里云数据库」,database=qztgo,或手动 mysql qztgo < marketing_assessment.sql。
+-- 说明:测评三个端点均为公开接口(免登+IP 频控),按 mall/public 口径不登记 sys_api;admin 侧无新页面(留资进 P3 线索池,复用线索池页管理)。
+
+-- ======================================================================
+-- 1. 建表 marketing_assessment
+-- ======================================================================
+
+CREATE TABLE IF NOT EXISTS `marketing_assessment` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `answers_json` varchar(64) NOT NULL COMMENT '答案JSON数组(6元素,每题选项下标0-3)',
+  `total_score` int NOT NULL DEFAULT 0 COMMENT '总分(0-100,规则归一化)',
+  `level` varchar(32) NULL DEFAULT NULL COMMENT '分级(起步期/成长期/成熟期/标杆期)',
+  `dimension_scores_json` varchar(64) NULL DEFAULT NULL COMMENT '维度得分JSON数组(6元素,0-8)',
+  `summary` text NULL COMMENT '总评(LLM降级时为模板文案)',
+  `suggestions_json` text NULL COMMENT '建议JSON数组(3条)',
+  `llm_used` tinyint NOT NULL DEFAULT 0 COMMENT '1=LLM生成 0=降级模板',
+  `name` varchar(64) NULL DEFAULT NULL COMMENT '留资姓名',
+  `phone` varchar(30) NULL DEFAULT NULL COMMENT '留资电话',
+  `company` varchar(255) NULL DEFAULT NULL COMMENT '留资公司',
+  `contacted_at` datetime NULL DEFAULT NULL COMMENT '留资时间',
+  `pool_lead_id` bigint unsigned NULL DEFAULT NULL COMMENT '写入线索池的池行ID',
+  `created_at` datetime(3) NULL DEFAULT NULL,
+  `updated_at` datetime(3) NULL DEFAULT NULL,
+  `deleted_at` datetime(3) NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_pool_lead` (`pool_lead_id`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = 'CRM健康度自测记录(P5 AI测评获客钩子)';
+
+-- ======================================================================
+-- 2. 内置留资渠道行(P3 线索池渠道;token 为占位,内置渠道不走公开提交 URL)
+-- ======================================================================
+
+INSERT INTO `marketing_form_channel` (`name`, `token`, `remark`, `enabled`, `created_by`)
+SELECT 'AI健康度测评', 'p5-assessment-builtin-0000000000000000', 'P5 内置渠道:官网测评留资自动写入,不走公开提交URL', 1, 1
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `marketing_form_channel` WHERE `name` = 'AI健康度测评' AND `deleted_at` IS NULL);
+-- R78 回归修复固化段(2026-12-03)——当日回归 D1/D2/D3+P2 修复
+-- 幂等:ON DUPLICATE KEY / WHERE NOT EXISTS / 条件 UPDATE,可重复执行
+-- ======================================================================
+
+-- R78-D1(P1):P-F9 线索评分开关必须为开(基线种子原为 0,12-01 重置后评分链静默失效)
+UPDATE `sys_config` SET `value` = '1' WHERE `key` = 'crm.lead.score_enabled' AND `value` <> '1';
+
+-- R78-D2(P2):P3 全渠道线索中心授权缺口——表单渠道/线索池/同步日志授 sales_director(菜单2411/2412)
+INSERT INTO `casbin_rule` (`ptype`, `v0`, `v1`, `v2`) VALUES
+('p', 'sales_director', '/marketing/channels', 'GET'),
+('p', 'sales_director', '/marketing/channels', 'POST'),
+('p', 'sales_director', '/marketing/pool-leads', 'GET'),
+('p', 'sales_director', '/marketing/pool-leads/:id/convert', 'POST'),
+('p', 'sales_director', '/marketing/pool-leads/:id/ignore', 'POST'),
+('p', 'sales_director', '/marketing/logs', 'GET'),
+('p', 'sales_director', '/marketing/logs/:id', 'GET'),
+('p', 'sales_director', '/marketing/accounts', 'GET')
+AS new_row
+ON DUPLICATE KEY UPDATE `v2` = new_row.v2;
+INSERT INTO `sys_role_menu` (`sys_role_id`, `sys_menu_id`) VALUES (9, 2411), (9, 2412) AS nr
+ON DUPLICATE KEY UPDATE `sys_menu_id` = nr.sys_menu_id;
+
+-- R78-D3(P2):网盘分享授权缺口——/cloud/shares 全角色 403,补 sales_director + employee
+INSERT INTO `casbin_rule` (`ptype`, `v0`, `v1`, `v2`) VALUES
+('p', 'sales_director', '/cloud/shares', 'POST'),
+('p', 'sales_director', '/cloud/shares', 'GET'),
+('p', 'sales_director', '/cloud/shares/:id', 'DELETE'),
+('p', 'employee', '/cloud/shares', 'POST'),
+('p', 'employee', '/cloud/shares', 'GET'),
+('p', 'employee', '/cloud/shares/:id', 'DELETE')
+AS new_row2
+ON DUPLICATE KEY UPDATE `v2` = new_row2.v2;
+
+-- R78-P2-2:福利价截止日期漏网载体——crm_product#1 描述仍写「2026 年底前签约有效」
+UPDATE `crm_product`
+SET `description` = REPLACE(REPLACE(`description`, '年末福利价，2026 年底前签约有效', '福利价，2027 年 3 月 31 日前签约有效'), '年末福利价,2026 年底前签约有效', '福利价,2027 年 3 月 31 日前签约有效')
+WHERE `name` = '行简一体化管理平台' AND `description` LIKE '%2026 年底%';
+
+-- R78-P2-3:夹具测试商品 id=191「产品」(¥500,000) 不进基线;每周重置后若重现按此清理
+UPDATE `crm_product` SET `deleted_at` = NOW() WHERE `id` = 191 AND `deleted_at` IS NULL;
+
+-- ======================================================================
+-- 增量段 基线补齐 8 张历史外表(2026-12-03,数据库冗余清理第一批配套)
+-- cloud_share/im_*3/sys_connect_code/workflow_*2/crm_product_category 此前不在任何基线,
+-- 依赖「重置不触碰基线外表」的免疫特性存活(R65/IM 记忆口径);新环境单文件建库会缺这 8 张表。
+-- 用 IF NOT EXISTS 且不带 DROP:已有库重放时自动跳过(免疫语义不变),新库建表补齐。
+-- DDL 取自 2026-12-03 线上 mysqldump --no-data;新环境如需种子另执行
+-- product_category.sql / workflow_demo_seeds.sql 等(本基线不含其数据)。
+-- ======================================================================
+CREATE TABLE IF NOT EXISTS `cloud_share` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `token` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '分享令牌(43位base64url)',
+  `file_id` bigint unsigned NOT NULL COMMENT '被分享的文件ID',
+  `owner_id` bigint unsigned NOT NULL COMMENT '创建人(分享所有者)',
+  `extract_code` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '提取码(可空)',
+  `expire_at` datetime NOT NULL COMMENT '过期时间',
+  `disabled` tinyint NOT NULL DEFAULT '0' COMMENT '0正常 1=已取消',
+  `download_count` int NOT NULL DEFAULT '0' COMMENT '累计下载次数',
+  `created_at` datetime(3) DEFAULT NULL,
+  `updated_at` datetime(3) DEFAULT NULL,
+  `deleted_at` datetime(3) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_token` (`token`),
+  KEY `idx_cloud_share_file_id` (`file_id`),
+  KEY `idx_cloud_share_owner_id` (`owner_id`),
+  KEY `idx_cloud_share_deleted_at` (`deleted_at`)
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='网盘文件分享';
+
+CREATE TABLE IF NOT EXISTS `crm_product_category` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `parent_id` bigint unsigned NOT NULL DEFAULT '0' COMMENT '父分类ID(0=顶层)',
+  `name` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '分类名称(同层唯一)',
+  `sort` int NOT NULL DEFAULT '0' COMMENT '排序号(升序)',
+  `status` tinyint NOT NULL DEFAULT '1' COMMENT '1启用 2停用',
+  `created_at` datetime(3) DEFAULT NULL,
+  `updated_at` datetime(3) DEFAULT NULL,
+  `deleted_at` datetime(3) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_parent_name` (`parent_id`,`name`),
+  KEY `idx_crm_product_category_deleted_at` (`deleted_at`)
+) ENGINE=InnoDB AUTO_INCREMENT=15 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='CRM产品分类树';
+
+CREATE TABLE IF NOT EXISTS `im_conversation` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `type` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '会话类型:single/group',
+  `name` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT '' COMMENT '会话名称(群名;单聊为空,前端按对端昵称展示)',
+  `owner_id` bigint unsigned NOT NULL DEFAULT '0' COMMENT '所有者用户ID(单聊=发起人,群聊=创建人)',
+  `conv_key` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '会话幂等键(single=min_max,group=NULL;唯一索引对 NULL 不去重)',
+  `last_message_id` bigint unsigned NOT NULL DEFAULT '0' COMMENT '最新消息ID(列表冗余展示)',
+  `last_message_at` datetime(3) DEFAULT NULL COMMENT '最新消息时间(会话列表排序字段,无消息为NULL排最后)',
+  `created_at` datetime(3) DEFAULT NULL,
+  `updated_at` datetime(3) DEFAULT NULL,
+  `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_conv_key` (`conv_key`),
+  KEY `idx_im_conversation_type` (`type`),
+  KEY `idx_im_conversation_owner` (`owner_id`),
+  KEY `idx_im_conversation_last_message_at` (`last_message_at`),
+  KEY `idx_im_conversation_deleted_at` (`deleted_at`)
+) ENGINE=InnoDB AUTO_INCREMENT=20 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='IM 会话';
+
+CREATE TABLE IF NOT EXISTS `im_conversation_member` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `conversation_id` bigint unsigned NOT NULL COMMENT '会话ID',
+  `user_id` bigint unsigned NOT NULL COMMENT '成员用户ID(sys_user)',
+  `last_read_message_id` bigint unsigned NOT NULL DEFAULT '0' COMMENT '已读游标(已读到的最大消息ID)',
+  `created_at` datetime(3) DEFAULT NULL,
+  `updated_at` datetime(3) DEFAULT NULL,
+  `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(预留规范列;成员退出实际走硬删除)',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_conv_member` (`conversation_id`,`user_id`),
+  KEY `idx_im_conversation_member_user` (`user_id`),
+  KEY `idx_im_conversation_member_deleted_at` (`deleted_at`)
+) ENGINE=InnoDB AUTO_INCREMENT=54 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='IM 会话成员(退出即硬删,保证唯一索引可重进)';
+
+CREATE TABLE IF NOT EXISTS `im_message` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `conversation_id` bigint unsigned NOT NULL COMMENT '会话ID',
+  `sender_id` bigint unsigned NOT NULL COMMENT '发送人用户ID(sys_user)',
+  `content_type` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'text' COMMENT '内容类型(v1 仅 text)',
+  `content` text COLLATE utf8mb4_unicode_ci COMMENT '消息内容',
+  `created_at` datetime(3) DEFAULT NULL,
+  `updated_at` datetime(3) DEFAULT NULL,
+  `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
+  PRIMARY KEY (`id`),
+  KEY `idx_im_message_conv` (`conversation_id`,`id`),
+  KEY `idx_im_message_sender` (`sender_id`),
+  KEY `idx_im_message_deleted_at` (`deleted_at`)
+) ENGINE=InnoDB AUTO_INCREMENT=27 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='IM 消息';
+
+CREATE TABLE IF NOT EXISTS `sys_connect_code` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` bigint unsigned NOT NULL COMMENT '属主用户ID',
+  `code_hash` varchar(64) COLLATE utf8mb4_general_ci NOT NULL COMMENT '授权码SHA256',
+  `expires_at` datetime(3) NOT NULL COMMENT '过期时间',
+  `redeemed_at` datetime(3) DEFAULT NULL COMMENT '兑换时间(空=未兑换)',
+  `key_id` bigint unsigned DEFAULT '0' COMMENT '兑换出的API Key ID',
+  `redeemed_ip` varchar(45) COLLATE utf8mb4_general_ci DEFAULT '' COMMENT '兑换方IP',
+  `created_at` datetime(3) DEFAULT NULL,
+  `updated_at` datetime(3) DEFAULT NULL,
+  `deleted_at` datetime(3) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_connect_code_hash` (`code_hash`),
+  KEY `idx_sys_connect_code_user_id` (`user_id`),
+  KEY `idx_sys_connect_code_deleted_at` (`deleted_at`)
+) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='MCP连接授权码(WorkBuddy等客户端IDP一键接入)';
+
+CREATE TABLE IF NOT EXISTS `workflow_definition` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `name` varchar(100) NOT NULL COMMENT '名称',
+  `description` varchar(500) DEFAULT '' COMMENT '描述',
+  `trigger_type` varchar(20) NOT NULL DEFAULT 'MANUAL' COMMENT '触发类型:MANUAL/CRON/EVENT',
+  `trigger_config` text COMMENT '触发配置JSON',
+  `graph` text COMMENT '画布节点图JSON',
+  `enabled` tinyint NOT NULL DEFAULT '0' COMMENT '启用:1是 0否',
+  `owner_id` bigint unsigned DEFAULT NULL COMMENT '创建人ID(sys_user)',
+  `last_run_at` datetime(3) DEFAULT NULL COMMENT '最近运行时间',
+  `run_count` bigint NOT NULL DEFAULT '0' COMMENT '累计运行次数',
+  `created_at` datetime(3) DEFAULT NULL,
+  `updated_at` datetime(3) DEFAULT NULL,
+  `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
+  PRIMARY KEY (`id`),
+  KEY `idx_workflow_definition_trigger` (`trigger_type`,`enabled`),
+  KEY `idx_workflow_definition_owner` (`owner_id`),
+  KEY `idx_workflow_definition_deleted` (`deleted_at`)
+) ENGINE=InnoDB AUTO_INCREMENT=49 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='自动化工作流定义';
+
+CREATE TABLE IF NOT EXISTS `workflow_run` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `definition_id` bigint unsigned NOT NULL COMMENT '工作流定义ID',
+  `trigger_source` varchar(20) NOT NULL COMMENT '触发来源:MANUAL/CRON/EVENT',
+  `trigger_payload` text COMMENT '触发参数JSON(事件上下文快照)',
+  `status` varchar(20) NOT NULL DEFAULT 'RUNNING' COMMENT '状态:RUNNING/SUCCESS/FAILED',
+  `node_trace` text COMMENT '节点执行轨迹JSON:[{number,name,node_type,status,output,error}]',
+  `error` varchar(1000) DEFAULT '' COMMENT '失败原因',
+  `cost_ms` bigint NOT NULL DEFAULT '0' COMMENT '耗时毫秒',
+  `created_at` datetime(3) DEFAULT NULL,
+  `updated_at` datetime(3) DEFAULT NULL,
+  `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
+  PRIMARY KEY (`id`),
+  KEY `idx_workflow_run_definition` (`definition_id`),
+  KEY `idx_workflow_run_status` (`status`),
+  KEY `idx_workflow_run_created` (`created_at`),
+  KEY `idx_workflow_run_deleted` (`deleted_at`)
+) ENGINE=InnoDB AUTO_INCREMENT=72 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='自动化工作流执行记录';;
+
+-- ======================================================================
+-- 增量段 数据库冗余清理第一批(2026-12-03):重复API改绑 + 任务日志清理任务
+-- 处理器 sys.joblog.cleanup 注册于 internal/module/system/service/joblog_cleanup_job.go
+-- 对应 DDL/DML 与验证语句见 docs/sql/db_cleanup_20261203.sql(主 dump 段已同步手术)
+-- ======================================================================
+INSERT INTO `sys_menu_api` (`sys_menu_id`, `sys_api_id`) VALUES (632, 56), (633, 57), (631, 84)
+ON DUPLICATE KEY UPDATE sys_menu_id = VALUES(sys_menu_id);
+
+INSERT INTO `sys_job` (`id`, `job_name`, `job_group`, `cron_expression`, `bean_class`, `status`, `remark`)
+VALUES (37, '任务日志清理', '系统', '0 40 3 * * *', 'sys.joblog.cleanup', 1, '每日 03:40 清理 14 天前的任务执行日志(job24/26 每分钟落库,无保留期则 sys_job_log 无限膨胀)')
+ON DUPLICATE KEY UPDATE job_name = VALUES(job_name), cron_expression = VALUES(cron_expression), bean_class = VALUES(bean_class), status = VALUES(status), remark = VALUES(remark), deleted_at = NULL;
+
+
+-- ======================================================================
+-- 增量段 客户来源字典加「商城」(2026-12-04)
+-- 商城订单自动建客户曾硬编码 source='MALL'(不在 CUSTOMER_SOURCE 字典,列表裸显英文);
+-- 归一为数字编码 5=商城,写入点 mall/service/order.go ensureCustomer 同步改值,
+-- 存量 MALL→5、other/OTHER/manual→99(手工 SQL 已在线上执行,此处固化防周一重置回滚)。
+-- ======================================================================
+INSERT INTO `sys_dict_item` (`id`, `dict_id`, `label`, `value`, `sort`, `status`)
+VALUES (160, 4, '商城', '5', 5, 1)
+ON DUPLICATE KEY UPDATE `label` = VALUES(`label`), `value` = VALUES(`value`), `sort` = VALUES(`sort`), `status` = VALUES(`status`), `deleted_at` = NULL;
+
+-- ── aibot AI获客助手建表固化(2026-12-04) ──
+-- 表结构进基线保证新部署有表;aibot_* 表内容不进基线种子(demoWeeklyReset 重放不清数据,配置持久)。
+-- 完整文件(含 menu/api/casbin 授权段)见 docs/sql/aibot.sql。
+
+-- ── 1. 建表(6 张) ──
+
+CREATE TABLE IF NOT EXISTS `aibot_config` (
+  `key` varchar(64) NOT NULL COMMENT '配置键',
+  `value` text COMMENT '配置值(话术为大段文本)',
+  `created_at` datetime(3) DEFAULT NULL,
+  `updated_at` datetime(3) DEFAULT NULL,
+  `deleted_at` datetime(3) DEFAULT NULL,
+  PRIMARY KEY (`key`),
+  KEY `idx_aibot_config_deleted_at` (`deleted_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='AI助手运行配置(不走sys_config,重置免疫)';
+
+CREATE TABLE IF NOT EXISTS `aibot_visitor` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `channel` varchar(20) NOT NULL COMMENT '来源渠道(web/mp_sub/mp_svc/wecom_kf)',
+  `channel_uid` varchar(64) NOT NULL COMMENT '渠道内唯一标识',
+  `name` varchar(64) DEFAULT NULL COMMENT '称呼',
+  `company` varchar(255) DEFAULT NULL COMMENT '公司',
+  `contact` varchar(100) DEFAULT NULL COMMENT '联系方式',
+  `profile_json` text COMMENT '画像JSON',
+  `intent` varchar(4) DEFAULT NULL COMMENT '意向等级A/B/C/D',
+  `intent_reason` varchar(100) DEFAULT NULL COMMENT '定级原因',
+  `red_flag` varchar(100) DEFAULT NULL COMMENT '红旗说明',
+  `pool_lead_id` bigint unsigned DEFAULT NULL COMMENT '关联线索池行ID',
+  `created_at` datetime(3) DEFAULT NULL,
+  `updated_at` datetime(3) DEFAULT NULL,
+  `deleted_at` datetime(3) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_aibot_visitor_channel` (`channel`, `channel_uid`),
+  KEY `idx_aibot_visitor_intent` (`intent`),
+  KEY `idx_aibot_visitor_pool_lead` (`pool_lead_id`),
+  KEY `idx_aibot_visitor_deleted_at` (`deleted_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='AI助手访客(渠道身份+画像+意向)';
+
+CREATE TABLE IF NOT EXISTS `aibot_message` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `visitor_id` bigint unsigned NOT NULL COMMENT '访客ID',
+  `role` varchar(12) NOT NULL COMMENT 'user/assistant',
+  `content` text NOT NULL COMMENT '内容',
+  `channel` varchar(20) DEFAULT NULL COMMENT '渠道(冗余)',
+  `created_at` datetime(3) DEFAULT NULL,
+  `updated_at` datetime(3) DEFAULT NULL,
+  `deleted_at` datetime(3) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_aibot_message_visitor` (`visitor_id`, `id`),
+  KEY `idx_aibot_message_deleted_at` (`deleted_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='AI助手对话消息';
+
+CREATE TABLE IF NOT EXISTS `aibot_dedup` (
+  `msg_id` varchar(128) NOT NULL COMMENT '渠道消息ID(渠道前缀+原生ID)',
+  `seen_at` bigint DEFAULT NULL COMMENT '首次见到时间(unix秒)',
+  PRIMARY KEY (`msg_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='AI助手渠道消息幂等去重(7天清理)';
+
+CREATE TABLE IF NOT EXISTS `aibot_qualify` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `visitor_id` bigint unsigned NOT NULL COMMENT '访客ID',
+  `asked_form` tinyint(1) DEFAULT '0' COMMENT '已问形态',
+  `answered_form` tinyint(1) DEFAULT '0' COMMENT '已答形态',
+  `asked_budget` tinyint(1) DEFAULT '0' COMMENT '已问预算',
+  `answered_budget` tinyint(1) DEFAULT '0' COMMENT '已答预算',
+  `asked_timeline` tinyint(1) DEFAULT '0' COMMENT '已问上线时间',
+  `answered_timeline` tinyint(1) DEFAULT '0' COMMENT '已答上线时间',
+  `contact_asked` tinyint(1) DEFAULT '0' COMMENT '已邀请留资',
+  `created_at` datetime(3) DEFAULT NULL,
+  `updated_at` datetime(3) DEFAULT NULL,
+  `deleted_at` datetime(3) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_aibot_qualify_visitor` (`visitor_id`),
+  KEY `idx_aibot_qualify_deleted_at` (`deleted_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='AI助手三连问状态';
+
+CREATE TABLE IF NOT EXISTS `aibot_takeover` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `visitor_id` bigint unsigned NOT NULL COMMENT '访客ID',
+  `taken_at` bigint DEFAULT NULL COMMENT '接管时间(unix秒)',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_aibot_takeover_visitor` (`visitor_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='AI助手人工接管(转人工后停自动回)';
+
+
+-- ── 2. 渠道凭证种子(sys_oauth_config 3 provider,enabled=0 待配置) ──
+
+INSERT INTO `sys_oauth_config` (`provider`, `name`, `enabled`, `app_id`, `app_secret`, `extra`, `remark`, `created_at`, `updated_at`)
+SELECT 'aibot_mp_sub', 'AI助手-订阅号', 0, '', '', '{"token":"","aes_key":""}', '官网 AI 助手订阅号渠道(AppID/AppSecret+回调Token/EncodingAESKey)', NOW(3), NOW(3)
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `sys_oauth_config` WHERE `provider` = 'aibot_mp_sub');
+
+INSERT INTO `sys_oauth_config` (`provider`, `name`, `enabled`, `app_id`, `app_secret`, `extra`, `remark`, `created_at`, `updated_at`)
+SELECT 'aibot_mp_svc', 'AI助手-服务号', 0, '', '', '{"token":"","aes_key":""}', '官网 AI 助手服务号渠道(回调+客服消息下发)', NOW(3), NOW(3)
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `sys_oauth_config` WHERE `provider` = 'aibot_mp_svc');
+
+INSERT INTO `sys_oauth_config` (`provider`, `name`, `enabled`, `app_id`, `app_secret`, `extra`, `remark`, `created_at`, `updated_at`)
+SELECT 'aibot_wecom_kf', 'AI助手-企微客服', 0, '', '', '{"token":"","aes_key":"","open_kf_ids":[]}', 'AI 助手企微微信客服渠道(app_id=企业ID, secret=微信客服应用secret)', NOW(3), NOW(3)
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `sys_oauth_config` WHERE `provider` = 'aibot_wecom_kf');
+
+-- ── 官网挂件固化-AI助手qzt内置版(2026-12-04 晚,替代旧 leadbot 版) ──
+-- 挂件指向 qzt /aibot/public/widget.js(leadbot 独立实例已退役);幂等 UPDATE 补回 analytics_code。
+UPDATE `sys_site_config` SET `analytics_code` = '<script src="https://admin.devlovecode.com/prod-api/aibot/public/widget.js" defer></script>', `updated_at` = NOW() WHERE `id` = (SELECT id FROM (SELECT id FROM `sys_site_config` ORDER BY `id` DESC LIMIT 1) t);
+
+-- ── AI 模型配置收敛:ai_model 加 kind 列(2026-12-05) ──
+-- chat/embedding 分型,同类型内单条 is_default 生效;嵌入模型表驱动优先(env 兜底零破坏)。
+-- 原文增量段见 docs/sql/ai_model_kind.sql。
+SET @col := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'ai_model' AND COLUMN_NAME = 'kind');
+SET @ddl := IF(@col = 0, 'ALTER TABLE ai_model ADD COLUMN kind VARCHAR(20) NOT NULL DEFAULT ''chat'' COMMENT ''模型类型:chat聊天/embedding嵌入'' AFTER model', 'SELECT 1');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+UPDATE `ai_model` SET `kind` = 'chat' WHERE `kind` NOT IN ('chat', 'embedding');
+
+
+-- ── 一级目录菜单重排固化(2026-12-05) ──
+-- 业务流排序:官网内容→CRM→营销→AI助手→商城→进销存→财务→项目→知识库→IM→审批→人事→网盘→OA→公众号运营→自动化→开放集成→系统管理
+-- sort 间隔 10 留插入余地;幂等重放安全。
+UPDATE `sys_menu` SET `sort` = 10 WHERE `id` = 111;
+UPDATE `sys_menu` SET `sort` = 20 WHERE `id` = 73;
+UPDATE `sys_menu` SET `sort` = 30 WHERE `id` = 980;
+UPDATE `sys_menu` SET `sort` = 40 WHERE `id` = 2316;
+UPDATE `sys_menu` SET `sort` = 50 WHERE `id` = 1000;
+UPDATE `sys_menu` SET `sort` = 60 WHERE `id` = 170;
+UPDATE `sys_menu` SET `sort` = 70 WHERE `id` = 300;
+UPDATE `sys_menu` SET `sort` = 80 WHERE `id` = 900;
+UPDATE `sys_menu` SET `sort` = 90 WHERE `id` = 740;
+UPDATE `sys_menu` SET `sort` = 100 WHERE `id` = 2381;
+UPDATE `sys_menu` SET `sort` = 110 WHERE `id` = 131;
+UPDATE `sys_menu` SET `sort` = 120 WHERE `id` = 157;
+UPDATE `sys_menu` SET `sort` = 130 WHERE `id` = 720;
+UPDATE `sys_menu` SET `sort` = 140 WHERE `id` = 800;
+UPDATE `sys_menu` SET `sort` = 150 WHERE `id` = 2390;
+UPDATE `sys_menu` SET `sort` = 160 WHERE `id` = 2320;
+UPDATE `sys_menu` SET `sort` = 170 WHERE `id` = 2280;
+UPDATE `sys_menu` SET `sort` = 180 WHERE `id` = 1;
+
+-- ── aibot 未知问题挖掘:aibot_message 信号列(2026-12-05) ──
+-- unknown=模板降级轮,rag_missed=RAG 检索无命中;后台聚类视图自动发现知识库缺口。
+-- 原文增量段见 docs/sql/aibot_unknowns.sql。
+SET @col := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'aibot_message' AND COLUMN_NAME = 'unknown');
+SET @ddl := IF(@col = 0, 'ALTER TABLE aibot_message ADD COLUMN unknown TINYINT(1) NOT NULL DEFAULT 0 COMMENT ''未知问题轮(模板降级/需确认后答复)'' AFTER channel', 'SELECT 1');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+SET @col := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'aibot_message' AND COLUMN_NAME = 'rag_missed');
+SET @ddl := IF(@col = 0, 'ALTER TABLE aibot_message ADD COLUMN rag_missed TINYINT(1) NOT NULL DEFAULT 0 COMMENT ''本轮RAG检索无命中'' AFTER unknown', 'SELECT 1');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+
+-- ── aibot 二期:未知问题挖掘/检索测试 sys_api 934-936(2026-12-05) ──
+
+INSERT INTO `sys_api` (`id`, `path`, `method`, `group`, `description`)
+VALUES
+  (934, '/aibot/unknowns', 'GET', 'aibot', 'AI助手未知问题分页'),
+  (935, '/aibot/unknowns/clusters', 'GET', 'aibot', 'AI助手未知问题聚类读取'),
+  (936, '/aibot/retrieval-test', 'POST', 'aibot', 'AI助手知识库检索测试')
+ON DUPLICATE KEY UPDATE `path` = VALUES(`path`), `method` = VALUES(`method`), `group` = VALUES(`group`), `description` = VALUES(`description`);
+
+INSERT IGNORE INTO `sys_menu_api` (`sys_menu_id`, `sys_api_id`) VALUES (2413, 934), (2413, 935), (2414, 936);
+
+
+-- ── aibot 二期 casbin(未知问题/检索测试) ──
+DELETE FROM `casbin_rule` WHERE `ptype` = 'p' AND `v0` = 'super_admin' AND `v1` IN ('/aibot/unknowns', '/aibot/unknowns/clusters', '/aibot/unknowns/cluster', '/aibot/retrieval-test');
+INSERT INTO `casbin_rule` (`ptype`, `v0`, `v1`, `v2`) VALUES
+  ('p', 'super_admin', '/aibot/unknowns', 'GET'),
+  ('p', 'super_admin', '/aibot/unknowns/clusters', 'GET'),
+  ('p', 'super_admin', '/aibot/unknowns/cluster', 'POST'),
+  ('p', 'super_admin', '/aibot/retrieval-test', 'POST');
+
+-- ── aibot 连接器实例化建表固化(2026-12-05) ──
+-- 同类型多实例连接器(回调按 appid 匹配);表内容不进基线种子(每周重置免疫)。
+-- 迁移与 CRUD 原文见 docs/sql/aibot_connector.sql。
+
+-- aibot_connector.sql aibot 二期:连接器实例化(多实例模型)——渠道配置从「固定三卡片/每类型一行」
+-- 重构为「连接器列表/同类型多实例」:两个服务号、多个企微账号并存;新渠道只加 type 值。
+-- 数据迁移:sys_oauth_config 的 aibot_mp_sub/aibot_mp_svc/aibot_wecom_kf 三行迁入本表(幂等,凭证原样搬迁);
+-- 迁移后 sys_oauth_config 的 aibot_* 三行弃用保留(后端不再读;由 demo_reset 备份回填机制自然携带,无害)。
+-- 幂等:可重复执行(CREATE TABLE IF NOT EXISTS + INSERT...SELECT WHERE NOT EXISTS)。
+-- 执行方式:DBX MCP 连接「我的阿里云数据库」,database=qztgo,或手动 mysql qztgo < aibot_connector.sql。
+-- 配置持久:aibot_connector 不进基线内容段(每周重置免疫,同 aibot_config 口径);建表段进基线。
+
+CREATE TABLE IF NOT EXISTS `aibot_connector` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `type` varchar(20) NOT NULL COMMENT '连接器类型(mp_sub/mp_svc/wecom_kf,新增渠道追加)',
+  `name` varchar(100) NOT NULL COMMENT '实例显示名',
+  `app_id` varchar(128) NOT NULL DEFAULT '' COMMENT 'appid或corpid(回调匹配实例)',
+  `secret` varchar(255) NOT NULL DEFAULT '' COMMENT '凭证secret',
+  `extra` text COMMENT '扩展配置JSON(token/aes_key/open_kf_ids)',
+  `enabled` tinyint NOT NULL DEFAULT '0' COMMENT '1启用0停用',
+  `last_ok_at` bigint NOT NULL DEFAULT '0' COMMENT '最近成功收发时间(unix秒)',
+  `remark` varchar(255) NOT NULL DEFAULT '' COMMENT '备注',
+  `created_at` datetime(3) DEFAULT NULL,
+  `updated_at` datetime(3) DEFAULT NULL,
+  `deleted_at` datetime(3) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_aibot_connector_type` (`type`),
+  KEY `idx_aibot_connector_appid` (`app_id`),
+  KEY `idx_aibot_connector_deleted_at` (`deleted_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='AI助手连接器实例(同类型多实例,回调按appid匹配)';
+
+
+
+
+-- ── aibot 连接器 CRUD casbin/sys_api(2026-12-05;旧 /aibot/channels 端点退役) ──
+DELETE FROM `sys_menu_api` WHERE `sys_api_id` = 933;
+DELETE FROM `sys_api` WHERE `id` = 933 AND `path` = '/aibot/channels';
+INSERT INTO `sys_api` (`id`, `path`, `method`, `group`, `description`)
+VALUES
+  (937, '/aibot/connectors', 'GET', 'aibot', 'AI助手连接器列表'),
+  (938, '/aibot/connectors', 'POST', 'aibot', 'AI助手连接器新建')
+ON DUPLICATE KEY UPDATE `path` = VALUES(`path`), `method` = VALUES(`method`), `group` = VALUES(`group`), `description` = VALUES(`description`);
+
+DELETE FROM `casbin_rule` WHERE `ptype` = 'p' AND `v0` = 'super_admin' AND `v1` IN ('/aibot/connectors', '/aibot/connectors/:id', '/aibot/connectors/:id/delete');
+INSERT INTO `casbin_rule` (`ptype`, `v0`, `v1`, `v2`) VALUES
+  ('p', 'super_admin', '/aibot/connectors', 'GET'),
+  ('p', 'super_admin', '/aibot/connectors', 'POST'),
+  ('p', 'super_admin', '/aibot/connectors/:id', 'PUT'),
+  ('p', 'super_admin', '/aibot/connectors/:id/delete', 'POST');
+
+INSERT IGNORE INTO `sys_menu_api` (`sys_menu_id`, `sys_api_id`) VALUES (2414, 937), (2414, 938);
+
+-- ── OA 日程提醒落地(2026-12-05):RemindType 此前只存不推,补 reminded_at 列+每分钟提醒 job ──
+-- 原文增量段见 docs/sql/oa_schedule_remind.sql。
+
+-- oa_schedule_remind.sql OA 日程提醒落地(此前 RemindType 只存不推的半成品补齐):
+-- oa_schedule 加 reminded_at 防重复列 + sys_job 37 后新增 oa.schedule.remind 每分钟任务。
+-- 幂等:可重复执行(守卫加列 + WHERE NOT EXISTS)。
+-- 执行方式:DBX MCP 连接「我的阿里云数据库」,database=qztgo,或手动 mysql qztgo < oa_schedule_remind.sql。
+-- ID 区间:sys_job 38(当前最大 37)。
+
+SET @col := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'oa_schedule' AND COLUMN_NAME = 'reminded_at');
+SET @ddl := IF(@col = 0, 'ALTER TABLE oa_schedule ADD COLUMN reminded_at BIGINT NOT NULL DEFAULT 0 COMMENT ''已提醒时间(unix秒)'' AFTER remind_type', 'SELECT 1');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+INSERT INTO `sys_job` (`job_name`, `job_group`, `cron_expression`, `bean_class`, `status`, `remark`, `created_at`, `updated_at`)
+SELECT '日程提醒', 'OA', '0 * * * * *', 'oa.schedule.remind', 1, '每分钟扫描已设提醒且未提醒的日程,到提醒时刻 notify 双发(站内信+企微);RemindedAt 防重复', NOW(3), NOW(3)
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `sys_job` WHERE `bean_class` = 'oa.schedule.remind');
+
+
+-- ── kb 文件上传:kb_document 加列+上传端点权限(2026-12-05) ──
+-- .docx/.pdf/.txt/.md/.html 上传→解析纯文本→建文档→自动切片向量化(异步)。
+-- 原文增量段见 docs/sql/kb_upload.sql;依赖生产 poppler-utils(pdftotext)。
+
+-- kb_upload.sql kb 知识库文件上传:kb_document 加两列(解析状态+原文件名追溯),
+-- 支持 .docx/.pdf/.txt/.md/.html 上传解析入库(此前只能手动录入文本)。
+-- 幂等:可重复执行(守卫加列)。
+-- 执行方式:DBX MCP 连接「我的阿里云数据库」,database=qztgo,或手动 mysql qztgo < kb_upload.sql。
+-- ID 区间:sys_api 939(kb/documents/upload POST;kb auth 组 CasbinRBAC 内)+casbin 三角色(super_admin/sales_director/test_role,R80 补授)。
+-- 依赖:生产服务器需安装 poppler-utils(pdftotext;白皮书合规扫描已确认在装)。
+
+SET @col := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'kb_document' AND COLUMN_NAME = 'ingest_status');
+SET @ddl := IF(@col = 0, 'ALTER TABLE kb_document ADD COLUMN ingest_status VARCHAR(20) NOT NULL DEFAULT ''done'' COMMENT ''解析状态:done手动/processing解析中/done成功/failed失败'' AFTER status', 'SELECT 1');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @col := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'kb_document' AND COLUMN_NAME = 'source_file');
+SET @ddl := IF(@col = 0, 'ALTER TABLE kb_document ADD COLUMN source_file VARCHAR(255) NOT NULL DEFAULT '''' COMMENT ''来源文件名(上传追溯;手动录入为空)'' AFTER ingest_status', 'SELECT 1');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+INSERT INTO `sys_api` (`id`, `path`, `method`, `group`, `description`)
+VALUES (939, '/kb/documents/upload', 'POST', 'kb', 'kb 知识库文档上传解析')
+ON DUPLICATE KEY UPDATE `path` = VALUES(`path`), `method` = VALUES(`method`), `group` = VALUES(`group`), `description` = VALUES(`description`);
+
+-- R80 回归修复(2026-12-06):此前仅登记 super_admin(冗余,超管中间件已 bypass),
+-- kb 菜单实际授权角色 sales_director(role 9)/test_role(role 8)上传 403 漏授。
+DELETE FROM `casbin_rule` WHERE `ptype` = 'p' AND `v1` = '/kb/documents/upload';
+INSERT INTO `casbin_rule` (`ptype`, `v0`, `v1`, `v2`) VALUES
+  ('p', 'super_admin', '/kb/documents/upload', 'POST'),
+  ('p', 'sales_director', '/kb/documents/upload', 'POST'),
+  ('p', 'test_role', '/kb/documents/upload', 'POST');
+
+INSERT IGNORE INTO `sys_menu_api` (`sys_menu_id`, `sys_api_id`)
+SELECT m.id, 939 FROM `sys_menu` m WHERE m.component = 'kb/document/index' AND m.deleted_at IS NULL
+LIMIT 1;
+
+
+-- ======================================================================
+-- 增量段 AI 审批节点(2026-12-13):approval_node_ai 建表 + AI 虚拟审批人 + 决策档案 + 全局开关
+-- 原文见 docs/sql/approval_ai_node.sql;本段全部幂等,可随基线重放。
+-- ======================================================================
+CREATE TABLE IF NOT EXISTS `approval_node_ai` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT 'PK=approval_node.id(共享主键)',
+  `flow_version_id` bigint unsigned NOT NULL COMMENT '所属流程版本ID',
+  `ai_config` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci COMMENT 'AI配置JSON(审批规则/置信度阈值/降级策略)',
+  `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
+  `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
+  `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
+  PRIMARY KEY (`id`),
+  KEY `idx_approval_node_ai_flow_version_id` (`flow_version_id`),
+  KEY `idx_approval_node_ai_created_at` (`created_at`),
+  KEY `idx_approval_node_ai_deleted_at` (`deleted_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='节点AI审批配置(PK与approval_node共享主键,node_type=AI_APPROVER时存在)';
+
+INSERT INTO `sys_user`
+  (`id`, `username`, `password`, `nickname`, `dept_id`, `status`, `remark`, `created_at`, `updated_at`)
+VALUES
+  (999, 'ai-approver', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'AI 智能体', NULL, 0,
+   '系统AI账号(审批留痕身份,勿登录勿删勿改密)', NOW(3), NOW(3))
+ON DUPLICATE KEY UPDATE `updated_at` = `updated_at`;
+
+INSERT INTO `ai_model`
+  (`id`, `name`, `base_url`, `api_key`, `model`, `kind`, `is_default`, `enabled`, `remark`, `created_at`, `updated_at`)
+VALUES
+  (5, '决策模型(decision-model)',
+   'https://llm-j0rs5pqj36i0fc1h.cn-beijing.maas.aliyuncs.com/compatible-mode/v1',
+   '', 'decision-model', 'decision', 1, 1,
+   'AI审批节点决策模型(systemone协议);api_key留空=运行时回落chat生效档案key;base_url按部署租户的百炼workspace apiHost调整', NOW(3), NOW(3))
+ON DUPLICATE KEY UPDATE `updated_at` = `updated_at`;
+
+INSERT INTO `sys_config` (`group`, `key`, `name`, `value`, `type`, `is_public`, `editable`, `builtin`, `sort`, `remark`)
+SELECT 'approval', 'approval.ai_enabled', 'AI 审批节点开关', '0', 'bool', 0, 1, 1, 2,
+       '开启后审批流中 AI_APPROVER 节点调用决策模型自动通过/拒绝(置信度达标才自动,不达标按节点降级策略);默认关闭控风险,改后无需重启即时生效'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `sys_config` WHERE `key` = 'approval.ai_enabled');
+-- ======================================================================

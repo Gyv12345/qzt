@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { allowTelUrlTransform } from "@/lib/markdown-url";
+import { resourceAwareUrlTransform } from "@/lib/markdown-url";
 import { getArticleBySlug, getArticles } from "@/lib/api";
 import { SITE } from "@/lib/site";
 import { MarkdownImg } from "@/components/MarkdownImg";
@@ -106,7 +106,7 @@ export default async function ArticlePage({ params }: Props) {
             {article.content.trimStart().startsWith("<") ? (
               <div dangerouslySetInnerHTML={{ __html: withLazyImages(article.content) }} />
             ) : (
-              <ReactMarkdown remarkPlugins={[remarkGfm]} urlTransform={allowTelUrlTransform} components={{ img: MarkdownImg }}>{article.content}</ReactMarkdown>
+              <ReactMarkdown remarkPlugins={[remarkGfm]} urlTransform={resourceAwareUrlTransform} components={{ img: MarkdownImg }}>{article.content}</ReactMarkdown>
             )}
           </div>
         )}

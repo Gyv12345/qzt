@@ -140,6 +140,29 @@ func (r *NodeConditionRepo) GetByNodeID(ctx context.Context, nodeID uint) (*appr
 	return &cfg, nil
 }
 
+// ── 节点 AI 审批配置 ──
+
+type NodeAIRepo struct {
+	repository.BaseRepo[apprmodel.ApprovalNodeAI]
+}
+
+func NewNodeAIRepo() *NodeAIRepo { return &NodeAIRepo{} }
+
+// GetByNodeID 按节点 ID(共享主键)获取 AI 审批配置。
+func (r *NodeAIRepo) GetByNodeID(ctx context.Context, nodeID uint) (*apprmodel.ApprovalNodeAI, error) {
+	var cfg apprmodel.ApprovalNodeAI
+	err := repoDB(ctx).First(&cfg, nodeID).Error
+	if err != nil {
+		return nil, err
+	}
+	return &cfg, nil
+}
+
+// DeleteByNodeID 按节点 ID 删除 AI 配置(设计器重存前清理,软删)。
+func (r *NodeAIRepo) DeleteByNodeID(ctx context.Context, nodeID uint) error {
+	return repoDB(ctx).Delete(&apprmodel.ApprovalNodeAI{}, nodeID).Error
+}
+
 // ── 节点连线 ──
 
 type NodeLinkRepo struct {

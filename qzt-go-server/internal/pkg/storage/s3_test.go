@@ -45,14 +45,14 @@ func TestS3BuildPublicURL(t *testing.T) {
 	t.Run("自定义域名优先(去尾斜杠)", func(t *testing.T) {
 		s := newS3()
 		s.domainPublic = "https://cdn.example.com"
-		if got := s.buildPublicURL("2026/11/13/a.png"); got != "https://cdn.example.com/2026/11/13/a.png" {
+		if got := s.PublicURL("2026/11/13/a.png"); got != "https://cdn.example.com/2026/11/13/a.png" {
 			t.Errorf("buildPublicURL() = %q", got)
 		}
 	})
 
 	t.Run("虚拟主机式默认拼接", func(t *testing.T) {
 		s := newS3()
-		if got := s.buildPublicURL("2026/11/13/a.png"); got != "https://pub.s3.example.com/2026/11/13/a.png" {
+		if got := s.PublicURL("2026/11/13/a.png"); got != "https://pub.s3.example.com/2026/11/13/a.png" {
 			t.Errorf("buildPublicURL() = %q", got)
 		}
 	})
@@ -60,7 +60,7 @@ func TestS3BuildPublicURL(t *testing.T) {
 	t.Run("path-style 拼接", func(t *testing.T) {
 		s := newS3()
 		s.pathStyle = true
-		if got := s.buildPublicURL("a.png"); got != "https://s3.example.com/pub/a.png" {
+		if got := s.PublicURL("a.png"); got != "https://s3.example.com/pub/a.png" {
 			t.Errorf("buildPublicURL() = %q", got)
 		}
 	})
@@ -70,7 +70,7 @@ func TestS3BuildPublicURL(t *testing.T) {
 		s.endpoint = "127.0.0.1:9000"
 		s.secure = false
 		s.pathStyle = true
-		if got := s.buildPublicURL("a.png"); got != "http://127.0.0.1:9000/pub/a.png" {
+		if got := s.PublicURL("a.png"); got != "http://127.0.0.1:9000/pub/a.png" {
 			t.Errorf("buildPublicURL() = %q", got)
 		}
 	})

@@ -4,7 +4,7 @@ import (
 	"qzt-go-server/internal/model/base"
 )
 
-// pool.go 客户公海池子系统:配置 + 领取规则 + 回收规则 + 隐藏字段 + 归属历史。
+// pool.go 客户公海池子系统:配置 + 领取规则 + 回收规则 + 归属历史。
 // 回收规则引擎见 module/crm/pool/recycle_evaluator.go。
 
 // 公海归属历史动作。
@@ -36,15 +36,6 @@ type CrmCustomerPool struct {
 }
 
 func (CrmCustomerPool) TableName() string { return "crm_customer_pool" }
-
-// CrmCustomerPoolHiddenField 公海隐藏字段(复合主键 pool_id + field_id)。
-type CrmCustomerPoolHiddenField struct {
-	PoolID  uint   `json:"pool_id" gorm:"primaryKey"`
-	// 自定义字段ID
-	FieldID string `json:"field_id" gorm:"primaryKey;size:32;comment:自定义字段ID"`
-}
-
-func (CrmCustomerPoolHiddenField) TableName() string { return "crm_customer_pool_hidden_field" }
 
 // CrmCustomerPoolPickRule 领取规则(1:1 with pool,pool_id 主键)。
 type CrmCustomerPoolPickRule struct {

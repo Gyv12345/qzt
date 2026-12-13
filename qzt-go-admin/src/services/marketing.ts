@@ -2,6 +2,8 @@ import request from '../utils/request'
 import type { PageParams } from '../types'
 import type {
   MarketingAccount,
+  MarketingFormChannel,
+  MarketingPoolLeadRow,
   MarketingAccountPayload,
   MarketingLeadLog,
   MarketingSyncResult,
@@ -52,3 +54,31 @@ export const listLogs = (params?: LogQuery) =>
 export const getLog = (id: number) =>
   request.get<unknown, { log: MarketingLeadLog; raw: string }>(`/marketing/logs/${id}`)
 
+
+// ---------- P3 全渠道线索中心 ----------
+
+export const listFormChannels = () =>
+  request.get<unknown, MarketingFormChannel[]>('/marketing/channels')
+
+export const createFormChannel = (data: { name: string; remark?: string }) =>
+  request.post<unknown, MarketingFormChannel>('/marketing/channels', data)
+
+export const updateFormChannel = (id: number, data: { name: string; remark?: string; enabled?: number }) =>
+  request.put(`/marketing/channels/${id}`, data)
+
+export const deleteFormChannel = (id: number) => request.delete(`/marketing/channels/${id}`)
+
+export interface PoolLeadQuery extends PageParams {
+  channel_id?: number
+  status?: number
+  keyword?: string
+}
+
+export const listPoolLeads = (params?: PoolLeadQuery) =>
+  request.get<unknown, PageResult<MarketingPoolLeadRow>>('/marketing/pool-leads', { params })
+
+export const convertPoolLead = (id: number, force = false) =>
+  request.post<unknown, { crm_lead_id: number; lead_no: string }>(`/marketing/pool-leads/${id}/convert`, { force })
+
+export const ignorePoolLead = (id: number) =>
+  request.post(`/marketing/pool-leads/${id}/ignore`)

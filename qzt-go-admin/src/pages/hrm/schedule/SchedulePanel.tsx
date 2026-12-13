@@ -21,6 +21,8 @@ import type {
 } from '../../../types/hrm'
 
 const STATUS_COLOR: Record<string, string> = { MANUAL: 'blue', GROUP: 'purple' }
+/** 来源枚举 → 中文(后端存 MANUAL/GROUP 原始值) */
+const SOURCE_LABEL: Record<string, string> = { MANUAL: '手动排班', GROUP: '考勤组' }
 
 /** 排班月视图 Tab:员工月历排班(批量 upsert) */
 export default function SchedulePanel() {
@@ -62,7 +64,7 @@ export default function SchedulePanel() {
       title: '来源',
       dataIndex: 'source',
       width: 90,
-      render: (v: string) => <Tag color={STATUS_COLOR[v]}>{v}</Tag>,
+      render: (v: string) => <Tag color={STATUS_COLOR[v] || 'default'}>{SOURCE_LABEL[v] || v}</Tag>,
     },
     {
       title: '操作',

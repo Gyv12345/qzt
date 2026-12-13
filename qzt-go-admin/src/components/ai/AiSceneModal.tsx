@@ -14,6 +14,8 @@ interface AiSceneModalProps {
   title: string
   /** 结果上方的口径说明,如数据取自哪里 */
   description?: string
+  /** 可选:运行请求体(如客户画像的 customer_id);无 body 场景不传 */
+  payload?: Record<string, unknown>
   /** 拿到结果后出现的附加动作,如「填入新建日志」;没有可分析的数据时不出现 */
   renderActions?: (output: string) => ReactNode
 }
@@ -29,6 +31,7 @@ export default function AiSceneModal({
   scenario,
   title,
   description,
+  payload,
   renderActions,
 }: AiSceneModalProps) {
   const { message } = App.useApp()
@@ -41,7 +44,7 @@ export default function AiSceneModal({
     setLoading(true)
     setError(undefined)
     try {
-      const res = await runAiScene(scenario)
+      const res = await runAiScene(scenario, payload)
       setOutput(res.output)
       setEmpty(!!res.empty)
     } catch (err) {
@@ -58,9 +61,9 @@ export default function AiSceneModal({
     setEmpty(false)
     setError(undefined)
     run()
-    // 只在打开与切换场景时触发
+    // 只在打开与切换场景/请求体变化时触发(payload 序列化后比较,避免对象引用抖动重跑)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, scenario])
+  }, [open, scenario, JSON.stringify(payload ?? {})])
 
   const copy = async () => {
     if (!output) return

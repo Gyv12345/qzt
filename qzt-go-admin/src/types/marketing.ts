@@ -65,3 +65,42 @@ export interface MarketingSyncResult {
   failed: number
 }
 
+
+/** P3 表单渠道(GET /marketing/channels) */
+export interface MarketingFormChannel {
+  id: number
+  /** 渠道名(转 CRM 线索时作为来源) */
+  name: string
+  /** 提交凭证(POST /marketing/public/forms/:token) */
+  token: string
+  remark: string
+  /** 1启用 0停用 */
+  enabled: number
+  created_by: number
+  created_at: string
+}
+
+/** P3 线索池行(GET /marketing/pool-leads 列表项,后端包装 {item, dup}) */
+export interface MarketingPoolLead {
+  id: number
+  channel_id: number
+  channel_name: string
+  name: string
+  phone: string
+  email: string
+  company: string
+  message: string
+  source_url: string
+  ip: string
+  /** 0待处理 1已转CRM 2已忽略 */
+  status: number
+  crm_lead_id: number | null
+  created_at: string
+}
+
+/** P3 池列表行(线索 + 查重标记) */
+export interface MarketingPoolLeadRow {
+  item: MarketingPoolLead
+  /** dup=true 表示该电话已存在于 CRM 线索 */
+  dup: { dup: boolean; lead_no?: string }
+}

@@ -5,6 +5,7 @@ import dayjs from 'dayjs'
 import { getPublicArticle } from '../../services/cms'
 import type { CmsArticle } from '../../types/cms'
 import { sanitizeHtml } from '../../utils/sanitize'
+import { resolveResourceRefsInText } from '../../utils/resource'
 
 export default function NewsDetail() {
   const { id } = useParams<{ id: string }>()
@@ -62,7 +63,7 @@ export default function NewsDetail() {
         <div
           className="news-content"
           style={{ fontSize: 15, lineHeight: 1.8, color: 'var(--text)' }}
-          dangerouslySetInnerHTML={{ __html: sanitizeHtml(article.content) }}
+          dangerouslySetInnerHTML={{ __html: sanitizeHtml(resolveResourceRefsInText(article.content)) }}
         />
       </div>
     </div>

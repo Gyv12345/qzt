@@ -76,9 +76,10 @@ export default function FileUpload({
           headers: { 'Content-Type': sts.content_type || f.type },
         })
         // file_url: 公共桶=CDN明文URL;私有桶=objectKey
+        // object_key: 存对象 key(后端 STS 返回;修复此前误存完整 URL 的污染)
         info = {
           file_name: f.name,
-          object_key: sts.file_url!,
+          object_key: sts.object_key ?? sts.file_url!,
           url: sts.file_url!,
           size: f.size,
           content_type: sts.content_type || f.type,

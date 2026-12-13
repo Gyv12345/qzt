@@ -7,17 +7,53 @@ package wxmp
 
 import (
 	"regexp"
+	"strings"
 
 	"github.com/russross/blackfriday/v2"
+
+	"qzt-go-server/config"
+	"qzt-go-server/internal/app"
+	"qzt-go-server/internal/pkg/storage"
 )
+
+// resRefPattern 正文内存储标识(res://key,P-S3)的匹配形态。
+var resRefPattern = regexp.MustCompile(`res://([0-9A-Za-z][0-9A-Za-z/_.-]*)`)
 
 // MarkdownToWechatHTML 渲染 Markdown 为带内联样式的公众号正文 HTML。
 func MarkdownToWechatHTML(md string) string {
 	renderer := blackfriday.NewHTMLRenderer(blackfriday.HTMLRendererParameters{
 		Flags: blackfriday.UseXHTML,
 	})
-	html := string(blackfriday.Run([]byte(md), blackfriday.WithRenderer(renderer)))
+	html := string(blackfriday.Run([]byte(resolveResourceRefs(md)), blackfriday.WithRenderer(renderer)))
 	return InjectInlineStyles(html)
+}
+
+// resolveResourceRefs 把正文里的 res://key 存储标识解析为绝对地址(P-S3)。
+// 公众号正文在微信域名下渲染,必须是绝对 URL:优先驱动 PublicURL(CDN 直链);
+// 结果是相对入口(/prod-api/…)时拼 resource_domain 应用域名;两者都不可得则
+// 原样保留(残留标识在微信端不显示为图,但不破坏正文文本)。
+func resolveResourceRefs(md string) string {
+	return resRefPattern.ReplaceAllStringFunc(md, func(m string) string {
+		key := strings.TrimPrefix(m, storage.ResScheme)
+		if !storage.ValidObjectKey(key) {
+			return m
+		}
+		u := ""
+		if uploader := app.GetUploader(); uploader != nil {
+			u = uploader.PublicURL(key)
+		}
+		if u == "" {
+			return m
+		}
+		if !strings.HasPrefix(u, "/") {
+			return u // CDN 直链,已是绝对地址
+		}
+		base := strings.TrimRight(strings.TrimSpace(config.Get().Storage.ResourceDomain), "/")
+		if base == "" {
+			return m // 无法绝对化,原样保留
+		}
+		return base + u
+	})
 }
 
 // 标签级内联样式（公众号正文主流排版参数：15px 正文、1.75 行高、灰边表格）。

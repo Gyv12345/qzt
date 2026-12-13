@@ -5,6 +5,7 @@ import "../globals.css";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { Analytics } from "@/components/Analytics";
+import { AiWidgetScript } from "@/components/AiWidgetScript";
 import { Tracker } from "@/components/Tracker";
 import { SITE } from "@/lib/site";
 import { getSiteConfig } from "@/lib/api";
@@ -182,7 +183,7 @@ export default async function RootLayout({
     applicationCategory: "BusinessApplication",
     applicationSubCategory: "CRM 客户管理 · 企业资源计划 ERP",
     operatingSystem: "Web (自托管)",
-    description: `自研开源一体化企业管理平台:CRM/进销存/审批/财务/HRM/OA 等 13 个模块,以 MIT 协议开源,软件授权费为零;如需帮助部署,一键式交钥匙私有化部署服务收取 1000 元,二次开发年末福利价 300 元/人天,维保服务 1000 元/3 个月。`,
+    description: `自研开源一体化企业管理平台:CRM/进销存/审批/财务/HRM/OA 等 13 个模块,以 MIT 协议开源,软件授权费为零;如需帮助部署,一键式交钥匙私有化部署服务收取 1000 元,二次开发福利价 300 元/人天,维保服务 1000 元/3 个月。`,
     brand: { "@type": "Brand", name: "行简软件" },
     manufacturer: { "@type": "Organization", name: "河南爱编程网络科技有限公司", url: SITE.url },
     featureList: "免费 CRM 系统, 免费 OA 办公系统, 免费 HRM 人事系统, 免费 CMS 企业官网, 免费进销存系统, CRM 客户管理, 审批流程, 进销存, 财务, HRM 人事, OA 办公, 项目管理, 知识库, 企业云盘, 营销线索, 独立商城, AI 集成 (MCP)",
@@ -190,7 +191,7 @@ export default async function RootLayout({
       "@type": "Offer",
       price: "0",
       priceCurrency: "CNY",
-      description: "开源软件(MIT 协议,无软件授权费,可自行部署);如需帮助部署,一键式交钥匙服务收取 1000 元,二次开发年末福利价 300 元/人天(2026 年底前签约有效),维保服务 1000 元/3 个月",
+      description: "开源软件(MIT 协议,无软件授权费,可自行部署);如需帮助部署,一键式交钥匙服务收取 1000 元,二次开发福利价 300 元/人天(2027 年 3 月 31 日前签约有效),维保服务 1000 元/3 个月",
     },
     sameAs: [
       "https://github.com/Gyv12345/qzt",
@@ -232,6 +233,7 @@ export default async function RootLayout({
         <main className="min-h-[60vh]">{children}</main>
         <Footer />
         <Analytics code={analyticsCode} />
+        <AiWidgetScript />
         <Tracker />
       </body>
     </html>

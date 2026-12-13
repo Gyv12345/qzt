@@ -73,6 +73,7 @@ import {
   SwapOutlined,
   TableOutlined,
   TagOutlined,
+  TagsOutlined,
   TeamOutlined,
   ThunderboltOutlined,
   ToolOutlined,
@@ -160,6 +161,7 @@ const icons: Record<string, IconComponent> = {
   SwapOutlined,
   TableOutlined,
   TagOutlined,
+  TagsOutlined,
   TeamOutlined,
   ThunderboltOutlined,
   ToolOutlined,
@@ -186,6 +188,9 @@ const aliases: Record<string, string> = {
   /** @ant-design/icons v5 无 StampOutlined(印章),用安全证书图标替代 */
   stampoutlined: 'SafetyCertificateOutlined',
   stamp: 'SafetyCertificateOutlined',
+  /** @ant-design/icons v5 无 TicketOutlined(优惠券),用标签组图标替代 */
+  ticketoutlined: 'TagsOutlined',
+  ticket: 'TagsOutlined',
 }
 
 const normalized = new Map<string, IconComponent>()

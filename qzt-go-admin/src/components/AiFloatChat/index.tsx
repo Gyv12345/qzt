@@ -1,14 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button, Input, message, Popconfirm, Select, Switch, Tag, Tooltip, theme as antdTheme } from 'antd'
+import ReactMarkdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
 import {
+  CheckCircleOutlined,
   ClearOutlined,
   CloseOutlined,
+  CloseCircleOutlined,
+  FileProtectOutlined,
   RobotOutlined,
   SendOutlined,
   ToolOutlined,
 } from '@ant-design/icons'
-import { aiChat, aiGetModels, type AiChatMessage } from '../../services/ai'
-import type { AiModelsStatus, AiToolTrace } from '../../types/ai'
+import { aiChat, aiGetModels, aiProposalExecute, aiProposalReject, aiSubmitLead, type AiChatMessage } from '../../services/ai'
+import { useAuthStore } from '../../stores/auth'
+import type { AiModelsStatus, AiToolTrace, AiWriteProposal } from '../../types/ai'
+import { resourceUrlTransform } from '../../utils/resource'
 import Chart, { barOption, lineOption, pieOption } from '../../components/Chart'
 import type { EChartsOption } from 'echarts'
 import './index.css'
@@ -80,6 +87,49 @@ function AiChartBlock({ spec }: { spec: AiChartSpec }) {
 }
 
 /**
+ * AI 球留资卡(演示访客):自动弹开话术气泡携带;手机号必填+称呼选填,
+ * 提交走 POST /api/ai/lead(建线索入公海+企微通知超管)。提交成功整卡转感谢文案。
+ */
+function LeadFormCard({ submitting, onSubmit }: { submitting: boolean; onSubmit: (phone: string, name: string) => void }) {
+  const [phone, setPhone] = useState('')
+  const [name, setName] = useState('')
+  const [err, setErr] = useState('')
+  const submit = () => {
+    const digits = phone.replace(/\D/g, '')
+    if (!/^1\d{10}$/.test(digits)) {
+      setErr('请输入 11 位手机号')
+      return
+    }
+    setErr('')
+    onSubmit(digits, name.trim())
+  }
+  return (
+    <div className="ai-float-leadform">
+      <Input
+        size="small"
+        placeholder="怎么称呼您(选填)"
+        maxLength={20}
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+      />
+      <Input
+        size="small"
+        placeholder="手机号(必填)"
+        maxLength={11}
+        inputMode="numeric"
+        value={phone}
+        onChange={(e) => setPhone(e.target.value)}
+        onPressEnter={submit}
+      />
+      {err && <div className="ai-float-leadform-err">{err}</div>}
+      <Button size="small" type="primary" block loading={submitting} onClick={submit}>
+        提交,让顾问联系我
+      </Button>
+    </div>
+  )
+}
+
+/**
  * 全局 AI 悬浮球对话(P34):BasicLayout 内挂载一处,登录后所有页面可见。
  * - 挂载时轻量请求 GET /api/ai/models 决定球是否渲染(ai.enabled=0 或接口不可用则不渲染);
  *   该响应同时带模型列表,面板展开直接复用,不重复发请求(仅挂载请求失败时展开补拉)。
@@ -94,8 +144,160 @@ interface Bubble extends AiChatMessage {
   tool_trace?: AiToolTrace[]
   /** 思考过程文本(think=true 且模型支持) */
   reasoning?: string
+  /** 本轮生成的写操作提案(确认卡;状态由 approve/reject 结果本地流转) */
+  proposals?: AiWriteProposal[]
+  /** 自动弹开话术气泡携带的留资卡(提交成功后整卡替换为感谢文案) */
+  leadCard?: boolean
   /** 本轮耗时毫秒(本地计时,展示"工作时间") */
   elapsed_ms?: number
+}
+
+/** 提案状态 → 展示文案与颜色(待批准/已执行/已失败/已拒绝) */
+const PROPOSAL_STATUS_META: Record<AiWriteProposal['status'], { label: string; color: string }> = {
+  pending: { label: '待批准', color: 'orange' },
+  executed: { label: '已执行', color: 'green' },
+  failed: { label: '执行失败', color: 'red' },
+  rejected: { label: '已拒绝', color: 'default' },
+}
+
+/**
+ * 参数 key → 中文名(通用字典,覆盖常见业务字段;未收录 key 原样展示)。
+ * 值不做枚举翻译(不同实体 status 语义不同,乱翻有风险),数字/字符串直显。
+ */
+const PROPOSAL_ARG_LABELS: Record<string, string> = {
+  id: '编号',
+  name: '名称',
+  title: '标题',
+  content: '内容',
+  remark: '备注',
+  reason: '原因',
+  desc: '描述',
+  description: '描述',
+  code: '编码',
+  type: '类型',
+  status: '状态',
+  level: '级别',
+  industry: '行业',
+  source: '来源',
+  price: '价格',
+  amount: '金额',
+  quantity: '数量',
+  date: '日期',
+  follow_time: '跟进时间',
+  start_time: '开始时间',
+  end_time: '结束时间',
+  phone: '电话',
+  email: '邮箱',
+  address: '地址',
+  user_id: '用户编号',
+  to_user_id: '新负责人编号',
+  owner_id: '负责人编号',
+  dept_id: '部门编号',
+  parent_id: '上级编号',
+  customer_id: '客户编号',
+  contact_id: '联系人编号',
+  opportunity_id: '商机编号',
+  contract_id: '合同编号',
+  lead_id: '线索编号',
+  product_id: '商品编号',
+  sku_id: 'SKU 编号',
+  warehouse_id: '仓库编号',
+  pool_id: '公海池编号',
+  category_id: '分类编号',
+  file_ids: '附件编号',
+  tag_ids: '标签编号',
+}
+
+/** 一条参数的人话行:key 翻译成中文 + 值直显(null/undefined 整行省略) */
+function proposalArgRows(args: string): { label: string; value: string }[] {
+  let obj: Record<string, unknown> | null = null
+  try {
+    const parsed = JSON.parse(args)
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) obj = parsed as Record<string, unknown>
+  } catch {
+    /* 非 JSON:整体作为一行原文 */
+  }
+  if (!obj) return [{ label: '参数', value: args }]
+  return Object.entries(obj)
+    .filter(([, v]) => v !== null && v !== undefined && v !== '')
+    .map(([k, v]) => ({
+      label: PROPOSAL_ARG_LABELS[k] || k,
+      value: typeof v === 'object' ? JSON.stringify(v) : String(v),
+    }))
+}
+
+/** 工具执行结果摘要:JSON 时提取 message 等可读字段,失败/非 JSON 截断原文 */
+function summarizeToolResult(text: string): string {
+  try {
+    const obj = JSON.parse(text)
+    if (obj && typeof obj === 'object') {
+      const msg = (obj as Record<string, unknown>).message || (obj as Record<string, unknown>).msg
+      if (msg) return String(msg)
+    }
+  } catch {
+    /* 原文截断 */
+  }
+  return text.length > 200 ? `${text.slice(0, 200)}…` : text
+}
+
+/**
+ * 写操作提案确认卡:「AI 提案→人批准→执行→审计」的前端交互端。
+ * 主标题用工具中文名(后端随提案下发 Description),参数逐行中文展示;
+ * pending 态展示批准/拒绝按钮;批准走 execute 接口(后端按提案从库中取参执行,
+ * 前端不回传参数),执行结果摘要追加进对话并自动续聊一轮。
+ */
+function ProposalCard({
+  proposal,
+  busy,
+  onApprove,
+  onReject,
+}: {
+  proposal: AiWriteProposal
+  busy: boolean
+  onApprove: (p: AiWriteProposal) => void
+  onReject: (p: AiWriteProposal) => void
+}) {
+  const meta = PROPOSAL_STATUS_META[proposal.status] || PROPOSAL_STATUS_META.pending
+  return (
+    <div className="ai-float-proposal">
+      <div className="ai-float-proposal-head">
+        <FileProtectOutlined style={{ color: meta.color === 'default' ? undefined : '#1677ff' }} />
+        <span className="ai-float-proposal-title">
+          {proposal.description || `写操作提案 #${proposal.id}`}
+        </span>
+        <Tag style={{ marginInlineEnd: 0 }} color={meta.color}>
+          {meta.label}
+        </Tag>
+      </div>
+      <div className="ai-float-proposal-tool">
+        {proposal.tool} · 提案 #{proposal.id}
+      </div>
+      <div className="ai-float-proposal-rows">
+        {proposalArgRows(proposal.args).map((row, i) => (
+          <div key={i} className="ai-float-proposal-row">
+            <span className="ai-float-proposal-key">{row.label}</span>
+            <span className="ai-float-proposal-value">{row.value}</span>
+          </div>
+        ))}
+      </div>
+      {proposal.status === 'pending' && (
+        <div className="ai-float-proposal-actions">
+          <Button
+            size="small"
+            type="primary"
+            icon={<CheckCircleOutlined />}
+            loading={busy}
+            onClick={() => onApprove(proposal)}
+          >
+            批准执行
+          </Button>
+          <Button size="small" danger icon={<CloseCircleOutlined />} disabled={busy} onClick={() => onReject(proposal)}>
+            拒绝
+          </Button>
+        </div>
+      )}
+    </div>
+  )
 }
 
 /** 工具过程条:每条一行「🔧 {tool} · {ms}ms」,点击展开入参/结果摘要 */
@@ -147,6 +349,12 @@ export default function AiFloatChat() {
   const [bubbles, setBubbles] = useState<Bubble[]>([])
   const [input, setInput] = useState('')
   const [sending, setSending] = useState(false)
+  /** 正在批准/拒绝的提案 ID(卡片按钮 loading;一次只允许一个提案操作) */
+  const [busyProposalId, setBusyProposalId] = useState<number | null>(null)
+  /** 留资卡提交中 */
+  const [leadSubmitting, setLeadSubmitting] = useState(false)
+  /** 留资卡已提交成功(卡转感谢文案) */
+  const [leadDone, setLeadDone] = useState(false)
   const listRef = useRef<HTMLDivElement>(null)
   const closeTimerRef = useRef<number | null>(null)
 
@@ -172,7 +380,69 @@ export default function AiFloatChat() {
   // 新消息后滚到底部
   useEffect(() => {
     if (open) listRef.current?.scrollTo({ top: listRef.current.scrollHeight })
-  }, [bubbles, sending, open])
+  }, [bubbles, sending, open, leadDone])
+
+  // ── 演示访客自动弹球 + 留资 ──
+  // 仅 demo 角色(公开演示访客)且本会话未弹过:页面停留 N 秒(aibot_config 下发,
+  // 「渠道与话术」页可配)自动打开球,AI 主动开口留电话;正式员工账号不受打扰。
+  const profile = useAuthStore((s) => s.profile)
+  const isDemoVisitor = !!profile?.roles?.some((r) => r.code === 'demo')
+  const greetTextRef = useRef('')
+
+  useEffect(() => {
+    if (!isDemoVisitor || !models?.enabled) return
+    if (sessionStorage.getItem('ai_float_autoopen')) return
+    let timer: number | null = null
+    // 拉挂件公开配置(免鉴权):开关/秒数/admin 话术;失败按默认 30s
+    fetch('/prod-api/aibot/public/widget-config')
+      .then((r) => r.json())
+      .then((d) => {
+        const cfg = (d && d.data) || {}
+        if (cfg.autoopen_enabled === false) return
+        greetTextRef.current = cfg.greet_admin || '您已经看了有一会儿啦 😊 演示数据每天会重置。方便留个电话吗?我安排顾问帮您把这套系统落到您的正式业务上~'
+        const seconds = Math.max(3, Number(cfg.autoopen_seconds) || 30)
+        timer = window.setTimeout(autoOpenLead, seconds * 1000)
+      })
+      .catch(() => {
+        timer = window.setTimeout(autoOpenLead, 30000)
+      })
+    return () => {
+      if (timer) window.clearTimeout(timer)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isDemoVisitor, models?.enabled])
+
+  /** 自动弹开:注入话术气泡(带留资卡)并打开面板;每会话只发生一次 */
+  const autoOpenLead = () => {
+    if (sessionStorage.getItem('ai_float_autoopen')) return
+    sessionStorage.setItem('ai_float_autoopen', '1')
+    if (leadDone) return
+    setClosing(false)
+    setOpen(true)
+    if (!bubbles.length) {
+      setBubbles([
+        { role: 'assistant', content: greetTextRef.current, leadCard: true },
+      ])
+    } else {
+      setBubbles((prev) => [...prev, { role: 'assistant', content: greetTextRef.current, leadCard: true }])
+    }
+  }
+
+  /** 留资卡提交 */
+  const submitLead = async (phone: string, name: string) => {
+    if (leadSubmitting) return
+    setLeadSubmitting(true)
+    try {
+      await aiSubmitLead({ phone, name: name || undefined })
+      message.success('已收到,顾问会尽快联系您')
+      setLeadDone(true)
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '提交失败,请稍后重试'
+      message.error(msg)
+    } finally {
+      setLeadSubmitting(false)
+    }
+  }
 
   const openPanel = () => {
     setClosing(false)
@@ -193,25 +463,28 @@ export default function AiFloatChat() {
 
   const togglePanel = () => (open ? closePanel() : openPanel())
 
-  const send = async () => {
-    const text = input.trim()
-    if (!text || sending) return
-    // 错误气泡不进入上下文,避免把失败提示当历史发给模型
-    const history: Bubble[] = [...bubbles.filter((b) => !b.error), { role: 'user', content: text }]
-    setBubbles([...history, { role: 'assistant', content: '', sending: true }])
-    setInput('')
+  /** 核心发送:history 已含最新 user 消息,末位占位气泡由调用方先行置入 */
+  const runChat = async (history: AiChatMessage[]) => {
     setSending(true)
     const startedAt = Date.now()
     try {
-      const { reply, sources, tool_trace, reasoning } = await aiChat(
-        history.map(({ role, content }) => ({ role, content })),
+      const { reply, sources, tool_trace, reasoning, proposals } = await aiChat(
+        history,
         selectedModel,
         { use_kb: useKB, enable_search: enableSearch, think, think_effort: think ? thinkEffort : undefined },
       )
       // 末位气泡固定是 sending 占位,替换之;elapsed=本地计时展示"工作时间"
       setBubbles((prev) => [
         ...prev.slice(0, -1),
-        { role: 'assistant', content: reply, sources, tool_trace, reasoning, elapsed_ms: Date.now() - startedAt },
+        {
+          role: 'assistant',
+          content: reply,
+          sources,
+          tool_trace,
+          reasoning,
+          proposals,
+          elapsed_ms: Date.now() - startedAt,
+        },
       ])
     } catch (err) {
       // aiChat 为静默调用,此处显式 message.error + 气泡内错误占位
@@ -220,6 +493,68 @@ export default function AiFloatChat() {
       setBubbles((prev) => [...prev.slice(0, -1), { role: 'assistant', content: msg, error: true }])
     } finally {
       setSending(false)
+    }
+  }
+
+  const send = async () => {
+    const text = input.trim()
+    // 提案批准/拒绝进行中不允许发消息(执行结果正在追加进对话,防气泡竞态)
+    if (!text || sending || busyProposalId !== null) return
+    // 错误气泡不进入上下文,避免把失败提示当历史发给模型
+    const history: AiChatMessage[] = [
+      ...bubbles.filter((b) => !b.error).map(({ role, content }) => ({ role, content })),
+      { role: 'user', content: text },
+    ]
+    setBubbles([...history.map((h) => ({ ...h })), { role: 'assistant', content: '', sending: true }])
+    setInput('')
+    await runChat(history)
+  }
+
+  /** 把某气泡内指定提案流转到新状态(返回更新后的气泡列表) */
+  const mapProposalStatus = (prev: Bubble[], proposalId: number, status: AiWriteProposal['status']): Bubble[] =>
+    prev.map((b) =>
+      b.proposals?.some((p) => p.id === proposalId)
+        ? { ...b, proposals: b.proposals!.map((p) => (p.id === proposalId ? { ...p, status } : p)) }
+        : b,
+    )
+
+  /** 批准并执行提案:结果追加为 user 消息 + 自动续聊一轮,让 AI 汇报执行结果 */
+  const approveProposal = async (proposal: AiWriteProposal) => {
+    if (sending) return
+    setBusyProposalId(proposal.id)
+    try {
+      const result = await aiProposalExecute(proposal.id)
+      message.success(`提案 #${proposal.id} 已执行`)
+      // 卡片流转为已执行;执行结果摘要以 user 消息进入对话历史,自动续聊让 AI 总结
+      const opName = proposal.description || proposal.tool
+      const history: Bubble[] = [
+        ...mapProposalStatus(bubbles.filter((b) => !b.error), proposal.id, 'executed'),
+        { role: 'user', content: `[${opName}已批准并执行成功] ${summarizeToolResult(result)}` },
+      ]
+      setBubbles([...history, { role: 'assistant', content: '', sending: true }])
+      await runChat(history.map(({ role, content }) => ({ role, content })))
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '执行失败,请稍后重试'
+      message.error(msg)
+      setBubbles((prev) => mapProposalStatus(prev, proposal.id, 'failed'))
+    } finally {
+      setBusyProposalId(null)
+    }
+  }
+
+  /** 拒绝提案:仅流转卡片状态,不追加对话消息(AI 无需响应拒绝) */
+  const rejectProposal = async (proposal: AiWriteProposal) => {
+    if (sending) return
+    setBusyProposalId(proposal.id)
+    try {
+      await aiProposalReject(proposal.id)
+      message.success(`提案 #${proposal.id} 已拒绝`)
+      setBubbles((prev) => mapProposalStatus(prev, proposal.id, 'rejected'))
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '操作失败,请稍后重试'
+      message.error(msg)
+    } finally {
+      setBusyProposalId(null)
     }
   }
 
@@ -250,6 +585,30 @@ export default function AiFloatChat() {
           {!isUser && !b.sending && b.tool_trace && b.tool_trace.length > 0 && (
             <TraceBlock trace={b.tool_trace} />
           )}
+          {/* 写操作提案确认卡:在工具过程条与正文之间展示(待批准态可交互) */}
+          {!isUser && !b.sending && b.proposals && b.proposals.length > 0 && (
+            <div className="ai-float-proposals">
+              {b.proposals.map((p) => (
+                <ProposalCard
+                  key={p.id}
+                  proposal={p}
+                  busy={busyProposalId === p.id}
+                  onApprove={approveProposal}
+                  onReject={rejectProposal}
+                />
+              ))}
+            </div>
+          )}
+          {/* 自动弹开话术气泡携带的留资卡(演示访客) */}
+          {!isUser && !b.sending && b.leadCard && (
+            <div className="ai-float-proposals">
+              {leadDone ? (
+                <div className="ai-float-leadform-done">✅ 已收到,顾问会尽快联系您。您也可以继续问我别的~</div>
+              ) : (
+                <LeadFormCard submitting={leadSubmitting} onSubmit={submitLead} />
+              )}
+            </div>
+          )}
           {/* 思考过程折叠块(think=true 时展示) */}
           {!isUser && !b.sending && b.reasoning && (
             <details className="ai-float-thinking">
@@ -271,9 +630,12 @@ export default function AiFloatChat() {
                 part.kind === 'chart' ? (
                   <AiChartBlock key={pi} spec={part.spec} />
                 ) : (
-                  <span key={pi} style={{ whiteSpace: 'pre-wrap' }}>
-                    {part.text}
-                  </span>
+                  // AI 回复为 markdown(表格/加粗/列表由工具结果汇总生成),与 AI 场景页同款渲染
+                  <div key={pi} className="ai-float-md">
+                    <ReactMarkdown remarkPlugins={[remarkGfm]} urlTransform={resourceUrlTransform}>
+                      {part.text}
+                    </ReactMarkdown>
+                  </div>
                 ),
               )
             )}
@@ -385,14 +747,14 @@ export default function AiFloatChat() {
                     send()
                   }
                 }}
-                disabled={sending}
+                disabled={sending || busyProposalId !== null}
               />
               <Button
                 type="primary"
                 icon={<SendOutlined />}
                 loading={sending}
                 onClick={send}
-                disabled={!input.trim()}
+                disabled={!input.trim() || busyProposalId !== null}
                 style={{ flexShrink: 0, alignSelf: 'flex-end' }}
               />
             </div>

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { App, Button, Form } from 'antd'
+import { App, Button, Form, Popconfirm } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import {
   ModalForm,
@@ -13,7 +13,7 @@ import {
   type ProColumns,
 } from '@ant-design/pro-components'
 import Auth from '../../../components/Auth'
-import { createAccount, listAccounts } from '../../../services/finance'
+import { createAccount, deleteAccount, listAccounts } from '../../../services/finance'
 import type { CreateAccountPayload, FinAccount } from '../../../types/finance'
 import { pageIndexColumn } from '../../../components/IndexTag'
 
@@ -91,6 +91,12 @@ export default function AccountPage() {
     return true
   }
 
+  const handleDelete = async (record: FinAccount) => {
+    await deleteAccount(record.id)
+    message.success(`科目「${record.code} ${record.name}」已删除`)
+    actionRef.current?.reload()
+  }
+
   const columns: ProColumns<FinAccount>[] = [
     pageIndexColumn(actionRef),
     { title: '科目编码', dataIndex: 'code', width: 120, search: false },
@@ -136,6 +142,28 @@ export default function AccountPage() {
       },
     },
     { title: '备注', dataIndex: 'remark', width: 160, search: false, ellipsis: true },
+    {
+      title: '操作',
+      key: 'op',
+      width: 100,
+      fixed: 'right',
+      render: (_, record) => (
+        <Auth perm="finance:account:delete">
+          <Popconfirm
+            title={`确认删除科目「${record.code} ${record.name}」?`}
+            description="被凭证引用或存在子科目时后端会拒绝"
+            okText="删除"
+            okButtonProps={{ danger: true }}
+            cancelText="取消"
+            onConfirm={() => handleDelete(record)}
+          >
+            <Button type="link" size="small" danger>
+              删除
+            </Button>
+          </Popconfirm>
+        </Auth>
+      ),
+    },
   ]
 
   return (

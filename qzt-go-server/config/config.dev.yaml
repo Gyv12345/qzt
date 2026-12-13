@@ -116,3 +116,9 @@ seo:
 stripe:
   secret_key: ${STRIPE_SECRET_KEY:-}
   webhook_secret: ${STRIPE_WEBHOOK_SECRET:-}
+
+# 企微客户联系 secret(SCRM 外部联系人同步,internal/module/scrm)。
+# 只走 .env 注入(WECOM_EXTERNAL_SECRET);留空=未配置,同步 job 报「企微客户联系未配置」。
+# corpid 复用 sys_oauth_config provider=wecom 行,不在此重复配置。
+wecom_ext:
+  secret: ${WECOM_EXTERNAL_SECRET:-}

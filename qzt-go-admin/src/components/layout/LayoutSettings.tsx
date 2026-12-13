@@ -61,7 +61,7 @@ function SettingRow({
 /** 布局/主题设置抽屉,入口为顶栏设置图标 */
 export default function LayoutSettings() {
   const settings = useSettingsStore()
-  const { colorPrimary, themeMode, borderRadius, compactMode, colorWeak, multiTab, watermark, setSettings, resetSettings } = settings
+  const { colorPrimary, themeMode, borderRadius, compactMode, colorWeak, multiTab, setSettings, resetSettings } = settings
   const [open, setOpen] = useState(false)
 
   // 与出厂默认的差异:非空=有改动(恢复默认/复制差异按钮的可用性与脏标记,同 vben 偏好面板)
@@ -183,10 +183,6 @@ export default function LayoutSettings() {
 
         <SettingRow label="多页签模式" description="内容区顶部显示已打开页面的页签,切换时保留页面状态">
           <Switch checked={multiTab} onChange={(v) => setSettings({ multiTab: v })} />
-        </SettingRow>
-
-        <SettingRow label="页面水印" description="内容区平铺显示当前登录用户,防止截屏外传时可溯源">
-          <Switch checked={watermark} onChange={(v) => setSettings({ watermark: v })} />
         </SettingRow>
 
         <Divider />

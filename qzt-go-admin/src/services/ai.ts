@@ -1,12 +1,16 @@
 import request from '../utils/request'
 import type {
+  AiCustomerInsightPayload,
   AiFollowupDraftPayload,
   AiFollowupDraftResult,
+  AiFollowupExtractPayload,
+  AiFollowupExtractResult,
   AiFollowupTemplate,
   AiScenario,
   AiSceneResult,
   AiModelsStatus,
   AiToolTrace,
+  AiWriteProposal,
 } from '../types/ai'
 
 // AI 助手对话页服务(P26):走后端统一 LLM 网关 /api/ai/chat,仅 JWT 鉴权,
@@ -24,6 +28,8 @@ export interface AiChatResult {
   tool_trace?: AiToolTrace[]
   /** 思考过程文本(think=true 且模型支持时返回) */
   reasoning?: string
+  /** 本轮生成的写操作提案(悬浮球渲染确认卡,批准/拒绝后走提案接口) */
+  proposals?: AiWriteProposal[]
 }
 
 /** 对话超时:模型生成耗时明显长于普通接口,默认 15s 不够,与 AI 场景同标准放宽 */
@@ -67,8 +73,8 @@ const AI_SCENE_TIMEOUT = 120000
  * 运行一次 AI 场景,返回 markdown 结果;没有可分析的数据时 empty=true、output 是一句说明。
  * 开关关闭/模型未配置等业务错误(code≠0)由调用方 catch 后在入口内呈现(silent,不弹全局提示)。
  */
-export const runAiScene = (scenario: AiScenario): Promise<AiSceneResult> =>
-  request.post<unknown, AiSceneResult>(`/api/ai/agents/${scenario}/run`, undefined, {
+export const runAiScene = (scenario: AiScenario, payload?: Record<string, unknown>): Promise<AiSceneResult> =>
+  request.post<unknown, AiSceneResult>(`/api/ai/agents/${scenario}/run`, payload, {
     silent: true,
     timeout: AI_SCENE_TIMEOUT,
   })
@@ -86,3 +92,46 @@ export const runAiFollowupDraft = (payload: AiFollowupDraftPayload): Promise<AiF
     silent: true,
     timeout: AI_SCENE_TIMEOUT,
   })
+
+/**
+ * 跟进结构化:从粘贴的沟通原文提取信号与跟进文本草稿,人确认后回填表单。
+ * 权限不足/开关关闭/限流/格式异常等业务错误由调用方 catch 后在弹窗内呈现。
+ */
+export const runAiFollowupExtract = (payload: AiFollowupExtractPayload): Promise<AiFollowupExtractResult> =>
+  request.post<unknown, AiFollowupExtractResult>('/api/ai/agents/followup-extract/run', payload, {
+    silent: true,
+    timeout: AI_SCENE_TIMEOUT,
+  })
+
+/** 客户 AI 画像:拉全部跟进+商机生成四段画像;empty=true 表示无可分析数据 */
+export const runAiCustomerInsight = (payload: AiCustomerInsightPayload): Promise<AiSceneResult> =>
+  request.post<unknown, AiSceneResult>('/api/ai/agents/customer-insight/run', payload, {
+    silent: true,
+    timeout: AI_SCENE_TIMEOUT,
+  })
+
+/** 提案接口超时(执行走完整 MCP 直调链路,与对话同标准放宽) */
+const AI_PROPOSAL_TIMEOUT = 60000
+
+/**
+ * 执行一条已批准的写操作提案(POST /api/ai/proposals/:id/execute)。
+ * 返回工具执行结果文本(供前端追加进对话并自动续聊)。
+ * 提案已处理/过期/无权限等业务错误由调用方 catch 呈现。
+ */
+export const aiProposalExecute = (id: number): Promise<string> =>
+  request.post<unknown, string>(`/api/ai/proposals/${id}/execute`, undefined, {
+    silent: true,
+    timeout: AI_PROPOSAL_TIMEOUT,
+  })
+
+/** 拒绝一条待批准的写操作提案(POST /api/ai/proposals/:id/reject) */
+export const aiProposalReject = (id: number): Promise<null> =>
+  request.post<unknown, null>(`/api/ai/proposals/${id}/reject`, undefined, { silent: true })
+
+/**
+ * AI 球留资提交(POST /api/ai/lead,登录态):演示访客在悬浮球留资卡提交手机号,
+ * 后端建线索入公海 + 企微通知超管(标题命中演示环境留资豁免名单)。
+ * 重复手机号/频控等业务错误由调用方 catch 呈现。
+ */
+export const aiSubmitLead = (payload: { phone: string; name?: string; message?: string }): Promise<string> =>
+  request.post<unknown, string>('/api/ai/lead', payload, { silent: true })

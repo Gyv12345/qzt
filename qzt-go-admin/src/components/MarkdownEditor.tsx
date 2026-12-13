@@ -3,11 +3,13 @@ import { App, Button, Space } from 'antd'
 import { PictureOutlined } from '@ant-design/icons'
 import MDEditor from '@uiw/react-md-editor'
 import request from '../utils/request'
+import { RES_SCHEME, resourceUrlTransform } from '../utils/resource'
 
 interface STSResponse {
   driver: 'oss' | 'local'
   upload_url?: string
   file_url?: string
+  object_key?: string
   content_type?: string
 }
 
@@ -23,8 +25,13 @@ interface MarkdownEditorProps {
   placeholder?: string
 }
 
-/** OSS 直传(或 local 代理上传),返回可直链访问的完整 URL。 */
-async function uploadImage(file: File): Promise<string> {
+/** 上传结果:ref 为插入正文的引用(OSS=res://标识;local=可访问 URL)。 */
+interface UploadedImage {
+  ref: string
+}
+
+/** OSS 直传(或 local 代理上传)。 */
+async function uploadImage(file: File): Promise<UploadedImage> {
   const sts = await request.get<unknown, STSResponse>('/api/upload/sts', {
     params: { filename: file.name, folder: 'article' },
   })
@@ -37,7 +44,7 @@ async function uploadImage(file: File): Promise<string> {
     })
     if (res.code === 0 && res.data.url) {
       const u = res.data.url
-      return /^https?:\/\//.test(u) ? u : `${res.data.resource_domain ?? ''}${u}`
+      return { ref: /^https?:\/\//.test(u) ? u : `${res.data.resource_domain ?? ''}${u}` }
     }
     throw new Error('上传失败')
   }
@@ -47,7 +54,12 @@ async function uploadImage(file: File): Promise<string> {
     headers: { 'Content-Type': sts.content_type || file.type },
   })
   if (!putRes.ok) throw new Error(`OSS ${putRes.status}`)
-  return sts.file_url!
+  // P-S3:正文写存储标识而非完整 URL,出口(预览/官网/公众号)按当前配置解析,
+  // 换 CDN 域名/换存储后存量内容不锁定(需要 sts.object_key,后端 STS 已返回)。
+  if (sts.object_key) {
+    return { ref: `${RES_SCHEME}${sts.object_key}` }
+  }
+  return { ref: sts.file_url! }
 }
 
 /**
@@ -81,8 +93,8 @@ export default function MarkdownEditor({ value, onChange, height = 300, placehol
     for (const f of imgs) {
       message.open({ type: 'loading', content: `正在上传 ${f.name}…`, key: f.name, duration: 0 })
       try {
-        const url = await uploadImage(f)
-        insertAtCursor(`\n![${f.name}](${url})\n`)
+        const img = await uploadImage(f)
+        insertAtCursor(`\n![${f.name}](${img.ref})\n`)
         message.open({ type: 'success', content: `${f.name} 已插入`, key: f.name })
       } catch {
         message.open({ type: 'error', content: `${f.name} 上传失败`, key: f.name })
@@ -104,6 +116,7 @@ export default function MarkdownEditor({ value, onChange, height = 300, placehol
         value={value}
         height={height}
         preview="edit"
+        previewOptions={{ urlTransform: resourceUrlTransform }}
         onChange={(val) => onChange?.(val ?? '')}
         textareaProps={{
           placeholder,

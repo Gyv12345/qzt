@@ -32,8 +32,9 @@ func registerCrmOpportunityWriteTools(s *server.MCPServer) {
 
 	s.AddTool(
 		mcp.NewTool("crm_opportunity_update",
-			mcp.WithDescription("更新商机信息(只传要修改的字段;阶段流转请用 crm_opportunity_change_stage)"),
-			mcp.WithNumber("id", mcp.Required(), mcp.Description("商机ID")),
+			mcp.WithDescription("更新商机信息(只传要修改的字段;阶段流转请用 crm_opportunity_change_stage;id 与业务编号 no 至少传一个,按编号直接传 no)"),
+			mcp.WithNumber("id", mcp.Description("商机ID(数字主键)")),
+			mcp.WithString("no", mcp.Description("商机编号;同时传入时优先按 no")),
 			mcp.WithString("name", mcp.Description("商机名称")),
 			mcp.WithNumber("customer_id", mcp.Description("客户ID")),
 			mcp.WithNumber("expected_amount", mcp.Description("预期金额")),
@@ -46,8 +47,9 @@ func registerCrmOpportunityWriteTools(s *server.MCPServer) {
 
 	s.AddTool(
 		mcp.NewTool("crm_opportunity_change_stage",
-			mcp.WithDescription("变更商机阶段(会记录阶段历史)"),
-			mcp.WithNumber("id", mcp.Required(), mcp.Description("商机ID")),
+			mcp.WithDescription("变更商机阶段(会记录阶段历史;id 与业务编号 no 至少传一个,按编号直接传 no)"),
+			mcp.WithNumber("id", mcp.Description("商机ID(数字主键)")),
+			mcp.WithString("no", mcp.Description("商机编号;同时传入时优先按 no")),
 			mcp.WithString("to_stage", mcp.Required(), mcp.Description("目标阶段:PROSPECTING/ANALYSIS/PROPOSAL/NEGOTIATION/WON/LOST")),
 			mcp.WithString("lost_reason", mcp.Description("结构化输单原因(目标为LOST时必填,字典OPPORTUNITY_LOST_REASON)")),
 			mcp.WithString("reason", mcp.Description("变更原因")),
@@ -93,9 +95,15 @@ func handleOpportunityCreate(ctx context.Context, req mcp.CallToolRequest) (*mcp
 
 func handleOpportunityUpdate(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 	svc := crmsvc.NewOpportunityService()
-	id := uint(req.GetFloat("id", 0))
-	if id == 0 {
-		return resultError("商机ID(id)必填")
+	id, err := resolveEntityID(ctx, req, "商机", func(ctx context.Context, no string) (uint, error) {
+		o, err := svc.GetByNo(ctx, no)
+		if err != nil {
+			return 0, err
+		}
+		return o.ID, nil
+	})
+	if err != nil {
+		return resultError(err.Error())
 	}
 	existing, err := svc.GetByID(ctx, id)
 	if err != nil {
@@ -146,10 +154,19 @@ func handleOpportunityUpdate(ctx context.Context, req mcp.CallToolRequest) (*mcp
 
 func handleOpportunityChangeStage(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 	svc := crmsvc.NewOpportunityService()
-	id := uint(req.GetFloat("id", 0))
+	id, err := resolveEntityID(ctx, req, "商机", func(ctx context.Context, no string) (uint, error) {
+		o, err := svc.GetByNo(ctx, no)
+		if err != nil {
+			return 0, err
+		}
+		return o.ID, nil
+	})
+	if err != nil {
+		return resultError(err.Error())
+	}
 	toStage := req.GetString("to_stage", "")
-	if id == 0 || toStage == "" {
-		return resultError("商机ID(id)和目标阶段(to_stage)必填")
+	if toStage == "" {
+		return resultError("目标阶段(to_stage)必填")
 	}
 	if err := svc.ChangeStage(ctx, id, toStage, userIDFromContext(ctx), req.GetString("reason", ""), req.GetString("lost_reason", "")); err != nil {
 		return resultError(fmt.Sprintf("变更阶段失败: %v", err))

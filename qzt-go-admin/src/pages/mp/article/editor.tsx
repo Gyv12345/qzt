@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { App, Button, Card, Empty, Form, Input, Modal, Popconfirm, Space, Spin, Switch, Tag, Tooltip } from 'antd'
 import { ArrowLeftOutlined, RobotOutlined, SendOutlined } from '@ant-design/icons'
 import ReactMarkdown from 'react-markdown'
+import { resourceUrlTransform } from '../../../utils/resource'
 import remarkGfm from 'remark-gfm'
 import Auth from '../../../components/Auth'
 import MarkdownEditor from '../../../components/MarkdownEditor'
@@ -454,7 +455,7 @@ export default function MpArticleEditorPage() {
               >
                 <style>{previewStyle}</style>
                 {draft.content_md ? (
-                  <ReactMarkdown remarkPlugins={[remarkGfm]}>{draft.content_md}</ReactMarkdown>
+                  <ReactMarkdown remarkPlugins={[remarkGfm]} urlTransform={resourceUrlTransform}>{draft.content_md}</ReactMarkdown>
                 ) : (
                   <div style={{ color: '#bbb', textAlign: 'center', marginTop: 120, fontSize: 14 }}>
                     正文预览区

@@ -3,6 +3,7 @@ import { App, Button, Modal, Popconfirm, Space, Tag } from 'antd'
 import { PlusOutlined, DeleteOutlined } from '@ant-design/icons'
 import { ProTable, type ActionType, type ProColumns } from '@ant-design/pro-components'
 import ReactMarkdown from 'react-markdown'
+import { resourceUrlTransform } from '../../../utils/resource'
 import Auth from '../../../components/Auth'
 import { deleteMessage, listInbox, listOutbox, markAllMessagesRead, markMessageRead } from '../../../services/oa'
 import type { OaMessage } from '../../../types/oa'
@@ -129,7 +130,7 @@ export default function MessagePage() {
             </div>
             {previewing.content_type === 'markdown' ? (
               <div className="markdown-body" style={{ overflowX: 'auto' }}>
-                <ReactMarkdown>{previewing.content}</ReactMarkdown>
+                <ReactMarkdown urlTransform={resourceUrlTransform}>{previewing.content}</ReactMarkdown>
               </div>
             ) : (
               <div style={{ whiteSpace: 'pre-wrap' }}>{previewing.content}</div>
