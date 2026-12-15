@@ -24,6 +24,7 @@ import Chart, { funnelOption, lineOption, pieOption } from '../../components/Cha
 import CountUp from '../../components/reactbits/CountUp'
 import FadeContent from '../../components/reactbits/FadeContent'
 import { menuHasPath } from '../../utils/menu'
+import { useMoney } from '../../utils/format'
 import AiInsightCard from '../../components/ai/AiInsightCard'
 import { useAiEnabled } from '../../components/ai/useAiEnabled'
 import {
@@ -134,6 +135,7 @@ export default function Dashboard() {
   const profile = useAuthStore((s) => s.profile)
   const menus = useAuthStore((s) => s.menus)
   const navigate = useNavigate()
+  const money = useMoney()
 
   // 个人区块(仅 JWT 鉴权,所有登录用户可用)
   const todos = useSectionData(() => listMyTodos({ page: 1, page_size: 5 }))
@@ -419,9 +421,8 @@ export default function Dashboard() {
                 <Card bodyStyle={{ padding: '20px 24px' }}>
                   <Statistic
                     title={<span style={{ fontSize: 13, color: '#8c8c8c' }}>{item.title}</span>}
-                    value={item.value}
-                    formatter={(v) => <CountUp to={Number(v)} decimals={item.isAmount ? 2 : 0} duration={1.6} />}
-                    prefix={item.isAmount ? '¥' : undefined}
+                    value={item.isAmount ? money(item.value) : item.value}
+                    formatter={item.isAmount ? undefined : (v) => <CountUp to={Number(v)} decimals={0} duration={1.6} />}
                     valueStyle={{ fontWeight: 600 }}
                   />
                 </Card>
@@ -523,36 +524,16 @@ export default function Dashboard() {
                   {fin && (
                     <Row gutter={[16, 16]}>
                       <Col span={12}>
-                        <Statistic
-                          title="采购金额"
-                          value={toAmount(fin.purchase_amount)}
-                          formatter={(v) => <CountUp to={Number(v)} decimals={2} duration={1.6} />}
-                          prefix="¥"
-                        />
+                        <Statistic title="采购金额" value={money(toAmount(fin.purchase_amount))} />
                       </Col>
                       <Col span={12}>
-                        <Statistic
-                          title="销售金额"
-                          value={toAmount(fin.sales_amount)}
-                          formatter={(v) => <CountUp to={Number(v)} decimals={2} duration={1.6} />}
-                          prefix="¥"
-                        />
+                        <Statistic title="销售金额" value={money(toAmount(fin.sales_amount))} />
                       </Col>
                       <Col span={12}>
-                        <Statistic
-                          title="回款金额"
-                          value={toAmount(fin.received_amount)}
-                          formatter={(v) => <CountUp to={Number(v)} decimals={2} duration={1.6} />}
-                          prefix="¥"
-                        />
+                        <Statistic title="回款金额" value={money(toAmount(fin.received_amount))} />
                       </Col>
                       <Col span={12}>
-                        <Statistic
-                          title="库存货值"
-                          value={toAmount(fin.stock_value)}
-                          formatter={(v) => <CountUp to={Number(v)} decimals={2} duration={1.6} />}
-                          prefix="¥"
-                        />
+                        <Statistic title="库存货值" value={money(toAmount(fin.stock_value))} />
                       </Col>
                     </Row>
                   )}

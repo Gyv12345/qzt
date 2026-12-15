@@ -35,8 +35,9 @@ const (
 
 // RecordResult AI 审批专属审批记录结果(普通场景见 Result 常量)。
 const (
-	RecordAIApprove = "AI_PASS"   // AI 通过(置信度达标自动通过)
-	RecordAIReject  = "AI_REJECT" // AI 拒绝(置信度达标自动拒绝)
+	RecordAIApprove  = "AI_PASS"      // AI 通过(置信度达标自动通过)
+	RecordAIReject   = "AI_REJECT"    // AI 拒绝(置信度达标自动拒绝)
+	RecordAIEscalate = "AI_ESCALATE"  // AI 转人工(模型主动判定超出自动办理范围,建人工任务)
 )
 
 // AI 审批固定配置。

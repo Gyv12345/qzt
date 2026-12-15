@@ -15,7 +15,7 @@ type Account struct {
 	// 账号名(如 行简订阅号)
 	Name string `json:"name" gorm:"size:100;not null;comment:账号名"`
 	// 类型:sub=订阅号,srv=服务号
-	AccountType string `json:"account_type" gorm:"size:10;not null;default:'sub';comment:类型"`
+	AccountType string `json:"account_type" gorm:"size:10;not null;default:'sub';comment:类型(sub/srv/douyin/xhs)"`
 	// AppID
 	AppID string `json:"app_id" gorm:"size:64;not null;default:'';comment:AppID"`
 	// AppSecret(明文落库,接口层脱敏只回 ****+尾4)
@@ -53,10 +53,16 @@ type Article struct {
 	Status string `json:"status" gorm:"size:16;not null;default:'draft';comment:状态"`
 	// 微信草稿 media_id
 	WxMediaID string `json:"wx_media_id" gorm:"size:128;not null;default:'';comment:微信草稿media_id"`
+	// 公众号已群发文章标识(永久素材 media_id,同步防重;创作稿为空)
+	WxPublishID string `json:"wx_publish_id" gorm:"size:64;not null;default:'';comment:公众号已群发文章标识"`
+	// 公众号文章公开链接(同步行有,创作稿为空)
+	WxURL string `json:"wx_url" gorm:"size:500;not null;default:'';comment:公众号文章公开链接"`
 	// 最近一次推送错误
 	ErrorMsg string `json:"error_msg" gorm:"size:500;not null;default:'';comment:最近推送错误"`
 	// 推送草稿箱时间
 	PushedAt *xtime.DateTime `json:"pushed_at" gorm:"comment:推送时间"`
+	// 公众号发布/群发时间(同步行有)
+	PublishedAt *xtime.DateTime `json:"published_at" gorm:"comment:公众号发布时间"`
 
 	base.BaseModel
 }

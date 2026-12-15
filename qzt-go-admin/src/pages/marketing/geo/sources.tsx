@@ -2,10 +2,10 @@ import { useCallback, useEffect, useState } from 'react'
 import {
   App,
   Button,
+  Checkbox,
   Drawer,
-  Dropdown,
   Form,
-  Input,
+  Modal,
   Popconfirm,
   Select,
   Space,
@@ -20,75 +20,43 @@ import {
   ProTable,
   type ProColumns,
 } from '@ant-design/pro-components'
-import { PlayCircleOutlined, ReloadOutlined } from '@ant-design/icons'
+import { ReloadOutlined } from '@ant-design/icons'
 import ReactMarkdown from 'react-markdown'
 import { resourceUrlTransform } from '../../../utils/resource'
 import remarkGfm from 'remark-gfm'
 import Auth from '../../../components/Auth'
 import MarkdownEditor from '../../../components/MarkdownEditor'
+import { listAccounts } from '../../../services/mp'
+import { publishToAccounts, type PlatformPublishResult } from '../../../services/geo'
 import {
-  bindDouyin,
   createSource,
-  createTopic,
-  createVariant,
-  deleteDouyinAccount,
   deleteSource,
-  deleteTopic,
   generateSource,
-  generateTopics,
-  getDouyinAuthorizeURL,
-  listDouyinAccounts,
   listSources,
-  listTopics,
-  pushSource,
-  pushSourceDouyin,
   publishSource,
+  pushSource,
   qcSource,
   refreshPublish,
-  reviewTopic,
   runPipeline,
   updateSource,
-  updateTopic,
 } from '../../../services/geo'
 import type {
-  GeoDouyinAccount,
   GeoSource,
   GeoSourceContentType,
   GeoSourcePlatform,
   GeoSourceStatus,
-  GeoTopic,
-  GeoTopicOrigin,
-  GeoTopicStatus,
 } from '../../../types/geo'
 
-/** GEO 信源产线两个 Tab:选题池 / 信源库(图文+视频+分发稿+抖音账号)。 */
+// sources.tsx 稿件库(原信源库):GEO 产线的稿件库与发布出口。当前平台可发布的渠道只有微信公众号
+// (文字图文;服务号后续接入时按同模式加入),视频/站外分发(知乎/CSDN/小红书/头条/抖音)
+// 因无发布链路已收敛——将来某渠道具备「可配置可发布」能力时再作为信源平台加入。
 
-const TOPIC_ORIGIN: Record<GeoTopicOrigin, { color: string; label: string }> = {
-  matrix: { color: 'blue', label: '手册矩阵' },
-  ai: { color: 'purple', label: 'AI 生成' },
-  manual: { color: 'default', label: '手工' },
-}
-
-const TOPIC_STATUS: Record<GeoTopicStatus, { color: string; label: string }> = {
-  pending: { color: 'gold', label: '待审批' },
-  approved: { color: 'green', label: '已批准' },
-  rejected: { color: 'red', label: '已驳回' },
-  used: { color: 'default', label: '已产稿' },
-}
-
-const CONTENT_TYPE: Record<GeoSourceContentType, string> = {
+const CONTENT_TYPE: Partial<Record<GeoSourceContentType, string>> = {
   article: '图文',
-  video: '视频',
-  video_script: '口播脚本',
 }
 
-const PLATFORM: Record<GeoSourcePlatform, string> = {
+const PLATFORM: Partial<Record<GeoSourcePlatform, string>> = {
   wechat_mp: '公众号',
-  douyin: '抖音',
-  xhs: '小红书',
-  zhihu: '知乎',
-  csdn: 'CSDN',
-  toutiao: '头条',
 }
 
 const SOURCE_STATUS: Record<GeoSourceStatus, { color: string; label: string }> = {
@@ -116,232 +84,6 @@ interface QCResultView {
   local_ban?: string[]
 }
 
-/** 分发稿目标平台(母稿一键改写) */
-const VARIANT_PLATFORMS: { key: GeoSourcePlatform; label: string }[] = [
-  { key: 'zhihu', label: '知乎回答体' },
-  { key: 'csdn', label: 'CSDN 技术向' },
-  { key: 'xhs', label: '小红书笔记' },
-  { key: 'toutiao', label: '头条资讯体' },
-  { key: 'douyin', label: '抖音口播稿' },
-]
-
-// ── 选题池 ──
-
-interface TopicFormValues {
-  question: string
-  reason: string
-}
-
-export function TopicsTab() {
-  const { message } = App.useApp()
-  const [form] = Form.useForm<TopicFormValues>()
-  const [modalOpen, setModalOpen] = useState(false)
-  const [editing, setEditing] = useState<GeoTopic | null>(null)
-  const [status, setStatus] = useState<string | undefined>()
-  const [origin, setOrigin] = useState<string | undefined>()
-  const [page, setPage] = useState(1)
-  const [pageSize] = useState(20)
-  const [generating, setGenerating] = useState(false)
-
-  const [topics, setTopics] = useState<GeoTopic[]>([])
-  const [total, setTotal] = useState(0)
-  const [loading, setLoading] = useState(false)
-
-  const load = useCallback(() => {
-    setLoading(true)
-    listTopics({ page, page_size: pageSize, status, origin })
-      .then((d) => {
-        setTopics(d.list)
-        setTotal(d.total)
-      })
-      .catch(() => setTopics([]))
-      .finally(() => setLoading(false))
-  }, [page, pageSize, status, origin])
-
-  useEffect(() => load(), [load])
-
-  const openCreate = () => {
-    setEditing(null)
-    form.setFieldsValue({ question: '', reason: '' })
-    setModalOpen(true)
-  }
-
-  const openEdit = (r: GeoTopic) => {
-    setEditing(r)
-    form.setFieldsValue({ question: r.question, reason: r.reason })
-    setModalOpen(true)
-  }
-
-  const handleSubmit = async (values: TopicFormValues) => {
-    if (editing) {
-      await updateTopic(editing.id, values)
-      message.success('已更新')
-    } else {
-      await createTopic(values)
-      message.success('已新增')
-    }
-    load()
-    return true
-  }
-
-  const handleGenerate = async () => {
-    setGenerating(true)
-    try {
-      const r = await generateTopics()
-      message.success(`AI 已产出 ${r.inserted} 个新选题(待审批)`)
-      load()
-    } finally {
-      setGenerating(false)
-    }
-  }
-
-  const columns: ProColumns<GeoTopic>[] = [
-    { title: 'ID', dataIndex: 'id', width: 60 },
-    { title: '选题问题', dataIndex: 'question' },
-    {
-      title: '来源',
-      dataIndex: 'origin',
-      width: 100,
-      render: (_, r) => <Tag color={TOPIC_ORIGIN[r.origin]?.color}>{TOPIC_ORIGIN[r.origin]?.label ?? r.origin}</Tag>,
-    },
-    {
-      title: '状态',
-      dataIndex: 'status',
-      width: 90,
-      render: (_, r) => <Tag color={TOPIC_STATUS[r.status]?.color}>{TOPIC_STATUS[r.status]?.label ?? r.status}</Tag>,
-    },
-    { title: '选题依据', dataIndex: 'reason', ellipsis: true, render: (v) => v || '-' },
-    { title: '创建时间', dataIndex: 'created_at', width: 170 },
-    {
-      title: '操作',
-      width: 200,
-      render: (_, r) => (
-        <Space>
-          {r.status === 'pending' && (
-            <>
-              <Auth perm="marketing:geo:topic:review">
-                <Button
-                  type="link"
-                  size="small"
-                  onClick={async () => {
-                    await reviewTopic(r.id, true)
-                    message.success('已批准,进入产稿队列')
-                    load()
-                  }}
-                >
-                  通过
-                </Button>
-                <Popconfirm
-                  title="驳回后该选题不再进入产稿队列,确认?"
-                  onConfirm={async () => {
-                    await reviewTopic(r.id, false)
-                    message.success('已驳回')
-                    load()
-                  }}
-                >
-                  <Button type="link" size="small" danger>
-                    驳回
-                  </Button>
-                </Popconfirm>
-              </Auth>
-            </>
-          )}
-          <Auth perm="marketing:geo:topic:edit">
-            <Button type="link" size="small" onClick={() => openEdit(r)}>
-              编辑
-            </Button>
-          </Auth>
-          <Auth perm="marketing:geo:topic:delete">
-            <Popconfirm
-              title="确认删除该选题?"
-              onConfirm={async () => {
-                await deleteTopic(r.id)
-                message.success('已删除')
-                load()
-              }}
-            >
-              <Button type="link" size="small" danger>
-                删除
-              </Button>
-            </Popconfirm>
-          </Auth>
-        </Space>
-      ),
-    },
-  ]
-
-  return (
-    <>
-      <ProTable<GeoTopic>
-        rowKey="id"
-        headerTitle="选题池(AI 监测回流 + 手册矩阵 + 手工)"
-        search={false}
-        options={false}
-        loading={loading}
-        dataSource={topics}
-        columns={columns}
-        pagination={{
-          current: page,
-          pageSize,
-          total,
-          showSizeChanger: false,
-          onChange: (p) => setPage(p),
-        }}
-        toolBarRender={() => [
-          <Select
-            key="status"
-            allowClear
-            placeholder="全部状态"
-            style={{ width: 120 }}
-            value={status}
-            onChange={(v) => setStatus(v)}
-            options={Object.entries(TOPIC_STATUS).map(([value, s]) => ({ value, label: s.label }))}
-          />,
-          <Select
-            key="origin"
-            allowClear
-            placeholder="全部来源"
-            style={{ width: 120 }}
-            value={origin}
-            onChange={(v) => setOrigin(v)}
-            options={Object.entries(TOPIC_ORIGIN).map(([value, o]) => ({ value, label: o.label }))}
-          />,
-          <Button key="reload" icon={<ReloadOutlined />} onClick={load}>
-            刷新
-          </Button>,
-          <Button key="gen" loading={generating} onClick={handleGenerate}>
-            <Auth perm="marketing:geo:topic:review">AI 生成选题</Auth>
-          </Button>,
-          <Button key="add" type="primary" onClick={openCreate}>
-            <Auth perm="marketing:geo:topic:add">新增选题</Auth>
-          </Button>,
-        ]}
-      />
-      <ModalForm<TopicFormValues>
-        title={editing ? '编辑选题' : '新增选题'}
-        form={form}
-        open={modalOpen}
-        onOpenChange={setModalOpen}
-        onFinish={handleSubmit}
-        modalProps={{ destroyOnHidden: true }}
-      >
-        <ProFormText
-          name="question"
-          label="选题问题"
-          width="lg"
-          rules={[{ required: true, message: '请输入完整问题(不是关键词)' }]}
-          placeholder="如:没有IT人力的公司怎么私有化部署软件?"
-        />
-        <ProForm.Item name="reason" label="选题依据">
-          <Input.TextArea rows={2} placeholder="监测低分/竞品提及/引用缺口等(可空)" />
-        </ProForm.Item>
-      </ModalForm>
-    </>
-  )
-}
-
-// ── 信源库 ──
-
 interface SourceFormValues {
   title: string
   digest: string
@@ -352,8 +94,6 @@ interface SourceFormValues {
 export function SourcesTab() {
   const { message } = App.useApp()
   const [form] = Form.useForm<SourceFormValues>()
-  const [contentType, setContentType] = useState<string | undefined>()
-  const [platform, setPlatform] = useState<string | undefined>()
   const [status, setStatus] = useState<string | undefined>()
   const [qcStatus, setQcStatus] = useState<string | undefined>()
   const [page, setPage] = useState(1)
@@ -366,6 +106,44 @@ export function SourcesTab() {
   const [preview, setPreview] = useState<GeoSource | null>(null)
   const [running, setRunning] = useState(false)
   const [qcLoading, setQcLoading] = useState<number | null>(null)
+  // 多账号发布:发布弹窗(账号多选,可跨渠道)+逐账号结果
+  const [publishOpen, setPublishOpen] = useState(false)
+  const [publishRow, setPublishSource] = useState<GeoSource | null>(null)
+  const [publishTargets, setPublishTargets] = useState<number[]>([])
+  const [publishResults, setPublishResults] = useState<PlatformPublishResult[] | null>(null)
+  const [publishSubmitting, setPublishSubmitting] = useState(false)
+  const [accounts, setAccounts] = useState<{ id: number; name: string; account_type: string; enabled: number; app_id: string }[]>([])
+
+  const ACCOUNT_TYPE_LABEL: Record<string, string> = {
+    sub: '公众号',
+    srv: '服务号',
+    douyin: '抖音企业应用',
+    xhs: '小红书应用',
+  }
+
+  const openPublish = (r: GeoSource) => {
+    setPublishSource(r)
+    setPublishTargets([])
+    setPublishResults(null)
+    listAccounts()
+      .then((l) => setAccounts(l.filter((a) => a.enabled === 1)))
+      .catch(() => setAccounts([]))
+    setPublishOpen(true)
+  }
+
+  const submitPublish = async () => {
+    if (!publishRow) return
+    setPublishSubmitting(true)
+    try {
+      const results = await publishToAccounts(publishRow.id, publishTargets)
+      setPublishResults(results)
+      load()
+    } catch (e) {
+      message.error(e instanceof Error ? e.message : '发布请求失败')
+    } finally {
+      setPublishSubmitting(false)
+    }
+  }
 
   // P18 手动质检：AI 分维度评分，blocked 稿件推送入口会被后端拦截
   const handleQC = async (id: number) => {
@@ -382,20 +160,17 @@ export function SourcesTab() {
       setQcLoading(null)
     }
   }
-  const [accountsOpen, setAccountsOpen] = useState(false)
-  const [accounts, setAccounts] = useState<GeoDouyinAccount[]>([])
-  const [authCode, setAuthCode] = useState('')
 
   const load = useCallback(() => {
     setLoading(true)
-    listSources({ page, page_size: pageSize, content_type: contentType, platform, status, qc_status: qcStatus })
+    listSources({ page, page_size: pageSize, content_type: '', platform: '', status, qc_status: qcStatus })
       .then((d) => {
         setList(d.list)
         setTotal(d.total)
       })
       .catch(() => setList([]))
       .finally(() => setLoading(false))
-  }, [page, pageSize, contentType, platform, status, qcStatus])
+  }, [page, pageSize, status, qcStatus])
 
   useEffect(() => load(), [load])
 
@@ -441,7 +216,7 @@ export function SourcesTab() {
 
   const handleRun = async () => {
     setRunning(true)
-    message.info('产线执行中(选题→图文→视频→投递),预计数分钟,完成后刷新查看')
+    message.info('产线执行中(选题→图文→投递),预计数分钟,完成后刷新查看')
     try {
       const r = await runPipeline()
       message.success(`产线完成:选题 +${r.topics_generated} 图文 #${r.article_id}(推送=${r.article_pushed ? '是' : '否'}) ${r.notes}`)
@@ -459,45 +234,9 @@ export function SourcesTab() {
     load()
   }
 
-  const openAccounts = () => {
-    setAccountsOpen(true)
-    listDouyinAccounts()
-      .then((d) => setAccounts(d.list))
-      .catch(() => setAccounts([]))
-  }
-
-  const handleAuthorize = async () => {
-    const { url } = await getDouyinAuthorizeURL()
-    window.open(url, '_blank')
-  }
-
-  const handleBind = async () => {
-    const raw = authCode.trim()
-    if (!raw) {
-      message.warning('请粘贴授权后回调页面的完整 URL 或其中的 code')
-      return
-    }
-    const m = raw.match(/[?&]code=([^&]+)/)
-    const code = m ? m[1] : raw
-    await bindDouyin(code)
-    message.success('绑定成功')
-    setAuthCode('')
-    openAccounts()
-  }
-
   const columns: ProColumns<GeoSource>[] = [
     { title: 'ID', dataIndex: 'id', width: 60 },
-    {
-      title: '标题',
-      dataIndex: 'title',
-      ellipsis: true,
-      render: (_, r) => (
-        <Space size={4}>
-          {r.variant_of > 0 && <Tag color="purple">分发稿</Tag>}
-          <span>{r.title}</span>
-        </Space>
-      ),
-    },
+    { title: '标题', dataIndex: 'title', ellipsis: true },
     { title: '类型', dataIndex: 'content_type', width: 90, render: (_, r) => CONTENT_TYPE[r.content_type] ?? r.content_type },
     { title: '平台', dataIndex: 'platform', width: 90, render: (_, r) => PLATFORM[r.platform] ?? r.platform },
     {
@@ -529,12 +268,12 @@ export function SourcesTab() {
                   }
                 })()}`
               : undefined
-        }
-      >
-        <Tag color={QC_STATUS[r.qc_status]?.color}>{QC_STATUS[r.qc_status]?.label ?? r.qc_status}</Tag>
-      </Tooltip>
-    ),
-  },
+          }
+        >
+          <Tag color={QC_STATUS[r.qc_status]?.color}>{QC_STATUS[r.qc_status]?.label ?? r.qc_status}</Tag>
+        </Tooltip>
+      ),
+    },
     {
       title: '发布地址',
       dataIndex: 'publish_url',
@@ -553,7 +292,7 @@ export function SourcesTab() {
     { title: '创建时间', dataIndex: 'created_at', width: 170 },
     {
       title: '操作',
-      width: 260,
+      width: 300,
       render: (_, r) => (
         <Space size={0} wrap>
           <Button type="link" size="small" onClick={() => setPreview(r)}>
@@ -574,11 +313,20 @@ export function SourcesTab() {
               质检
             </Button>
           </Auth>
+          {r.content_type === 'article' && (
+            <Auth perm="marketing:geo:source:push">
+              <Tooltip title="选择公众号/服务号/抖音等账号,可跨渠道多选一次发布">
+                <Button type="link" size="small" onClick={() => openPublish(r)}>
+                  发布…
+                </Button>
+              </Tooltip>
+            </Auth>
+          )}
           {r.content_type === 'article' && r.variant_of === 0 && r.status !== 'published' && (
             <Auth perm="marketing:geo:source:push">
-              <Tooltip title={r.qc_status === 'blocked' ? '质检未通过（blocked），不可推送；请改稿后重新质检' : undefined}>
+              <Tooltip title={r.qc_status === 'blocked' ? '质检未通过（blocked），不可推送；请改稿后重新质检' : '快速推送:进第一个启用的微信账号草稿箱'}>
                 <Popconfirm
-                  title="推送进公众号草稿箱?(群发仍在 mp 后台人工确认)"
+                  title="快速推送进第一个启用的微信账号草稿箱?(跨渠道多选请用「发布…」)"
                   onConfirm={async () => {
                     await pushSource(r.id)
                     message.success('已进草稿箱,请在 mp 后台预览群发')
@@ -618,40 +366,6 @@ export function SourcesTab() {
               </Button>
             </Auth>
           )}
-          {r.content_type === 'video' && r.video_url && r.status !== 'published' && (
-            <Auth perm="marketing:geo:source:publish">
-              <Popconfirm
-                title="直发到已绑定的抖音账号?"
-                onConfirm={async () => {
-                  const s = await pushSourceDouyin(r.id)
-                  message.success(`已发布:${s.publish_url}`)
-                  load()
-                }}
-              >
-                <Button type="link" size="small" icon={<PlayCircleOutlined />}>
-                  推抖音
-                </Button>
-              </Popconfirm>
-            </Auth>
-          )}
-          {r.content_type === 'article' && r.variant_of === 0 && (
-            <Auth perm="marketing:geo:source:variant">
-              <Dropdown
-                menu={{
-                  items: VARIANT_PLATFORMS.map((p) => ({ key: p.key, label: p.label })),
-                  onClick: async ({ key }) => {
-                    await createVariant(r.id, key)
-                    message.success(`已生成${PLATFORM[key as GeoSourcePlatform]}分发稿,列表刷新查看`)
-                    load()
-                  },
-                }}
-              >
-                <Button type="link" size="small">
-                  分发▼
-                </Button>
-              </Dropdown>
-            </Auth>
-          )}
           <Auth perm="marketing:geo:source:delete">
             <Popconfirm
               title="确认删除该稿件?"
@@ -675,7 +389,7 @@ export function SourcesTab() {
     <>
       <ProTable<GeoSource>
         rowKey="id"
-        headerTitle="信源库(图文/视频/分发稿)"
+        headerTitle="稿件库(公众号图文)"
         search={false}
         options={false}
         loading={loading}
@@ -689,24 +403,6 @@ export function SourcesTab() {
           onChange: (p) => setPage(p),
         }}
         toolBarRender={() => [
-          <Select
-            key="ct"
-            allowClear
-            placeholder="全部类型"
-            style={{ width: 110 }}
-            value={contentType}
-            onChange={(v) => setContentType(v)}
-            options={Object.entries(CONTENT_TYPE).map(([value, label]) => ({ value, label }))}
-          />,
-          <Select
-            key="pf"
-            allowClear
-            placeholder="全部平台"
-            style={{ width: 110 }}
-            value={platform}
-            onChange={(v) => setPlatform(v)}
-            options={Object.entries(PLATFORM).map(([value, label]) => ({ value, label }))}
-          />,
           <Select
             key="st"
             allowClear
@@ -728,9 +424,6 @@ export function SourcesTab() {
           <Button key="reload" icon={<ReloadOutlined />} onClick={load}>
             刷新
           </Button>,
-          <Button key="accounts" onClick={openAccounts}>
-            <Auth perm="marketing:geo:douyin:manage">抖音账号</Auth>
-          </Button>,
           <Button key="quick" onClick={handleQuickGenerate}>
             <Auth perm="marketing:geo:source:generate">手动产一篇</Auth>
           </Button>,
@@ -751,13 +444,10 @@ export function SourcesTab() {
         onClose={() => setPreview(null)}
         destroyOnHidden
       >
-        {preview?.content_type === 'video' && preview.video_url ? (
-          <video src={preview.video_url} controls style={{ width: '100%' }} />
-        ) : null}
         {preview?.digest ? <p style={{ color: 'var(--ant-color-text-secondary)' }}>{preview.digest}</p> : null}
         {/* P18 质检结果（分维度得分 + 修改建议） */}
         {preview?.qc_result ? (
-          <div style={{ background: '#fafafa', borderRadius: 8, padding: 12, marginBottom: 16 }}>
+          <div style={{ background: 'var(--ant-color-fill-quaternary)', borderRadius: 8, padding: 12, marginBottom: 16 }}>
             {(() => {
               let q: QCResultView | null = null
               try {
@@ -834,8 +524,9 @@ export function SourcesTab() {
         <ProFormText name="digest" label="摘要" width="lg" placeholder="留空则由首段生成" />
         <ProFormSelect
           name="platform"
-          label="平台"
+          label="归属平台"
           width="sm"
+          extra="稿件归属渠道;发布时在「发布…」里按账号多选(可跨渠道)"
           options={Object.entries(PLATFORM).map(([value, label]) => ({ value, label }))}
         />
         <ProForm.Item
@@ -847,57 +538,66 @@ export function SourcesTab() {
         </ProForm.Item>
       </ModalForm>
 
-      {/* 抖音账号 */}
-      <Drawer
-        title="抖音授权账号"
-        width="min(520px, 92vw)"
-        open={accountsOpen}
-        onClose={() => setAccountsOpen(false)}
-        destroyOnHidden
-      >
-        <Space direction="vertical" style={{ width: '100%' }} size="middle">
-          <Button type="primary" onClick={handleAuthorize}>
-            打开抖音授权页
-          </Button>
-          <div>
-            <Input.TextArea
-              rows={2}
-              value={authCode}
-              onChange={(e) => setAuthCode(e.target.value)}
-              placeholder="授权完成后,把回调页面的完整 URL(含 ?code=...)或 code 粘贴到这里"
-            />
-            <Button style={{ marginTop: 8 }} onClick={handleBind}>
-              完成绑定
+      {/* 多账号发布:公众号/服务号真发草稿箱,抖音图文走授权账号(封面=内置默认封面),可跨渠道多选 */}
+      <Modal
+        title={publishRow ? `发布稿件 #${publishRow.id} ${publishRow.title}` : '发布稿件'}
+        open={publishOpen}
+        onCancel={() => setPublishOpen(false)}
+        width={560}
+        footer={
+          publishResults ? (
+            <Button onClick={() => setPublishOpen(false)}>关闭</Button>
+          ) : (
+            <Button type="primary" loading={publishSubmitting} disabled={publishTargets.length === 0} onClick={submitPublish}>
+              发布到 {publishTargets.length} 个账号
             </Button>
-          </div>
-          {accounts.map((a) => (
-            <div key={a.id} style={{ border: '1px solid #f0f0f0', borderRadius: 8, padding: 12 }}>
-              <Space>
-                <span>{a.nickname || a.open_id}</span>
-                {a.enabled ? <Tag color="success">可用</Tag> : <Tag>停用</Tag>}
-                <span style={{ color: 'var(--ant-color-text-tertiary)' }}>到期 {String(a.expires_at).slice(0, 19)}</span>
-                <Popconfirm
-                  title="确认解绑该账号?"
-                  onConfirm={async () => {
-                    await deleteDouyinAccount(a.id)
-                    message.success('已解绑')
-                    openAccounts()
-                  }}
-                >
-                  <Button type="link" size="small" danger>
-                    解绑
-                  </Button>
-                </Popconfirm>
-              </Space>
-            </div>
-          ))}
-          {accounts.length === 0 && (
-            <div style={{ color: 'var(--ant-color-text-tertiary)' }}>
-              尚未绑定账号。前置:抖音开放平台自研应用过审 + 「第三方登录配置」里启用 douyin 渠道。
-            </div>
-          )}
-        </Space>
-      </Drawer>
+          )
+        }
+      >
+        {!publishResults ? (
+          <>
+            <p style={{ color: 'var(--ant-color-text-tertiary)', marginTop: 0 }}>
+              公众号/服务号:推入草稿箱(群发仍在「文章创作」人工确认);抖音:按抖音体裁生成变体稿后用授权账号发布图文(封面为内置默认封面,需已授权抖音账号且开放平台已申请图文能力)。
+            </p>
+            {accounts.length === 0 ? (
+              <p>暂无启用账号,请先到「信源管理 → 账号管理」新建并启用。</p>
+            ) : (
+              <Checkbox.Group
+                style={{ display: 'flex', flexDirection: 'column', gap: 8 }}
+                value={publishTargets}
+                onChange={(v) => setPublishTargets(v as number[])}
+              >
+                {accounts.map((a) => (
+                  <Checkbox key={a.id} value={a.id}>
+                    <Tag>{ACCOUNT_TYPE_LABEL[a.account_type] ?? a.account_type}</Tag>
+                    {a.name}
+                    <span style={{ color: 'var(--ant-color-text-tertiary)', marginLeft: 8 }}>({a.app_id})</span>
+                  </Checkbox>
+                ))}
+              </Checkbox.Group>
+            )}
+          </>
+        ) : (
+          <Space direction="vertical" style={{ width: '100%' }}>
+            {publishResults.map((r, i) => (
+              <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                {r.ok ? <Tag color="success">成功</Tag> : <Tag color="error">失败</Tag>}
+                <span>{r.account_name}</span>
+                <Tag>{ACCOUNT_TYPE_LABEL[r.platform] ?? r.platform}</Tag>
+                {r.ok && r.source_id ? <span style={{ color: 'var(--ant-color-text-tertiary)' }}>稿件 #{r.source_id}</span> : null}
+                {r.error ? <span style={{ color: 'var(--ant-color-text-tertiary)' }}>{r.error}</span> : null}
+              </div>
+            ))}
+            <Button type="link" onClick={() => setPublishResults(null)}>
+              再发一轮
+            </Button>
+          </Space>
+        )}
+      </Modal>
     </>
   )
+}
+
+export default function GeoSources() {
+  return <SourcesTab />
 }

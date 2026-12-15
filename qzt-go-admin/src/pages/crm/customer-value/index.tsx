@@ -23,6 +23,7 @@ import {
 import { listConfigs } from '../../../services/system'
 import { useUserStore } from '../../../stores/users'
 import Auth from '../../../components/Auth'
+import { useMoney } from '../../../utils/format'
 
 // customer-value/index.tsx P-F12 客户价值分析(RFM)。
 // 数据源为物化表(job36 每日 03:10 刷新 / 手动重算),八象限分布卡点击即筛选。
@@ -51,6 +52,7 @@ export default function CustomerValuePage() {
   const [refreshing, setRefreshing] = useState(false)
   const actionRef = useRef<ActionType | undefined>(undefined)
   const nickname = useUserStore((s) => s.nickname)
+  const money = useMoney()
 
   const load = async () => {
     const d = await getCustomerValueDistribution()
@@ -120,7 +122,7 @@ export default function CustomerValuePage() {
       dataIndex: 'total_amount',
       width: 130,
       search: false,
-      render: (_, r) => <span>¥{Number(r.total_amount).toLocaleString('zh-CN')}</span>,
+      render: (_, r) => <span>{money(r.total_amount)}</span>,
     },
     { title: '负责人', dataIndex: 'owner_id', width: 100, search: false, render: (_, r) => nickname(r.owner_id) || '-' },
     { title: '计算时间', dataIndex: 'computed_at', width: 160, search: false },
@@ -134,7 +136,7 @@ export default function CustomerValuePage() {
         style={{ marginBottom: 16 }}
         message={
           thresholds
-            ? `RFM 分层口径:R=距最近回款≤${thresholds.r_days}天为高(从未回款恒为低);F=合同数≥${thresholds.f_count}为高;M=累计回款≥¥${thresholds.m_amount}为高。每日 03:10 自动刷新,支持手动重算。`
+            ? `RFM 分层口径:R=距最近回款≤${thresholds.r_days}天为高(从未回款恒为低);F=合同数≥${thresholds.f_count}为高;M=累计回款≥${money(thresholds.m_amount)}为高。每日 03:10 自动刷新,支持手动重算。`
             : 'RFM 分层:R=最近回款/F=合同数/M=累计回款,三维各切高低组成八象限。每日 03:10 自动刷新。'
         }
       />

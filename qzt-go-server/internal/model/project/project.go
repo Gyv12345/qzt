@@ -42,6 +42,8 @@ type ProjProject struct {
 	ContractID *uint `json:"contract_id" gorm:"index;comment:关联合同ID"`
 	// 项目经理ID
 	ManagerID *uint `json:"manager_id" gorm:"index;comment:项目经理ID"`
+	// 项目经理姓名(列表/详情下发时由 service 批量回填,非持久化)
+	ManagerName string `json:"manager_name" gorm:"-"`
 	// 成员ID(逗号分隔)
 	MemberIDs string `json:"member_ids" gorm:"size:500;comment:成员ID(逗号分隔)"`
 	// 1规划2进行3暂停4完成5取消

@@ -89,7 +89,7 @@ export default function ProjectPage() {
       dataIndex: 'manager_id',
       width: 120,
       renderFormItem: () => <UserSelect placeholder="全部" />,
-      render: (_, r) => r.manager_id ? `用户#${r.manager_id}` : '-',
+      render: (_, r) => r.manager_name || (r.manager_id ? `用户#${r.manager_id}` : '-'),
     },
     {
       title: '操作',

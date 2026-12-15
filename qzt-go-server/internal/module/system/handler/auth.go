@@ -28,7 +28,7 @@ func NewAuthHandler() *AuthHandler {
 
 // Login 登录
 // @Summary      登录
-// @Description  用户名密码登录,返回 access/refresh 双令牌;失败按 (username,ip) 限流
+// @Description  用户名密码登录,返回 access/refresh 双令牌;失败按 (username,ip) 限流。验证码开关开启时需带 captcha_id/captcha_code;已绑定 2FA 的用户返回 need_2fa=true+ticket(两段式),携 ticket+动态码调 /system/auth/login/2fa 完成登录
 // @Tags         认证
 // @Accept       json
 // @Produce      json
@@ -43,7 +43,9 @@ func (h *AuthHandler) Login(c *gin.Context) {
 		return
 	}
 
-	res, err := h.svc.Login(c.Request.Context(), &req, c.ClientIP())
+	// 信任设备 Cookie(用户首次 2FA 勾选"30 天内免验证"时下发;有效则本次免动态码)
+	trustCookie, _ := c.Cookie(service.TrustDeviceCookieName)
+	res, err := h.svc.Login(c.Request.Context(), &req, c.ClientIP(), trustCookie)
 	if err != nil {
 		// 审计失败登录：用尝试的用户名，userID 记 0
 		middleware.RecordLogin(c, "登录", 0, req.Username, false, err.Error())
@@ -51,9 +53,66 @@ func (h *AuthHandler) Login(c *gin.Context) {
 		return
 	}
 
+	if res.Need2FA {
+		// 两段式第一段:账密验证通过,等待动态码;完成登录的审计与根账户提醒在 Login2FA
+		middleware.RecordLogin(c, "登录", res.UserID, req.Username, true, "账密验证通过,等待 2FA 二次验证")
+		response.OK(c, res)
+		return
+	}
+
 	middleware.RecordLogin(c, "登录", res.UserID, req.Username, true, "")
 	// 根账户(admin)登录成功即时提醒本人:带 IP 归属地的企微/SSE 推送,
 	// 非本人登录时真超管能第一时间发现并改密。
+	if res.UserID == service.RootAccountID {
+		service.AlertRootAccountLogin(c.Request.Context(), c.ClientIP())
+	}
+	response.OK(c, res)
+}
+
+// GetCaptcha 登录图形验证码
+// @Summary      获取登录验证码
+// @Description  生成数字图形验证码(base64 PNG);开关 system.login.captcha.enabled 关闭时前端不展示,端点保持可用
+// @Tags         认证
+// @Produce      json
+// @Success      200  {object}  xresponse.Response{data=service.CaptchaResult}
+// @Router       /system/auth/captcha [get]
+func (h *AuthHandler) GetCaptcha(c *gin.Context) {
+	res, err := service.GenCaptcha()
+	if err != nil {
+		response.Fail(c, errcode.ErrServer, err.Error())
+		return
+	}
+	response.OK(c, res)
+}
+
+// Login2FA 登录二次验证
+// @Summary      登录二次验证(2FA)
+// @Description  携第一段返回的 ticket 与验证器动态码完成登录;票据一次性消费,验码失败需重新走账密登录
+// @Tags         认证
+// @Accept       json
+// @Produce      json
+// @Param        body  body      service.Login2FARequest  true  "二次验证请求"
+// @Success      200   {object}  xresponse.Response{data=service.LoginResponse}
+// @Failure      200   {object}  xresponse.Response  "code=20003 动态码错误或已过期"
+// @Router       /system/auth/login/2fa [post]
+func (h *AuthHandler) Login2FA(c *gin.Context) {
+	var req service.Login2FARequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.Fail(c, errcode.ErrParam, "参数错误: "+err.Error())
+		return
+	}
+	res, err := h.svc.Login2FA(c.Request.Context(), &req)
+	if err != nil {
+		middleware.RecordLogin(c, "2FA登录", 0, "", false, err.Error())
+		response.Fail(c, errcode.ErrPasswordWrong, err.Error())
+		return
+	}
+	// 勾选"这台设备 30 天内不再验证":下发 HttpOnly 信任 Cookie(当前域全站路径)
+	if res.TrustDeviceToken != "" {
+		c.SetCookie(service.TrustDeviceCookieName, res.TrustDeviceToken,
+			service.TrustDeviceCookieMaxAge, "/", "", true, true)
+	}
+	middleware.RecordLogin(c, "登录", res.UserID, res.Username, true, "2FA 二次验证通过")
 	if res.UserID == service.RootAccountID {
 		service.AlertRootAccountLogin(c.Request.Context(), c.ClientIP())
 	}
@@ -497,4 +556,72 @@ func (h *AuthHandler) WecomLoginStatus(c *gin.Context) {
 		return
 	}
 	response.OK(c, gin.H{"status": status})
+}
+
+// Setup2FA 生成 2FA 绑定密钥
+// @Summary      生成 2FA 绑定密钥
+// @Description  为当前用户生成 TOTP 密钥与 otpauth URL(前端渲染二维码);已开启用户返回错误,解绑后才能重新绑定
+// @Tags         认证
+// @Produce      json
+// @Success      200  {object}  xresponse.Response{data=service.Setup2FAResponse}
+// @Router       /system/auth/2fa/setup [post]
+func (h *AuthHandler) Setup2FA(c *gin.Context) {
+	res, err := h.svc.Setup2FA(c.Request.Context(), middleware.GetUserID(c))
+	if err != nil {
+		response.Fail(c, errcode.ErrServer, err.Error())
+		return
+	}
+	response.OK(c, res)
+}
+
+// Enable2FA 确认开启 2FA
+// @Summary      确认开启 2FA
+// @Description  校验 setup 密钥生成的 6 位动态码,通过后落库并踢下线(下次登录走 2FA)
+// @Tags         认证
+// @Accept       json
+// @Produce      json
+// @Param        body  body      service.Enable2FARequest  true  "密钥+动态码"
+// @Success      200   {object}  xresponse.Response
+// @Router       /system/auth/2fa/enable [post]
+func (h *AuthHandler) Enable2FA(c *gin.Context) {
+	var req service.Enable2FARequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.Fail(c, errcode.ErrParam, "参数错误: "+err.Error())
+		return
+	}
+	if err := h.svc.Enable2FA(c.Request.Context(), middleware.GetUserID(c), &req); err != nil {
+		if err.Error() == "动态码错误或已过期" {
+			response.Fail(c, errcode.ErrPasswordWrong, err.Error())
+			return
+		}
+		response.Fail(c, errcode.ErrServer, err.Error())
+		return
+	}
+	response.OK(c, gin.H{"message": "双重验证已开启,请重新登录"})
+}
+
+// Disable2FA 关闭 2FA
+// @Summary      关闭 2FA
+// @Description  验密码后关闭本人的双重验证并踢下线
+// @Tags         认证
+// @Accept       json
+// @Produce      json
+// @Param        body  body      service.Disable2FARequest  true  "密码确认"
+// @Success      200   {object}  xresponse.Response
+// @Router       /system/auth/2fa/disable [post]
+func (h *AuthHandler) Disable2FA(c *gin.Context) {
+	var req service.Disable2FARequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.Fail(c, errcode.ErrParam, "参数错误: "+err.Error())
+		return
+	}
+	if err := h.svc.Disable2FA(c.Request.Context(), middleware.GetUserID(c), &req); err != nil {
+		if err.Error() == "密码错误" {
+			response.Fail(c, errcode.ErrPasswordWrong, err.Error())
+			return
+		}
+		response.Fail(c, errcode.ErrServer, err.Error())
+		return
+	}
+	response.OK(c, gin.H{"message": "双重验证已关闭,请重新登录"})
 }

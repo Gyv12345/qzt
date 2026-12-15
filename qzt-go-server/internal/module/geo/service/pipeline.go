@@ -113,6 +113,30 @@ func (s *SourceService) RunPipeline(ctx context.Context, trigger string) (*Pipel
 	return res, nil
 }
 
+// AutoProduceForApprovedTopic 选题批准后异步即时产稿:把刚批准的选题产成图文入信源库
+// (auto_push=true 时同步推公众号草稿箱),不再等每日 08:30 的 geo.source.run。
+// 失败仅记日志——选题保持 approved,每日产线仍会领取重试,不丢稿。
+func (s *SourceService) AutoProduceForApprovedTopic(topic *geo.GeoTopic) {
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+		defer cancel()
+		article, err := s.produceArticle(ctx, topic, "auto")
+		if err != nil {
+			xlogger.ErrorfCtx(ctx, "geo/产线: 批准自动产稿失败 topic=%d: %v", topic.ID, err)
+			return
+		}
+		pushed := false
+		if config.Get().Geo.AutoPush {
+			if _, err := s.PushToDraft(ctx, article.ID); err != nil {
+				xlogger.ErrorfCtx(ctx, "geo/产线: 批准自动产稿推草稿箱失败 source=%d: %v", article.ID, err)
+			} else {
+				pushed = true
+			}
+		}
+		xlogger.InfofCtx(ctx, "geo/产线: 批准自动产稿完成 topic=%d 图文=%d(推送=%v)", topic.ID, article.ID, pushed)
+	}()
+}
+
 // PickTopic 领取选题：指定 ID 时校验存在性，否则自动领取（产线与手动产稿共用）。
 func (s *SourceService) PickTopic(ctx context.Context, topicID uint) (*geo.GeoTopic, error) {
 	if topicID > 0 {

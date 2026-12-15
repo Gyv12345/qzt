@@ -4,6 +4,7 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { getReceivable, settleReceivable } from '../../../services/finance'
 import type { FinReceivable } from '../../../types/finance'
 import { SETTLE_STATUS, DIRECTION_TEXT } from '../../../types/finance'
+import { money } from '../../../utils/money'
 
 export default function ReceivableDetail() {
   const { id } = useParams<{ id: string }>()
@@ -27,7 +28,7 @@ export default function ReceivableDetail() {
   const remaining = Number(rec.original_amount) - Number(rec.settled_amount)
 
   const handleSettle = async () => {
-    const ok = await Dialog.confirm({ content: `确认结算剩余 ¥${remaining.toFixed(2)} ?` })
+    const ok = await Dialog.confirm({ content: `确认结算剩余 ${money(remaining)} ?` })
     if (!ok) return
     await settleReceivable(rec.id, String(remaining.toFixed(2)))
     Dialog.alert({ content: '结算成功' })
@@ -45,16 +46,16 @@ export default function ReceivableDetail() {
         <List>
           <List.Item extra={rec.doc_no}>单号</List.Item>
           <List.Item extra={rec.party_name}>往来方</List.Item>
-          <List.Item extra={`¥${Number(rec.original_amount).toFixed(2)}`}>原始金额</List.Item>
-          <List.Item extra={`¥${Number(rec.settled_amount).toFixed(2)}`}>已结算</List.Item>
-          <List.Item extra={<span style={{ color: '#ff4d4f', fontWeight: 600 }}>¥{remaining.toFixed(2)}</span>}>剩余</List.Item>
+          <List.Item extra={money(rec.original_amount)}>原始金额</List.Item>
+          <List.Item extra={money(rec.settled_amount)}>已结算</List.Item>
+          <List.Item extra={<span style={{ color: '#ff4d4f', fontWeight: 600 }}>{money(remaining)}</span>}>剩余</List.Item>
           <List.Item extra={rec.occur_date?.slice(0, 10)}>发生日期</List.Item>
           {rec.due_date && <List.Item extra={rec.due_date.slice(0, 10)}>到期日期</List.Item>}
         </List>
       </Card>
       {rec.status !== 2 && remaining > 0 && (
         <div style={{ padding: 16 }}>
-          <Button block color="primary" onClick={handleSettle}>结算 ¥{remaining.toFixed(2)}</Button>
+          <Button block color="primary" onClick={handleSettle}>结算 {money(remaining)}</Button>
         </div>
       )}
     </div>

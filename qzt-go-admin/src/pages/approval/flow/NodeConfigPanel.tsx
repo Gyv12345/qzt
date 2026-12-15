@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Button, Card, DatePicker, Form, Input, InputNumber, Select, Space, Spin } from 'antd'
+import { RobotOutlined } from '@ant-design/icons'
+import { App, Button, Card, DatePicker, Form, Input, InputNumber, Select, Space, Spin } from 'antd'
 import dayjs from 'dayjs'
 import type { Node } from '@xyflow/react'
 import UserSelect from '../../../components/UserSelect'
+import { runAiRuleOptimize } from '../../../services/ai'
 import { getFormFields } from '../../../services/approval'
 import type { FormField, FormFieldType } from '../../../types/approval'
 
@@ -229,6 +231,26 @@ export default function NodeConfigPanel({ node, formType, formKey, onChange }: N
     onChange({ aiConfig: JSON.stringify({ ...parseAIConfig(data.aiConfig), ...patch }) })
   }
   const aiCfg = parseAIConfig(data.aiConfig)
+  const { message } = App.useApp()
+  const [ruleOptLoading, setRuleOptLoading] = useState(false)
+
+  // AI 优化规则:原文改写为规范二值规则,结果回填(rules 输入框)
+  const optimizeRule = async () => {
+    if (!aiCfg.rules.trim()) {
+      message.warning('请先写下原始规则,再让 AI 优化')
+      return
+    }
+    setRuleOptLoading(true)
+    try {
+      const res = await runAiRuleOptimize({ rules: aiCfg.rules })
+      onAIConfigChange({ rules: res.output })
+      message.success('规则已优化,请核对后保存')
+    } catch (e) {
+      message.error((e as { msg?: string })?.msg || 'AI 优化失败,请稍后重试')
+    } finally {
+      setRuleOptLoading(false)
+    }
+  }
 
   const condCfg = parseCondition(data.conditionConfig)
   const apprCfg = (data.approverConfig ?? {}) as Record<string, unknown>
@@ -360,9 +382,23 @@ export default function NodeConfigPanel({ node, formType, formKey, onChange }: N
                 <Input.TextArea
                   rows={4}
                   value={aiCfg.rules}
-                  placeholder="如:年假天数不超过剩余年假余额,且工作交接已完成,则通过;否则拒绝"
+                  placeholder="如:年假天数不超过剩余年假余额,且工作交接已完成,则通过;否则拒绝。可用「AI 优化」把随手写的规则改写为规范二值规则"
                   onChange={(e) => onAIConfigChange({ rules: e.target.value })}
                 />
+                <Button
+                  size="small"
+                  icon={<RobotOutlined />}
+                  loading={ruleOptLoading}
+                  onClick={optimizeRule}
+                  style={{ marginTop: 6 }}
+                >
+                  AI 优化规则
+                </Button>
+                {/转人工|人工审[核批]|需要复核|人工复核/.test(aiCfg.rules) && (
+                  <div style={{ marginTop: 6, padding: '6px 10px', borderRadius: 6, background: 'var(--ant-color-warning-bg)', color: 'var(--ant-color-warning-text-hover)', fontSize: 12, lineHeight: 1.7 }}>
+                    检测到规则含「转人工」类表述:AI 节点现已支持 ESCALATE(转人工)输出,可直接用「AI 优化规则」改写为三值规则;或用条件分支节点按字段路由到大额人工分支。
+                  </div>
+                )}
               </Form.Item>
               <Form.Item label="置信度阈值" tooltip="低于阈值时不自动办理,按降级策略处理">
                 <InputNumber

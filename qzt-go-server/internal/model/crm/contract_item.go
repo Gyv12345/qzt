@@ -23,8 +23,10 @@ type CrmContractItem struct {
 	Unit        string          `json:"unit" gorm:"size:20;comment:单位"`
 	// 单价
 	UnitPrice   decimal.Decimal `json:"unit_price" gorm:"type:decimal(14,2);not null;default:0;comment:单价"`
-	// 小计(数量*单价)
-	Amount      decimal.Decimal `json:"amount" gorm:"type:decimal(14,2);not null;default:0;comment:小计(数量*单价)"`
+	// 折扣(1=不打折,0.85=85折)
+	Discount decimal.Decimal `json:"discount" gorm:"type:decimal(6,4);not null;default:1;comment:折扣(1=不打折,0.85=85折)"`
+	// 成交小计(数量*单价*折扣)
+	Amount decimal.Decimal `json:"amount" gorm:"type:decimal(14,2);not null;default:0;comment:成交小计(数量*单价*折扣)"`
 	// 备注
 	Remark      string          `json:"remark" gorm:"size:255;comment:备注"`
 	base.BaseModel

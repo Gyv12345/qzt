@@ -41,6 +41,7 @@ const STATUS_META: Record<MpArticle['status'], { color: string; text: string }> 
   draft: { color: 'default', text: '草稿' },
   pushed: { color: 'green', text: '已推草稿箱' },
   failed: { color: 'red', text: '推送失败' },
+  published: { color: 'blue', text: '已发布' },
 }
 
 /** AI 等待三点动画(仿 AiFloatChat 的 ai-float-dots,本地独立命名避免耦合) */

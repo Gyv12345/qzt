@@ -4,6 +4,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { deleteSalesOrder, getSalesOrder, stockOutSalesOrder } from '../../../services/psi'
 import type { PsiSalesOrder } from '../../../types/psi'
 import SalesOrderSheet from '../../../components/SalesOrderSheet'
+import { money } from '../../../utils/money'
 
 const SALES_STATUS: Record<number, { text: string; color: string }> = {
   1: { text: '待出库', color: 'warning' },
@@ -87,8 +88,8 @@ export default function SalesDetail() {
               {items.map((it: any) => (
                 <List.Item
                   key={it.id || it.product_id}
-                  extra={<span style={{ color: 'var(--brand)' }}>¥{Number(it.amount || (it.quantity * it.unit_price) || 0).toFixed(2)}</span>}
-                  description={<span style={{ fontSize: 12 }}>{it.quantity} × ¥{Number(it.unit_price || 0).toFixed(2)}</span>}
+                  extra={<span style={{ color: 'var(--brand)' }}>{money(it.amount || it.quantity * it.unit_price)}</span>}
+                  description={<span style={{ fontSize: 12 }}>{it.quantity} × {money(it.unit_price)}</span>}
                 >
                   {it.product_name || `商品#${it.product_id}`}
                 </List.Item>
@@ -100,7 +101,7 @@ export default function SalesDetail() {
         <Card title="金额信息" style={{ marginBottom: 12 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0' }}>
             <span>销售总额</span>
-            <span style={{ fontWeight: 600, color: 'var(--brand)' }}>¥{Number(data.total_amount || 0).toFixed(2)}</span>
+            <span style={{ fontWeight: 600, color: 'var(--brand)' }}>{money(data.total_amount)}</span>
           </div>
         </Card>
 

@@ -93,8 +93,9 @@ func (h *LeadHandler) List(c *gin.Context) {
 	status := c.Query("status")
 	industry := c.Query("industry")
 	poolFilter := c.Query("pool_filter")
+	convertedFilter := c.Query("converted")
 	poolID, _ := strconv.ParseUint(c.Query("pool_id"), 10, 64)
-	list, total, err := h.svc.List(c.Request.Context(), p.Page, p.PageSize, keyword, level, source, status, industry, poolFilter, uint(poolID))
+	list, total, err := h.svc.List(c.Request.Context(), p.Page, p.PageSize, keyword, level, source, status, industry, poolFilter, convertedFilter, uint(poolID))
 	if err != nil {
 		response.Fail(c, errcode.ErrServer, err.Error())
 		return

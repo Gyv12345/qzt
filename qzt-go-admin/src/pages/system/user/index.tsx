@@ -4,7 +4,7 @@ import { PlusOutlined, SwapOutlined } from '@ant-design/icons'
 import type { DataNode } from 'antd/es/tree'
 import { ProTable, type ActionType, type ProColumns } from '@ant-design/pro-components'
 import Auth from '../../../components/Auth'
-import { deleteUser, listAllUsers } from '../../../services/system'
+import { deleteUser, listAllUsers, resetUser2FA } from '../../../services/system'
 import { getDepartmentTree } from '../../../services/hrm'
 import type { HrmDepartment } from '../../../types/hrm'
 import type { SysUser } from '../../../types'
@@ -105,6 +105,17 @@ export default function UserPage() {
     setModalOpen(true)
   }
 
+  // 重置双重验证(清除验证器绑定,踢下线;用户丢失验证器的兜底)
+  const handleReset2FA = async (record: SysUser) => {
+    try {
+      await resetUser2FA(record.id)
+      message.success('已重置双重验证,该用户下次账密登录不再要求动态码')
+      reloadUsers()
+    } catch {
+      // 错误已由拦截器提示
+    }
+  }
+
   const handleDelete = async (record: SysUser) => {
     await deleteUser(record.id)
     message.success('用户已删除')
@@ -167,6 +178,19 @@ export default function UserPage() {
               <Button type="link" size="small" onClick={() => setResetPwdTarget(record)}>
                 重置密码
               </Button>
+            )}
+            {record.id !== 1 && record.totp_enabled === 1 && (
+              <Popconfirm
+                title="重置双重验证?"
+                description="将清除该用户的验证器绑定,使其下次账密登录不再要求动态码;该用户所有会话立即失效。"
+                okText="重置"
+                okButtonProps={{ danger: true }}
+                onConfirm={() => handleReset2FA(record)}
+              >
+                <Button type="link" size="small">
+                  重置双重验证
+                </Button>
+              </Popconfirm>
             )}
           </Auth>
           {record.username !== 'admin' && (

@@ -31,7 +31,8 @@ func (d *MenuRepo) Delete(ctx context.Context, id uint) error {
 
 func (d *MenuRepo) ListAll(ctx context.Context) ([]model.SysMenu, error) {
 	var menus []model.SysMenu
-	if err := dbFrom(ctx).Order("sort ASC, id ASC").Find(&menus).Error; err != nil {
+	// Preload APIs:菜单管理编辑行需要反显已关联 API(缺失会导致编辑保存时静默清空关联)
+	if err := dbFrom(ctx).Preload("APIs").Order("sort ASC, id ASC").Find(&menus).Error; err != nil {
 		return nil, err
 	}
 	return menus, nil

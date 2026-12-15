@@ -73,7 +73,36 @@ func (s *ProjectService) Create(ctx context.Context, req *CreateProjectRequest) 
 }
 
 func (s *ProjectService) List(ctx context.Context, page, pageSize int, keyword string, status, priority int8, managerID uint) ([]projmodel.ProjProject, int64, error) {
-	return s.repo.PageList(ctx, page, pageSize, keyword, status, priority, managerID)
+	list, total, err := s.repo.PageList(ctx, page, pageSize, keyword, status, priority, managerID)
+	if err != nil {
+		return nil, 0, err
+	}
+	fillManagerNames(ctx, list)
+	return list, total, nil
+}
+
+// fillManagerNames 批量回填项目经理姓名(去重逐个查;分页量小可接受)。
+func fillManagerNames(ctx context.Context, list []projmodel.ProjProject) {
+	userRepo := repository.NewUserRepo()
+	seen := make(map[uint]bool)
+	for i := range list {
+		id := list[i].ManagerID
+		if id == nil || *id == 0 || seen[*id] {
+			continue
+		}
+		seen[*id] = true
+		if u, err := userRepo.GetByID(ctx, *id); err == nil && u != nil {
+			name := u.Nickname
+			if name == "" {
+				name = u.Username
+			}
+			for j := range list {
+				if list[j].ManagerID != nil && *list[j].ManagerID == *id {
+					list[j].ManagerName = name
+				}
+			}
+		}
+	}
 }
 
 func (s *ProjectService) GetByID(ctx context.Context, id uint) (*projmodel.ProjectDetail, error) {
@@ -84,6 +113,15 @@ func (s *ProjectService) GetByID(ctx context.Context, id uint) (*projmodel.Proje
 	tasks, err := s.taskRepo.ListByProject(ctx, id)
 	if err != nil {
 		return nil, err
+	}
+	if p.ManagerID != nil && *p.ManagerID > 0 {
+		if u, err := repository.NewUserRepo().GetByID(ctx, *p.ManagerID); err == nil && u != nil {
+			name := u.Nickname
+			if name == "" {
+				name = u.Username
+			}
+			p.ManagerName = name
+		}
 	}
 	return &projmodel.ProjectDetail{Project: *p, Tasks: tasks}, nil
 }

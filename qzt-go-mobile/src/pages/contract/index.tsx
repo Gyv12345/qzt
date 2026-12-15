@@ -6,6 +6,7 @@ import type { CrmContract } from '../../types/crm'
 import { useInfiniteList } from '../../hooks/useInfiniteList'
 import { AddOutline } from 'antd-mobile-icons'
 import ContractFormSheet from '../../components/ContractFormSheet'
+import { money } from '../../utils/money'
 
 const STAGE_TEXT: Record<string, string> = {
   DRAFT: '草稿',
@@ -21,8 +22,6 @@ const STAGE_COLOR: Record<string, string> = {
 }
 
 const toAmount = (v?: string) => Number(v || '0')
-const formatAmount = (v?: string) =>
-  toAmount(v).toLocaleString('zh-CN', { minimumFractionDigits: 0, maximumFractionDigits: 2 })
 
 export default function ContractList() {
   const navigate = useNavigate()
@@ -65,7 +64,7 @@ export default function ContractList() {
                 extra={
                   <div style={{ textAlign: 'right' }}>
                     <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--brand)' }}>
-                      ¥{formatAmount(c.total_amount)}
+                      {money(c.total_amount)}
                     </div>
                     <div style={{ fontSize: 11, color: 'var(--text-tertiary)', marginTop: 2 }}>
                       回款 {progress}%

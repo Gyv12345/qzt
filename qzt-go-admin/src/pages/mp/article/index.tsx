@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { App, Button, Form, Popconfirm, Tag, Tooltip, Typography } from 'antd'
-import { PlusOutlined } from '@ant-design/icons'
+import { PlusOutlined, SyncOutlined } from '@ant-design/icons'
 import {
   DrawerForm,
   ProFormSelect,
@@ -17,6 +17,7 @@ import {
   deleteArticle,
   listAccounts,
   listArticles,
+  syncPublishedArticles,
   type MpArticlePayload,
 } from '../../../services/mp'
 import type { MpAccount, MpArticle } from '../../../types/mp'
@@ -33,9 +34,10 @@ const STATUS_META: Record<MpArticle['status'], { color: string; text: string }> 
   draft: { color: 'default', text: '草稿' },
   pushed: { color: 'green', text: '已推草稿箱' },
   failed: { color: 'red', text: '推送失败' },
+  published: { color: 'blue', text: '已发布' },
 }
 
-export default function MpArticlePage() {
+function MpArticlePage() {
   const { message } = App.useApp()
   const navigate = useNavigate()
   const actionRef = useRef<ActionType>(null)
@@ -80,6 +82,19 @@ export default function MpArticlePage() {
     actionRef.current?.reload()
   }
 
+  /** 同步公众号已群发图文(全部启用公众号;按素材 media_id 防重) */
+  const [syncing, setSyncing] = useState(false)
+  const handleSyncPublished = async () => {
+    setSyncing(true)
+    try {
+      const res = await syncPublishedArticles()
+      message.success(res.message)
+      actionRef.current?.reload()
+    } finally {
+      setSyncing(false)
+    }
+  }
+
   const columns: ProColumns<MpArticle>[] = [
     {
       title: '状态',
@@ -91,6 +106,7 @@ export default function MpArticlePage() {
           { label: '草稿', value: 'draft' },
           { label: '已推草稿箱', value: 'pushed' },
           { label: '推送失败', value: 'failed' },
+          { label: '已发布', value: 'published' },
         ],
         allowClear: true,
       },
@@ -102,16 +118,25 @@ export default function MpArticlePage() {
       valueType: 'select',
       fieldProps: { options: accountOptions, allowClear: true, showSearch: true },
     },
-    { title: 'ID', dataIndex: 'id', width: 70, search: false },
     {
       title: '标题',
       dataIndex: 'title',
       width: 240,
       search: false,
       ellipsis: true,
-      render: (_, r) => (
-        <a onClick={() => navigate(`/mp/article/editor?id=${r.id}`)}>{r.title || '(未命名)'}</a>
-      ),
+      render: (_, r) => {
+        if (r.status === 'published' && r.wx_url) {
+          // 同步来的已群发文章只读:标题外链到公众号原文
+          return (
+            <a href={r.wx_url} target="_blank" rel="noreferrer">
+              {r.title || '(未命名)'}
+            </a>
+          )
+        }
+        return (
+          <a onClick={() => navigate(`/mp/article/editor?id=${r.id}`)}>{r.title || '(未命名)'}</a>
+        )
+      },
     },
     {
       title: '所属账号',
@@ -152,12 +177,12 @@ export default function MpArticlePage() {
         ),
     },
     {
-      title: '推送时间',
+      title: '推送/发布时间',
       dataIndex: 'pushed_at',
       valueType: 'dateTime',
       width: 170,
       search: false,
-      render: (_, r) => r.pushed_at || '-',
+      render: (_, r) => r.pushed_at || r.published_at || '-',
     },
     { title: '创建时间', dataIndex: 'created_at', valueType: 'dateTime', search: false, width: 170 },
     {
@@ -165,32 +190,36 @@ export default function MpArticlePage() {
       valueType: 'option',
       width: 130,
       fixed: 'right',
-      render: (_, record) => (
-        <>
-          <Auth perm="mp:article:edit">
-            <Button
-              type="link"
-              size="small"
-              onClick={() => navigate(`/mp/article/editor?id=${record.id}`)}
-            >
-              编辑
-            </Button>
-          </Auth>
-          <Auth perm="mp:article:delete">
-            <Popconfirm
-              title="确认删除该文章?"
-              okText="删除"
-              okButtonProps={{ danger: true }}
-              cancelText="取消"
-              onConfirm={() => handleDelete(record)}
-            >
-              <Button type="link" size="small" danger>
-                删除
+      render: (_, record) => {
+        // 同步来的已群发文章只读:无编辑/删除
+        if (record.status === 'published') return '-'
+        return (
+          <>
+            <Auth perm="mp:article:edit">
+              <Button
+                type="link"
+                size="small"
+                onClick={() => navigate(`/mp/article/editor?id=${record.id}`)}
+              >
+                编辑
               </Button>
-            </Popconfirm>
-          </Auth>
-        </>
-      ),
+            </Auth>
+            <Auth perm="mp:article:delete">
+              <Popconfirm
+                title="确认删除该文章?"
+                okText="删除"
+                okButtonProps={{ danger: true }}
+                cancelText="取消"
+                onConfirm={() => handleDelete(record)}
+              >
+                <Button type="link" size="small" danger>
+                  删除
+                </Button>
+              </Popconfirm>
+            </Auth>
+          </>
+        )
+      },
     },
   ]
 
@@ -207,6 +236,11 @@ export default function MpArticlePage() {
         }}
         pagination={{ defaultPageSize: 10, showSizeChanger: true }}
         toolBarRender={() => [
+          <Auth perm="mp:article:sync" key="sync">
+            <Button icon={<SyncOutlined spin={syncing} />} loading={syncing} onClick={handleSyncPublished}>
+              同步已发布
+            </Button>
+          </Auth>,
           <Auth perm="mp:article:add" key="add">
             <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
               新建文章
@@ -253,3 +287,6 @@ export default function MpArticlePage() {
     </>
   )
 }
+
+export default MpArticlePage
+export { MpArticlePage as ArticleTab }

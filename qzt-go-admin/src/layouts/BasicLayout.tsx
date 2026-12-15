@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, Suspense } from 'react'
-import { Avatar, Button, Descriptions, Divider, Drawer, Dropdown, Modal, Result, Spin, Tag, Timeline, Tooltip, theme as antdTheme, Watermark } from 'antd'
+import { Avatar, Badge, Button, Descriptions, Divider, Drawer, Dropdown, Modal, Result, Spin, Tag, Timeline, Tooltip, theme as antdTheme, Watermark } from 'antd'
 import {
   LogoutOutlined,
   SettingOutlined,
@@ -12,6 +12,7 @@ import {
   MailOutlined,
   EnvironmentOutlined,
   ClockCircleOutlined,
+  FileDoneOutlined,
   FullscreenOutlined,
   FullscreenExitOutlined,
 } from '@ant-design/icons'
@@ -19,6 +20,7 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../stores/auth'
 import { fetchUserInfo, logout } from '../services/auth'
 import { getPublicSettings, getSiteConfig, getVersion, reportAudit } from '../services/system'
+import { listMyTodos } from '../services/approval'
 import type { SysMenu, SysSiteConfig, SystemVersionInfo } from '../types'
 import { CHANGELOG } from '../config/changelog'
 import MenuIcon from '../components/MenuIcon'
@@ -33,7 +35,7 @@ import NotFound from '../pages/error/404'
 import { buildPageMap } from '../router/pages'
 import { useSettingsStore } from '../stores/settings'
 import { useTabsStore } from '../stores/tabs'
-import { findChain, visibleMenus } from '../utils/menu'
+import { findChain, menuHasPath, visibleMenus } from '../utils/menu'
 
 import './basic-layout.css'
 
@@ -79,6 +81,8 @@ export default function BasicLayout() {
   const [wmEnabled, setWmEnabled] = useState(false)
   /** 水印字色透明度(安全与水印页可调,0.01~0.30,缺省 0.08) */
   const [wmOpacity, setWmOpacity] = useState(0.08)
+  /** AI 助手全局开关:关=不挂悬浮球(组件自身也读 /api/ai/models,但双保险省一次请求) */
+  const [aiChatEnabled, setAiChatEnabled] = useState(true)
   // 水印字色随明暗模式切换(深色下黑字不可见)
   const isDark = useSettingsStore((s) => (s.themeMode === 'auto' ? s.systemDark : s.themeMode === 'dark'))
   const tabs = useTabsStore((s) => s.tabs)
@@ -99,6 +103,10 @@ export default function BasicLayout() {
   const [changelogOpen, setChangelogOpen] = useState(false)
   const [verInfo, setVerInfo] = useState<SystemVersionInfo | null>(null)
   const [verErr, setVerErr] = useState(false)
+  /** 我的审批待办数:顶栏快捷入口角标(挂载+路由切换+2 分钟轮询刷新) */
+  const [approvalTodoCount, setApprovalTodoCount] = useState<number | null>(null)
+  /** 有审批中心菜单权限才显示顶栏快捷入口 */
+  const canApproval = menuHasPath(menus, '/approval')
 
   useEffect(() => {
     if (siteCfgCache) return
@@ -132,6 +140,8 @@ export default function BasicLayout() {
       .then((cfg) => {
         setWmEnabled(!!cfg?.watermark_enabled)
         if (cfg?.watermark_opacity) setWmOpacity(cfg.watermark_opacity)
+        // AI 助手开关:缺省字段(旧后端)视为开启,由组件自身 /api/ai/models 兜底
+        if ('ai_chat_enabled' in (cfg ?? {})) setAiChatEnabled(!!cfg?.ai_chat_enabled)
       })
       .catch(() => {})
   }, [userLoaded])
@@ -150,6 +160,24 @@ export default function BasicLayout() {
     window.addEventListener('keyup', onKey)
     return () => window.removeEventListener('keyup', onKey)
   }, [])
+
+  // 审批待办角标:挂载/路由切换/2 分钟轮询刷新(仅在有审批菜单权限时拉取)
+  useEffect(() => {
+    if (!userLoaded || !canApproval) return
+    let alive = true
+    const loadTodoCount = () =>
+      listMyTodos({ page: 1, page_size: 1 })
+        .then((r) => {
+          if (alive) setApprovalTodoCount(r.total ?? 0)
+        })
+        .catch(() => {})
+    loadTodoCount()
+    const timer = window.setInterval(loadTodoCount, 120_000)
+    return () => {
+      alive = false
+      window.clearInterval(timer)
+    }
+  }, [userLoaded, canApproval, location.pathname])
 
   /** 一级菜单 = 模块,拆分为业务模块与后台设置 */
   const { businessModules, systemModule } = useMemo(() => {
@@ -363,6 +391,20 @@ export default function BasicLayout() {
               {contentFullscreen ? <FullscreenExitOutlined /> : <FullscreenOutlined />}
             </button>
           </Tooltip>
+          {canApproval && (
+            <Tooltip title={`审批中心${approvalTodoCount ? `(待办 ${approvalTodoCount})` : ''}`}>
+              <button
+                className="qzt-header-icon-btn"
+                type="button"
+                aria-label="审批中心"
+                onClick={() => navigate('/approval/todo')}
+              >
+                <Badge count={approvalTodoCount ?? 0} size="small" offset={[-2, 2]}>
+                  <FileDoneOutlined style={{ fontSize: 16 }} />
+                </Badge>
+              </button>
+            </Tooltip>
+          )}
           <MessageBox />
           <LayoutSettings />
           <HelpGuide />
@@ -500,6 +542,20 @@ export default function BasicLayout() {
           )}
         </main>
         </Watermark>
+
+        {/* 内容全屏态:顶栏随 is-fullscreen 一起隐藏,悬浮钮是屏幕上唯一可见的出口(Esc 同效) */}
+        {contentFullscreen && (
+          <Tooltip title="退出内容全屏(Esc)">
+            <button
+              className="qzt-fs-exit"
+              type="button"
+              aria-label="退出内容全屏"
+              onClick={toggleContentFullscreen}
+            >
+              <FullscreenExitOutlined />
+            </button>
+          </Tooltip>
+        )}
       </div>
 
       {/* 版本说明:时间轴展示各版本新增功能与修复(CHANGELOG 最新在前;运行版本绿色高亮) */}
@@ -615,8 +671,8 @@ export default function BasicLayout() {
         )}
       </Modal>
 
-      {/* 全局 AI 悬浮球(P34):ai.enabled=0 时组件内部不渲染;/bigscreen 不进本布局天然无球 */}
-      <AiFloatChat />
+      {/* 全局 AI 悬浮球(P34):ai.chat_enabled=0 时不挂载;组件内 /api/ai/models 再兜底一层;/bigscreen 不进本布局天然无球 */}
+      {aiChatEnabled && <AiFloatChat />}
 
       <NotificationHandler />
     </div>

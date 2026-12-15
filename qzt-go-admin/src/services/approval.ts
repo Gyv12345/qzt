@@ -65,6 +65,10 @@ export const listMyProcessed = (params?: PageParams) =>
 export const listMyInitiated = (params?: PageParams) =>
   request.get<unknown, ApprovalPageResult<ApprovalInstance>>('/approval/initiated', { params })
 
+/** 按业务资源查最近一次审批实例详情(form_type + resource_id) */
+export const getApprovalInstanceByResource = (formType: string, resourceId: number) =>
+  request.get<unknown, ApprovalInstance>(`/approval/instances/by-resource?form_type=${formType}&resource_id=${resourceId}`)
+
 export const getApprovalInstance = (id: number) =>
   request.get<unknown, ApprovalInstanceDetail>(`/approval/instances/${id}`)
 

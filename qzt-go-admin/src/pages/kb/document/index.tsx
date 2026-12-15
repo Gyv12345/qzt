@@ -257,7 +257,7 @@ export default function DocumentListPage() {
         return { data: data.list, total: data.total, success: true }
       }}
       toolBarRender={() => [
-        <Tooltip key="rag" title="开启后文档保存时自动切片向量化，GEO 写稿将召回知识库事实依据。需先在服务器 .env 配置 KB_EMBEDDING_API_KEY，未配置时开关不生效">
+        <Tooltip key="rag" title="开启后文档保存时自动切片向量化,GEO 写稿将召回知识库事实依据。需先在「系统管理 → AI 模型」配置并启用嵌入模型(嵌入档);未配置时开关不生效">
           <Space size={6}>
             <span style={{ fontSize: 13 }}>RAG 召回</span>
             <Switch size="small" checked={ragOn} loading={ragSwitching} disabled={!ragConfigId} onChange={toggleRAG} />

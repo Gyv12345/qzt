@@ -3,19 +3,41 @@ import request from '../utils/request'
 import { useAuthStore } from '../stores/auth'
 import type { ApiResponse, LoginResult, SysMenu, SysUser } from '../types'
 
-/** 登录,成功后写入 token */
-export async function login(username: string, password: string): Promise<LoginResult> {
-  const res = await rawRequest.post<ApiResponse<LoginResult>>('/system/auth/login', {
-    username,
-    password,
-  })
+/** 登录入参(验证码开关开启时 captcha 必填) */
+export interface LoginPayload {
+  username: string
+  password: string
+  captcha_id?: string
+  captcha_code?: string
+}
+
+/** 登录:need_2fa=true 时返回票据不写 token,由调用方走 login2FA */
+export async function login(payload: LoginPayload): Promise<LoginResult> {
+  const res = await rawRequest.post<ApiResponse<LoginResult>>('/system/auth/login', payload)
   const body = res.data
   if (body.code !== 0) {
     throw new Error(body.msg || '登录失败')
   }
+  if (!body.data.need_2fa) {
+    useAuthStore.getState().setTokens(body.data)
+  }
+  return body.data
+}
+
+/** 2FA 登录二次验证,成功后写入 token */
+export async function login2FA(ticket: string, code: string, trustDevice = false): Promise<LoginResult> {
+  const res = await rawRequest.post<ApiResponse<LoginResult>>('/system/auth/login/2fa', { ticket, code, trust_device: trustDevice })
+  const body = res.data
+  if (body.code !== 0) {
+    throw new Error(body.msg || '二次验证失败')
+  }
   useAuthStore.getState().setTokens(body.data)
   return body.data
 }
+
+/** 获取登录图形验证码 */
+export const getCaptcha = () =>
+  rawRequest.get<ApiResponse<{ captcha_id: string; image: string }>>('/system/auth/captcha').then((r) => r.data.data!)
 
 /** 加载当前用户资料、权限、菜单树 */
 export async function fetchUserInfo(): Promise<void> {

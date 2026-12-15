@@ -331,14 +331,11 @@ body,
   background: #fff;
   border-bottom: 1px solid #e6e9f2;
   overflow-x: auto;
-  scrollbar-width: thin;
+  /* 隐藏滚动条但保留横向滚动(Tab 多时鼠标滚轮/拖动可达,避免灰条横穿全屏) */
+  scrollbar-width: none;
 }
 .qzt-tabbar::-webkit-scrollbar {
-  height: 4px;
-}
-.qzt-tabbar::-webkit-scrollbar-thumb {
-  background: #d5dae6;
-  border-radius: 2px;
+  display: none;
 }
 
 .qzt-tab {
@@ -582,4 +579,29 @@ body.qzt-theme-dark .qzt-header-icon-btn:hover {
 }
 .qzt-layout.is-fullscreen .qzt-body {
   padding: 0;
+}
+
+/* ── 内容全屏悬浮退出钮:顶栏隐藏后的可见出口(此前全屏态只能按 Esc,无可见出口) ── */
+.qzt-fs-exit {
+  position: fixed;
+  top: 12px;
+  right: 16px;
+  z-index: 1000;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--ant-color-border);
+  background: var(--ant-color-bg-container);
+  color: var(--ant-color-text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 15px;
+  box-shadow: var(--ant-box-shadow-secondary);
+  transition: color 0.2s, border-color 0.2s;
+}
+.qzt-fs-exit:hover {
+  color: var(--ant-color-primary);
+  border-color: var(--ant-color-primary);
 }

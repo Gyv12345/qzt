@@ -161,8 +161,10 @@ type GeoSource struct {
 	Error     string         `json:"error" gorm:"size:500;comment:失败原因摘要"`
 	// AI 质检状态（P18 门禁）：none=未质检 pass=通过 warn=通过但有修改建议 blocked=阻断（不进推送队列）
 	QcStatus string `json:"qc_status" gorm:"size:16;not null;default:none;comment:none/pass/warn/blocked"`
-	// AI 质检结果 JSON（分维度得分/原文定位/修改建议/checked_at/model），qc_status=none 时为空
-	QcResult string `json:"qc_result" gorm:"type:json;comment:质检结果JSON"`
+	// AI 质检结果 JSON（分维度得分/原文定位/修改建议/checked_at/model），qc_status=none 时为 NULL。
+	// 指针形态:JSON 列不接受空串(Error 3140),未质检必须落 NULL 而非 ''——此前产稿因零值
+	// 空串入库全失败(信源库恒空),2026-12-14 改指针根治。
+	QcResult *string `json:"qc_result" gorm:"type:json;comment:质检结果JSON"`
 	CreatedAt xtime.DateTime `json:"created_at" gorm:"autoCreateTime"`
 	UpdatedAt xtime.DateTime `json:"updated_at" gorm:"autoUpdateTime"`
 }

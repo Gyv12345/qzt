@@ -150,3 +150,33 @@ func (h *TodoHandler) GetResource(c *gin.Context) {
 	}
 	response.OK(c, summary)
 }
+
+// GetDetailByResource 按业务资源查最近一次审批实例详情
+// @Summary      按业务资源查审批详情
+// @Description  form_type + resource_id 定位该业务资源最近一次审批实例,返回与 /approval/instances/{id} 同构的详情(任务+记录+标题);无实例返回 NotFound。供业务详情页「审批状态」点击跳转
+// @Tags         审批待办
+// @Produce      json
+// @Security     BearerAuth
+// @Param        form_type    query  string  true  "表单类型(CONTRACT/EXPENSE 等)"
+// @Param        resource_id  query  int     true  "业务资源ID"
+// @Success      200  {object}  xresponse.Response
+// @Router       /approval/instances/by-resource [get]
+func (h *TodoHandler) GetDetailByResource(c *gin.Context) {
+	formType := c.Query("form_type")
+	rid, err := strconv.ParseUint(c.Query("resource_id"), 10, 64)
+	if formType == "" || err != nil {
+		response.Fail(c, errcode.ErrParam, "参数错误")
+		return
+	}
+	inst, err := h.svc.LatestInstanceByResource(c.Request.Context(), formType, uint(rid))
+	if err != nil {
+		response.Fail(c, errcode.ErrNotFound, "该单据暂无审批记录")
+		return
+	}
+	detail, err := h.svc.GetDetail(c.Request.Context(), inst.ID)
+	if err != nil {
+		response.Fail(c, errcode.ErrNotFound, err.Error())
+		return
+	}
+	response.OK(c, detail)
+}

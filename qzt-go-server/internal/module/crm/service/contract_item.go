@@ -31,10 +31,24 @@ type CreateContractItemRequest struct {
 	Quantity    decimal.Decimal `json:"quantity" binding:"required"`
 	Unit        string          `json:"unit"`
 	UnitPrice   decimal.Decimal `json:"unit_price"`
-	Remark      string          `json:"remark"`
+	// Discount 折扣(1=不打折,0.85=85折);缺省 1。Amount=数量*单价*折扣
+	Discount *decimal.Decimal `json:"discount"`
+	Remark   string           `json:"remark"`
+}
+
+// itemAmount 成交小计 = 数量 × 单价 × 折扣(折扣非法/为 0 时按 1 计,防负数与清零)。
+func itemAmount(qty, price, discount decimal.Decimal) decimal.Decimal {
+	if discount.LessThanOrEqual(decimal.Zero) || discount.GreaterThan(decimal.NewFromInt(1)) {
+		discount = decimal.NewFromInt(1)
+	}
+	return qty.Mul(price).Mul(discount)
 }
 
 func (s *ContractItemService) Create(ctx context.Context, contractID uint, req *CreateContractItemRequest) (*crmmodel.CrmContractItem, error) {
+	discount := decimal.NewFromInt(1)
+	if req.Discount != nil {
+		discount = *req.Discount
+	}
 	item := &crmmodel.CrmContractItem{
 		ContractID:  contractID,
 		ProductID:   req.ProductID,
@@ -42,7 +56,8 @@ func (s *ContractItemService) Create(ctx context.Context, contractID uint, req *
 		Quantity:    req.Quantity,
 		Unit:        req.Unit,
 		UnitPrice:   req.UnitPrice,
-		Amount:      req.UnitPrice.Mul(req.Quantity),
+		Discount:    discount,
+		Amount:      itemAmount(req.Quantity, req.UnitPrice, discount),
 		Remark:      req.Remark,
 	}
 	if err := s.repo.Create(ctx, item); err != nil {
@@ -57,6 +72,7 @@ type UpdateContractItemRequest struct {
 	Quantity    *decimal.Decimal `json:"quantity"`
 	Unit        *string          `json:"unit"`
 	UnitPrice   *decimal.Decimal `json:"unit_price"`
+	Discount    *decimal.Decimal `json:"discount"`
 	Remark      *string          `json:"remark"`
 }
 
@@ -77,7 +93,10 @@ func (s *ContractItemService) Update(ctx context.Context, id uint, req *UpdateCo
 	if req.UnitPrice != nil {
 		item.UnitPrice = *req.UnitPrice
 	}
-	item.Amount = item.UnitPrice.Mul(item.Quantity)
+	if req.Discount != nil {
+		item.Discount = *req.Discount
+	}
+	item.Amount = itemAmount(item.Quantity, item.UnitPrice, item.Discount)
 	if req.Remark != nil {
 		item.Remark = *req.Remark
 	}

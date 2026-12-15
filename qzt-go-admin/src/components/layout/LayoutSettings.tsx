@@ -61,7 +61,7 @@ function SettingRow({
 /** 布局/主题设置抽屉,入口为顶栏设置图标 */
 export default function LayoutSettings() {
   const settings = useSettingsStore()
-  const { colorPrimary, themeMode, borderRadius, compactMode, colorWeak, multiTab, setSettings, resetSettings } = settings
+  const { colorPrimary, themeMode, borderRadius, compactMode, colorWeak, multiTab, moneySeparator, setSettings, resetSettings } = settings
   const [open, setOpen] = useState(false)
 
   // 与出厂默认的差异:非空=有改动(恢复默认/复制差异按钮的可用性与脏标记,同 vben 偏好面板)
@@ -183,6 +183,17 @@ export default function LayoutSettings() {
 
         <SettingRow label="多页签模式" description="内容区顶部显示已打开页面的页签,切换时保留页面状态">
           <Switch checked={multiTab} onChange={(v) => setSettings({ multiTab: v })} />
+        </SettingRow>
+
+        <SettingRow label="金额千分位" description="全站金额展示加千分位分隔符,如 ¥12,345.00;关闭则显示 ¥12345.00。切换后页面自动刷新一次以全站生效">
+          <Switch
+            checked={moneySeparator}
+            onChange={(v) => {
+              setSettings({ moneySeparator: v })
+              // 少数走 formatMoney 快照的渲染点(图表 tooltip 等)不订阅 store,刷新一次全站生效
+              setTimeout(() => window.location.reload(), 300)
+            }}
+          />
         </SettingRow>
 
         <Divider />

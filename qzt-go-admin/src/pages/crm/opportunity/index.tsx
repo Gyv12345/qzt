@@ -18,6 +18,7 @@ import CustomerSelect from '../../../components/CustomerSelect'
 import { DictTag } from '../../../components/DictSelect'
 import ExportButtons from '../../../components/ExportButtons'
 import CustomerDetailDrawer from '../customer/DetailDrawer'
+import ContractEditModal, { type ContractPreset } from '../contract/EditModal'
 import OpportunityDetailDrawer from './DetailDrawer'
 import OpportunityEditModal from './EditModal'
 import StageChangeModal from './StageChangeModal'
@@ -38,9 +39,11 @@ import type {
   StageDef,
 } from '../../../types/crm'
 import { pageIndexColumn } from '../../../components/IndexTag'
+import { useMoney } from '../../../utils/format'
 
 export default function OpportunityPage() {
   const { message } = App.useApp()
+  const money = useMoney()
   const nickname = useUserStore((s) => s.nickname)
   const actionRef = useRef<ActionType>(null)
 
@@ -61,6 +64,9 @@ export default function OpportunityPage() {
 
   const [board, setBoard] = useState<Record<string, CrmOpportunity[]>>({})
   const [boardLoading, setBoardLoading] = useState(false)
+
+  // 已成交商机「转合同」:页内打开合同新建弹窗(客户/商机/金额预填)
+  const [contractPreset, setContractPreset] = useState<ContractPreset | null>(null)
 
   // 客户详情抽屉(跨页面复用) / 商机详情抽屉
   const [viewCustomer, setViewCustomer] = useState<CrmCustomer | null>(null)
@@ -147,6 +153,19 @@ export default function OpportunityPage() {
     setStageTarget(record)
   }
 
+  /** 已成交商机一键转合同:预填客户/商机/名称/负责人/金额 */
+  const openConvertToContract = (record: CrmOpportunity) => {
+    setContractPreset({
+      customer_id: record.customer_id,
+      opportunity_id: record.id,
+      name: record.name,
+      owner_id: record.owner_id ?? undefined,
+      total_amount: record.expected_amount ? Number(record.expected_amount) : undefined,
+      customer_name: record.customer_name || customerMap[record.customer_id] || `#${record.customer_id}`,
+      owner_name: record.owner_id ? nickname(record.owner_id) : undefined,
+    })
+  }
+
   const columns: ProColumns<CrmOpportunity>[] = [
     pageIndexColumn(actionRef),
     { title: '关键词', dataIndex: 'keyword', hideInTable: true },
@@ -201,7 +220,7 @@ export default function OpportunityPage() {
       dataIndex: 'expected_amount',
       width: 110,
       search: false,
-      render: (_, r) => (r.expected_amount ? `¥${r.expected_amount}` : '-'),
+      render: (_, r) => (r.expected_amount ? money(r.expected_amount) : '-'),
     },
     {
       title: '阶段',
@@ -251,7 +270,7 @@ export default function OpportunityPage() {
     {
       title: '操作',
       valueType: 'option',
-      width: 220,
+      width: 280,
       fixed: 'right',
       render: (_, record) => (
         <Space size={0}>
@@ -265,6 +284,13 @@ export default function OpportunityPage() {
               阶段流转
             </Button>
           </Auth>
+          {record.stage === 'WON' && (
+            <Auth perm="crm:contract:add">
+              <Button type="link" size="small" style={{ color: '#52c41a' }} onClick={() => openConvertToContract(record)}>
+                转合同
+              </Button>
+            </Auth>
+          )}
           <Button type="link" size="small" onClick={() => openHistory(record)}>
             阶段历史
           </Button>
@@ -369,6 +395,7 @@ export default function OpportunityPage() {
           customerMap={customerMap}
           onEdit={openEdit}
           onStageChange={handleBoardStageChange}
+          onConvert={openConvertToContract}
         />
       )}
 
@@ -390,6 +417,17 @@ export default function OpportunityPage() {
         onClose={() => {
           setStageTarget(null)
           setStageDestination(undefined)
+        }}
+        onSuccess={refreshActive}
+      />
+
+      {/* 已成交商机转合同(预填新建) */}
+      <ContractEditModal
+        open={!!contractPreset}
+        editing={null}
+        preset={contractPreset ?? undefined}
+        onOpenChange={(v) => {
+          if (!v) setContractPreset(null)
         }}
         onSuccess={refreshActive}
       />

@@ -18,6 +18,8 @@ export default function TabBar() {
   const refreshTab = useTabsStore((s) => s.refresh)
   /** 激活 Tab 自动滚入视野(Tab 多时横向溢出场景) */
   const activeRef = useRef<HTMLDivElement | null>(null)
+  /** Tab 栏容器:滚动条已隐藏,鼠标滚轮纵向增量转横向滚动(Tab 多时的主要滚动方式) */
+  const barRef = useRef<HTMLDivElement | null>(null)
 
   const titles = useMemo(() => {
     const map: Record<string, string> = {}
@@ -40,7 +42,17 @@ export default function TabBar() {
   }
 
   return (
-    <div className="qzt-tabbar" role="tablist">
+    <div
+      className="qzt-tabbar"
+      role="tablist"
+      ref={barRef}
+      onWheel={(e) => {
+        // 滚动条已隐藏:纵向滚轮增量转 Tab 栏横向滚动(shift+滚轮浏览器本就映射横向,取绝对值防双倍)
+        if (!barRef.current) return
+        const delta = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX
+        if (delta !== 0) barRef.current.scrollLeft += delta
+      }}
+    >
       {tabs.map((path) => {
         const active = path === pathname
         const closable = path !== HOME_TAB

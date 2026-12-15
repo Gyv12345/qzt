@@ -82,6 +82,19 @@ func (r *InstanceRepo) HasApproved(ctx context.Context, formType string, resourc
 	return count > 0, err
 }
 
+// LatestByResource 取某业务资源最近一次审批实例(任意状态;无则 NotFound)。
+// 供业务详情页「审批状态 → 点开审批详情」:同一资源可能有多条历史实例(驳回后重提),
+// 取最新一条即当前状态。
+func (r *InstanceRepo) LatestByResource(ctx context.Context, formType string, resourceID uint) (*apprmodel.ApprovalInstance, error) {
+	var inst apprmodel.ApprovalInstance
+	err := repoDB(ctx).Where("type = ? AND resource_id = ?", formType, resourceID).
+		Order("id DESC").First(&inst).Error
+	if err != nil {
+		return nil, err
+	}
+	return &inst, nil
+}
+
 // HasInstance 判断某业务资源是否已有审批实例(任何状态)。
 // 供各业务模块的 Delete 调用:已进入审批流程的记录不允许删除,避免出现孤儿审批实例。
 func HasInstance(ctx context.Context, formType string, resourceID uint) bool {

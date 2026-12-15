@@ -10,6 +10,8 @@ export interface ProjProject {
   customer_name: string
   contract_id: number | null
   manager_id: number | null
+  /** 项目经理姓名(后端列表/详情回填) */
+  manager_name?: string
   member_ids: string
   /** 1规划 2进行 3暂停 4完成 5取消 */
   status: number

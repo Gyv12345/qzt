@@ -122,6 +122,12 @@ export interface AiFollowupExtractResult {
   signals: AiFollowupExtractSignals
 }
 
+/** 审批规则优化入参 */
+export interface AiRuleOptimizePayload {
+  rules: string
+  form_type?: string
+}
+
 /** 客户 AI 画像入参 */
 export interface AiCustomerInsightPayload {
   customer_id: number

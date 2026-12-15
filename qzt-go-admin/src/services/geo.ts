@@ -15,7 +15,7 @@ import type {
   GeoTopicPayload,
   RunStartResult,
 } from '../types/geo'
-import type { PageResult } from './marketing'
+import type { PageResult } from '../types'
 
 /** GEO 监测看板 API(后端模块前缀 /geo) */
 
@@ -109,6 +109,21 @@ export const qcSource = (id: number) =>
 
 /** 推送公众号草稿箱 */
 export const pushSource = (id: number) => request.post<unknown, GeoSource>(`/geo/sources/${id}/push`)
+
+/** 多账号发布结果(部分失败不影响其余账号) */
+export interface PlatformPublishResult {
+  account_id: number
+  account_name: string
+  platform: string
+  ok: boolean
+  source_id?: number
+  item_id?: string
+  error?: string
+}
+
+/** 把稿件发布到多个账号(可跨渠道多选:公众号/服务号/抖音/小红书) */
+export const publishToAccounts = (id: number, accountIds: number[]) =>
+  request.post<unknown, PlatformPublishResult[]>(`/geo/sources/${id}/publish-accounts`, { account_ids: accountIds })
 
 /** API 直接发布(freepublish,仅认证账号) */
 export const publishSource = (id: number) =>

@@ -1,5 +1,6 @@
 import { Button, Card, Col, Dropdown, Empty, Row, Space, Spin, Tag } from 'antd'
 import Auth from '../../../components/Auth'
+import { useMoney } from '../../../utils/format'
 import type { CrmOpportunity, StageDef } from '../../../types/crm'
 
 interface BoardViewProps {
@@ -14,10 +15,13 @@ interface BoardViewProps {
   onEdit: (record: CrmOpportunity) => void
   /** 卡片快捷流转 */
   onStageChange: (record: CrmOpportunity, stage: string) => void
+  /** 已成交卡片「转合同」 */
+  onConvert: (record: CrmOpportunity) => void
 }
 
 /** 商机看板视图:按阶段分列,卡片支持点击编辑与快捷流转 */
-export default function BoardView({ stages, board, loading, customerMap, onEdit, onStageChange }: BoardViewProps) {
+export default function BoardView({ stages, board, loading, customerMap, onEdit, onStageChange, onConvert }: BoardViewProps) {
+  const money = useMoney()
   return (
     <Spin spinning={loading}>
       <Row gutter={12} wrap={false} style={{ overflowX: 'auto', paddingBottom: 8, alignItems: 'stretch' }}>
@@ -50,12 +54,27 @@ export default function BoardView({ stages, board, loading, customerMap, onEdit,
                           alignItems: 'center',
                         }}
                       >
-                        <span>{o.expected_amount ? `¥${o.expected_amount}` : '-'}</span>
+                        <span>{o.expected_amount ? money(o.expected_amount) : '-'}</span>
                         <span style={{ color: 'var(--ant-color-text-secondary)', fontSize: 12 }}>
                           {o.probability !== null && o.probability !== undefined
                             ? `${o.probability}%`
                             : '-'}
                         </span>
+                        {o.stage === 'WON' && (
+                          <Auth perm="crm:contract:add">
+                            <Button
+                              type="link"
+                              size="small"
+                              style={{ padding: 0, color: '#52c41a' }}
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                onConvert(o)
+                              }}
+                            >
+                              转合同
+                            </Button>
+                          </Auth>
+                        )}
                         <Auth perm="crm:opportunity:edit">
                           <Dropdown
                             menu={{

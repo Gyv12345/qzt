@@ -1,11 +1,11 @@
 package service
 
-// assessment.go P5 AI 测评获客钩子:评分引擎(纯函数) + LLM 个性化建议(降级契约) + 留资落池。
+// assessment.go P5 AI 测评获客钩子:评分引擎(纯函数) + LLM 个性化建议(降级契约) + 留资直入公海。
 // 评分链路:官网问卷(6 题×4 选项) → 规则算分(确定性强,不烧 token) → LLM 按 6 维度
 // 生成总评+3 条建议(feature=marketing.assessment 记账;未配置/失败/解析失败一律降级
 // 通用模板,llm_used=0,测评主链路不被 LLM 阻断——同 geo QC 的 ErrQCSkipped 哲学)。
-// 留资链路:报告页提交姓名/电话/公司 → 写 P3 线索池(内置渠道「AI健康度测评」) →
-// admin 线索池人工查重转化,复用既有链路。
+// 留资链路:报告页提交姓名/电话/公司 → 直接建 CRM 线索入默认公海(评分+自动分配,
+// 同官网留言/AI 球口径;不再经线索池中转,2026-12-14 归一)。
 
 import (
 	"context"
@@ -16,10 +16,13 @@ import (
 	"strings"
 	"time"
 
+	crmmodel "qzt-go-server/internal/model/crm"
 	"qzt-go-server/internal/model/marketing"
 	"qzt-go-server/internal/pkg/cache"
 	"qzt-go-server/internal/pkg/llm"
+	"qzt-go-server/internal/pkg/numbergen"
 	"qzt-go-server/internal/repository"
+	crmsvc "qzt-go-server/internal/module/crm/service"
 	mktrepo "qzt-go-server/internal/repository/marketing"
 	"qzt-go-server/pkg/xlogger"
 	"qzt-go-server/pkg/xtime"
@@ -265,7 +268,7 @@ func assessmentSystemPrompt() string {
 		"。要求:建议具体到动作而非口号,不出现任何具体产品品牌名,语气专业克制。"
 }
 
-// Contact 留资:回填测评记录 + 写 P3 线索池(内置渠道「AI健康度测评」)。
+// Contact 留资:回填测评记录 + 直建 CRM 线索入默认公海(评分+自动分配,同官网留言口径)。
 func (s *AssessmentService) Contact(ctx context.Context, id uint, name, phone, company, ip string) error {
 	rateKey := "mkt_assess:contact:" + ip
 	count, _ := cache.GetStore().Incr(rateKey)
@@ -285,35 +288,55 @@ func (s *AssessmentService) Contact(ctx context.Context, id uint, name, phone, c
 		return err
 	}
 
-	// 写池(复用 P3 池;渠道行由种子内置,name=AI健康度测评)
-	var channel marketing.MarketingFormChannel
+	// 手机号查重:同号已有未删除线索则不重建(与 ai_lead.go 同口径)
+	var exist int64
+	if err := repository.DBFrom(ctx).Model(&crmmodel.CrmLead{}).
+		Where("phone = ? AND deleted_at IS NULL", phone).Count(&exist).Error; err == nil && exist > 0 {
+		// 已有线索:仅回填测评记录,不重建
+		now := xtime.NewNullDateTimeFromTime(time.Now())
+		rec.Name = name
+		rec.Phone = phone
+		rec.Company = strings.TrimSpace(company)
+		rec.ContactedAt = now
+		return s.repo.Update(ctx, rec)
+	}
+
+	leadNo, _ := numbergen.Generate(ctx, "lead")
+	// 默认公海(必须挂池,否则公海页面查不到)
+	var poolID *uint
+	var defaultPool crmmodel.CrmLeadPool
 	if err := repository.DBFrom(ctx).
-		Where("name = ? AND deleted_at IS NULL", "AI健康度测评").
-		First(&channel).Error; err != nil {
-		return fmt.Errorf("测评渠道未初始化,请联系管理员")
+		Where("is_default = 1 AND enabled = 1 AND deleted_at IS NULL").
+		First(&defaultPool).Error; err == nil {
+		poolID = &defaultPool.ID
 	}
-	pool := &marketing.MarketingPoolLead{
-		ChannelID:   channel.ID,
-		ChannelName: channel.Name,
-		Name:        name,
-		Phone:       phone,
-		Company:     strings.TrimSpace(company),
-		Message:     fmt.Sprintf("AI 测评留资:CRM 健康度 %d 分(%s),报告 #%d", rec.TotalScore, rec.Level, rec.ID),
-		SourceURL:   "/assessment?report=" + fmt.Sprint(rec.ID),
-		IP:          ip,
-		Status:      marketing.PoolLeadStatusPending,
+
+	lead := &crmmodel.CrmLead{
+		Name:   name,
+		LeadNo: leadNo,
+		Phone:  phone,
+		Source: "AI测评",
+		PoolID: poolID,
+		Status: crmmodel.LeadStatusNew,
+		Company: strings.TrimSpace(company),
+		Remark: fmt.Sprintf("AI 测评留资:CRM 健康度 %d 分(%s),报告 #%d", rec.TotalScore, rec.Level, rec.ID),
+		OwnerID: nil, // 入公海,无负责人
 	}
-	if err := repository.DBFrom(ctx).Create(pool).Error; err != nil {
+	if err := repository.DBFrom(ctx).Create(lead).Error; err != nil {
 		return fmt.Errorf("提交失败,请稍后重试")
 	}
-	// 留资线索入池待人工把关(P3 池转化时才建 CRM 线索并触发评分/自动分配联动)
+	// 评分定级 → 自动分配(异步;与官网留言同顺序)
+	go func(l *crmmodel.CrmLead) {
+		bg := context.Background()
+		_ = crmsvc.NewLeadScoreService().RefreshOne(bg, l.ID)
+		crmsvc.NewAutoAssignService().AssignNewPoolLead(bg, l)
+	}(lead)
 
 	now := xtime.NewNullDateTimeFromTime(time.Now())
 	rec.Name = name
 	rec.Phone = phone
 	rec.Company = strings.TrimSpace(company)
 	rec.ContactedAt = now
-	rec.PoolLeadID = &pool.ID
 	if err := s.repo.Update(ctx, rec); err != nil {
 		xlogger.ErrorfCtx(ctx, "assessment: 留资回填失败 id=%d: %v", id, err)
 	}

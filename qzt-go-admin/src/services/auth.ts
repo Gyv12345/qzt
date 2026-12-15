@@ -5,28 +5,52 @@ import type {
   ApiResponse,
   ChangePasswordRequest,
   CreateApiKeyResult,
+  CaptchaResult,
   CreateConnectCodeResult,
   LoginResult,
   McpToolset,
   SysApiKey,
   SysMenu,
   SysUser,
+  Setup2FAResult,
   UpdateProfileRequest,
 } from '../types'
 
-/** 登录,成功后写入 token */
-export async function login(username: string, password: string): Promise<LoginResult> {
-  const res = await rawRequest.post<ApiResponse<LoginResult>>('/system/auth/login', {
-    username,
-    password,
-  })
+/** 登录入参(验证码开关开启时 captcha 必填) */
+export interface LoginPayload {
+  username: string
+  password: string
+  captcha_id?: string
+  captcha_code?: string
+}
+
+/** 登录:need_2fa=true 时返回票据不写 token,由调用方走 login2FA */
+export async function login(payload: LoginPayload): Promise<LoginResult> {
+  const res = await rawRequest.post<ApiResponse<LoginResult>>('/system/auth/login', payload)
   const body = res.data
   if (body.code !== 0) {
     throw new Error(body.msg || '登录失败')
   }
+  if (!body.data.need_2fa) {
+    useAuthStore.getState().setTokens(body.data)
+  }
+  return body.data
+}
+
+/** 2FA 登录二次验证,成功后写入 token */
+export async function login2FA(ticket: string, code: string, trustDevice = false): Promise<LoginResult> {
+  const res = await rawRequest.post<ApiResponse<LoginResult>>('/system/auth/login/2fa', { ticket, code, trust_device: trustDevice })
+  const body = res.data
+  if (body.code !== 0) {
+    throw new Error(body.msg || '二次验证失败')
+  }
   useAuthStore.getState().setTokens(body.data)
   return body.data
 }
+
+/** 获取登录图形验证码 */
+export const getCaptcha = () =>
+  rawRequest.get<ApiResponse<CaptchaResult>>('/system/auth/captcha').then((r) => r.data.data!)
 
 /** 加载当前用户资料、权限、菜单树 */
 export async function fetchUserInfo(): Promise<void> {
@@ -68,6 +92,18 @@ export const updateProfile = (data: UpdateProfileRequest) =>
 /** 修改密码(成功后后端使全部会话失效,前端需重新登录) */
 export const changePassword = (data: ChangePasswordRequest) =>
   request.put('/system/auth/password', data)
+
+/** 生成 2FA 绑定密钥(一次性展示 secret 与 otpauth URL) */
+export const setup2FA = () =>
+  request.post<unknown, Setup2FAResult>('/system/auth/2fa/setup', {})
+
+/** 确认开启 2FA(成功后后端踢下线,前端需重新登录) */
+export const enable2FA = (secret: string, code: string) =>
+  request.put('/system/auth/2fa/enable', { secret, code })
+
+/** 关闭 2FA(需密码确认,成功后后端踢下线) */
+export const disable2FA = (password: string) =>
+  request.post('/system/auth/2fa/disable', { password })
 
 /** 获取企业微信绑定二维码 URL(企业微信未启用时业务报错) */
 export const getWecomBindQrcode = () =>

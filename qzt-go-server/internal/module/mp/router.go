@@ -31,7 +31,7 @@ func (m *Module) RegisterRoutes(rg *gin.RouterGroup) {
 		auth.PUT("/accounts/:id", accountHandler.Update)
 		auth.DELETE("/accounts/:id", accountHandler.Delete)
 
-		// 文章创作(sys_api 904-910)
+		// 文章创作(sys_api 904-910 + 1017 同步已群发)
 		auth.GET("/articles", articleHandler.List)
 		auth.POST("/articles", articleHandler.Create)
 		auth.GET("/articles/:id", articleHandler.GetByID)
@@ -39,6 +39,7 @@ func (m *Module) RegisterRoutes(rg *gin.RouterGroup) {
 		auth.DELETE("/articles/:id", articleHandler.Delete)
 		auth.POST("/articles/:id/generate", articleHandler.Generate)
 		auth.POST("/articles/:id/push-draft", articleHandler.PushDraft)
+		auth.POST("/articles/sync-published", articleHandler.SyncPublished)
 
 		// 菜单设置(sys_api 911-913)
 		auth.GET("/accounts/:id/menu", menuHandler.Get)

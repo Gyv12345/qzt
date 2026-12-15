@@ -3,6 +3,7 @@ import { Card, ErrorBlock, List, NavBar, SpinLoading, Tag } from 'antd-mobile'
 import { useNavigate, useParams } from 'react-router-dom'
 import { getStockInOrder } from '../../../services/psi'
 import { STOCK_IN_BIZ_TYPE, STOCK_IO_STATUS, type PsiStockInOrder, type PsiStockInOrderDetail } from '../../../types/psi'
+import { money } from '../../../utils/money'
 
 export default function StockInDetail() {
   const navigate = useNavigate()
@@ -49,8 +50,8 @@ export default function StockInDetail() {
               {items.map((it, i) => (
                 <List.Item
                   key={i}
-                  description={`数量 ${Number(it.quantity || 0)}${it.unit_cost ? ` · 单价 ¥${Number(it.unit_cost).toFixed(2)}` : ''}`}
-                  extra={it.unit_cost ? <span style={{ color: 'var(--brand)' }}>¥{((Number(it.quantity) || 0) * (Number(it.unit_cost) || 0)).toFixed(2)}</span> : null}
+                  description={`数量 ${Number(it.quantity || 0)}${it.unit_cost ? ` · 单价 ${money(it.unit_cost)}` : ''}`}
+                  extra={it.unit_cost ? <span style={{ color: 'var(--brand)' }}>{money((Number(it.quantity) || 0) * (Number(it.unit_cost) || 0))}</span> : null}
                 >
                   {(it as any).product_name || `商品#${it.product_id}`}
                 </List.Item>
@@ -60,7 +61,7 @@ export default function StockInDetail() {
           </Card>
           {Number(data.total_amount || 0) > 0 && (
             <Card title="金额信息" style={{ marginTop: 12 }}>
-              <div style={{ color: '#ff4d4f', fontSize: 18, fontWeight: 600 }}>合计 ¥{Number(data.total_amount).toFixed(2)}</div>
+              <div style={{ color: '#ff4d4f', fontSize: 18, fontWeight: 600 }}>合计 {money(data.total_amount)}</div>
             </Card>
           )}
         </div>

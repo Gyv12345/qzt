@@ -6,6 +6,7 @@ import { listSalesOrders } from '../../../services/psi'
 import type { PsiSalesOrder } from '../../../types/psi'
 import { useInfiniteList } from '../../../hooks/useInfiniteList'
 import SalesOrderSheet from '../../../components/SalesOrderSheet'
+import { money } from '../../../utils/money'
 
 const SALES_STATUS: Record<number, { text: string; color: string }> = {
   1: { text: '待出库', color: 'warning' },
@@ -31,7 +32,7 @@ export default function SalesList() {
                 key={s.id}
                 onClick={() => navigate(`/psi/sales/${s.id}`)}
                 description={<span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>{s.order_no} · {s.customer_name || '-'}</span>}
-                extra={<span><div style={{ textAlign: 'right' }}>¥{Number(s.total_amount || 0).toFixed(2)}</div><Tag color={st.color} fill="outline">{st.text}</Tag></span>}
+                extra={<span><div style={{ textAlign: 'right' }}>{money(s.total_amount)}</div><Tag color={st.color} fill="outline">{st.text}</Tag></span>}
               >
                 {s.customer_name || '销售单'}
               </List.Item>

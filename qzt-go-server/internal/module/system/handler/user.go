@@ -172,6 +172,34 @@ func (h *UserHandler) ResetPassword(c *gin.Context) {
 	response.OK(c, nil)
 }
 
+// Reset2FA 重置用户双重验证
+// @Summary      重置用户 2FA
+// @Description  管理员清空指定用户的 TOTP 绑定(用户丢失验证器的兜底);会使该用户所有会话失效,下次账密登录恢复普通流程
+// @Tags         用户管理
+// @Produce      json
+// @Security     BearerAuth
+// @Param        id   path      int  true  "用户ID"
+// @Success      200  {object}  xresponse.Response
+// @Router       /system/users/{id}/reset-2fa [put]
+func (h *UserHandler) Reset2FA(c *gin.Context) {
+	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
+	if err != nil {
+		response.Fail(c, errcode.ErrParam, "参数错误")
+		return
+	}
+	if err := h.svc.Reset2FA(c.Request.Context(), uint(id)); err != nil {
+		if id == 1 {
+			alertRootAccountWrite(c, "重置双重验证", err)
+		}
+		response.Fail(c, errcode.ErrServer, err.Error())
+		return
+	}
+	if id == 1 {
+		alertRootAccountWrite(c, "重置双重验证", nil)
+	}
+	response.OK(c, nil)
+}
+
 // Delete 删除用户
 // @Summary      删除用户
 // @Description  软删除;不允许删除当前登录用户与超级管理员

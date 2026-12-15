@@ -26,8 +26,11 @@ type Connector struct {
 	Name string `json:"name" gorm:"size:100;not null;comment:实例显示名"`
 	// app_id:公众号=appid;企微=corp_id(回调按此匹配实例)
 	AppID string `json:"app_id" gorm:"size:128;not null;default:'';index;comment:appid或corpid"`
-	// 凭证 secret(公众号 appsecret/企微客服应用 secret;接口脱敏只回尾4)
+	// 凭证 secret(公众号 appsecret/企微客服应用 secret;接口脱敏只回尾4;
+	// 留空=引用信源管理账号(mp_account,RefAccountID)取其 secret,凭据一处维护)
 	Secret string `json:"-" gorm:"size:255;not null;default:'';comment:凭证secret"`
+	// 引用信源管理账号 ID(mp_account;>0 且 secret 为空时运行时取引用账号的 secret)
+	RefAccountID uint `json:"ref_account_id" gorm:"not null;default:0;comment:引用mp_account(信源管理)账号ID"`
 	// 扩展配置 JSON(token/aes_key/open_kf_ids;各类型字段见 service 层)
 	Extra string `json:"extra" gorm:"type:text;comment:扩展配置JSON"`
 	// 启用(1启用 0停用;启用前置校验凭证齐全)

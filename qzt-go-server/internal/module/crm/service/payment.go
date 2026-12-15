@@ -11,6 +11,7 @@ import (
 	crmmodel "qzt-go-server/internal/model/crm"
 	"qzt-go-server/internal/repository"
 	crrepo "qzt-go-server/internal/repository/crm"
+	finrepo "qzt-go-server/internal/repository/finance"
 	"qzt-go-server/pkg/xevent"
 	"qzt-go-server/pkg/xtime"
 )
@@ -39,10 +40,10 @@ func NewPaymentService() *PaymentService {
 
 // CreatePaymentPlanRequest 创建回款计划请求。
 type CreatePaymentPlanRequest struct {
-	ContractID uint              `json:"contract_id"`
+	ContractID uint               `json:"contract_id"`
 	PlanDate   xtime.NullDateTime `json:"plan_date" binding:"required"`
-	PlanAmount decimal.Decimal   `json:"plan_amount" binding:"required"`
-	Remark     string            `json:"remark"`
+	PlanAmount decimal.Decimal    `json:"plan_amount" binding:"required"`
+	Remark     string             `json:"remark"`
 }
 
 // CreatePlan 创建单条回款计划(received_amount 默认 0)。
@@ -92,8 +93,8 @@ func (s *PaymentService) GetPlan(ctx context.Context, id uint) (*crmmodel.CrmCon
 // UpdatePaymentPlanRequest 更新回款计划请求。
 type UpdatePaymentPlanRequest struct {
 	PlanDate   xtime.NullDateTime `json:"plan_date" binding:"required"`
-	PlanAmount decimal.Decimal   `json:"plan_amount" binding:"required"`
-	Remark     string            `json:"remark"`
+	PlanAmount decimal.Decimal    `json:"plan_amount" binding:"required"`
+	Remark     string             `json:"remark"`
 }
 
 // UpdatePlan 更新回款计划(重算状态,因为 plan_amount 可能变化)。
@@ -133,12 +134,12 @@ func (s *PaymentService) ListPlansByContract(ctx context.Context, contractID uin
 
 // CreatePaymentRecordRequest 创建回款记录请求。
 type CreatePaymentRecordRequest struct {
-	ContractID   uint                `json:"contract_id"`
-	PlanID       *uint               `json:"plan_id"`
-	ReceivedDate xtime.NullDateTime  `json:"received_date" binding:"required"`
-	Amount       decimal.Decimal     `json:"amount" binding:"required"`
-	Method       string              `json:"method"`
-	Remark       string              `json:"remark"`
+	ContractID   uint               `json:"contract_id"`
+	PlanID       *uint              `json:"plan_id"`
+	ReceivedDate xtime.NullDateTime `json:"received_date" binding:"required"`
+	Amount       decimal.Decimal    `json:"amount" binding:"required"`
+	Method       string             `json:"method"`
+	Remark       string             `json:"remark"`
 }
 
 // CreateRecord 创建回款记录并双向累计:
@@ -233,6 +234,11 @@ func (s *PaymentService) DeleteRecord(ctx context.Context, id uint) error {
 		if err := s.contractRepo.AddReceivedAmount(ctx, rec.ContractID, "-"+rec.Amount.String()); err != nil {
 			return err
 		}
+		// 联动软删本条回款自动生成的凭证,避免幽灵凭证(biz_id 指向已删回款)
+		// 与重建双凭证(R61 教训的删除侧闭环);仅限自动凭证口径,手动凭证不受影响。
+		if err := finrepo.NewVoucherRepo().DeleteByBiz(ctx, "CONTRACT_PAYMENT", id); err != nil {
+			return err
+		}
 		return s.recordRepo.Delete(ctx, id)
 	})
 }
@@ -259,6 +265,51 @@ func (s *PaymentService) UpdateRecord(ctx context.Context, id uint, req *UpdateP
 // ListRecordsByContract 按合同列回款记录(按回款日期降序)。
 func (s *PaymentService) ListRecordsByContract(ctx context.Context, contractID uint) ([]crmmodel.CrmContractPaymentRecord, error) {
 	return s.recordRepo.ListByContract(ctx, contractID)
+}
+
+// PaymentRecordDTO 回款记录 + 合同摘要(全局列表/财务业务关联选择器展示)。
+type PaymentRecordDTO struct {
+	crmmodel.CrmContractPaymentRecord
+	ContractNo   string `json:"contract_no"`
+	ContractName string `json:"contract_name"`
+}
+
+// ListRecords 全局回款记录分页(keyword 匹配备注,可按客户/合同过滤)。
+func (s *PaymentService) ListRecords(ctx context.Context, page, pageSize int, keyword string, customerID, contractID uint) ([]PaymentRecordDTO, int64, error) {
+	records, total, err := s.recordRepo.ListPage(ctx, page, pageSize, keyword, customerID, contractID)
+	if err != nil {
+		return nil, 0, err
+	}
+	// 批量补合同编号/名称(展示用,去重查一次)
+	ids := make([]uint, 0, len(records))
+	seen := map[uint]struct{}{}
+	for _, r := range records {
+		if _, ok := seen[r.ContractID]; !ok {
+			seen[r.ContractID] = struct{}{}
+			ids = append(ids, r.ContractID)
+		}
+	}
+	nameBy := map[uint]*crmmodel.CrmContract{}
+	if len(ids) > 0 {
+		contracts, err := s.contractRepo.List(ctx, &repository.QueryOptions{
+			Conds: []repository.Cond{{Query: "id IN ?", Args: []any{ids}}},
+		})
+		if err == nil {
+			for i := range contracts {
+				nameBy[contracts[i].ID] = &contracts[i]
+			}
+		}
+	}
+	dtos := make([]PaymentRecordDTO, 0, len(records))
+	for _, r := range records {
+		dto := PaymentRecordDTO{CrmContractPaymentRecord: r}
+		if c := nameBy[r.ContractID]; c != nil {
+			dto.ContractNo = c.ContractNo
+			dto.ContractName = c.Name
+		}
+		dtos = append(dtos, dto)
+	}
+	return dtos, total, nil
 }
 
 // ContractPaymentSummary 合同回款汇总。

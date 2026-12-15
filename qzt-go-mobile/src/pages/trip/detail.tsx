@@ -4,6 +4,7 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { getTrip, submitTripApproval } from '../../services/oa'
 import type { OaBusinessTrip } from '../../types/oa'
 import { APPROVAL_STATUS } from '../../types/oa'
+import { money } from '../../utils/money'
 
 export default function TripDetail() {
   const { id } = useParams<{ id: string }>()
@@ -45,7 +46,7 @@ export default function TripDetail() {
           <List.Item extra={trip.start_date?.slice(0, 10)}>出发</List.Item>
           <List.Item extra={trip.end_date?.slice(0, 10)}>返回</List.Item>
           <List.Item extra={trip.transport || '-'}>交通方式</List.Item>
-          {trip.budget_amount && <List.Item extra={`¥${trip.budget_amount}`}>预算</List.Item>}
+          {trip.budget_amount && <List.Item extra={money(trip.budget_amount)}>预算</List.Item>}
           {trip.purpose && <List.Item extra={trip.purpose}>出差目的</List.Item>}
         </List>
       </Card>

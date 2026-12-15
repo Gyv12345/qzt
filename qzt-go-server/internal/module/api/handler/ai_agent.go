@@ -44,6 +44,9 @@ func (h *AIAgentHandler) Run(c *gin.Context) {
 	case service.ScenarioCustomerInsight:
 		h.runCustomerInsight(c)
 		return
+	case service.ScenarioRuleOptimize:
+		h.runRuleOptimize(c)
+		return
 	}
 	out, err := service.RunAgent(c.Request.Context(), middleware.GetUserID(c), middleware.GetRoleCodes(c), scenario)
 	if err != nil {
@@ -129,4 +132,29 @@ func (h *AIAgentHandler) FollowupTemplates(c *gin.Context) {
 		return
 	}
 	response.OK(c, service.FollowupTemplates())
+}
+
+// runRuleOptimize 审批规则优化:错误码口径同跟进草稿。
+// @Summary      AI 审批规则优化
+// @Description  scenario=rule-optimize:body 传 rules(用户随手写的原始规则)与可选 form_type,改写为决策模型可执行的规范二值规则(明确何时通过/拒绝);需 sys_config ai.chat_enabled=1
+// @Tags         AI场景智能体
+// @Accept       json
+// @Produce      json
+// @Security     BearerAuth
+// @Param        scenario  path  string                       true  "场景固定 rule-optimize"
+// @Param        body      body  service.RuleOptimizeRequest  true  "原始规则"
+// @Success      200   {object}  xresponse.Response{data=service.RuleOptimizeResponse}
+// @Router       /api/ai/agents/{scenario}/run [post]
+func (h *AIAgentHandler) runRuleOptimize(c *gin.Context) {
+	var req service.RuleOptimizeRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.Fail(c, errcode.ErrParam, "参数错误: "+err.Error())
+		return
+	}
+	out, err := service.RunRuleOptimize(c.Request.Context(), middleware.GetUserID(c), &req)
+	if err != nil {
+		response.Fail(c, errcode.ErrServer, err.Error())
+		return
+	}
+	response.OK(c, out)
 }

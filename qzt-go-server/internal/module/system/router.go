@@ -43,6 +43,8 @@ func (m *Module) RegisterRoutes(rg *gin.RouterGroup) {
 
 	// 公开路由（无需鉴权）：登录、刷新令牌、企业微信扫码登录、已启用第三方登录列表
 	rg.POST("/auth/login", middleware.LoginLimit(), authHandler.Login)
+	rg.GET("/auth/captcha", authHandler.GetCaptcha)
+	rg.POST("/auth/login/2fa", middleware.LoginLimit(), authHandler.Login2FA)
 	rg.POST("/auth/refresh", authHandler.Refresh)
 	rg.GET("/auth/wecom/qrcode", authHandler.WecomQrcode)
 	rg.POST("/auth/wecom/callback", authHandler.WecomCallback)
@@ -85,6 +87,11 @@ func (m *Module) RegisterRoutes(rg *gin.RouterGroup) {
 		authenticated.PUT("/auth/password", authHandler.ChangePassword)
 		authenticated.GET("/auth/permissions", authHandler.GetPermissions)
 
+		// 2FA 双因素自助(已登录用户:绑定/开启/关闭)
+		authenticated.POST("/auth/2fa/setup", authHandler.Setup2FA)
+		authenticated.POST("/auth/2fa/enable", authHandler.Enable2FA)
+		authenticated.POST("/auth/2fa/disable", authHandler.Disable2FA)
+
 		// 企业微信绑定/解绑(已登录用户)
 		authenticated.GET("/auth/wecom/bind-qrcode", authHandler.WecomBindQrcode)
 		authenticated.GET("/auth/wecom/bind-status", authHandler.WecomBindStatus)
@@ -106,15 +113,15 @@ func (m *Module) RegisterRoutes(rg *gin.RouterGroup) {
 		// 行为审计上报(截图/前端下载;仅 JWT 全角色可调,不进 RBAC)
 		authenticated.POST("/audit-logs", auditLogHandler.Report)
 
-	// API Key 管理(仅 JWT,不允许用 API Key 创建 API Key)
-	authenticated.POST("/api-keys", apiKeyHandler.Create)
-	authenticated.GET("/api-keys", apiKeyHandler.List)
-	authenticated.GET("/api-keys/toolsets", apiKeyHandler.Toolsets)
-	authenticated.PUT("/api-keys/:id", apiKeyHandler.Update)
-	authenticated.DELETE("/api-keys/:id", apiKeyHandler.Delete)
-	authenticated.PUT("/api-keys/:id/disable", apiKeyHandler.Disable)
-	// MCP 连接授权码(仅 JWT):个人中心「WorkBuddy 接入」一键生成
-	authenticated.POST("/api-keys/connect-codes", apiKeyHandler.CreateConnectCode)
+		// API Key 管理(仅 JWT,不允许用 API Key 创建 API Key)
+		authenticated.POST("/api-keys", apiKeyHandler.Create)
+		authenticated.GET("/api-keys", apiKeyHandler.List)
+		authenticated.GET("/api-keys/toolsets", apiKeyHandler.Toolsets)
+		authenticated.PUT("/api-keys/:id", apiKeyHandler.Update)
+		authenticated.DELETE("/api-keys/:id", apiKeyHandler.Delete)
+		authenticated.PUT("/api-keys/:id/disable", apiKeyHandler.Disable)
+		// MCP 连接授权码(仅 JWT):个人中心「WorkBuddy 接入」一键生成
+		authenticated.POST("/api-keys/connect-codes", apiKeyHandler.CreateConnectCode)
 	}
 
 	// 受保护路由（JWT + 操作日志 + Casbin RBAC）：CRUD 管理操作。
@@ -188,6 +195,7 @@ func (m *Module) RegisterRoutes(rg *gin.RouterGroup) {
 			frozen.POST("/users", userHandler.Create)
 			frozen.PUT("/users/:id", userHandler.Update)
 			frozen.PUT("/users/:id/reset-password", userHandler.ResetPassword)
+			frozen.PUT("/users/:id/reset-2fa", userHandler.Reset2FA)
 			frozen.DELETE("/users/:id", userHandler.Delete)
 
 			// 角色管理

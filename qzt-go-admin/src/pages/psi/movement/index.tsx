@@ -5,13 +5,15 @@ import { listEnabledWarehouses, listStockMovements } from '../../../services/psi
 import type { PsiStockMovement, PsiWarehouse } from '../../../types/psi'
 import { pageIndexColumn } from '../../../components/IndexTag'
 
+// 与后端 psimodel.StockBizType 常量一一对应(内部文档 PSI 单据全链)
 const BIZ_TYPE_MAP: Record<string, { label: string; color: string }> = {
   PURCHASE_IN: { label: '采购入库', color: 'green' },
-  SALE_OUT: { label: '销售出库', color: 'red' },
-  RETURN_OUT: { label: '采购退货', color: 'orange' },
-  RETURN_IN: { label: '销售退货', color: 'blue' },
-  OTHER_IN: { label: '其他入库', color: 'cyan' },
-  OTHER_OUT: { label: '其他出库', color: 'purple' },
+  SALES_OUT: { label: '销售出库', color: 'red' },
+  PURCHASE_RETURN_OUT: { label: '采购退货出库', color: 'orange' },
+  SALES_RETURN_IN: { label: '销售退货入库', color: 'blue' },
+  STOCK_IN: { label: '其他入库/盘盈', color: 'cyan' },
+  STOCK_OUT: { label: '其他出库/盘亏', color: 'purple' },
+  INIT: { label: '期初', color: 'default' },
 }
 
 export default function MovementPage() {

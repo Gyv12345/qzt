@@ -228,6 +228,7 @@ func handlePsiSalesList(ctx context.Context, req mcp.CallToolRequest) (*mcp.Call
 	list, total, err := svc.List(ctx, page, pageSize,
 		req.GetString("keyword", ""),
 		uint(req.GetFloat("customer_id", 0)),
+		uint(req.GetFloat("contract_id", 0)),
 		int8(req.GetFloat("status", 0)),
 		req.GetString("approval_status", ""),
 	)

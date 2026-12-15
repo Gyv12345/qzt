@@ -56,11 +56,6 @@ definitions:
     - name
     - phone
     type: object
-  handler.ConvertRequestBody:
-    properties:
-      force:
-        type: boolean
-    type: object
   handler.GenerateSalesOrderBody:
     properties:
       warehouse_id:
@@ -188,6 +183,16 @@ definitions:
     properties:
       topic_id:
         type: integer
+    type: object
+  handler.publishAccountsRequest:
+    properties:
+      account_ids:
+        items:
+          type: integer
+        minItems: 1
+        type: array
+    required:
+    - account_ids
     type: object
   handler.pushRequest:
     properties:
@@ -519,6 +524,9 @@ definitions:
       status:
         description: 1-正常 0-禁用
         type: integer
+      totp_enabled:
+        description: TOTP 双因素:0未开启/1已开启(开启后账密登录需二次输入动态码)
+        type: integer
       updated_at:
         type: string
       username:
@@ -684,22 +692,6 @@ definitions:
       tool:
         type: string
     type: object
-  service.AccountPayload:
-    properties:
-      app_id:
-        maxLength: 64
-        type: string
-      app_secret:
-        description: 编辑留空=保留原值
-        maxLength: 128
-        type: string
-      name:
-        maxLength: 100
-        type: string
-    required:
-    - app_id
-    - name
-    type: object
   service.AddMembersRequest:
     properties:
       user_ids:
@@ -791,6 +783,13 @@ definitions:
     required:
     - name
     - shift_id
+    type: object
+  service.CaptchaResult:
+    properties:
+      captcha_id:
+        type: string
+      image:
+        type: string
     type: object
   service.CartAddRequest:
     properties:
@@ -887,6 +886,25 @@ definitions:
         type: string
     required:
     - reason
+    type: object
+  service.ContractItemInput:
+    properties:
+      discount:
+        type: number
+      product_id:
+        type: integer
+      product_name:
+        type: string
+      quantity:
+        type: number
+      remark:
+        type: string
+      unit:
+        type: string
+      unit_price:
+        type: number
+    required:
+    - product_name
     type: object
   service.CouponCreateRequest:
     properties:
@@ -1122,9 +1140,15 @@ definitions:
         description: 留空则自动生成
         type: string
       customer_id:
+        description: 选商机时可省,自动取商机关联客户
         type: integer
       end_date:
         type: string
+      items:
+        description: Items 随合同同事务落库的产品明细(可选);提供时合同金额=Σ(数量*单价*折扣)
+        items:
+          $ref: '#/definitions/service.ContractItemInput'
+        type: array
       name:
         type: string
       opportunity_id:
@@ -1138,11 +1162,10 @@ definitions:
       title_id:
         type: integer
       total_amount:
+        description: 留空/0 时按明细成交小计汇总;仍为 0 则拒绝
         type: number
     required:
-    - customer_id
     - name
-    - total_amount
     type: object
   service.CreateContractTemplateRequest:
     properties:
@@ -2408,6 +2431,23 @@ definitions:
     - customer_id
     - customer_phone
     type: object
+  service.Disable2FARequest:
+    properties:
+      password:
+        type: string
+    required:
+    - password
+    type: object
+  service.Enable2FARequest:
+    properties:
+      code:
+        type: string
+      secret:
+        type: string
+    required:
+    - code
+    - secret
+    type: object
   service.ExpenseItemInput:
     properties:
       amount:
@@ -2483,34 +2523,6 @@ definitions:
         type: string
       tone:
         description: Tone 语气 key:gentle/concise/formal,留空用模板默认语气
-        type: string
-    type: object
-  service.FormChannelPayload:
-    properties:
-      enabled:
-        type: integer
-      name:
-        maxLength: 64
-        type: string
-      remark:
-        maxLength: 255
-        type: string
-    required:
-    - name
-    type: object
-  service.FormSubmission:
-    properties:
-      company:
-        type: string
-      email:
-        type: string
-      message:
-        type: string
-      name:
-        type: string
-      phone:
-        type: string
-      source_url:
         type: string
     type: object
   service.GeneratePayrollRequest:
@@ -2607,8 +2619,25 @@ definitions:
       to_node_number:
         type: string
     type: object
+  service.Login2FARequest:
+    properties:
+      code:
+        type: string
+      ticket:
+        type: string
+      trust_device:
+        description: TrustDevice 勾选"这台设备 30 天内不再验证":成功后经 Set-Cookie 下发信任凭证
+        type: boolean
+    required:
+    - code
+    - ticket
+    type: object
   service.LoginRequest:
     properties:
+      captcha_code:
+        type: string
+      captcha_id:
+        type: string
       password:
         type: string
       username:
@@ -2624,9 +2653,21 @@ definitions:
         type: integer
       access_token:
         type: string
+      need_2fa:
+        description: |-
+          Need2FA 账密正确但已开启 2FA:本次不签发 token,携 ticket 调
+          /system/auth/login/2fa 完成二次验证。
+        type: boolean
       nickname:
         type: string
       refresh_token:
+        type: string
+      require_2fa_setup:
+        description: |-
+          Require2FASetup 强制双重验证开启且该用户未绑定:前端引导至绑定流程,
+          完成绑定并重新登录后恢复;后端 JWT 中间件同步拦截非白名单接口。
+        type: boolean
+      ticket:
         type: string
       user_id:
         type: integer
@@ -2930,6 +2971,20 @@ definitions:
       path:
         type: string
     type: object
+  service.RuleOptimizeRequest:
+    properties:
+      form_type:
+        description: FormType 流程绑定的业务类型(CONTRACT/EXPENSE 等,可选,给模型字段语境)
+        type: string
+      rules:
+        description: Rules 用户随手写的原始规则,必填
+        type: string
+    type: object
+  service.RuleOptimizeResponse:
+    properties:
+      output:
+        type: string
+    type: object
   service.SalaryItemRequest:
     properties:
       code:
@@ -3206,6 +3261,15 @@ definitions:
         type: string
     required:
     - amount
+    type: object
+  service.Setup2FAResponse:
+    properties:
+      otpauth_url:
+        description: 验证器扫码内容(前端渲染二维码)
+        type: string
+      secret:
+        description: 验证器 App 可手输的密钥
+        type: string
     type: object
   service.ShiftRequest:
     properties:
@@ -3548,6 +3612,7 @@ definitions:
       is_public:
         type: boolean
       name:
+        description: Name 可选:轻量开关类调用(如 kb RAG)只传 value,缺省保留原 Name 不覆盖
         type: string
       options:
         type: string
@@ -3559,8 +3624,6 @@ definitions:
         type: string
       value:
         type: string
-    required:
-    - name
     type: object
   service.UpdateContactRequest:
     properties:
@@ -4517,32 +4580,35 @@ paths:
     post:
       consumes:
       - application/json
-      description: scenario=insight(经营洞察;全公司口径,需具备销售趋势的查看权限,否则 10004)/approval-summary(审批助手)/daily-report(日报生成):无
-        body,采集真实业务数据构建提示词走统一LLM网关(feature=ai.agent记账);scenario=followup-draft(跟进草稿):body
-        传 customer_id 或 lead_id + template,为销售起草一条跟进消息草稿,需对该客户/线索有查看权限;scenario=followup-extract(跟进结构化):body
-        传 customer_id/lead_id/opportunity_id 三选一 + raw_text 沟通原文,提取结构化信号与跟进文本草稿;scenario=customer-insight(客户画像):body
-        传 customer_id,拉全部跟进+商机生成四段画像。均需 sys_config ai.chat_enabled=1(默认关)
+      description: scenario=rule-optimize:body 传 rules(用户随手写的原始规则)与可选 form_type,改写为决策模型可执行的规范二值规则(明确何时通过/拒绝);需
+        sys_config ai.chat_enabled=1
       parameters:
-      - description: 场景:insight/approval-summary/daily-report/followup-draft/followup-extract/customer-insight
+      - description: 场景固定 rule-optimize
         in: path
         name: scenario
         required: true
         type: string
-      - description: 入参(followup-draft/followup-extract/customer-insight 时读取)
+      - description: 原始规则
         in: body
         name: body
+        required: true
         schema:
-          $ref: '#/definitions/service.FollowupDraftRequest'
+          $ref: '#/definitions/service.RuleOptimizeRequest'
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/xresponse.Response'
+            allOf:
+            - $ref: '#/definitions/xresponse.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/service.RuleOptimizeResponse'
+              type: object
       security:
       - BearerAuth: []
-      summary: AI 场景智能体运行
+      summary: AI 审批规则优化
       tags:
       - AI场景智能体
   /api/ai/agents/{scenario}/templates:
@@ -5541,6 +5607,33 @@ paths:
       summary: 撤回审批
       tags:
       - 审批操作
+  /approval/instances/by-resource:
+    get:
+      description: form_type + resource_id 定位该业务资源最近一次审批实例,返回与 /approval/instances/{id}
+        同构的详情(任务+记录+标题);无实例返回 NotFound。供业务详情页「审批状态」点击跳转
+      parameters:
+      - description: 表单类型(CONTRACT/EXPENSE 等)
+        in: query
+        name: form_type
+        required: true
+        type: string
+      - description: 业务资源ID
+        in: query
+        name: resource_id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/xresponse.Response'
+      security:
+      - BearerAuth: []
+      summary: 按业务资源查审批详情
+      tags:
+      - 审批待办
   /approval/processed:
     get:
       description: 当前用户已处理的审批任务
@@ -8453,6 +8546,41 @@ paths:
       summary: 更新回款计划
       tags:
       - 回款管理
+  /crm/payment-records:
+    get:
+      parameters:
+      - description: 页码
+        in: query
+        name: page
+        type: integer
+      - description: 每页条数
+        in: query
+        name: page_size
+        type: integer
+      - description: 备注关键词
+        in: query
+        name: keyword
+        type: string
+      - description: 客户ID(经合同过滤)
+        in: query
+        name: customer_id
+        type: integer
+      - description: 合同ID
+        in: query
+        name: contract_id
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/xresponse.Response'
+      security:
+      - BearerAuth: []
+      summary: 全局回款记录分页
+      tags:
+      - 回款管理
   /crm/payment-records/{id}:
     delete:
       parameters:
@@ -10492,6 +10620,30 @@ paths:
           schema:
             $ref: '#/definitions/xresponse.Response'
       summary: 提交 freepublish 直接发布(仅认证账号)
+      tags:
+      - GEO
+  /geo/sources/:id/publish-accounts:
+    post:
+      parameters:
+      - description: 稿件ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: 账号ID列表
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/handler.publishAccountsRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/xresponse.Response'
+      summary: 把稿件发布到多个账号(公众号/服务号真发;抖音图文走授权账号;可跨渠道多选)
       tags:
       - GEO
   /geo/sources/:id/push:
@@ -13242,365 +13394,6 @@ paths:
       summary: 商城订单模拟支付(公开)
       tags:
       - 商城公开
-  /marketing/accounts:
-    get:
-      description: 列出全部营销渠道账号(token 字段脱敏不返回)
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/xresponse.Response'
-      summary: 渠道账号列表
-      tags:
-      - 营销
-    post:
-      consumes:
-      - application/json
-      description: 新增巨量引擎渠道账号(状态=待授权)
-      parameters:
-      - description: 账号信息
-        in: body
-        name: body
-        required: true
-        schema:
-          $ref: '#/definitions/service.AccountPayload'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/xresponse.Response'
-      summary: 新增渠道账号
-      tags:
-      - 营销
-  /marketing/accounts/:id:
-    delete:
-      description: 软删账号;同步日志保留可查
-      parameters:
-      - description: 账号ID
-        in: path
-        name: id
-        required: true
-        type: integer
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/xresponse.Response'
-      summary: 删除渠道账号
-      tags:
-      - 营销
-    put:
-      consumes:
-      - application/json
-      description: 编辑账号;secret 留空保留原值;AppID/Secret 变化会重置为待授权
-      parameters:
-      - description: 账号ID
-        in: path
-        name: id
-        required: true
-        type: integer
-      - description: 账号信息
-        in: body
-        name: body
-        required: true
-        schema:
-          $ref: '#/definitions/service.AccountPayload'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/xresponse.Response'
-      summary: 编辑渠道账号
-      tags:
-      - 营销
-  /marketing/accounts/:id/authorize-url:
-    get:
-      description: 生成 OAuth 授权链接(state 存 Redis 5 分钟);redirect_uri 由前端按当前后台域名推导
-      parameters:
-      - description: 账号ID
-        in: path
-        name: id
-        required: true
-        type: integer
-      - description: 授权回调地址
-        in: query
-        name: redirect_uri
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/xresponse.Response'
-      summary: 生成巨量授权链接
-      tags:
-      - 营销
-  /marketing/accounts/:id/sync:
-    post:
-      description: 手动触发一次该账号的飞鱼线索拉取(同步执行,返回统计)
-      parameters:
-      - description: 账号ID
-        in: path
-        name: id
-        required: true
-        type: integer
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/xresponse.Response'
-      summary: 立即同步线索
-      tags:
-      - 营销
-  /marketing/channels:
-    get:
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/xresponse.Response'
-      summary: 表单渠道列表
-      tags:
-      - 营销-线索中心
-    post:
-      consumes:
-      - application/json
-      parameters:
-      - description: 渠道信息
-        in: body
-        name: body
-        required: true
-        schema:
-          $ref: '#/definitions/service.FormChannelPayload'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/xresponse.Response'
-      summary: 创建表单渠道
-      tags:
-      - 营销-线索中心
-  /marketing/channels/{id}:
-    delete:
-      parameters:
-      - description: 渠道ID
-        in: path
-        name: id
-        required: true
-        type: integer
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/xresponse.Response'
-      summary: 删除表单渠道
-      tags:
-      - 营销-线索中心
-    put:
-      consumes:
-      - application/json
-      parameters:
-      - description: 渠道ID
-        in: path
-        name: id
-        required: true
-        type: integer
-      - description: 渠道信息
-        in: body
-        name: body
-        required: true
-        schema:
-          $ref: '#/definitions/service.FormChannelPayload'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/xresponse.Response'
-      summary: 编辑表单渠道
-      tags:
-      - 营销-线索中心
-  /marketing/logs:
-    get:
-      description: 分页查询营销线索同步日志(账号/状态/关键词/日期窗)
-      parameters:
-      - description: 页码
-        in: query
-        name: page
-        type: integer
-      - description: 每页条数
-        in: query
-        name: page_size
-        type: integer
-      - description: 渠道账号ID
-        in: query
-        name: account_id
-        type: integer
-      - description: 状态(1已入库 2重复跳过 3失败)
-        in: query
-        name: status
-        type: integer
-      - description: 关键词(姓名/手机号)
-        in: query
-        name: keyword
-        type: string
-      - description: 开始日期(YYYY-MM-DD)
-        in: query
-        name: start_time
-        type: string
-      - description: 结束日期(YYYY-MM-DD)
-        in: query
-        name: end_time
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/xresponse.Response'
-      summary: 同步日志列表
-      tags:
-      - 营销
-  /marketing/logs/:id:
-    get:
-      description: 日志详情(含巨量返回的原始报文)
-      parameters:
-      - description: 日志ID
-        in: path
-        name: id
-        required: true
-        type: integer
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/xresponse.Response'
-      summary: 同步日志详情
-      tags:
-      - 营销
-  /marketing/oauth/callback:
-    get:
-      description: 免鉴权。巨量授权完成后重定向到此,校验 state 换 token,返回简单结果页
-      parameters:
-      - description: 授权码
-        in: query
-        name: auth_code
-        required: true
-        type: string
-      - description: 授权状态
-        in: query
-        name: state
-        required: true
-        type: string
-      produces:
-      - text/html
-      responses:
-        "200":
-          description: HTML 结果页
-          schema:
-            type: string
-      summary: 巨量 OAuth 回调(公开)
-      tags:
-      - 公共接口
-  /marketing/pool-leads:
-    get:
-      parameters:
-      - description: 页码
-        in: query
-        name: page
-        type: integer
-      - description: 每页条数
-        in: query
-        name: page_size
-        type: integer
-      - description: 渠道ID
-        in: query
-        name: channel_id
-        type: integer
-      - description: 状态 0待处理 1已转 2已忽略
-        in: query
-        name: status
-        type: integer
-      - description: 电话/姓名/公司
-        in: query
-        name: keyword
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/xresponse.Response'
-      summary: 线索池分页
-      tags:
-      - 营销-线索中心
-  /marketing/pool-leads/{id}/convert:
-    post:
-      consumes:
-      - application/json
-      description: 查重命中(同电话已有 CRM 线索)且未带 force 时拒绝并返回存量线索编号
-      parameters:
-      - description: 池线索ID
-        in: path
-        name: id
-        required: true
-        type: integer
-      - description: force=强制转化
-        in: body
-        name: body
-        schema:
-          $ref: '#/definitions/handler.ConvertRequestBody'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/xresponse.Response'
-      summary: 池线索转 CRM
-      tags:
-      - 营销-线索中心
-  /marketing/pool-leads/{id}/ignore:
-    post:
-      parameters:
-      - description: 池线索ID
-        in: path
-        name: id
-        required: true
-        type: integer
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/xresponse.Response'
-      summary: 忽略池线索
-      tags:
-      - 营销-线索中心
   /marketing/public/assessment:
     post:
       consumes:
@@ -13666,33 +13459,6 @@ paths:
           schema:
             $ref: '#/definitions/xresponse.Response'
       summary: 测评报告留资
-      tags:
-      - 公共接口
-  /marketing/public/forms/{token}:
-    post:
-      consumes:
-      - application/json
-      description: 任意落地页/外部表单 POST JSON 即接入;IP 频控每分钟 3 次
-      parameters:
-      - description: 渠道提交凭证
-        in: path
-        name: token
-        required: true
-        type: string
-      - description: 线索信息
-        in: body
-        name: body
-        required: true
-        schema:
-          $ref: '#/definitions/service.FormSubmission'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/xresponse.Response'
-      summary: 表单渠道公开提交
       tags:
       - 公共接口
   /oa/expenses:
@@ -16792,6 +16558,10 @@ paths:
         in: query
         name: customer_id
         type: integer
+      - description: 关联合同ID
+        in: query
+        name: contract_id
+        type: integer
       - description: 单据状态
         in: query
         name: status
@@ -18469,11 +18239,92 @@ paths:
       summary: 上报行为审计
       tags:
       - 系统配置
+  /system/auth/2fa/disable:
+    post:
+      consumes:
+      - application/json
+      description: 验密码后关闭本人的双重验证并踢下线
+      parameters:
+      - description: 密码确认
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/service.Disable2FARequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/xresponse.Response'
+      summary: 关闭 2FA
+      tags:
+      - 认证
+  /system/auth/2fa/enable:
+    post:
+      consumes:
+      - application/json
+      description: 校验 setup 密钥生成的 6 位动态码,通过后落库并踢下线(下次登录走 2FA)
+      parameters:
+      - description: 密钥+动态码
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/service.Enable2FARequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/xresponse.Response'
+      summary: 确认开启 2FA
+      tags:
+      - 认证
+  /system/auth/2fa/setup:
+    post:
+      description: 为当前用户生成 TOTP 密钥与 otpauth URL(前端渲染二维码);已开启用户返回错误,解绑后才能重新绑定
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/xresponse.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/service.Setup2FAResponse'
+              type: object
+      summary: 生成 2FA 绑定密钥
+      tags:
+      - 认证
+  /system/auth/captcha:
+    get:
+      description: 生成数字图形验证码(base64 PNG);开关 system.login.captcha.enabled 关闭时前端不展示,端点保持可用
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/xresponse.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/service.CaptchaResult'
+              type: object
+      summary: 获取登录验证码
+      tags:
+      - 认证
   /system/auth/login:
     post:
       consumes:
       - application/json
-      description: 用户名密码登录,返回 access/refresh 双令牌;失败按 (username,ip) 限流
+      description: 用户名密码登录,返回 access/refresh 双令牌;失败按 (username,ip) 限流。验证码开关开启时需带 captcha_id/captcha_code;已绑定
+        2FA 的用户返回 need_2fa=true+ticket(两段式),携 ticket+动态码调 /system/auth/login/2fa 完成登录
       parameters:
       - description: 登录请求
         in: body
@@ -18489,6 +18340,28 @@ paths:
           schema:
             $ref: '#/definitions/xresponse.Response'
       summary: 登录
+      tags:
+      - 认证
+  /system/auth/login/2fa:
+    post:
+      consumes:
+      - application/json
+      description: 携第一段返回的 ticket 与验证器动态码完成登录;票据一次性消费,验码失败需重新走账密登录
+      parameters:
+      - description: 二次验证请求
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/service.Login2FARequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: code=20003 动态码错误或已过期
+          schema:
+            $ref: '#/definitions/xresponse.Response'
+      summary: 登录二次验证(2FA)
       tags:
       - 认证
   /system/auth/logout:
@@ -19716,7 +19589,7 @@ paths:
       - 操作日志
   /system/public-settings:
     get:
-      description: 免鉴权读取水印等全局安全开关(admin 布局层渲染用,不暴露敏感配置)
+      description: 免鉴权读取水印/AI助手/2FA 等全局安全开关(admin 布局层渲染用,不暴露敏感配置)
       produces:
       - application/json
       responses:
@@ -20384,6 +20257,27 @@ paths:
       summary: 更新用户
       tags:
       - 用户管理
+  /system/users/{id}/reset-2fa:
+    put:
+      description: 管理员清空指定用户的 TOTP 绑定(用户丢失验证器的兜底);会使该用户所有会话失效,下次账密登录恢复普通流程
+      parameters:
+      - description: 用户ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/xresponse.Response'
+      security:
+      - BearerAuth: []
+      summary: 重置用户 2FA
+      tags:
+      - 用户管理
   /system/users/{id}/reset-password:
     put:
       consumes:
@@ -20450,154 +20344,6 @@ paths:
       summary: 获取系统版本信息
       tags:
       - 系统
-  /workflow/definitions:
-    get:
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/xresponse.Response'
-      summary: 工作流列表
-      tags:
-      - 工作流
-    post:
-      consumes:
-      - application/json
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/xresponse.Response'
-      summary: 新增工作流
-      tags:
-      - 工作流
-  /workflow/definitions/:id:
-    delete:
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/xresponse.Response'
-      summary: 删除工作流
-      tags:
-      - 工作流
-    get:
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/xresponse.Response'
-      summary: 工作流详情
-      tags:
-      - 工作流
-    put:
-      consumes:
-      - application/json
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/xresponse.Response'
-      summary: 编辑工作流
-      tags:
-      - 工作流
-  /workflow/definitions/:id/enable:
-    put:
-      consumes:
-      - application/json
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/xresponse.Response'
-      summary: 启停工作流
-      tags:
-      - 工作流
-  /workflow/definitions/:id/run:
-    post:
-      consumes:
-      - application/json
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/xresponse.Response'
-      summary: 手动运行工作流
-      tags:
-      - 工作流
-  /workflow/events:
-    get:
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/xresponse.Response'
-      summary: 事件目录
-      tags:
-      - 工作流
-  /workflow/runs:
-    get:
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/xresponse.Response'
-      summary: 执行记录列表
-      tags:
-      - 工作流
-  /workflow/runs/:id:
-    delete:
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/xresponse.Response'
-      summary: 删除执行记录
-      tags:
-      - 工作流
-    get:
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/xresponse.Response'
-      summary: 执行详情
-      tags:
-      - 工作流
-  /workflow/runs/:id/retry:
-    post:
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/xresponse.Response'
-      summary: 重跑执行
-      tags:
-      - 工作流
 securityDefinitions:
   BearerAuth:
     description: 输入 "Bearer {access_token}"

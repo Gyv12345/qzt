@@ -150,8 +150,9 @@ func (s *ConfigService) Create(ctx context.Context, req *CreateConfigRequest) er
 }
 
 type UpdateConfigRequest struct {
-	Group    string `json:"group"`
-	Name     string `json:"name" binding:"required"`
+	Group string `json:"group"`
+	// Name 可选:轻量开关类调用(如 kb RAG)只传 value,缺省保留原 Name 不覆盖
+	Name     string `json:"name"`
 	Value    string `json:"value"`
 	Type     string `json:"type"`
 	Options  string `json:"options"`
@@ -174,14 +175,26 @@ func (s *ConfigService) Update(ctx context.Context, id uint, req *UpdateConfigRe
 	if err := validateConfigDef(typ, req.Options); err != nil {
 		return err
 	}
-	c.Group = req.Group
-	c.Name = req.Name
+	// 轻量开关调用只传 value:未传字段(Group/Name/Type/Options/Remark/Sort)保留原值不覆盖,
+	// 防止开关页这类只改值的调用把配置展示名/类型清掉。
+	if req.Group != "" {
+		c.Group = req.Group
+	}
+	if req.Name != "" {
+		c.Name = req.Name
+	}
 	c.Value = req.Value
 	c.Type = typ
-	c.Options = req.Options
+	if req.Options != "" {
+		c.Options = req.Options
+	}
 	c.IsPublic = req.IsPublic
-	c.Remark = req.Remark
-	c.Sort = req.Sort
+	if req.Remark != "" {
+		c.Remark = req.Remark
+	}
+	if req.Sort != 0 {
+		c.Sort = req.Sort
+	}
 	if err := s.repo.Update(ctx, c, "Group", "Name", "Value", "Type", "Options", "IsPublic", "Remark", "Sort"); err != nil {
 		return err
 	}

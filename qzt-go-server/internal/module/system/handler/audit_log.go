@@ -18,6 +18,12 @@ const (
 	WatermarkEnabledKey = "system.watermark.enabled"
 	// WatermarkOpacityKey 水印字色透明度(0.01~0.30,缺省 0.08)。
 	WatermarkOpacityKey = "system.watermark.opacity"
+	// AIApprovalEnabledKey AI 审批节点全局开关(安全与水印页写入/展示)。
+	AIApprovalEnabledKey = "approval.ai_enabled"
+	// TwoFARequiredKey 强制双重验证全局开关(开启后未绑定用户被后端强拦至绑定页)。
+	TwoFARequiredKey = "system.2fa.required"
+	// AIChatEnabledKey AI 助手全局开关(控制悬浮球与 AI 场景可用,安全与水印页写入)。
+	AIChatEnabledKey = "ai.chat_enabled"
 )
 
 type AuditLogHandler struct {
@@ -30,7 +36,7 @@ func NewAuditLogHandler() *AuditLogHandler {
 
 // getPublicSettings godoc
 // @Summary      公开安全设置
-// @Description  免鉴权读取水印等全局安全开关(admin 布局层渲染用,不暴露敏感配置)
+// @Description  免鉴权读取水印/AI助手/2FA 等全局安全开关(admin 布局层渲染用,不暴露敏感配置)
 // @Tags         系统配置
 // @Produce      json
 // @Success      200 {object} xresponse.Response
@@ -43,8 +49,12 @@ func (h *AuditLogHandler) GetPublicSettings(c *gin.Context) {
 		}
 	}
 	xresponse.OK(c, gin.H{
-		"watermark_enabled": setting.Get(c.Request.Context(), WatermarkEnabledKey) == "1",
-		"watermark_opacity": opacity,
+		"watermark_enabled":   setting.Get(c.Request.Context(), WatermarkEnabledKey) == "1",
+		"watermark_opacity":   opacity,
+		"ai_approval_enabled": setting.Get(c.Request.Context(), AIApprovalEnabledKey) == "1",
+		"twofa_required":      setting.Get(c.Request.Context(), TwoFARequiredKey) == "1",
+		// AI 助手全局开关(悬浮球显隐,BasicLayout 免鉴权读取)
+		"ai_chat_enabled": setting.Get(c.Request.Context(), AIChatEnabledKey) == "1",
 	})
 }
 

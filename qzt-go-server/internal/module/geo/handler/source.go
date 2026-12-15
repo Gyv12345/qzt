@@ -275,6 +275,37 @@ func (h *GeoHandler) PublishSource(c *gin.Context) {
 	response.OK(c, src)
 }
 
+// publishAccountsRequest 多账号发布入参(账号在「信源管理→账号管理」维护,可跨渠道多选)。
+type publishAccountsRequest struct {
+	AccountIDs []uint `json:"account_ids" binding:"required,min=1"`
+}
+
+// PublishToAccounts 多账号发布
+// @Summary  把稿件发布到多个账号(公众号/服务号真发;抖音图文走授权账号;可跨渠道多选)
+// @Tags     GEO
+// @Produce  json
+// @Param    id path int true "稿件ID"
+// @Param    body body publishAccountsRequest true "账号ID列表"
+// @Success  200 {object} xresponse.Response
+// @Router   /geo/sources/:id/publish-accounts [post]
+func (h *GeoHandler) PublishToAccounts(c *gin.Context) {
+	id, ok := pathID(c)
+	if !ok {
+		return
+	}
+	var req publishAccountsRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.Fail(c, errcode.ErrParam, "参数错误: "+err.Error())
+		return
+	}
+	results, err := h.source.PublishToPlatforms(c.Request.Context(), id, req.AccountIDs)
+	if err != nil {
+		response.Fail(c, errcode.ErrServer, err.Error())
+		return
+	}
+	response.OK(c, results)
+}
+
 // PushSourceDouyin 视频直发抖音
 // @Summary  把已出片的视频稿直发抖音(account_id 留空取第一个可用账号)
 // @Tags     GEO

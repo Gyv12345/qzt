@@ -28,6 +28,7 @@ func (m *Module) RegisterRoutes(rg *gin.RouterGroup) {
 		authenticated.GET("/todos", todoHandler.ListTodo)
 		authenticated.GET("/processed", todoHandler.ListProcessed)
 		authenticated.GET("/initiated", todoHandler.ListInitiated)
+		authenticated.GET("/instances/by-resource", todoHandler.GetDetailByResource)
 		authenticated.GET("/instances/:id", todoHandler.GetDetail)
 		authenticated.GET("/instances/:id/resource", todoHandler.GetResource)
 		authenticated.GET("/instances/:id/graph", todoHandler.GetInstanceGraph)

@@ -20,7 +20,8 @@ import type {
   CrmPaymentRecord,
   CrmPaymentSummary,
 } from '../../../types/crm'
-import { PLAN_STATUS, money } from './constants'
+import { useMoney } from '../../../utils/format'
+import { PLAN_STATUS } from './constants'
 
 interface PlanFormValues {
   plan_date: Dayjs
@@ -52,6 +53,7 @@ const toDateStr = (v: Dayjs | string | undefined): string =>
 /** 合同详情抽屉的「回款管理」Tab:统计 + 回款计划/回款记录表格与增删改弹窗、回款附件 */
 export default function PaymentPanel({ contract, summary, records, loading, onRefresh }: PaymentPanelProps) {
   const { message } = App.useApp()
+  const money = useMoney()
 
   // 回款计划新增/编辑
   const [planForm] = Form.useForm<PlanFormValues>()
@@ -259,20 +261,13 @@ export default function PaymentPanel({ contract, summary, records, loading, onRe
     <>
       <Space direction="vertical" size={16} style={{ width: '100%' }}>
         <Space size={48}>
-          <Statistic
-            title="合同金额"
-            value={Number(summary?.total_amount ?? 0)}
-            precision={2}
-            prefix="¥"
-          />
+          <Statistic title="合同金额" value={money(summary?.total_amount)} />
           <Statistic
             title="已回款"
-            value={Number(summary?.received_amount ?? 0)}
-            precision={2}
-            prefix="¥"
+            value={money(summary?.received_amount)}
             valueStyle={{ color: '#52c41a' }}
           />
-          <Statistic title="未回款" value={unreceived} precision={2} prefix="¥" />
+          <Statistic title="未回款" value={money(unreceived)} />
         </Space>
         <Table<CrmPaymentPlan>
           rowKey="id"
@@ -338,7 +333,7 @@ export default function PaymentPanel({ contract, summary, records, loading, onRe
       <Drawer
         title={
           paymentAttachTarget
-            ? `回款附件:¥${paymentAttachTarget.amount}(${paymentAttachTarget.received_date ?? '-'})`
+            ? `回款附件:${money(paymentAttachTarget.amount)}(${paymentAttachTarget.received_date ?? '-'})`
             : '回款附件'
         }
         width={560}
@@ -421,7 +416,7 @@ export default function PaymentPanel({ contract, summary, records, loading, onRe
             allowClear
             placeholder="选择回款计划(可选)"
             options={plans.map((p) => ({
-              label: `${p.plan_date ?? '-'} ¥${p.plan_amount}`,
+              label: `${p.plan_date ?? '-'} ${money(p.plan_amount)}`,
               value: p.id,
             }))}
           />

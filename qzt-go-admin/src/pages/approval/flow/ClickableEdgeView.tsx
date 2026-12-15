@@ -32,7 +32,7 @@ function ClickableEdge({
   })
   const { getNode, getEdges, setEdges, setNodes, getNodes } = useReactFlow()
 
-  const insertNode = (nodeType: 'APPROVER' | 'CONDITION') => {
+  const insertNode = (nodeType: 'APPROVER' | 'CONDITION' | 'AI_APPROVER') => {
     const edges = getEdges()
     const nodes = getNodes()
     const edge = edges.find((e) => e.id === id)
@@ -47,6 +47,34 @@ function ClickableEdge({
 
     // 删除原边
     const remainingEdges = edges.filter((e) => e.id !== id)
+
+    if (nodeType === 'AI_APPROVER') {
+      // 插入 AI 审批节点(规则待配置;降级审批人配置复用 approverConfig)
+      const newNode: Node<ApprovalNodeData> = {
+        id: genNumber('ai'),
+        type: 'approval',
+        position: { x: midX, y: midY },
+        data: {
+          name: 'AI 审批',
+          nodeType: 'AI_APPROVER',
+          aiConfig: JSON.stringify({ rules: '', confidence_threshold: 0.8, fallback_strategy: 'MANUAL' }),
+          approverConfig: {
+            approver_type: 'MEMBER',
+            multi_approver_mode: 'ANY',
+            empty_approver_action: 'ASSIGN_ADMIN',
+            same_submitter_action: 'SKIP',
+            approver_list: '[]',
+          },
+        },
+      }
+      const newEdges: Edge[] = [
+        { id: genNumber('e'), source: edge.source, target: newNode.id, type: 'clickable' },
+        { id: genNumber('e'), source: newNode.id, target: edge.target, type: 'clickable' },
+      ]
+      setNodes([...nodes, newNode])
+      setEdges([...remainingEdges, ...newEdges])
+      return
+    }
 
     if (nodeType === 'CONDITION') {
       // 插入两个条件节点(竖版流程:左右并排,从左到右为匹配优先级)
@@ -114,9 +142,10 @@ function ClickableEdge({
           menu={{
             items: [
               { key: 'APPROVER', label: '审批节点', icon: <PlusOutlined /> },
+              { key: 'AI_APPROVER', label: 'AI 审批节点', icon: <PlusOutlined /> },
               { key: 'CONDITION', label: '条件节点', icon: <PlusOutlined /> },
             ],
-            onClick: ({ key }) => insertNode(key as 'APPROVER' | 'CONDITION'),
+            onClick: ({ key }) => insertNode(key as 'APPROVER' | 'CONDITION' | 'AI_APPROVER'),
           }}
         >
           <button

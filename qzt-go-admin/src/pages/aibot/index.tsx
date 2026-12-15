@@ -13,6 +13,7 @@ import {
   Spin,
   Tabs,
   Tag,
+  theme,
   Typography,
 } from 'antd'
 import { ProTable, type ActionType, type ProColumns } from '@ant-design/pro-components'
@@ -33,6 +34,8 @@ import type {
   AibotVisitor,
   AibotVisitorDetail,
 } from '../../types/aibot'
+import { pageIndexColumn } from '../../components/IndexTag'
+import Auth from '../../components/Auth'
 
 // aibot/index.tsx AI助手主页面。
 // 三个 Tab:访客列表(四渠道访客画像+三连问+对话记录)、未知问题(模板降级/知识库未命中明细+LLM聚类归因)、
@@ -86,6 +89,7 @@ const fmtTs = (ts: number) => {
 
 /** 聊天气泡:user 右侧蓝底,assistant 左侧白底灰边 */
 function MessageBubble({ m }: { m: AibotMessage }) {
+  const { token } = theme.useToken()
   const isUser = m.role === 'user'
   return (
     <div
@@ -103,15 +107,16 @@ function MessageBubble({ m }: { m: AibotMessage }) {
           lineHeight: 1.6,
           whiteSpace: 'pre-wrap',
           wordBreak: 'break-word',
-          background: isUser ? '#e6f4ff' : '#fff',
-          border: isUser ? '1px solid #91caff' : '1px solid #f0f0f0',
+          // 语义令牌取色(跟随明暗主题,深色下 AI 气泡不再白底):访客=主题色浅底,机器人=容器底
+          background: isUser ? token.colorPrimaryBg : token.colorBgContainer,
+          border: `1px solid ${isUser ? token.colorPrimaryBorder : token.colorBorderSecondary}`,
         }}
       >
         <div style={{ fontSize: 14 }}>{m.content}</div>
         <div
           style={{
             fontSize: 11,
-            color: '#999',
+            color: token.colorTextTertiary,
             marginTop: 4,
             textAlign: isUser ? 'right' : 'left',
           }}
@@ -148,7 +153,8 @@ function VisitorTab() {
   }
 
   const columns: ProColumns<AibotVisitor>[] = [
-    { title: 'ID', dataIndex: 'id', width: 70, search: false },
+    // 序号列(同其他列表惯例:IndexTag 跨页连续编号,不展示裸 ID)
+    pageIndexColumn(actionRef, { title: '序号' }),
     {
       title: '渠道',
       dataIndex: 'channel',
@@ -311,6 +317,7 @@ function VisitorTab() {
 // ---------- Tab2 未知问题 ----------
 
 function UnknownTab() {
+  const { token } = theme.useToken()
   const [clusters, setClusters] = useState<AibotClusterResult | null>(null)
   const [clustersLoading, setClustersLoading] = useState(true)
   const [clustering, setClustering] = useState(false)
@@ -372,9 +379,11 @@ function UnknownTab() {
           <Typography.Title level={5} style={{ margin: 0 }}>
             聚类分析
           </Typography.Title>
-          <Button loading={clustering} onClick={onCluster}>
-            重新聚类
-          </Button>
+          <Auth perm="aibot:unknown:cluster">
+            <Button loading={clustering} onClick={onCluster}>
+              重新聚类
+            </Button>
+          </Auth>
         </div>
         {clustersLoading ? (
           <div style={{ textAlign: 'center', padding: 24 }}>
@@ -400,7 +409,7 @@ function UnknownTab() {
                   }
                 >
                   {g.examples.map((e, j) => (
-                    <div key={j} style={{ fontSize: 12, color: '#666', lineHeight: 1.9 }}>
+                    <div key={j} style={{ fontSize: 12, color: token.colorTextSecondary, lineHeight: 1.9 }}>
                       “{e}”
                     </div>
                   ))}
@@ -459,15 +468,17 @@ function RetrievalTab() {
       <Typography.Text type="secondary">
         与 AI 助手对话完全相同的检索链路(向量召回 top5、相似度阈值 0.3),所见即机器人所得。
       </Typography.Text>
-      <Input.Search
-        placeholder="输入访客可能会问的问题,如「你们支持私有化部署吗」"
-        enterButton="测试检索"
-        allowClear
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        onSearch={onSearch}
-        loading={testing}
-      />
+      <Auth perm="aibot:retrieval:test">
+        <Input.Search
+          placeholder="输入访客可能会问的问题,如「你们支持私有化部署吗」"
+          enterButton="测试检索"
+          allowClear
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onSearch={onSearch}
+          loading={testing}
+        />
+      </Auth>
       {hits === null ? null : hits.length === 0 ? (
         <Alert type="warning" showIcon message="无命中——这条问题机器人答不准,建议补充相关文档到知识库" />
       ) : (

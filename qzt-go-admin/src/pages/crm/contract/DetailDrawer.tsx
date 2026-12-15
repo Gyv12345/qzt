@@ -14,6 +14,7 @@ import {
   unarchiveContract,
 } from '../../../services/crm'
 import { useUserStore } from '../../../stores/users'
+import { useMoney } from '../../../utils/format'
 import type {
   CrmContract,
   CrmContractItem,
@@ -21,11 +22,13 @@ import type {
   CrmPaymentRecord,
   CrmPaymentSummary,
 } from '../../../types/crm'
-import { APPROVAL_STATUS, money } from './constants'
+import { APPROVAL_STATUS } from './constants'
 import PaymentPanel from './PaymentPanel'
 import ItemsPanel from './ItemsPanel'
 import ChangesPanel from './ChangesPanel'
 import PrintModal from './PrintModal'
+import InstanceDrawer from '../../approval/InstanceDrawer'
+import { getApprovalInstanceByResource } from '../../../services/approval'
 
 interface DetailDrawerProps {
   open: boolean
@@ -37,6 +40,8 @@ interface DetailDrawerProps {
   onViewCustomer: (customer: CrmCustomer) => void
   /** 回款增删改后刷新合同列表(已回款金额会变化) */
   onPaymentsChanged: () => void
+  /** 「转销售单」(可选;父级挂 SalesOrderModal 承接) */
+  onConvertSalesOrder?: (contract: CrmContract) => void
 }
 
 /** 仅已完结阶段可归档 */
@@ -50,13 +55,39 @@ export default function ContractDetailDrawer({
   onOpenChange,
   onViewCustomer,
   onPaymentsChanged,
+  onConvertSalesOrder,
 }: DetailDrawerProps) {
   const { message } = App.useApp()
+  const money = useMoney()
   const nickname = useUserStore((s) => s.nickname)
 
   // 变更/归档后从后端重拉的详情,优先于列表行数据展示
   const [fresh, setFresh] = useState<CrmContract | null>(null)
   const [archiving, setArchiving] = useState(false)
+
+  // 审批详情抽屉(审批状态 Tag 点击打开,仅审批中)
+  const [approvalId, setApprovalId] = useState<number | null>(null)
+  const [approvalOpen, setApprovalOpen] = useState(false)
+  const [approvalOpening, setApprovalOpening] = useState(false)
+
+  /** 点审批状态:按资源查最近一次审批实例,打开审批详情抽屉 */
+  const openApprovalDetail = async () => {
+    if (!detail || approvalOpening) return
+    setApprovalOpening(true)
+    try {
+      const inst = await getApprovalInstanceByResource('CONTRACT', detail.id)
+      if (inst?.id) {
+        setApprovalId(inst.id)
+        setApprovalOpen(true)
+      } else {
+        message.warning('该合同暂无审批记录')
+      }
+    } catch {
+      message.warning('该合同暂无审批记录')
+    } finally {
+      setApprovalOpening(false)
+    }
+  }
 
   // 回款数据
   const [summary, setSummary] = useState<CrmPaymentSummary | null>(null)
@@ -149,6 +180,12 @@ export default function ContractDetailDrawer({
         extra={
           detail && (
             <Space size={8}>
+              {/* 转销售单:进销存创建关联合同的销售单(客户/合同/明细预填) */}
+              <Auth perm="psi:sales-order:add">
+                <Button style={{ color: '#52c41a' }} onClick={() => onConvertSalesOrder?.(detail)}>
+                  转销售单
+                </Button>
+              </Auth>
               {/* 归档:仅 COMPLETED/TERMINATED 可归档;已归档的合同任何状态都可取消归档 */}
               {canArchive && !detail.archived_at && (
                 <Auth perm="crm:contract:edit">
@@ -255,8 +292,13 @@ export default function ContractDetailDrawer({
                         key: 'approval_status',
                         label: '审批状态',
                         children: (
-                          <Tag color={(APPROVAL_STATUS[detail.approval_status] ?? APPROVAL_STATUS.NONE).color}>
+                          <Tag
+                            color={(APPROVAL_STATUS[detail.approval_status] ?? APPROVAL_STATUS.NONE).color}
+                            style={detail.approval_status === 'APPROVING' ? { cursor: 'pointer' } : undefined}
+                            onClick={() => detail.approval_status === 'APPROVING' && openApprovalDetail()}
+                          >
                             {(APPROVAL_STATUS[detail.approval_status] ?? APPROVAL_STATUS.NONE).text}
+                            {detail.approval_status === 'APPROVING' && ' ›'}
                           </Tag>
                         ),
                       },
@@ -348,6 +390,14 @@ export default function ContractDetailDrawer({
           />
         )}
       </Drawer>
+
+      {/* 审批详情抽屉(点审批状态打开;加签/退回等操作后刷新合同详情) */}
+      <InstanceDrawer
+        instanceId={approvalId}
+        open={approvalOpen}
+        onClose={() => setApprovalOpen(false)}
+        onChanged={refreshAfterChange}
+      />
 
       {/* 套打文档预览 */}
       {printOpen && detail && <PrintModal contractId={detail.id} onClose={() => setPrintOpen(false)} />}

@@ -1,5 +1,5 @@
 import { useRef, useState, type Key } from 'react'
-import { Alert, App, Button, Popconfirm, Space, Tag } from 'antd'
+import { Alert, App, Button, Popconfirm, Space, Tabs, Tag } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import { ModalForm, ProForm, ProTable, type ActionType, type ProColumns } from '@ant-design/pro-components'
 import Auth from '../../../components/Auth'
@@ -20,6 +20,9 @@ export default function LeadPage() {
   const { message } = App.useApp()
   const actionRef = useRef<ActionType>(null)
   const nickname = useUserStore((s) => s.nickname)
+
+  // Tab 切换:'active'=工作线索(排除已转换) 'converted'=已转换
+  const [tab, setTab] = useState<'active' | 'converted'>('active')
 
   // 新增/编辑弹窗
   const [modalOpen, setModalOpen] = useState(false)
@@ -184,60 +187,80 @@ export default function LeadPage() {
       valueType: 'option',
       width: 280,
       fixed: 'right',
-      render: (_, record) => (
-        <Space size={0} wrap>
-          <Button type="link" size="small" onClick={() => setHistoryTarget(record)}>
-            记录
-          </Button>
-          <Auth perm="crm:lead:edit">
-            <Button type="link" size="small" onClick={() => openEdit(record)}>
-              编辑
+      render: (_, record) => {
+        // 已转换 Tab 下只留只读操作,防误操作已转化线索
+        const converted = tab === 'converted'
+        return (
+          <Space size={0} wrap>
+            <Button type="link" size="small" onClick={() => setHistoryTarget(record)}>
+              记录
             </Button>
-          </Auth>
-          <Auth perm="crm:lead:release">
-            <Button type="link" size="small" onClick={() => setReleaseTarget(record)}>
-              释放
-            </Button>
-          </Auth>
-          <Auth perm="crm:lead:transfer">
-            <Button type="link" size="small" onClick={() => setTransferTarget(record)}>
-              转移
-            </Button>
-          </Auth>
-          {record.converted_customer_id === null && record.status !== 3 && (
-            <Auth perm="crm:lead:convert">
+            <Auth perm="crm:lead:edit">
+              <Button type="link" size="small" onClick={() => openEdit(record)}>
+                编辑
+              </Button>
+            </Auth>
+            {!converted && (
+              <Auth perm="crm:lead:release">
+                <Button type="link" size="small" onClick={() => setReleaseTarget(record)}>
+                  释放
+                </Button>
+              </Auth>
+            )}
+            {!converted && (
+              <Auth perm="crm:lead:transfer">
+                <Button type="link" size="small" onClick={() => setTransferTarget(record)}>
+                  转移
+                </Button>
+              </Auth>
+            )}
+            {!converted && record.converted_customer_id === null && record.status !== 3 && (
+              <Auth perm="crm:lead:convert">
+                <Popconfirm
+                  title="确认将该线索转化为客户?"
+                  okText="转化"
+                  cancelText="取消"
+                  onConfirm={() => handleConvert(record)}
+                >
+                  <Button type="link" size="small">
+                    转客户
+                  </Button>
+                </Popconfirm>
+              </Auth>
+            )}
+            <Auth perm="crm:lead:delete">
               <Popconfirm
-                title="确认将该线索转化为客户?"
-                okText="转化"
+                title="确认删除该线索?"
+                okText="删除"
+                okButtonProps={{ danger: true }}
                 cancelText="取消"
-                onConfirm={() => handleConvert(record)}
+                onConfirm={() => handleDelete(record)}
               >
-                <Button type="link" size="small">
-                  转客户
+                <Button type="link" size="small" danger>
+                  删除
                 </Button>
               </Popconfirm>
             </Auth>
-          )}
-          <Auth perm="crm:lead:delete">
-            <Popconfirm
-              title="确认删除该线索?"
-              okText="删除"
-              okButtonProps={{ danger: true }}
-              cancelText="取消"
-              onConfirm={() => handleDelete(record)}
-            >
-              <Button type="link" size="small" danger>
-                删除
-              </Button>
-            </Popconfirm>
-          </Auth>
-        </Space>
-      ),
+          </Space>
+        )
+      },
     },
   ]
 
   return (
     <>
+      <Tabs
+        activeKey={tab}
+        onChange={(k) => {
+          setTab(k as 'active' | 'converted')
+          setSelectedRowKeys([])
+          actionRef.current?.reload()
+        }}
+        items={[
+          { key: 'active', label: '线索' },
+          { key: 'converted', label: '已转换' },
+        ]}
+      />
       <ProTable<CrmLead>
         rowKey="id"
         actionRef={actionRef}
@@ -250,28 +273,38 @@ export default function LeadPage() {
             page: current,
             page_size: pageSize,
             pool_filter: 'PRIVATE',
+            converted: tab === 'converted' ? '1' : '0',
             ...(rest as LeadQuery),
           })
           return { data: res.list, total: res.total, success: true }
         }}
         pagination={{ defaultPageSize: 10, showSizeChanger: true }}
         toolBarRender={() => [
-          <Auth perm="crm:lead:add" key="add">
-            <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
-              新增线索
-            </Button>
-          </Auth>,
-          <Auth perm="crm:lead:batch_assign" key="batchAssign">
-            <Button disabled={selectedRowKeys.length === 0} onClick={() => setAssignOpen(true)}>
-              批量分配
-            </Button>
-          </Auth>,
+          tab === 'active' && (
+            <Auth key="add" perm="crm:lead:add">
+              <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
+                新增线索
+              </Button>
+            </Auth>
+          ),
+          tab === 'active' && (
+            <Auth key="batchAssign" perm="crm:lead:batch_assign">
+              <Button disabled={selectedRowKeys.length === 0} onClick={() => setAssignOpen(true)}>
+                批量分配
+              </Button>
+            </Auth>
+          ),
           <ExportButtons
             key="export"
             fileName="线索列表"
             columns={columns}
             fetchAll={async () => {
-              const res = await listLeads({ page: 1, page_size: 1000, pool_filter: 'PRIVATE' })
+              const res = await listLeads({
+                page: 1,
+                page_size: 1000,
+                pool_filter: 'PRIVATE',
+                converted: tab === 'converted' ? '1' : '0',
+              })
               return res.list
             }}
           />,

@@ -3,6 +3,7 @@ import { Card, ErrorBlock, NavBar, SpinLoading, Tag } from 'antd-mobile'
 import { useNavigate, useParams } from 'react-router-dom'
 import { getInvoice } from '../../../services/finance'
 import { INVOICE_DIRECTION, INVOICE_TYPE, type FinInvoice } from '../../../types/finance'
+import { money } from '../../../utils/money'
 
 export default function InvoiceDetail() {
   const navigate = useNavigate()
@@ -42,10 +43,10 @@ export default function InvoiceDetail() {
           </Card>
           <Card title="金额" style={{ marginTop: 12 }}>
             <div style={{ fontSize: 14, lineHeight: 2 }}>
-              <div>不含税:¥{Number(data.amount || 0).toFixed(2)}</div>
+              <div>不含税:{money(data.amount)}</div>
               <div>税率:{(Number(data.tax_rate || 0) * 100).toFixed(0)}%</div>
-              <div>税额:¥{Number(data.tax_amount || 0).toFixed(2)}</div>
-              <div style={{ color: '#ff4d4f', fontWeight: 600 }}>价税合计:¥{Number(data.total_amount || 0).toFixed(2)}</div>
+              <div>税额:{money(data.tax_amount)}</div>
+              <div style={{ color: '#ff4d4f', fontWeight: 600 }}>价税合计:{money(data.total_amount)}</div>
             </div>
           </Card>
         </div>

@@ -504,3 +504,8 @@ func (s *TodoService) GetInstanceGraph(ctx context.Context, instanceID uint) (*I
 		Links:          links,
 	}, nil
 }
+
+// LatestInstanceByResource 按业务资源取最近一次审批实例(供详情跳转)。
+func (s *TodoService) LatestInstanceByResource(ctx context.Context, formType string, resourceID uint) (*apprmodel.ApprovalInstance, error) {
+	return s.instanceRepo.LatestByResource(ctx, formType, resourceID)
+}

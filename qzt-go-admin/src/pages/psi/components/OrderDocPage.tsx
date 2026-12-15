@@ -19,9 +19,10 @@ import Auth from '../../../components/Auth'
 import CustomerSelect from '../../../components/CustomerSelect'
 import { GuideHelpButton } from '../../../components/guide/GuideHelpButton'
 import { listEnabledSuppliers, listEnabledWarehouses, type PsiPageResult } from '../../../services/psi'
-import { listCustomers, listProducts, listProductSkus } from '../../../services/crm'
+import { listContracts, listCustomers, listProducts, listProductSkus, listContractItems } from '../../../services/crm'
 import type { CrmProductSku } from '../../../types/crm'
 import { pageIndexColumn } from '../../../components/IndexTag'
+import { useMoney } from '../../../utils/format'
 
 /** 四类购销单据(采购单/销售单/采购退货/销售退货)公共的列表行/明细行结构 */
 export interface OrderDocRecord {
@@ -69,6 +70,8 @@ export interface OrderDocItemFormValues {
 /** 表单值:party_id 统一表示 supplier_id / customer_id,由各页映射成精确的 payload */
 export interface OrderDocFormValues {
   party_id: number
+  /** 关联合同(仅销售单启用,可选) */
+  contract_id?: number
   warehouse_id: number
   order_date?: string
   expected_date?: string
@@ -121,6 +124,8 @@ export interface OrderDocPageProps<T extends OrderDocRecord> {
   itemsLabel: string
   /** 往来对象类型:供应商 / 客户 */
   party: PartyKind
+  /** 是否显示「关联合同」下拉(仅销售单启用,按客户联动) */
+  contractEnabled?: boolean
   /** 列表与搜索是否含 审批状态(采购单/销售单) */
   showApproval?: boolean
   /** 单据状态文案(键=status 值),传入即显示状态列并支持按状态筛选;
@@ -202,10 +207,12 @@ export default function OrderDocPage<T extends OrderDocRecord>({
   detailItemExtra,
   createMessage,
   guide,
+  contractEnabled,
   perms,
   service,
 }: OrderDocPageProps<T>) {
   const { message } = App.useApp()
+  const money = useMoney()
   const actionRef = useRef<ActionType>(null)
   const [form] = Form.useForm<OrderDocFormValues>()
   const [modalOpen, setModalOpen] = useState(false)
@@ -246,6 +253,75 @@ export default function OrderDocPage<T extends OrderDocRecord>({
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [detailLoading, setDetailLoading] = useState(false)
 
+  // 「关联合同」(仅销售单启用):按所选客户联动加载该客户的合同
+  const [contractOptions, setContractOptions] = useState<{ label: string; value: number }[]>([])
+  const selectedPartyId = Form.useWatch('party_id', form)
+  const prevPartyRef = useRef<number | undefined>(undefined)
+  useEffect(() => {
+    if (!contractEnabled || party !== 'customer' || !selectedPartyId) {
+      setContractOptions([])
+      return
+    }
+    // 换客户后清掉残留的合同选择
+    if (prevPartyRef.current !== selectedPartyId) {
+      prevPartyRef.current = selectedPartyId
+      form.setFieldValue('contract_id', undefined)
+    }
+    listContracts({ page: 1, page_size: 100, customer_id: selectedPartyId })
+      .then((res) =>
+        setContractOptions(
+          (res.list ?? []).map((c) => ({
+            label: `${c.contract_no || `#${c.id}`} ${c.name} ${money(c.total_amount)}`,
+            value: c.id,
+          })),
+        ),
+      )
+      .catch(() => setContractOptions([]))
+  }, [contractEnabled, party, selectedPartyId, form])
+
+  // 「关联合同」联动带入明细:手动选择合同后自动把合同产品明细填入明细行
+  // (编辑回填/清空合同不触发;多规格行 sku 留空由行内「规格」下拉必填校验;未关联商品的行跳过并提示)
+  const selectedContractId = Form.useWatch('contract_id', form)
+  const prevContractRef = useRef<number | undefined>(undefined)
+  const suppressContractFillRef = useRef(false)
+  useEffect(() => {
+    if (!contractEnabled || party !== 'customer') return
+    // 编辑回填的合同不触发带入(明细已是单据自身明细)
+    if (suppressContractFillRef.current) {
+      suppressContractFillRef.current = false
+      prevContractRef.current = selectedContractId
+      return
+    }
+    if (!selectedContractId || prevContractRef.current === selectedContractId) return
+    prevContractRef.current = selectedContractId
+    listContractItems(selectedContractId)
+      .then((res) => {
+        const list = res ?? []
+        const skippable = list.filter((it) => !it.product_id).length
+        const lines = list
+          .filter((it) => it.product_id)
+          .map((it) => ({
+            product_id: it.product_id as number,
+            sku_id: undefined,
+            quantity: Number(it.quantity),
+            unit_price: Number(it.unit_price) * Number(it.discount || 1),
+          }))
+        if (lines.length === 0) {
+          message.warning('该合同没有可带入的产品明细(明细未关联商品)')
+          return
+        }
+        lines.forEach((it) => ensureSkus(it.product_id))
+        form.setFieldsValue({ items: lines } as OrderDocFormValues)
+        message.success(
+          skippable > 0
+            ? `已带入 ${lines.length} 行合同明细;${skippable} 行未关联商品已跳过`
+            : `已带入 ${lines.length} 行合同明细,可调整`,
+        )
+      })
+      .catch(() => {})
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [contractEnabled, party, selectedContractId])
+
   useEffect(() => {
     if (party === 'supplier') {
       listEnabledSuppliers().then(setParties).catch(() => {})
@@ -272,6 +348,7 @@ export default function OrderDocPage<T extends OrderDocRecord>({
   const openCreate = () => {
     setEditing(null)
     form.resetFields()
+    prevContractRef.current = undefined
     form.setFieldsValue({ items: [{}] } as OrderDocFormValues)
     setModalOpen(true)
   }
@@ -279,10 +356,14 @@ export default function OrderDocPage<T extends OrderDocRecord>({
   const openEdit = async (record: T) => {
     const detail = await service.get(record.id)
     setEditing(detail)
+    // 编辑回填的合同不触发「带入合同明细」联动(明细已是单据自身明细)
+    suppressContractFillRef.current = true
+    prevContractRef.current = (detail as T & { contract_id?: number | null }).contract_id ?? undefined
     // 预载明细商品的规格列表(多规格商品编辑时回填「规格」选择)
     ;(detail.items ?? []).forEach((it) => ensureSkus(it.product_id))
     form.setFieldsValue({
       party_id: detail.supplier_id ?? detail.customer_id,
+      contract_id: (detail as T & { contract_id?: number | null }).contract_id ?? undefined,
       warehouse_id: detail.warehouse_id,
       order_date: detail.order_date || undefined,
       expected_date: detail.expected_date || undefined,
@@ -303,6 +384,7 @@ export default function OrderDocPage<T extends OrderDocRecord>({
     // sku_id 校验归属(切换商品后残留的 sku 丢弃,由后端解析默认规格)
     const payload: OrderDocFormValues = {
       party_id: values.party_id,
+      contract_id: values.contract_id,
       warehouse_id: values.warehouse_id,
       order_date: values.order_date || undefined,
       expected_date: values.expected_date || undefined,
@@ -394,9 +476,9 @@ export default function OrderDocPage<T extends OrderDocRecord>({
         ]
       : []),
     { title: '总数量', dataIndex: 'total_quantity', width: 100, search: false },
-    { title: '总金额', dataIndex: 'total_amount', width: 110, search: false },
+    { title: '总金额', dataIndex: 'total_amount', width: 110, search: false, render: (_, record) => money(record.total_amount) },
     ...(showDiscountInList
-      ? [{ title: '优惠', dataIndex: 'discount_amount', width: 90, search: false }]
+      ? [{ title: '优惠', dataIndex: 'discount_amount', width: 90, search: false, render: (_: unknown, record: T) => record.discount_amount != null ? money(record.discount_amount) : '-' }]
       : []),
     ...(showApproval
       ? [
@@ -543,8 +625,8 @@ export default function OrderDocPage<T extends OrderDocRecord>({
     ...(detailItemExtra === 'shipped'
       ? [{ title: '已发数量', dataIndex: 'delivered_quantity', width: 90, render: (v?: string) => v ?? '-' }]
       : []),
-    { title: '单价', dataIndex: 'unit_price', width: 100, render: (v?: string) => v ?? '-' },
-    { title: '金额', dataIndex: 'amount', width: 110, render: (v?: string) => v ?? '-' },
+    { title: '单价', dataIndex: 'unit_price', width: 100, render: (v?: string) => v != null ? money(v) : '-' },
+    { title: '金额', dataIndex: 'amount', width: 110, render: (v?: string) => v != null ? money(v) : '-' },
     { title: '备注', dataIndex: 'remark', width: 160, render: (v: string) => v || '-' },
   ]
 
@@ -581,12 +663,12 @@ export default function OrderDocPage<T extends OrderDocRecord>({
         case 'totalQuantity':
           return { key: 'totalQuantity', label: '总数量', children: d.total_quantity, span: f.span }
         case 'totalAmount':
-          return { key: 'totalAmount', label: '总金额', children: d.total_amount, span: f.span }
+          return { key: 'totalAmount', label: '总金额', children: money(d.total_amount), span: f.span }
         case 'discount':
           return {
             key: 'discount',
             label: '优惠',
-            children: d.discount_amount ?? '-',
+            children: d.discount_amount != null ? money(d.discount_amount) : '-',
             span: f.span,
           }
         case 'createdAt':
@@ -653,6 +735,18 @@ export default function OrderDocPage<T extends OrderDocRecord>({
               <CustomerSelect />
             </ProForm.Item>
           </Col>
+        )}
+        {contractEnabled && party === 'customer' && (
+          <ProFormSelect
+            name="contract_id"
+            label="关联合同"
+            options={contractOptions}
+            fieldProps={{ showSearch: true, optionFilterProp: 'label' }}
+            placeholder={selectedPartyId ? '选择该客户的合同(可空)' : '先选客户后可选合同'}
+            disabled={!selectedPartyId}
+            allowClear
+            colProps={{ span: 12 }}
+          />
         )}
         <ProFormSelect
           name="warehouse_id"

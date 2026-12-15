@@ -5,6 +5,7 @@ package handler
 // secret/aes_key 脱敏(****尾4);更新传 **** 开头保留原值。
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"strconv"
@@ -13,6 +14,7 @@ import (
 
 	aibotmodel "qzt-go-server/internal/model/aibot"
 	"qzt-go-server/internal/module/system/errcode"
+	"qzt-go-server/internal/repository"
 	aibotrepo "qzt-go-server/internal/repository/aibot"
 	"qzt-go-server/pkg/xresponse"
 
@@ -38,24 +40,26 @@ var connectorTypeWhitelist = map[string]bool{
 
 // connectorView 列表/详情视图(含派生状态)。
 type connectorView struct {
-	ID        uint   `json:"id"`
-	Type      string `json:"type"`
-	Name      string `json:"name"`
-	AppID     string `json:"app_id"`
-	Secret    string `json:"secret"`     // 脱敏:****尾4;空=未配置
-	Token     string `json:"token"`
-	AESKey    string `json:"aes_key"`    // 脱敏
-	OriginID  string `json:"origin_id"`  // 公众号原始 ID gh_(明文多实例路由,可选)
-	OpenKfIDs []string `json:"open_kf_ids"`
-	Enabled   bool   `json:"enabled"`
-	Status    string `json:"status"` // not_configured / disabled / running / enabled
-	LastOKAt  int64  `json:"last_ok_at"`
-	Remark    string `json:"remark"`
+	ID             uint     `json:"id"`
+	Type           string   `json:"type"`
+	Name           string   `json:"name"`
+	AppID          string   `json:"app_id"`
+	Secret         string   `json:"secret"`           // 脱敏:****尾4;空=未配置
+	RefAccountID   uint     `json:"ref_account_id"`   // 引用信源管理账号(>0=secret 留空走引用)
+	RefAccountName string   `json:"ref_account_name"` // 引用账号显示名(空=未引用/已失效)
+	Token          string   `json:"token"`
+	AESKey         string   `json:"aes_key"`   // 脱敏
+	OriginID       string   `json:"origin_id"` // 公众号原始 ID gh_(明文多实例路由,可选)
+	OpenKfIDs      []string `json:"open_kf_ids"`
+	Enabled        bool     `json:"enabled"`
+	Status         string   `json:"status"` // not_configured / disabled / running / enabled
+	LastOKAt       int64    `json:"last_ok_at"`
+	Remark         string   `json:"remark"`
 }
 
-// deriveStatus 状态派生。
+// deriveStatus 状态派生(hasSecret=自身或引用账号已有可用 secret)。
 func deriveStatus(c *aibotmodel.Connector, hasSecret bool) string {
-	if !hasSecret {
+	if !hasSecret && c.RefAccountID == 0 {
 		return "not_configured"
 	}
 	if c.Enabled != 1 {
@@ -68,13 +72,23 @@ func deriveStatus(c *aibotmodel.Connector, hasSecret bool) string {
 }
 
 func toConnectorView(c *aibotmodel.Connector) connectorView {
+	secretMask := maskSecret(c.Secret)
+	if c.Secret == "" && c.RefAccountID > 0 {
+		secretMask = "ref" // 引用模式:自身未存 secret,标记引用状态(secret 永不外露)
+	}
 	v := connectorView{
 		ID: c.ID, Type: c.Type, Name: c.Name, AppID: c.AppID,
-		Secret:   maskSecret(c.Secret),
-		Enabled:  c.Enabled == 1,
-		Status:   deriveStatus(c, c.Secret != ""),
-		LastOKAt: c.LastOKAt,
-		Remark:   c.Remark,
+		Secret:       secretMask,
+		RefAccountID: c.RefAccountID,
+		Enabled:      c.Enabled == 1,
+		Status:       deriveStatus(c, c.Secret != ""),
+		LastOKAt:     c.LastOKAt,
+		Remark:       c.Remark,
+	}
+	if c.RefAccountID > 0 {
+		if acc, err := repository.NewMpAccountRepo().GetByID(context.Background(), c.RefAccountID); err == nil && acc != nil {
+			v.RefAccountName = acc.Name
+		}
 	}
 	if c.Extra != "" {
 		var extra aibotmodel.ConnectorExtra
@@ -102,18 +116,20 @@ func (h *ConnectorHandler) List(c *gin.Context) {
 	xresponse.OK(c, out)
 }
 
-// ConnectorBody 新建/更新体。secret/aes_key 传 **** 开头保留原值。
+// ConnectorBody 新建/更新体。secret/aes_key 传 **** 开头保留原值;
+// 公众号类可传 ref_account_id 引用信源管理账号(mp_account),secret 留空运行时自动取。
 type ConnectorBody struct {
-	Type      string   `json:"type"`
-	Name      string   `json:"name"`
-	AppID     string   `json:"app_id"`
-	Secret    string   `json:"secret"`
-	Token     string   `json:"token"`
-	AESKey    string   `json:"aes_key"`
-	OriginID  string   `json:"origin_id"`
-	OpenKfIDs []string `json:"open_kf_ids"`
-	Enabled   *bool    `json:"enabled"`
-	Remark    string   `json:"remark"`
+	Type         string   `json:"type"`
+	Name         string   `json:"name"`
+	AppID        string   `json:"app_id"`
+	Secret       string   `json:"secret"`
+	RefAccountID uint     `json:"ref_account_id"`
+	Token        string   `json:"token"`
+	AESKey       string   `json:"aes_key"`
+	OriginID     string   `json:"origin_id"`
+	OpenKfIDs    []string `json:"open_kf_ids"`
+	Enabled      *bool    `json:"enabled"`
+	Remark       string   `json:"remark"`
 }
 
 // Create 新建连接器(POST /aibot/connectors;启用前置校验在 Update 内统一处理,新建默认停用,
@@ -138,8 +154,10 @@ func (h *ConnectorHandler) Create(c *gin.Context) {
 	}
 	enabled := int8(0)
 	if body.Enabled != nil && *body.Enabled {
-		if strings.TrimSpace(body.AppID) == "" || strings.TrimSpace(body.Secret) == "" {
-			xresponse.Fail(c, errcode.ErrParam, "启用前请填写 AppID 与 Secret")
+		// 引用模式下凭据运行时从 mp_account 取(app_id 可能由引用补),跳过本地校验
+		isRefMode := body.RefAccountID > 0 && strings.TrimSpace(body.Secret) == ""
+		if !isRefMode && (strings.TrimSpace(body.AppID) == "" || strings.TrimSpace(body.Secret) == "") {
+			xresponse.Fail(c, errcode.ErrParam, "启用前请填写 AppID 与 Secret,或引用信源管理账号")
 			return
 		}
 		enabled = 1
@@ -148,7 +166,8 @@ func (h *ConnectorHandler) Create(c *gin.Context) {
 	row := &aibotmodel.Connector{
 		Type: body.Type, Name: strings.TrimSpace(body.Name),
 		AppID: strings.TrimSpace(body.AppID), Secret: body.Secret,
-		Extra: extra, Enabled: enabled, Remark: body.Remark,
+		RefAccountID: body.RefAccountID,
+		Extra:        extra, Enabled: enabled, Remark: body.Remark,
 	}
 	if err := aibotrepo.NewConnectorRepo().Create(c.Request.Context(), row); err != nil {
 		xresponse.Fail(c, errcode.ErrServer, err.Error())
@@ -183,8 +202,12 @@ func (h *ConnectorHandler) Update(c *gin.Context) {
 	row.Name = strings.TrimSpace(body.Name)
 	row.AppID = strings.TrimSpace(body.AppID)
 	row.Remark = body.Remark
+	row.RefAccountID = body.RefAccountID
 	if !isMaskedSecret(body.Secret) && body.Secret != "" {
 		row.Secret = body.Secret
+	} else if body.Secret == "" && body.RefAccountID > 0 {
+		// 显式切到引用模式:清空本地 secret
+		row.Secret = ""
 	}
 	if body.Token != "" {
 		row.Extra = mergeExtra(row.Extra, "token", body.Token)
@@ -200,14 +223,16 @@ func (h *ConnectorHandler) Update(c *gin.Context) {
 	}
 	if body.Enabled != nil {
 		if *body.Enabled {
-			if row.AppID == "" || row.Secret == "" {
-				xresponse.Fail(c, errcode.ErrParam, "启用前请填写 AppID 与 Secret")
+			// 引用模式下凭据运行时从 mp_account 取(app_id 也可能为空由引用补),跳过本地校验
+			isRefMode := row.RefAccountID > 0 && row.Secret == ""
+			if !isRefMode && (row.AppID == "" || row.Secret == "") {
+				xresponse.Fail(c, errcode.ErrParam, "启用前请填写 AppID 与 Secret,或引用信源管理账号")
 				return
 			}
 		}
 		row.Enabled = boolToInt8(*body.Enabled)
 	}
-	fields := []string{"Name", "AppID", "Extra", "Enabled", "Remark"}
+	fields := []string{"Name", "AppID", "RefAccountID", "Extra", "Enabled", "Remark"}
 	if row.Secret != "" && (!isMaskedSecret(body.Secret) && body.Secret != "") {
 		fields = append(fields, "Secret")
 	}

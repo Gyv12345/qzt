@@ -12,6 +12,7 @@ import type { PsiSalesOrder, PsiSalesOrderPayload } from '../../../types/psi'
 
 const toPayload = (v: OrderDocFormValues): PsiSalesOrderPayload => ({
   customer_id: v.party_id,
+  contract_id: v.contract_id,
   warehouse_id: v.warehouse_id,
   order_date: v.order_date,
   discount_amount: v.discount_amount,
@@ -28,6 +29,7 @@ export default function SalesOrderPage() {
       dateLabel="订单日期"
       itemsLabel="单据明细"
       party="customer"
+      contractEnabled
       showApproval
       statusLabels={{ 1: '待出库', 2: '已出库', 3: '已关闭' }}
       showDiscountInList

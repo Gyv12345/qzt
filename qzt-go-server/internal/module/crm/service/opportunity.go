@@ -149,15 +149,15 @@ func (s *OpportunityService) GetByNo(ctx context.Context, no string) (*crmmodel.
 
 // UpdateOpportunityRequest 更新商机请求。
 type UpdateOpportunityRequest struct {
-	Name              string             `json:"name" binding:"required"`
-	CustomerID        uint               `json:"customer_id" binding:"required"`
-	ExpectedAmount    *decimal.Decimal   `json:"expected_amount"`
+	Name              string              `json:"name" binding:"required"`
+	CustomerID        uint                `json:"customer_id" binding:"required"`
+	ExpectedAmount    *decimal.Decimal    `json:"expected_amount"`
 	ExpectedCloseDate *xtime.NullDateTime `json:"expected_close_date"`
-	Stage             string             `json:"stage"`
-	LostReason        *string            `json:"lost_reason"`
-	Probability       *int               `json:"probability"`
-	OwnerID           *uint              `json:"owner_id"`
-	Description       *string            `json:"description"`
+	Stage             string              `json:"stage"`
+	LostReason        *string             `json:"lost_reason"`
+	Probability       *int                `json:"probability"`
+	OwnerID           *uint               `json:"owner_id"`
+	Description       *string             `json:"description"`
 }
 
 // Update 更新商机。旧客户端若同时修改 stage,内部仍走统一阶段流转并记录历史。
@@ -212,6 +212,14 @@ func (s *OpportunityService) Delete(ctx context.Context, id uint) error {
 	}
 	if err := checkOwnerScope(ctx, opp.OwnerID); err != nil {
 		return err
+	}
+	// 校验业务引用:存在关联合同则拒绝删除,避免悬空引用(对齐客户删除防护)。
+	n, err := crrepo.CountRefsByColumn(ctx, "crm_contract", "opportunity_id", id)
+	if err != nil {
+		return err
+	}
+	if n > 0 {
+		return fmt.Errorf("该商机存在关联的合同(%d条),无法删除", n)
 	}
 	return s.repo.Delete(ctx, id)
 }

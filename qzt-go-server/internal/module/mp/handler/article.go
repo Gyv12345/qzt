@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"fmt"
 	"strconv"
 
 	"github.com/gin-gonic/gin"
@@ -114,5 +115,25 @@ func (h *ArticleHandler) PushDraft(c *gin.Context) {
 	response.OK(c, gin.H{
 		"media_id": mediaID,
 		"message":  "已推送至微信草稿箱,请在 mp.weixin.qq.com 预览后手动发布",
+	})
+}
+
+// SyncPublished POST /mp/articles/sync-published — 从公众号永久素材库同步已群发图文。
+// body 可选 {account_id}:缺省同步全部启用微信公众号;按素材 media_id 防重。
+func (h *ArticleHandler) SyncPublished(c *gin.Context) {
+	var req struct {
+		AccountID uint `json:"account_id"`
+	}
+	_ = c.ShouldBindJSON(&req)
+	result, err := h.svc.SyncPublished(c.Request.Context(), req.AccountID)
+	if err != nil {
+		response.Fail(c, errcode.ErrServer, err.Error())
+		return
+	}
+	response.OK(c, gin.H{
+		"fetched":  result.Fetched,
+		"inserted": result.Inserted,
+		"skipped":  result.Skipped,
+		"message":  fmt.Sprintf("同步完成:拉取 %d 篇,新入库 %d 篇,跳过已有 %d 篇", result.Fetched, result.Inserted, result.Skipped),
 	})
 }

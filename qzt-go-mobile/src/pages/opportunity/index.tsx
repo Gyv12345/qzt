@@ -6,6 +6,7 @@ import type { CrmOpportunity } from '../../types/crm'
 import { useInfiniteList } from '../../hooks/useInfiniteList'
 import { AddOutline } from 'antd-mobile-icons'
 import OpportunityFormSheet from '../../components/OpportunityFormSheet'
+import { money } from '../../utils/money'
 
 // 商机阶段映射
 const STAGE_TEXT: Record<string, string> = {
@@ -24,10 +25,6 @@ const STAGE_COLOR: Record<string, string> = {
   WON: 'success',
   LOST: 'danger',
 }
-
-const toAmount = (v?: string) => Number(v || '0')
-const formatAmount = (v?: string) =>
-  toAmount(v).toLocaleString('zh-CN', { minimumFractionDigits: 0, maximumFractionDigits: 2 })
 
 export default function OpportunityList() {
   const navigate = useNavigate()
@@ -66,7 +63,7 @@ export default function OpportunityList() {
               extra={
                 <div style={{ textAlign: 'right' }}>
                   <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--brand)' }}>
-                    ¥{formatAmount(o.expected_amount)}
+                    {money(o.expected_amount)}
                   </div>
                   <Tag
                     color={STAGE_COLOR[o.stage] || 'default'}

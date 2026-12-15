@@ -304,10 +304,6 @@ var toolPermMap = map[string]toolPerm{
 	"enterprise_job_run":      {"POST", "/enterprise/jobs/:id/run"},
 	"enterprise_job_update":   {"PUT", "/enterprise/jobs/:id"},
 	// ── P27 自动化工作流 ──
-	"workflow_definition_list": {"GET", "/workflow/definitions"},
-	"workflow_definition_run":  {"POST", "/workflow/definitions/:id/run"},
-	"workflow_run_list":        {"GET", "/workflow/runs"},
-	"workflow_run_get":         {"GET", "/workflow/runs/:id"},
 	// ── 公共基础设施(api 模块) ──
 	"attachment_create": {"POST", "/api/attachments"},
 	"attachment_delete": {"DELETE", "/api/attachments/:id"},
@@ -383,9 +379,6 @@ var toolPermMap = map[string]toolPerm{
 	"oa_work_log_list":              {"GET", "/oa/work-logs"},
 	"oa_work_log_update":            {"PUT", "/oa/work-logs/:id"},
 	// ── 营销:渠道账号/同步日志/手动同步 ──
-	"marketing_account_list": {"GET", "/marketing/accounts"},
-	"marketing_log_list":     {"GET", "/marketing/logs"},
-	"marketing_sync_trigger": {"POST", "/marketing/accounts/:id/sync"},
 	"aibot_connector_list":            {"GET", "/aibot/connectors"},
 	"aibot_visitor_stats":             {"GET", "/aibot/visitors"},
 	"aibot_unknown_question_clusters": {"GET", "/aibot/unknowns/clusters"},

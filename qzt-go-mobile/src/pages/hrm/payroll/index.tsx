@@ -6,6 +6,7 @@ import { confirmPayroll, generatePayroll, listPayroll, markPayrollPaid } from '.
 import type { HrmPayroll } from '../../../types/hrm'
 import { PAYROLL_STATUS } from '../../../types/hrm'
 import EmployeePicker from '../../../components/EmployeePicker'
+import { money } from '../../../utils/money'
 
 function curMonth() {
   const d = new Date()
@@ -82,10 +83,10 @@ export default function PayrollList() {
             return (
               <List.Item
                 key={p.id}
-                description={<span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>{p.year_month} · 应发 ¥{Number(p.gross_pay || 0).toFixed(2)}</span>}
+                description={<span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>{p.year_month} · 应发 {money(p.gross_pay)}</span>}
                 extra={
                   <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
-                    <span style={{ color: '#ff4d4f', fontWeight: 600 }}>¥{Number(p.net_pay || 0).toFixed(2)}</span>
+                    <span style={{ color: '#ff4d4f', fontWeight: 600 }}>{money(p.net_pay)}</span>
                     <Tag color={st.color} fill="outline">{st.text}</Tag>
                     {p.status === 'DRAFT' && (
                       <a style={{ color: 'var(--brand)', fontSize: 12 }} onClick={(e) => { e.stopPropagation(); doAction(p, 'confirm') }}>确认</a>

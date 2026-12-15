@@ -6,6 +6,7 @@ import { listPurchaseReturns } from '../../../services/psi'
 import { RETURN_STATUS, type PsiPurchaseReturn } from '../../../types/psi'
 import { useInfiniteList } from '../../../hooks/useInfiniteList'
 import PurchaseOrderSheet from '../../../components/PurchaseOrderSheet'
+import { money } from '../../../utils/money'
 
 export default function PurchaseReturnList() {
   const navigate = useNavigate()
@@ -25,7 +26,7 @@ export default function PurchaseReturnList() {
                 key={r.id}
                 onClick={() => navigate(`/psi/purchase-return/${r.id}`)}
                 description={<span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>{r.return_no} · {r.supplier_name || '-'}</span>}
-                extra={<div style={{ textAlign: 'right' }}><div>¥{Number(r.total_amount || 0).toFixed(2)}</div><Tag color={s.color} fill="outline">{s.text}</Tag></div>}
+                extra={<div style={{ textAlign: 'right' }}><div>{money(r.total_amount)}</div><Tag color={s.color} fill="outline">{s.text}</Tag></div>}
               >
                 采购退货单
               </List.Item>

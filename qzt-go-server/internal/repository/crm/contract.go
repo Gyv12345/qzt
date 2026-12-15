@@ -247,6 +247,25 @@ func (r *PaymentRecordRepo) ListByContract(ctx context.Context, contractID uint)
 	})
 }
 
+// ListPage 全局回款记录分页(财务业务关联选择器;keyword 匹配备注,
+// customerID 经合同子查询过滤,contractID 直接等值)。
+func (r *PaymentRecordRepo) ListPage(ctx context.Context, page, pageSize int, keyword string, customerID, contractID uint) ([]crmmodel.CrmContractPaymentRecord, int64, error) {
+	q := &repository.QueryOptions{Order: []string{"received_date DESC, id DESC"}}
+	if contractID > 0 {
+		q.Where = map[string]any{"contract_id": contractID}
+	}
+	if keyword != "" {
+		q.Search = map[string]string{"remark": keyword}
+	}
+	if customerID > 0 {
+		q.Conds = append(q.Conds, repository.Cond{
+			Query: "contract_id IN (SELECT id FROM crm_contract WHERE customer_id = ? AND deleted_at IS NULL)",
+			Args:  []any{customerID},
+		})
+	}
+	return r.PageList(ctx, page, pageSize, q)
+}
+
 // SumReceivedBetween 汇总 [from, to) 日期区间的回款金额合计(按实际回款日期 received_date)。
 // 无记录返回 0;AI 场景智能体「经营洞察」近 30 天回款合计用。
 func (r *PaymentRecordRepo) SumReceivedBetween(ctx context.Context, from, to time.Time) (decimal.Decimal, error) {

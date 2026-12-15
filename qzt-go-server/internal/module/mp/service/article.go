@@ -238,6 +238,91 @@ func (s *ArticleService) markFailed(ctx context.Context, art *mpmodel.Article, c
 	}
 }
 
+// SyncResult 已群发图文同步结果。
+type SyncResult struct {
+	Fetched  int `json:"fetched"`  // 本次拉到的图文条数
+	Inserted int `json:"inserted"` // 新入库条数
+	Skipped  int `json:"skipped"`  // 已存在跳过条数
+}
+
+// SyncPublished 从公众号永久素材库同步已群发图文到文章列表(status=published,只读)。
+// accountID=0 时同步全部启用账号;按 (account_id, 素材 media_id) 防重;
+// 仅存元数据(标题/摘要/作者/封面/公开链接/群发时间),正文点链接到公众号看。
+func (s *ArticleService) SyncPublished(ctx context.Context, accountID uint) (*SyncResult, error) {
+	repo := repository.NewMpArticleRepo()
+	// 同步范围:指定账号或全部启用账号
+	var accounts []mpmodel.Account
+	if accountID > 0 {
+		acc, err := repository.NewMpAccountRepo().GetByID(ctx, accountID)
+		if err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return nil, errors.New("公众号账号不存在")
+			}
+			return nil, err
+		}
+		accounts = []mpmodel.Account{*acc}
+	} else {
+		list, err := repository.NewMpAccountRepo().ListEnabled(ctx)
+		if err != nil {
+			return nil, err
+		}
+		// 仅微信公众号(douyin/xhs 走各自渠道,素材接口只认微信)
+		for _, a := range list {
+			if a.AccountType == "sub" || a.AccountType == "srv" {
+				accounts = append(accounts, a)
+			}
+		}
+	}
+	if len(accounts) == 0 {
+		return nil, errors.New("没有启用的公众号账号:请先到「账号管理」新建并启用")
+	}
+
+	result := &SyncResult{}
+	const pageSize = 20
+	for _, acc := range accounts {
+		client, err := loadAccountClient(ctx, acc.ID)
+		if err != nil {
+			return nil, err
+		}
+		for offset := 0; ; offset += pageSize {
+			articles, total, err := client.ListPublishedNews(ctx, offset, pageSize)
+			if err != nil {
+				return nil, fmt.Errorf("同步「%s」已群发图文失败: %w", acc.Name, err)
+			}
+			result.Fetched += len(articles)
+			for _, a := range articles {
+				if existing, err := repo.FindByWxPublishID(ctx, acc.ID, a.MediaID); err != nil {
+					return nil, err
+				} else if existing != nil {
+					result.Skipped++
+					continue
+				}
+				publishedAt := xtime.NewDateTime(a.PublishAt)
+				m := &mpmodel.Article{
+					AccountID:   acc.ID,
+					Title:       truncateRunesPlain(a.Title, 192),
+					Digest:      truncateBytesUTF8(a.Digest, 255),
+					Author:      a.Author,
+					CoverURL:    a.ThumbURL,
+					Status:      "published",
+					WxPublishID: a.MediaID,
+					WxURL:       a.URL,
+					PublishedAt: &publishedAt,
+				}
+				if err := repo.Create(ctx, m); err != nil {
+					return nil, fmt.Errorf("同步入库失败: %w", err)
+				}
+				result.Inserted++
+			}
+			if len(articles) == 0 || offset+pageSize >= total {
+				break
+			}
+		}
+	}
+	xlogger.InfofCtx(ctx, "mp: 同步已群发图文完成 fetched=%d inserted=%d skipped=%d", result.Fetched, result.Inserted, result.Skipped)
+	return result, nil
+}
+
 // externalizeImages 把正文里的外链图逐张换成微信 mmbiz 内链（公众号正文只认自家 CDN）。
 // 同一 URL 多次引用只下载/上传一次；任何一张失败都返回错误终止整次推送。
 func externalizeImages(ctx context.Context, client *wxmp.Client, content string) (string, error) {

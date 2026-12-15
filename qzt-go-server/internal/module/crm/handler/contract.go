@@ -187,7 +187,8 @@ func (h *ContractHandler) ListChanges(c *gin.Context) {
 		response.Fail(c, errcode.ErrNotFound, err.Error())
 		return
 	}
-	response.OK(c, gin.H{"list": list, "total": len(list)})
+	// 直接返回数组(前端 Table dataSource 直用;包 {list,total} 会使其收到非数组而崩溃)
+	response.OK(c, list)
 }
 
 // Change 提交合同变更

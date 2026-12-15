@@ -272,3 +272,98 @@ func truncate(b []byte) string {
 	}
 	return s
 }
+
+// ── 图文直发 ──
+
+// Scope 中图文相关权限:image.upload,item.create(应用能力审核通过后才有实际效力)。
+
+// UploadImage 上传图片，返回 image_id（创建图文作品用）。
+// 端点：POST /api/open/v2/image/upload/(multipart 字段 image)。
+func (c *Client) UploadImage(ctx context.Context, accessToken, openID, filename string, image []byte) (imageID string, err error) {
+	q := url.Values{}
+	q.Set("access_token", accessToken)
+	q.Set("open_id", openID)
+
+	var buf bytes.Buffer
+	w := multipart.NewWriter(&buf)
+	fw, err := w.CreateFormFile("image", filename)
+	if err != nil {
+		return "", err
+	}
+	if _, err := fw.Write(image); err != nil {
+		return "", err
+	}
+	if err := w.Close(); err != nil {
+		return "", err
+	}
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.apiBase+"/api/open/v2/image/upload/?"+q.Encode(), &buf)
+	if err != nil {
+		return "", err
+	}
+	req.Header.Set("Content-Type", w.FormDataContentType())
+
+	respHTTP, err := c.hc.Do(req)
+	if err != nil {
+		return "", fmt.Errorf("上传抖音图片失败: %w", err)
+	}
+	defer respHTTP.Body.Close()
+	body, err := io.ReadAll(io.LimitReader(respHTTP.Body, 1<<20))
+	if err != nil {
+		return "", err
+	}
+	if respHTTP.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("上传抖音图片失败: HTTP %d: %s", respHTTP.StatusCode, truncate(body))
+	}
+	var resp struct {
+		Data struct {
+			Image struct {
+				ImageID string `json:"image_id"`
+			} `json:"image"`
+			ImageID   string `json:"image_id"` // 兼容两种响应形态
+			ErrorCode int    `json:"error_code"`
+			Desc      string `json:"description"`
+		} `json:"data"`
+		Message string `json:"message"`
+	}
+	if err := json.Unmarshal(body, &resp); err != nil {
+		return "", fmt.Errorf("解析抖音图片上传响应失败: %w", err)
+	}
+	id := resp.Data.Image.ImageID
+	if id == "" {
+		id = resp.Data.ImageID
+	}
+	if resp.Data.ErrorCode != 0 || id == "" {
+		return "", fmt.Errorf("上传抖音图片失败: code=%d %s %s", resp.Data.ErrorCode, resp.Data.Desc, resp.Message)
+	}
+	return id, nil
+}
+
+// CreateImageItem 用已上传的图片创建抖音图文作品（发布），返回 item_id。
+// text 为图文标题+正文简介；images 为已上传的 image_id 列表（1~35 张）。
+// 端点：POST /api/open/v2/item/create/（item_type=1 图文；能力未申请时抖音返回权限类错误码，调用方透出）。
+func (c *Client) CreateImageItem(ctx context.Context, accessToken, openID string, images []string, title, text string) (itemID string, err error) {
+	q := url.Values{}
+	q.Set("access_token", accessToken)
+	q.Set("open_id", openID)
+	body := map[string]any{
+		"image_ids": images,
+		"text":      strings.TrimSpace(title + "\n" + text),
+		"item_type": 1,
+	}
+	var resp struct {
+		Data struct {
+			ItemID    string `json:"item_id"`
+			ErrorCode int    `json:"error_code"`
+			Desc      string `json:"description"`
+		} `json:"data"`
+		Message string `json:"message"`
+	}
+	if err := c.doJSON(ctx, http.MethodPost, c.apiBase+"/api/open/v2/item/create/?"+q.Encode(), body, &resp); err != nil {
+		return "", fmt.Errorf("发布抖音图文失败: %w", err)
+	}
+	if resp.Data.ErrorCode != 0 || resp.Data.ItemID == "" {
+		return "", fmt.Errorf("发布抖音图文失败: code=%d %s %s（能力未申请/权限不足时需在抖音开放平台为应用申请「图文发布」能力）", resp.Data.ErrorCode, resp.Data.Desc, resp.Message)
+	}
+	return resp.Data.ItemID, nil
+}

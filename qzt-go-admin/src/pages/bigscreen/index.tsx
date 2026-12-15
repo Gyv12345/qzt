@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router-dom'
 import Chart from '../../components/Chart'
 import CountUp from '../../components/reactbits/CountUp'
 import { useDictStore } from '../../stores/dict'
+import { useMoney } from '../../utils/format'
 import { getContractStats } from '../../services/crm'
 import { getDashboardOverview, getOpportunityFunnel, getSalesTrend } from '../../services/dashboard'
 import type {
@@ -66,6 +67,7 @@ function daysText(daysLeft: number) {
 export default function BigScreen() {
   const navigate = useNavigate()
   const dictLabel = useDictStore((s) => s.label)
+  const money = useMoney()
 
   // ── 视口等比缩放 ──
   const [scale, setScale] = useState(1)
@@ -180,8 +182,7 @@ export default function BigScreen() {
                 <div className="bs-kpi" key={k.label}>
                   <span className="bs-kpi-label">{k.label}</span>
                   <div className={`bs-kpi-value${k.amount ? ' is-amount' : ''}`}>
-                    {k.amount ? '¥' : ''}
-                    <CountUp to={k.value} decimals={k.amount ? 2 : 0} duration={1.6} />
+                    {k.amount ? money(k.value) : <CountUp to={k.value} decimals={0} duration={1.6} />}
                     {k.amount && <span className="bs-kpi-unit">元</span>}
                   </div>
                 </div>

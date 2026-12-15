@@ -6,6 +6,7 @@ import { createInvoice, listInvoices } from '../../../services/finance'
 import { INVOICE_DIRECTION, INVOICE_TYPE, type FinInvoice } from '../../../types/finance'
 import { useInfiniteList } from '../../../hooks/useInfiniteList'
 import FormSheet from '../../../components/FormSheet'
+import { money } from '../../../utils/money'
 
 const TABS = [
   { key: '', label: '全部' },
@@ -39,7 +40,7 @@ export default function InvoiceList() {
                 key={inv.id}
                 onClick={() => navigate(`/finance/invoice/${inv.id}`)}
                 description={<span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>{inv.invoice_no} · {inv.invoice_date} · {inv.party_name || '-'}</span>}
-                extra={<span><div style={{ textAlign: 'right' }}>¥{Number(inv.total_amount || 0).toFixed(2)}</div><Tag color={d?.color} fill="outline">{d?.text}</Tag></span>}
+                extra={<span><div style={{ textAlign: 'right' }}>{money(inv.total_amount)}</div><Tag color={d?.color} fill="outline">{d?.text}</Tag></span>}
               >
                 {INVOICE_TYPE[inv.invoice_type] || inv.invoice_type}
               </List.Item>

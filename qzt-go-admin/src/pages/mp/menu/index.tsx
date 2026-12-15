@@ -62,7 +62,7 @@ const validateButtons = (buttons: MpMenuItem[]): string | null => {
   return null
 }
 
-export default function MpMenuPage() {
+function MpMenuPage() {
   const { message, modal } = App.useApp()
   const [accounts, setAccounts] = useState<MpAccount[]>([])
   const [accountId, setAccountId] = useState<number | null>(null)
@@ -555,3 +555,6 @@ export default function MpMenuPage() {
     </div>
   )
 }
+
+export default MpMenuPage
+export { MpMenuPage as MenuTab }

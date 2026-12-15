@@ -18,6 +18,7 @@ import {
 import type { UploadFile } from 'antd'
 import Auth from '../../../components/Auth'
 import ExportButtons from '../../../components/ExportButtons'
+import { BizIdSelect, BizTypeSelect, bizTypeLabel } from '../../../components/BizRefSelect'
 import { createInvoice, listInvoices, ocrInvoice } from '../../../services/finance'
 import type { CreateInvoicePayload, FinInvoice, InvoiceOcrResult } from '../../../types/finance'
 import { pageIndexColumn } from '../../../components/IndexTag'
@@ -192,6 +193,13 @@ export default function InvoicePage() {
     { title: '对方名称', dataIndex: 'party_name', width: 180, search: false, ellipsis: true },
     { title: '对方税号', dataIndex: 'party_tax_no', width: 180, search: false },
     {
+      title: '业务关联',
+      dataIndex: 'biz_type',
+      width: 130,
+      search: false,
+      render: (_, r) => (r.biz_type ? `${bizTypeLabel(r.biz_type)}${r.biz_id ? ` #${r.biz_id}` : ''}` : '-'),
+    },
+    {
       title: '创建时间',
       dataIndex: 'created_at',
       valueType: 'dateTime',
@@ -326,8 +334,19 @@ export default function InvoicePage() {
         <ProFormText name="tax_rate" label="税率" placeholder="如 0.13" colProps={{ span: 12 }} />
         <ProFormText name="party_name" label="对方名称" colProps={{ span: 12 }} />
         <ProFormText name="party_tax_no" label="对方税号" colProps={{ span: 12 }} />
-        <ProFormText name="biz_type" label="业务类型" colProps={{ span: 12 }} />
-        <ProFormDigit name="biz_id" label="业务ID" min={0} colProps={{ span: 12 }} />
+        <ProForm.Item name="biz_type" label="业务类型" colProps={{ span: 12 }}>
+          <BizTypeSelect />
+        </ProForm.Item>
+        <ProForm.Item
+          noStyle
+          shouldUpdate={(p: Record<string, unknown>, c: Record<string, unknown>) => p.biz_type !== c.biz_type}
+        >
+          {({ getFieldValue }: { getFieldValue: (name: string) => string | undefined }) => (
+            <ProForm.Item name="biz_id" label="业务单据" colProps={{ span: 12 }}>
+              <BizIdSelect bizType={getFieldValue('biz_type')} />
+            </ProForm.Item>
+          )}
+        </ProForm.Item>
         <ProFormTextArea name="remark" label="备注" colProps={{ span: 12 }} />
       </ModalForm>
     </>

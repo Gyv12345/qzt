@@ -7,6 +7,7 @@ import type { OaExpense } from '../../types/oa'
 import { useInfiniteList } from '../../hooks/useInfiniteList'
 import { APPROVAL_STATUS, EXPENSE_TYPE } from '../../types/oa'
 import FormSheet from '../../components/FormSheet'
+import { money } from '../../utils/money'
 
 export default function ExpenseList() {
   const navigate = useNavigate()
@@ -43,7 +44,7 @@ export default function ExpenseList() {
                 }
                 extra={
                   <span>
-                    <div style={{ textAlign: 'right', fontWeight: 600, color: 'var(--brand)' }}>¥{Number(e.amount).toFixed(2)}</div>
+                    <div style={{ textAlign: 'right', fontWeight: 600, color: 'var(--brand)' }}>{money(e.amount)}</div>
                     <Tag color={s.color} fill="outline" style={{ marginTop: 4 }}>{s.text}</Tag>
                   </span>
                 }

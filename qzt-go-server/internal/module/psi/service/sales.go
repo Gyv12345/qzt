@@ -198,8 +198,8 @@ func (s *SalesService) Delete(ctx context.Context, id uint) error {
 	})
 }
 
-// List 销售单列表。
-func (s *SalesService) List(ctx context.Context, page, pageSize int, keyword string, customerID uint, status int8, approvalStatus string) ([]psimodel.PsiSalesOrder, int64, error) {
+// List 销售单列表。contractID 用于按关联合同过滤(合同转销售单的防重提示)。
+func (s *SalesService) List(ctx context.Context, page, pageSize int, keyword string, customerID, contractID uint, status int8, approvalStatus string) ([]psimodel.PsiSalesOrder, int64, error) {
 	q := &repository.QueryOptions{Order: []string{"id DESC"}}
 	where := map[string]any{}
 	if keyword != "" {
@@ -207,6 +207,9 @@ func (s *SalesService) List(ctx context.Context, page, pageSize int, keyword str
 	}
 	if customerID > 0 {
 		where["customer_id"] = customerID
+	}
+	if contractID > 0 {
+		where["contract_id"] = contractID
 	}
 	if status > 0 {
 		where["status"] = status

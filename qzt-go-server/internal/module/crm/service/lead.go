@@ -277,7 +277,8 @@ func rejectIfLeadReferenced(ctx context.Context, leadID uint) error {
 }
 
 // List 线索列表(分页 + 主字段过滤)。
-func (s *LeadService) List(ctx context.Context, page, pageSize int, keyword, level, source, status, industry, poolFilter string, poolID uint) ([]crmmodel.CrmLead, int64, error) {
+// convertedFilter: "1"=只看已转化(status=3); "0"=排除已转化; 空=不过滤(历史行为)。
+func (s *LeadService) List(ctx context.Context, page, pageSize int, keyword, level, source, status, industry, poolFilter, convertedFilter string, poolID uint) ([]crmmodel.CrmLead, int64, error) {
 	q := &repository.QueryOptions{Order: []string{"id DESC"}}
 	where := map[string]any{}
 	if keyword != "" {
@@ -295,6 +296,13 @@ func (s *LeadService) List(ctx context.Context, page, pageSize int, keyword, lev
 	}
 	if industry != "" {
 		where["industry"] = industry
+	}
+	// 已转化过滤(列表页「已转换」Tab):与 status 显式筛选叠加时 status 优先级让位(where 同键冲突时此处不写)
+	if convertedFilter == "1" && status == "" {
+		where["status"] = crmmodel.LeadStatusConverted
+	}
+	if convertedFilter == "0" && status == "" {
+		q.Conds = append(q.Conds, repository.Cond{Query: "status != ?", Args: []any{crmmodel.LeadStatusConverted}})
 	}
 	// 公海/私海过滤:PUBLIC=公海(跳过 owner 数据权限);PRIVATE=私海;空=默认(走数据权限)
 	if poolFilter == "PUBLIC" {

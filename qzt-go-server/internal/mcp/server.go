@@ -116,8 +116,6 @@ func buildServer() *server.MCPServer {
 	registerCloudTools(s)
 	// 定时任务(任务/执行日志)
 	registerEnterpriseTools(s)
-	// 自动化工作流(定义/运行/执行记录)
-	registerWorkflowTools(s)
 	// 公共基础设施(BI 报表/统一日历/附件/文件签名)
 	registerApiTools(s)
 	// 办公自动化(站内信/公告/日程/工作日志/报销/出差/借款/会议/表单)
@@ -126,8 +124,6 @@ func buildServer() *server.MCPServer {
 	registerHrmWriteTools(s)
 	// PSI 写操作 + 资产/退货只读(仓库/供应商/资产/采购/销售/退货/其他出入库)
 	registerPsiWriteTools(s)
-	// 营销(渠道账号/线索同步日志/手动同步)
-	registerMarketingTools(s)
 	registerAibotTools(s)
 
 	return s

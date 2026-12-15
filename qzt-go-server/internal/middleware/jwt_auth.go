@@ -10,6 +10,7 @@ import (
 	"qzt-go-server/internal/model"
 	"qzt-go-server/internal/pkg/cache"
 	"qzt-go-server/internal/pkg/datascope"
+	"qzt-go-server/internal/module/system/service"
 	"qzt-go-server/internal/repository"
 	"qzt-go-server/pkg/xauth"
 	jwtpkg "qzt-go-server/pkg/xauth/jwt"
@@ -68,6 +69,13 @@ func JWTAuth(mgr *jwtpkg.Manager) gin.HandlerFunc {
 		}
 		if user.Status != 1 {
 			xresponse.Forbidden(c, "账号已被禁用")
+			return
+		}
+
+		// 强制双重验证:全局开关开启且用户未绑定 2FA 时,除认证基础路径外全部拦截,
+		// 引导用户完成验证器绑定(绑定动作本身在 /system/auth/2fa/*,见白名单)。
+		if user.TOTPEnabled != 1 && TwoFARequiredGated(c.Request.URL.Path) {
+			xresponse.Forbidden(c, "系统已强制开启双重验证,请先在个人中心完成验证器绑定后再使用系统")
 			return
 		}
 
@@ -274,6 +282,13 @@ func tryJwtAuth(c *gin.Context, userRepo *repository.UserRepo, mgr *jwtpkg.Manag
 		return
 	}
 
+	// 强制双重验证:全局开关开启且用户未绑定 2FA 时,除认证基础路径外全部拦截
+	// (与 JWTAuth 同款;Auth 是全站实际使用的鉴权入口)。
+	if user.TOTPEnabled != 1 && TwoFARequiredGated(c.Request.URL.Path) {
+		xresponse.Forbidden(c, "系统已强制开启双重验证,请先在个人中心完成验证器绑定后再使用系统")
+		return
+	}
+
 	roleCodes := make([]string, 0, len(user.Roles))
 	for _, r := range user.Roles {
 		roleCodes = append(roleCodes, r.Code)
@@ -291,4 +306,26 @@ func tryJwtAuth(c *gin.Context, userRepo *repository.UserRepo, mgr *jwtpkg.Manag
 
 	c.Set("_auth_method", "jwt")
 	c.Next()
+}
+
+// TwoFARequiredGated 判断该路径是否被「强制双重验证」拦截:
+// 白名单=/system/auth/*(登录后置/绑定/登出等认证基础路径)与 /system/public-settings、
+// /system/site-config、/system/version(登录页与绑定页渲染所需的最小公开面)。
+// setting.Get 走 Redis 缓存,每请求一次 hash 读,开销可忽略。
+func TwoFARequiredGated(path string) bool {
+	if !service.TwoFARequiredEnabled(context.Background()) {
+		return false
+	}
+	for _, p := range []string{
+		"/system/auth/",
+		"/system/public-settings",
+		"/system/site-config",
+		"/system/version",
+		"/api/configs/public",
+	} {
+		if strings.HasPrefix(path, p) {
+			return false
+		}
+	}
+	return true
 }

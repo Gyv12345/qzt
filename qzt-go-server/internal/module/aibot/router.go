@@ -33,11 +33,12 @@ func (m *Module) RegisterRoutes(rg *gin.RouterGroup) {
 	}
 	vh := handler.NewVisitorHandler()
 	ch := handler.NewConfigHandler()
-	kh := handler.NewConnectorHandler()
 	uh := handler.NewUnknownHandler()
 	rth := handler.NewRetrievalTestHandler()
 
 	// ── 公开路由(免鉴权;各端点自带 site_key/频控/验签) ──
+	// 公众号/企微客服回调引擎保留(连接器数据经 SQL 配置;管理界面 2026-12-15 下线——
+	// 公众号凭据统一在「信源管理→账号管理」维护,渠道接入页面与用户确认拆除)
 	service.RegisterPublicWeb(rg)
 	service.RegisterPublicMP(rg, aibotmodel.ChannelMpSub)
 	service.RegisterPublicMP(rg, aibotmodel.ChannelMpSvc)
@@ -54,9 +55,6 @@ func (m *Module) RegisterRoutes(rg *gin.RouterGroup) {
 		auth.POST("/retrieval-test", rth.Test)
 		auth.GET("/config", ch.Get)
 		auth.POST("/config", ch.Save)
-		auth.GET("/connectors", kh.List)
-		auth.POST("/connectors", kh.Create)
-		auth.PUT("/connectors/:id", kh.Update)
-		auth.POST("/connectors/:id/delete", kh.Delete)
+		// 连接器管理端点已下线(原 GET/POST /connectors、PUT /aibot/connectors/:id、POST :id/delete)
 	}
 }

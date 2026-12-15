@@ -80,7 +80,16 @@ export default function DocumentEditorPage() {
 
   // 加载已有文档
   useEffect(() => {
-    if (!docId) return
+    if (!docId) {
+      // 新建模式(URL 无 id):显式清空编辑器状态——多 Tab 下同一组件实例被
+      // 「编辑文档?id=N → 新建文档」复用时,残留上一份文档的 title/content
+      setTitle('')
+      setStatus('draft')
+      setCurrentDocId(null)
+      setVersions([])
+      if (editor) editor.commands.clearContent()
+      return
+    }
     getDocument(docId).then((doc) => {
       setTitle(doc.title)
       setCategoryId(doc.category_id)

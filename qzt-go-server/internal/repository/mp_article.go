@@ -2,6 +2,9 @@ package repository
 
 import (
 	"context"
+	"errors"
+
+	"gorm.io/gorm"
 
 	mpmodel "qzt-go-server/internal/model/mp"
 )
@@ -31,4 +34,19 @@ func (r *MpArticleRepo) ListPaged(ctx context.Context, page, pageSize int, accou
 		opt.Search = map[string]string{"title": keyword}
 	}
 	return r.PageList(ctx, page, pageSize, opt)
+}
+
+// FindByWxPublishID 按公众号已群发文章标识查已同步记录(不存在返回 nil,不视为错误)。
+func (r *MpArticleRepo) FindByWxPublishID(ctx context.Context, accountID uint, wxPublishID string) (*mpmodel.Article, error) {
+	if wxPublishID == "" {
+		return nil, nil
+	}
+	art, err := r.GetOne(ctx, &QueryOptions{Where: map[string]any{"account_id": accountID, "wx_publish_id": wxPublishID}})
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	return art, nil
 }

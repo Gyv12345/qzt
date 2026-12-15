@@ -8,12 +8,14 @@ import { APPROVAL_STATUS_MAP, APPROVAL_STATUS_OPTIONS, type OaLoan, canResubmitA
 import LoanEditModal from './EditModal'
 import ApprovalFlowSetup from '../../../components/ApprovalFlowSetup'
 import { pageIndexColumn } from '../../../components/IndexTag'
+import { useMoney } from '../../../utils/format'
 
 const REPAY_TEXT: Record<number, string> = { 0: '未还', 1: '部分', 2: '已还清' }
 const REPAY_COLOR: Record<number, string> = { 0: 'default', 1: 'warning', 2: 'success' }
 
 export default function LoanPage() {
   const { message } = App.useApp()
+  const money = useMoney()
   const actionRef = useRef<ActionType>(null)
   const [editOpen, setEditOpen] = useState(false)
   const [editingId, setEditingId] = useState<number | null>(null)
@@ -41,7 +43,7 @@ export default function LoanPage() {
     { title: '单号', dataIndex: 'loan_no', width: 150 },
     { title: '标题', dataIndex: 'title', width: 180, ellipsis: true },
     { title: '类型', dataIndex: 'loan_type', width: 100 },
-    { title: '金额', dataIndex: 'amount', width: 100, search: false, render: (_, r) => `¥${r.amount}` },
+    { title: '金额', dataIndex: 'amount', width: 100, search: false, render: (_, r) => money(r.amount) },
     { title: '预计还款', dataIndex: 'expected_date', width: 110, search: false, render: (_, r) => r.expected_date?.slice(0, 10) || '-' },
     {
       title: '审批状态',

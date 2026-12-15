@@ -6,6 +6,7 @@ import { listContactsByCustomer } from '../../services/contact'
 import { listFollowTimeline } from '../../services/follow'
 import { FOLLOW_TYPE_TEXT, type CrmCustomerDetail, type CrmOpportunity, type CrmContract, type CrmContact, type FollowUpRecord } from '../../types/crm'
 import { dialWithDedup } from '../../utils/dial'
+import { money } from '../../utils/money'
 import { useAuthStore } from '../../stores/auth'
 import FollowRecordSheet from '../../components/FollowRecordSheet'
 import ContactSheet from '../../components/ContactSheet'
@@ -308,7 +309,7 @@ export default function CustomerDetail() {
                 description={
                   <span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>
                     {o.expected_close_date ? o.expected_close_date.slice(0, 10) : ''}
-                    {o.expected_amount && o.expected_amount !== '0' ? ` · ¥${o.expected_amount}` : ''}
+                    {o.expected_amount && o.expected_amount !== '0' ? ` · ${money(o.expected_amount)}` : ''}
                   </span>
                 }
                 extra={<Tag fill="outline" color="primary">{o.stage}</Tag>}
@@ -336,7 +337,7 @@ export default function CustomerDetail() {
                 description={<span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>{c.contract_no}</span>}
                 extra={
                   <span style={{ fontSize: 12, color: 'var(--brand)' }}>
-                    ¥{Number(c.total_amount || '0').toLocaleString('zh-CN')}
+                    {money(c.total_amount)}
                   </span>
                 }
               >

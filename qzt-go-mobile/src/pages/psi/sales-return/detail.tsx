@@ -3,6 +3,7 @@ import { NavBar, Card, Tag, ErrorBlock, SpinLoading, Button, Dialog, List, Toast
 import { useNavigate, useParams } from 'react-router-dom'
 import { getSalesReturn, stockInSalesReturn } from '../../../services/psi'
 import { RETURN_STATUS, type PsiSalesReturn } from '../../../types/psi'
+import { money } from '../../../utils/money'
 
 export default function SalesReturnDetail() {
   const navigate = useNavigate()
@@ -65,8 +66,8 @@ export default function SalesReturnDetail() {
               {items.map((it: any) => (
                 <List.Item
                   key={it.id || it.product_id}
-                  extra={<span style={{ color: '#ff4d4f' }}>¥{Number(it.amount || (it.quantity * it.unit_price) || 0).toFixed(2)}</span>}
-                  description={<span style={{ fontSize: 12 }}>{it.quantity} × ¥{Number(it.unit_price || 0).toFixed(2)}</span>}
+                  extra={<span style={{ color: '#ff4d4f' }}>{money(it.amount || it.quantity * it.unit_price)}</span>}
+                  description={<span style={{ fontSize: 12 }}>{it.quantity} × {money(it.unit_price)}</span>}
                 >
                   {it.product_name || `商品#${it.product_id}`}
                 </List.Item>
@@ -78,7 +79,7 @@ export default function SalesReturnDetail() {
         <Card title="金额信息" style={{ marginBottom: 12 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0' }}>
             <span>退货总额</span>
-            <span style={{ fontWeight: 600, color: '#ff4d4f' }}>¥{Number(data.total_amount || 0).toFixed(2)}</span>
+            <span style={{ fontWeight: 600, color: '#ff4d4f' }}>{money(data.total_amount)}</span>
           </div>
         </Card>
 

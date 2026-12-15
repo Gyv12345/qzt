@@ -169,7 +169,8 @@ func (s *SourceService) saveQCResult(ctx context.Context, src *geo.GeoSource, re
 	status := decideQCStatus(result.LocalBan, result.Dimensions)
 	b, _ := json.Marshal(result)
 	src.QcStatus = status
-	src.QcResult = string(b)
+	qcRes := string(b)
+	src.QcResult = &qcRes
 	if err := georepo.NewSourceRepo().Update(ctx, src, "qc_status", "qc_result"); err != nil {
 		return nil, fmt.Errorf("质检结果落库失败: %w", err)
 	}

@@ -73,6 +73,9 @@ export const updateUser = (id: number, data: UpdateUserRequest) =>
 export const resetUserPassword = (id: number, data: ResetPasswordRequest) =>
   request.put(`/system/users/${id}/reset-password`, data)
 
+/** 管理员重置指定用户的双重验证(清除验证器绑定并踢下线) */
+export const resetUser2FA = (id: number) => request.put(`/system/users/${id}/reset-2fa`)
+
 export const deleteUser = (id: number) => request.delete(`/system/users/${id}`)
 
 // ---------- 角色管理 ----------

@@ -10,10 +10,12 @@ import ApprovalFlowSetup from '../../../components/ApprovalFlowSetup'
 import { usePageGuide } from '../../../components/guide/usePageGuide'
 import { GuideHelpButton } from '../../../components/guide/GuideHelpButton'
 import { pageIndexColumn } from '../../../components/IndexTag'
+import { useMoney } from '../../../utils/format'
 
 export default function TripPage() {
   usePageGuide('oa.trip')
   const { message } = App.useApp()
+  const money = useMoney()
   const actionRef = useRef<ActionType>(null)
   const [editOpen, setEditOpen] = useState(false)
   const [editingId, setEditingId] = useState<number | null>(null)
@@ -38,7 +40,7 @@ export default function TripPage() {
     { title: '出发', dataIndex: 'start_date', width: 120, search: false, render: (_, r) => r.start_date?.slice(0, 10) },
     { title: '返回', dataIndex: 'end_date', width: 120, search: false, render: (_, r) => r.end_date?.slice(0, 10) },
     { title: '交通', dataIndex: 'transport', width: 80, search: false },
-    { title: '预算', dataIndex: 'budget_amount', width: 100, search: false, render: (_, r) => r.budget_amount ? `¥${r.budget_amount}` : '-' },
+    { title: '预算', dataIndex: 'budget_amount', width: 100, search: false, render: (_, r) => (r.budget_amount ? money(r.budget_amount) : '-') },
     {
       title: '审批状态',
       dataIndex: 'approval_status',

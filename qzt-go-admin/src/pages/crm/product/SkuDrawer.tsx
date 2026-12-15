@@ -15,6 +15,7 @@ import {
 import { PlusOutlined } from '@ant-design/icons'
 import { ModalForm, ProFormText } from '@ant-design/pro-components'
 import ImageUpload from '../../../components/ImageUpload'
+import { useMoney } from '../../../utils/format'
 import {
   createProductSku,
   deleteProductSku,
@@ -48,6 +49,7 @@ interface SkuFormValues {
  */
 export default function SkuDrawer({ product, open, onClose }: SkuDrawerProps) {
   const { message } = App.useApp()
+  const money = useMoney()
   const [list, setList] = useState<CrmProductSku[]>([])
   const [loading, setLoading] = useState(false)
   const [modalOpen, setModalOpen] = useState(false)
@@ -152,13 +154,13 @@ export default function SkuDrawer({ product, open, onClose }: SkuDrawerProps) {
             title: '售价',
             dataIndex: 'price',
             width: 100,
-            render: (_, r) => (r.price ? `¥${r.price}` : '-'),
+            render: (_, r) => (r.price ? money(r.price) : '-'),
           },
           {
             title: '成本价',
             dataIndex: 'cost_price',
             width: 100,
-            render: (_, r) => (r.cost_price ? `¥${r.cost_price}` : '-'),
+            render: (_, r) => (r.cost_price ? money(r.cost_price) : '-'),
           },
           {
             title: '规格图',

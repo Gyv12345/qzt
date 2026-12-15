@@ -54,6 +54,7 @@ func (h *SalesHandler) Create(c *gin.Context) {
 // @Param    page_size        query  int     false  "每页条数"
 // @Param    keyword          query  string  false  "单号"
 // @Param    customer_id      query  int     false  "客户ID"
+// @Param    contract_id      query  int     false  "关联合同ID"
 // @Param    status           query  int     false  "单据状态"
 // @Param    approval_status  query  string  false  "审批状态"
 // @Success  200  {object}  xresponse.Response
@@ -62,9 +63,10 @@ func (h *SalesHandler) List(c *gin.Context) {
 	p := syservice.GetPagination(c)
 	keyword := c.Query("keyword")
 	customerID, _ := strconv.ParseUint(c.DefaultQuery("customer_id", "0"), 10, 64)
+	contractID, _ := strconv.ParseUint(c.DefaultQuery("contract_id", "0"), 10, 64)
 	status, _ := strconv.Atoi(c.DefaultQuery("status", "0"))
 	approvalStatus := c.Query("approval_status")
-	list, total, err := h.svc.List(c.Request.Context(), p.Page, p.PageSize, keyword, uint(customerID), int8(status), approvalStatus)
+	list, total, err := h.svc.List(c.Request.Context(), p.Page, p.PageSize, keyword, uint(customerID), uint(contractID), int8(status), approvalStatus)
 	if err != nil {
 		response.Fail(c, errcode.ErrServer, err.Error())
 		return

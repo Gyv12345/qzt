@@ -7,6 +7,7 @@ import type { OaLoan } from '../../types/oa'
 import { useInfiniteList } from '../../hooks/useInfiniteList'
 import { APPROVAL_STATUS } from '../../types/oa'
 import FormSheet from '../../components/FormSheet'
+import { money } from '../../utils/money'
 
 const REPAY_TEXT: Record<number, string> = { 0: '未还', 1: '部分', 2: '已还清' }
 const REPAY_COLOR: Record<number, string> = { 0: 'default', 1: 'warning', 2: 'success' }
@@ -37,7 +38,7 @@ export default function LoanList() {
                 description={<span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>{l.loan_no} · {l.loan_type}</span>}
                 extra={
                   <span>
-                    <div style={{ textAlign: 'right', fontWeight: 600 }}>¥{Number(l.amount).toFixed(2)}</div>
+                    <div style={{ textAlign: 'right', fontWeight: 600 }}>{money(l.amount)}</div>
                     <Tag color={s.color} fill="outline" style={{ marginTop: 2 }}>{s.text}</Tag>
                     {l.approval_status === 'APPROVED' && <Tag color={REPAY_COLOR[l.repaid_status]} fill="outline" style={{ marginLeft: 4 }}>{REPAY_TEXT[l.repaid_status]}</Tag>}
                   </span>

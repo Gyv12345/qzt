@@ -4,6 +4,7 @@ import type { ColumnsType } from 'antd/es/table'
 import Chart, { barOption } from '../../../components/Chart'
 import { getSalesVsPurchase, getStockValueByWarehouse } from '../../../services/dashboard'
 import type { StockValueItem } from '../../../types/dashboard'
+import { useMoney } from '../../../utils/format'
 
 function useData<T>(loader: () => Promise<T>, deps: unknown[] = []) {
   const [data, setData] = useState<T | null>(null)
@@ -16,9 +17,8 @@ function useData<T>(loader: () => Promise<T>, deps: unknown[] = []) {
   return { data, loading }
 }
 
-const money = (v: string | undefined) => `¥${Number(v ?? 0).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-
 export default function PsiAnalysis() {
+  const money = useMoney()
   const stock = useData(getStockValueByWarehouse)
   const svp = useData(() => getSalesVsPurchase(6))
 

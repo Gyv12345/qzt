@@ -3,6 +3,7 @@ import { Descriptions, Drawer, Spin, Table, Tag } from 'antd'
 import { DictTag } from '../../../components/DictSelect'
 import { getExpense } from '../../../services/oa'
 import { APPROVAL_STATUS_MAP, type OaExpenseDetail } from '../../../types/oa'
+import { useMoney } from '../../../utils/format'
 
 interface DetailDrawerProps {
   open: boolean
@@ -13,6 +14,7 @@ interface DetailDrawerProps {
 export default function ExpenseDetailDrawer({ open, expenseId, onOpenChange }: DetailDrawerProps) {
   const [detail, setDetail] = useState<OaExpenseDetail | null>(null)
   const [loading, setLoading] = useState(false)
+  const money = useMoney()
 
   useEffect(() => {
     if (!open || !expenseId) return
@@ -27,7 +29,7 @@ export default function ExpenseDetailDrawer({ open, expenseId, onOpenChange }: D
 
   const columns = [
     { title: '类型', dataIndex: 'item_type', width: 120 },
-    { title: '金额', dataIndex: 'amount', width: 120, render: (v: string) => `¥${Number(v).toFixed(2)}` },
+    { title: '金额', dataIndex: 'amount', width: 120, render: (v: string) => money(v) },
     { title: '日期', dataIndex: 'occur_date', width: 120 },
     { title: '发票号', dataIndex: 'invoice_no', width: 120 },
     { title: '备注', dataIndex: 'remark' },
@@ -56,7 +58,7 @@ export default function ExpenseDetailDrawer({ open, expenseId, onOpenChange }: D
             <Descriptions.Item label="费用类型">
               <DictTag code="EXPENSE_TYPE" value={e.expense_type} />
             </Descriptions.Item>
-            <Descriptions.Item label="金额">¥{Number(e.amount).toFixed(2)}</Descriptions.Item>
+            <Descriptions.Item label="金额">{money(e.amount)}</Descriptions.Item>
             <Descriptions.Item label="发生日期">{e.occur_date || '-'}</Descriptions.Item>
             <Descriptions.Item label="打款状态">
               {e.payment_status === 1 ? <Tag color="success">已打款</Tag> : <Tag>未打款</Tag>}

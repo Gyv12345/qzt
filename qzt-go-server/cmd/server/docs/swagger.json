@@ -16,7 +16,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "scenario=insight(经营洞察;全公司口径,需具备销售趋势的查看权限,否则 10004)/approval-summary(审批助手)/daily-report(日报生成):无 body,采集真实业务数据构建提示词走统一LLM网关(feature=ai.agent记账);scenario=followup-draft(跟进草稿):body 传 customer_id 或 lead_id + template,为销售起草一条跟进消息草稿,需对该客户/线索有查看权限;scenario=followup-extract(跟进结构化):body 传 customer_id/lead_id/opportunity_id 三选一 + raw_text 沟通原文,提取结构化信号与跟进文本草稿;scenario=customer-insight(客户画像):body 传 customer_id,拉全部跟进+商机生成四段画像。均需 sys_config ai.chat_enabled=1(默认关)",
+                "description": "scenario=rule-optimize:body 传 rules(用户随手写的原始规则)与可选 form_type,改写为决策模型可执行的规范二值规则(明确何时通过/拒绝);需 sys_config ai.chat_enabled=1",
                 "consumes": [
                     "application/json"
                 ],
@@ -26,21 +26,22 @@
                 "tags": [
                     "AI场景智能体"
                 ],
-                "summary": "AI 场景智能体运行",
+                "summary": "AI 审批规则优化",
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "场景:insight/approval-summary/daily-report/followup-draft/followup-extract/customer-insight",
+                        "description": "场景固定 rule-optimize",
                         "name": "scenario",
                         "in": "path",
                         "required": true
                     },
                     {
-                        "description": "入参(followup-draft/followup-extract/customer-insight 时读取)",
+                        "description": "原始规则",
                         "name": "body",
                         "in": "body",
+                        "required": true,
                         "schema": {
-                            "$ref": "#/definitions/service.FollowupDraftRequest"
+                            "$ref": "#/definitions/service.RuleOptimizeRequest"
                         }
                     }
                 ],
@@ -48,7 +49,19 @@
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/xresponse.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/service.RuleOptimizeResponse"
+                                        }
+                                    }
+                                }
+                            ]
                         }
                     }
                 }
@@ -1538,6 +1551,47 @@
                         "description": "每页条数(默认10)",
                         "name": "page_size",
                         "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/xresponse.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/approval/instances/by-resource": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "form_type + resource_id 定位该业务资源最近一次审批实例,返回与 /approval/instances/{id} 同构的详情(任务+记录+标题);无实例返回 NotFound。供业务详情页「审批状态」点击跳转",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "审批待办"
+                ],
+                "summary": "按业务资源查审批详情",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "表单类型(CONTRACT/EXPENSE 等)",
+                        "name": "form_type",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "业务资源ID",
+                        "name": "resource_id",
+                        "in": "query",
+                        "required": true
                     }
                 ],
                 "responses": {
@@ -6396,6 +6450,62 @@
                 }
             }
         },
+        "/crm/payment-records": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "回款管理"
+                ],
+                "summary": "全局回款记录分页",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "页码",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "每页条数",
+                        "name": "page_size",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "备注关键词",
+                        "name": "keyword",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "客户ID(经合同过滤)",
+                        "name": "customer_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "合同ID",
+                        "name": "contract_id",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/xresponse.Response"
+                        }
+                    }
+                }
+            }
+        },
         "/crm/payment-records/{id}": {
             "get": {
                 "security": [
@@ -9644,6 +9754,43 @@
                         "name": "id",
                         "in": "path",
                         "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/xresponse.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/geo/sources/:id/publish-accounts": {
+            "post": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "GEO"
+                ],
+                "summary": "把稿件发布到多个账号(公众号/服务号真发;抖音图文走授权账号;可跨渠道多选)",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "稿件ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "账号ID列表",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/handler.publishAccountsRequest"
+                        }
                     }
                 ],
                 "responses": {
@@ -14018,555 +14165,6 @@
                 }
             }
         },
-        "/marketing/accounts": {
-            "get": {
-                "description": "列出全部营销渠道账号(token 字段脱敏不返回)",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "营销"
-                ],
-                "summary": "渠道账号列表",
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            },
-            "post": {
-                "description": "新增巨量引擎渠道账号(状态=待授权)",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "营销"
-                ],
-                "summary": "新增渠道账号",
-                "parameters": [
-                    {
-                        "description": "账号信息",
-                        "name": "body",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/service.AccountPayload"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/marketing/accounts/:id": {
-            "put": {
-                "description": "编辑账号;secret 留空保留原值;AppID/Secret 变化会重置为待授权",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "营销"
-                ],
-                "summary": "编辑渠道账号",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "账号ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "description": "账号信息",
-                        "name": "body",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/service.AccountPayload"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            },
-            "delete": {
-                "description": "软删账号;同步日志保留可查",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "营销"
-                ],
-                "summary": "删除渠道账号",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "账号ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/marketing/accounts/:id/authorize-url": {
-            "get": {
-                "description": "生成 OAuth 授权链接(state 存 Redis 5 分钟);redirect_uri 由前端按当前后台域名推导",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "营销"
-                ],
-                "summary": "生成巨量授权链接",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "账号ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "type": "string",
-                        "description": "授权回调地址",
-                        "name": "redirect_uri",
-                        "in": "query",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/marketing/accounts/:id/sync": {
-            "post": {
-                "description": "手动触发一次该账号的飞鱼线索拉取(同步执行,返回统计)",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "营销"
-                ],
-                "summary": "立即同步线索",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "账号ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/marketing/channels": {
-            "get": {
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "营销-线索中心"
-                ],
-                "summary": "表单渠道列表",
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            },
-            "post": {
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "营销-线索中心"
-                ],
-                "summary": "创建表单渠道",
-                "parameters": [
-                    {
-                        "description": "渠道信息",
-                        "name": "body",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/service.FormChannelPayload"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/marketing/channels/{id}": {
-            "put": {
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "营销-线索中心"
-                ],
-                "summary": "编辑表单渠道",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "渠道ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "description": "渠道信息",
-                        "name": "body",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/service.FormChannelPayload"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            },
-            "delete": {
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "营销-线索中心"
-                ],
-                "summary": "删除表单渠道",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "渠道ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/marketing/logs": {
-            "get": {
-                "description": "分页查询营销线索同步日志(账号/状态/关键词/日期窗)",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "营销"
-                ],
-                "summary": "同步日志列表",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "页码",
-                        "name": "page",
-                        "in": "query"
-                    },
-                    {
-                        "type": "integer",
-                        "description": "每页条数",
-                        "name": "page_size",
-                        "in": "query"
-                    },
-                    {
-                        "type": "integer",
-                        "description": "渠道账号ID",
-                        "name": "account_id",
-                        "in": "query"
-                    },
-                    {
-                        "type": "integer",
-                        "description": "状态(1已入库 2重复跳过 3失败)",
-                        "name": "status",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "description": "关键词(姓名/手机号)",
-                        "name": "keyword",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "description": "开始日期(YYYY-MM-DD)",
-                        "name": "start_time",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "description": "结束日期(YYYY-MM-DD)",
-                        "name": "end_time",
-                        "in": "query"
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/marketing/logs/:id": {
-            "get": {
-                "description": "日志详情(含巨量返回的原始报文)",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "营销"
-                ],
-                "summary": "同步日志详情",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "日志ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/marketing/oauth/callback": {
-            "get": {
-                "description": "免鉴权。巨量授权完成后重定向到此,校验 state 换 token,返回简单结果页",
-                "produces": [
-                    "text/html"
-                ],
-                "tags": [
-                    "公共接口"
-                ],
-                "summary": "巨量 OAuth 回调(公开)",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "授权码",
-                        "name": "auth_code",
-                        "in": "query",
-                        "required": true
-                    },
-                    {
-                        "type": "string",
-                        "description": "授权状态",
-                        "name": "state",
-                        "in": "query",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "HTML 结果页",
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                }
-            }
-        },
-        "/marketing/pool-leads": {
-            "get": {
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "营销-线索中心"
-                ],
-                "summary": "线索池分页",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "页码",
-                        "name": "page",
-                        "in": "query"
-                    },
-                    {
-                        "type": "integer",
-                        "description": "每页条数",
-                        "name": "page_size",
-                        "in": "query"
-                    },
-                    {
-                        "type": "integer",
-                        "description": "渠道ID",
-                        "name": "channel_id",
-                        "in": "query"
-                    },
-                    {
-                        "type": "integer",
-                        "description": "状态 0待处理 1已转 2已忽略",
-                        "name": "status",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "description": "电话/姓名/公司",
-                        "name": "keyword",
-                        "in": "query"
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/marketing/pool-leads/{id}/convert": {
-            "post": {
-                "description": "查重命中(同电话已有 CRM 线索)且未带 force 时拒绝并返回存量线索编号",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "营销-线索中心"
-                ],
-                "summary": "池线索转 CRM",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "池线索ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "description": "force=强制转化",
-                        "name": "body",
-                        "in": "body",
-                        "schema": {
-                            "$ref": "#/definitions/handler.ConvertRequestBody"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/marketing/pool-leads/{id}/ignore": {
-            "post": {
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "营销-线索中心"
-                ],
-                "summary": "忽略池线索",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "池线索ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            }
-        },
         "/marketing/public/assessment": {
             "post": {
                 "description": "规则算分+LLM 个性化建议(未配置时降级模板);单 IP 每分钟 3 次",
@@ -14657,47 +14255,6 @@
                         "required": true,
                         "schema": {
                             "$ref": "#/definitions/handler.ContactRequestBody"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/marketing/public/forms/{token}": {
-            "post": {
-                "description": "任意落地页/外部表单 POST JSON 即接入;IP 频控每分钟 3 次",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "公共接口"
-                ],
-                "summary": "表单渠道公开提交",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "渠道提交凭证",
-                        "name": "token",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "description": "线索信息",
-                        "name": "body",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/service.FormSubmission"
                         }
                     }
                 ],
@@ -19724,6 +19281,12 @@
                     },
                     {
                         "type": "integer",
+                        "description": "关联合同ID",
+                        "name": "contract_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
                         "description": "单据状态",
                         "name": "status",
                         "in": "query"
@@ -22432,9 +21995,141 @@
                 }
             }
         },
+        "/system/auth/2fa/disable": {
+            "post": {
+                "description": "验密码后关闭本人的双重验证并踢下线",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "认证"
+                ],
+                "summary": "关闭 2FA",
+                "parameters": [
+                    {
+                        "description": "密码确认",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/service.Disable2FARequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/xresponse.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/system/auth/2fa/enable": {
+            "post": {
+                "description": "校验 setup 密钥生成的 6 位动态码,通过后落库并踢下线(下次登录走 2FA)",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "认证"
+                ],
+                "summary": "确认开启 2FA",
+                "parameters": [
+                    {
+                        "description": "密钥+动态码",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/service.Enable2FARequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/xresponse.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/system/auth/2fa/setup": {
+            "post": {
+                "description": "为当前用户生成 TOTP 密钥与 otpauth URL(前端渲染二维码);已开启用户返回错误,解绑后才能重新绑定",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "认证"
+                ],
+                "summary": "生成 2FA 绑定密钥",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/xresponse.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/service.Setup2FAResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/system/auth/captcha": {
+            "get": {
+                "description": "生成数字图形验证码(base64 PNG);开关 system.login.captcha.enabled 关闭时前端不展示,端点保持可用",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "认证"
+                ],
+                "summary": "获取登录验证码",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/xresponse.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/service.CaptchaResult"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
         "/system/auth/login": {
             "post": {
-                "description": "用户名密码登录,返回 access/refresh 双令牌;失败按 (username,ip) 限流",
+                "description": "用户名密码登录,返回 access/refresh 双令牌;失败按 (username,ip) 限流。验证码开关开启时需带 captcha_id/captcha_code;已绑定 2FA 的用户返回 need_2fa=true+ticket(两段式),携 ticket+动态码调 /system/auth/login/2fa 完成登录",
                 "consumes": [
                     "application/json"
                 ],
@@ -22459,6 +22154,40 @@
                 "responses": {
                     "200": {
                         "description": "code=20003 用户名或密码错误",
+                        "schema": {
+                            "$ref": "#/definitions/xresponse.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/system/auth/login/2fa": {
+            "post": {
+                "description": "携第一段返回的 ticket 与验证器动态码完成登录;票据一次性消费,验码失败需重新走账密登录",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "认证"
+                ],
+                "summary": "登录二次验证(2FA)",
+                "parameters": [
+                    {
+                        "description": "二次验证请求",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/service.Login2FARequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "code=20003 动态码错误或已过期",
                         "schema": {
                             "$ref": "#/definitions/xresponse.Response"
                         }
@@ -24490,7 +24219,7 @@
         },
         "/system/public-settings": {
             "get": {
-                "description": "免鉴权读取水印等全局安全开关(admin 布局层渲染用,不暴露敏感配置)",
+                "description": "免鉴权读取水印/AI助手/2FA 等全局安全开关(admin 布局层渲染用,不暴露敏感配置)",
                 "produces": [
                     "application/json"
                 ],
@@ -25624,6 +25353,40 @@
                 }
             }
         },
+        "/system/users/{id}/reset-2fa": {
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "管理员清空指定用户的 TOTP 绑定(用户丢失验证器的兜底);会使该用户所有会话失效,下次账密登录恢复普通流程",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "用户管理"
+                ],
+                "summary": "重置用户 2FA",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "用户ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/xresponse.Response"
+                        }
+                    }
+                }
+            }
+        },
         "/system/users/{id}/reset-password": {
             "put": {
                 "security": [
@@ -25680,238 +25443,6 @@
                     "系统"
                 ],
                 "summary": "获取系统版本信息",
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/workflow/definitions": {
-            "get": {
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "工作流"
-                ],
-                "summary": "工作流列表",
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            },
-            "post": {
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "工作流"
-                ],
-                "summary": "新增工作流",
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/workflow/definitions/:id": {
-            "get": {
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "工作流"
-                ],
-                "summary": "工作流详情",
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            },
-            "put": {
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "工作流"
-                ],
-                "summary": "编辑工作流",
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            },
-            "delete": {
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "工作流"
-                ],
-                "summary": "删除工作流",
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/workflow/definitions/:id/enable": {
-            "put": {
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "工作流"
-                ],
-                "summary": "启停工作流",
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/workflow/definitions/:id/run": {
-            "post": {
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "工作流"
-                ],
-                "summary": "手动运行工作流",
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/workflow/events": {
-            "get": {
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "工作流"
-                ],
-                "summary": "事件目录",
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/workflow/runs": {
-            "get": {
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "工作流"
-                ],
-                "summary": "执行记录列表",
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/workflow/runs/:id": {
-            "get": {
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "工作流"
-                ],
-                "summary": "执行详情",
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            },
-            "delete": {
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "工作流"
-                ],
-                "summary": "删除执行记录",
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/workflow/runs/:id/retry": {
-            "post": {
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "工作流"
-                ],
-                "summary": "重跑执行",
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -26000,14 +25531,6 @@
                 "phone": {
                     "type": "string",
                     "maxLength": 30
-                }
-            }
-        },
-        "handler.ConvertRequestBody": {
-            "type": "object",
-            "properties": {
-                "force": {
-                    "type": "boolean"
                 }
             }
         },
@@ -26195,6 +25718,21 @@
             "properties": {
                 "topic_id": {
                     "type": "integer"
+                }
+            }
+        },
+        "handler.publishAccountsRequest": {
+            "type": "object",
+            "required": [
+                "account_ids"
+            ],
+            "properties": {
+                "account_ids": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "type": "integer"
+                    }
                 }
             }
         },
@@ -26671,6 +26209,10 @@
                     "description": "1-正常 0-禁用",
                     "type": "integer"
                 },
+                "totp_enabled": {
+                    "description": "TOTP 双因素:0未开启/1已开启(开启后账密登录需二次输入动态码)",
+                    "type": "integer"
+                },
                 "updated_at": {
                     "type": "string"
                 },
@@ -26903,28 +26445,6 @@
                 }
             }
         },
-        "service.AccountPayload": {
-            "type": "object",
-            "required": [
-                "app_id",
-                "name"
-            ],
-            "properties": {
-                "app_id": {
-                    "type": "string",
-                    "maxLength": 64
-                },
-                "app_secret": {
-                    "description": "编辑留空=保留原值",
-                    "type": "string",
-                    "maxLength": 128
-                },
-                "name": {
-                    "type": "string",
-                    "maxLength": 100
-                }
-            }
-        },
         "service.AddMembersRequest": {
             "type": "object",
             "required": [
@@ -27061,6 +26581,17 @@
                 },
                 "status": {
                     "type": "integer"
+                }
+            }
+        },
+        "service.CaptchaResult": {
+            "type": "object",
+            "properties": {
+                "captcha_id": {
+                    "type": "string"
+                },
+                "image": {
+                    "type": "string"
                 }
             }
         },
@@ -27207,6 +26738,35 @@
                 "reason": {
                     "description": "变更原因(必填)",
                     "type": "string"
+                }
+            }
+        },
+        "service.ContractItemInput": {
+            "type": "object",
+            "required": [
+                "product_name"
+            ],
+            "properties": {
+                "discount": {
+                    "type": "number"
+                },
+                "product_id": {
+                    "type": "integer"
+                },
+                "product_name": {
+                    "type": "string"
+                },
+                "quantity": {
+                    "type": "number"
+                },
+                "remark": {
+                    "type": "string"
+                },
+                "unit": {
+                    "type": "string"
+                },
+                "unit_price": {
+                    "type": "number"
                 }
             }
         },
@@ -27543,9 +27103,7 @@
         "service.CreateContractRequest": {
             "type": "object",
             "required": [
-                "customer_id",
-                "name",
-                "total_amount"
+                "name"
             ],
             "properties": {
                 "category": {
@@ -27559,10 +27117,18 @@
                     "type": "string"
                 },
                 "customer_id": {
+                    "description": "选商机时可省,自动取商机关联客户",
                     "type": "integer"
                 },
                 "end_date": {
                     "type": "string"
+                },
+                "items": {
+                    "description": "Items 随合同同事务落库的产品明细(可选);提供时合同金额=Σ(数量*单价*折扣)",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/service.ContractItemInput"
+                    }
                 },
                 "name": {
                     "type": "string"
@@ -27583,6 +27149,7 @@
                     "type": "integer"
                 },
                 "total_amount": {
+                    "description": "留空/0 时按明细成交小计汇总;仍为 0 则拒绝",
                     "type": "number"
                 }
             }
@@ -29459,6 +29026,32 @@
                 }
             }
         },
+        "service.Disable2FARequest": {
+            "type": "object",
+            "required": [
+                "password"
+            ],
+            "properties": {
+                "password": {
+                    "type": "string"
+                }
+            }
+        },
+        "service.Enable2FARequest": {
+            "type": "object",
+            "required": [
+                "code",
+                "secret"
+            ],
+            "properties": {
+                "code": {
+                    "type": "string"
+                },
+                "secret": {
+                    "type": "string"
+                }
+            }
+        },
         "service.ExpenseItemInput": {
             "type": "object",
             "required": [
@@ -29569,48 +29162,6 @@
                 },
                 "tone": {
                     "description": "Tone 语气 key:gentle/concise/formal,留空用模板默认语气",
-                    "type": "string"
-                }
-            }
-        },
-        "service.FormChannelPayload": {
-            "type": "object",
-            "required": [
-                "name"
-            ],
-            "properties": {
-                "enabled": {
-                    "type": "integer"
-                },
-                "name": {
-                    "type": "string",
-                    "maxLength": 64
-                },
-                "remark": {
-                    "type": "string",
-                    "maxLength": 255
-                }
-            }
-        },
-        "service.FormSubmission": {
-            "type": "object",
-            "properties": {
-                "company": {
-                    "type": "string"
-                },
-                "email": {
-                    "type": "string"
-                },
-                "message": {
-                    "type": "string"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "phone": {
-                    "type": "string"
-                },
-                "source_url": {
                     "type": "string"
                 }
             }
@@ -29753,6 +29304,25 @@
                 }
             }
         },
+        "service.Login2FARequest": {
+            "type": "object",
+            "required": [
+                "code",
+                "ticket"
+            ],
+            "properties": {
+                "code": {
+                    "type": "string"
+                },
+                "ticket": {
+                    "type": "string"
+                },
+                "trust_device": {
+                    "description": "TrustDevice 勾选\"这台设备 30 天内不再验证\":成功后经 Set-Cookie 下发信任凭证",
+                    "type": "boolean"
+                }
+            }
+        },
         "service.LoginRequest": {
             "type": "object",
             "required": [
@@ -29760,6 +29330,12 @@
                 "username"
             ],
             "properties": {
+                "captcha_code": {
+                    "type": "string"
+                },
+                "captcha_id": {
+                    "type": "string"
+                },
                 "password": {
                     "type": "string"
                 },
@@ -29778,10 +29354,21 @@
                 "access_token": {
                     "type": "string"
                 },
+                "need_2fa": {
+                    "description": "Need2FA 账密正确但已开启 2FA:本次不签发 token,携 ticket 调\n/system/auth/login/2fa 完成二次验证。",
+                    "type": "boolean"
+                },
                 "nickname": {
                     "type": "string"
                 },
                 "refresh_token": {
+                    "type": "string"
+                },
+                "require_2fa_setup": {
+                    "description": "Require2FASetup 强制双重验证开启且该用户未绑定:前端引导至绑定流程,\n完成绑定并重新登录后恢复;后端 JWT 中间件同步拦截非白名单接口。",
+                    "type": "boolean"
+                },
+                "ticket": {
                     "type": "string"
                 },
                 "user_id": {
@@ -30239,6 +29826,27 @@
                 }
             }
         },
+        "service.RuleOptimizeRequest": {
+            "type": "object",
+            "properties": {
+                "form_type": {
+                    "description": "FormType 流程绑定的业务类型(CONTRACT/EXPENSE 等,可选,给模型字段语境)",
+                    "type": "string"
+                },
+                "rules": {
+                    "description": "Rules 用户随手写的原始规则,必填",
+                    "type": "string"
+                }
+            }
+        },
+        "service.RuleOptimizeResponse": {
+            "type": "object",
+            "properties": {
+                "output": {
+                    "type": "string"
+                }
+            }
+        },
         "service.SalaryItemRequest": {
             "type": "object",
             "required": [
@@ -30649,6 +30257,19 @@
                     "type": "string"
                 },
                 "remark": {
+                    "type": "string"
+                }
+            }
+        },
+        "service.Setup2FAResponse": {
+            "type": "object",
+            "properties": {
+                "otpauth_url": {
+                    "description": "验证器扫码内容(前端渲染二维码)",
+                    "type": "string"
+                },
+                "secret": {
+                    "description": "验证器 App 可手输的密钥",
                     "type": "string"
                 }
             }
@@ -31152,9 +30773,6 @@
         },
         "service.UpdateConfigRequest": {
             "type": "object",
-            "required": [
-                "name"
-            ],
             "properties": {
                 "group": {
                     "type": "string"
@@ -31163,6 +30781,7 @@
                     "type": "boolean"
                 },
                 "name": {
+                    "description": "Name 可选:轻量开关类调用(如 kb RAG)只传 value,缺省保留原 Name 不覆盖",
                     "type": "string"
                 },
                 "options": {

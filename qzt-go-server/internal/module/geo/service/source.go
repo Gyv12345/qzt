@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -14,6 +13,7 @@ import (
 
 	model "qzt-go-server/internal/model"
 	geo "qzt-go-server/internal/model/geo"
+	mpmodel "qzt-go-server/internal/model/mp"
 	"qzt-go-server/internal/pkg/douyin"
 	"qzt-go-server/internal/pkg/wxmp"
 	"qzt-go-server/internal/repository"
@@ -118,7 +118,7 @@ func (s *SourceService) UpdateSource(ctx context.Context, id uint, p *SourcePayl
 	m.VideoTaskID = old.VideoTaskID
 	// P18：改稿后旧质检结论作废（内容已变），重置为未质检
 	m.QcStatus = "none"
-	m.QcResult = ""
+	m.QcResult = nil
 	return georepo.NewSourceRepo().Update(ctx, m)
 }
 
@@ -175,32 +175,55 @@ type wechatMPExtra struct {
 // assetHTTPClient 视频下载客户端（大文件放宽超时）。
 var assetHTTPClient = &http.Client{Timeout: 3 * time.Minute}
 
-// newWxmpClient 从 sys_oauth_config 构造公众号客户端（复用第三方登录配置）。
-func newWxmpClient(ctx context.Context) (*wxmp.Client, error) {
-	cfg, err := repository.NewOauthConfigRepo().GetEnabledByProvider(ctx, model.OAuthProviderWechatMP)
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, errors.New("微信服务号未启用，请在「第三方登录配置」中填写 AppID/Secret 并启用")
-		}
-		return nil, fmt.Errorf("读取微信服务号配置失败: %w", err)
+// newWxmpClientFor 用「信源管理→账号管理」里启用的微信账号(sub/srv)凭证构造公众号客户端。
+// 账号管理是信源发布的唯一账号入口(订阅号/服务号 API 同协议);封面 media_id 由客户端
+// 首次推送时自动上传内置封面并缓存,无需配置。
+func newWxmpClientFor(ctx context.Context, acc *mpmodel.Account) (*wxmp.Client, error) {
+	if acc == nil {
+		return nil, errors.New("未指定发布账号")
 	}
-	var extra wechatMPExtra
-	_ = json.Unmarshal([]byte(cfg.Extra), &extra)
-	client := wxmp.NewClient(wxmp.Config{
-		AppID:        cfg.AppID,
-		Secret:       cfg.AppSecret,
-		RedirectURI:  cfg.RedirectURI,
-		TemplateID:   extra.TemplateID,
-		ThumbMediaID: extra.SourceThumbMediaID,
-	})
+	client := wxmp.NewClient(wxmp.Config{AppID: acc.AppID, Secret: acc.AppSecret})
 	if !client.IsConfigured() {
-		return nil, errors.New("微信服务号配置不完整(AppID/Secret 未填写)")
+		return nil, fmt.Errorf("账号「%s」凭证不完整(AppID/Secret 未填写)", acc.Name)
 	}
 	return client, nil
 }
 
+// autoWechatAccount 自动选第一个启用的微信账号(sub 优先于 srv,与每日产线自动推送同口径)。
+func (s *SourceService) autoWechatAccount(ctx context.Context) (*mpmodel.Account, error) {
+	accs, err := repository.NewMpAccountRepo().ListEnabled(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("读取账号失败: %w", err)
+	}
+	var srv *mpmodel.Account
+	for i := range accs {
+		switch accs[i].AccountType {
+		case "sub":
+			return &accs[i], nil
+		case "srv":
+			if srv == nil {
+				srv = &accs[i]
+			}
+		}
+	}
+	if srv != nil {
+		return srv, nil
+	}
+	return nil, errors.New("没有启用的微信账号:请到「信源管理→账号管理」新建公众号/服务号并启用")
+}
+
 // PushToDraft 把图文稿推送进公众号草稿箱（Markdown → 内联样式 HTML → draft/add）。
+// 账号取第一个启用的微信账号(每日产线 AutoPush 自动推送同口径);指定账号用 PublishToPlatforms。
 func (s *SourceService) PushToDraft(ctx context.Context, id uint) (*geo.GeoSource, error) {
+	acc, err := s.autoWechatAccount(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return s.pushWechatDraft(ctx, id, acc)
+}
+
+// pushWechatDraft 用指定微信账号推草稿箱(投稿前过质检门禁)。
+func (s *SourceService) pushWechatDraft(ctx context.Context, id uint, acc *mpmodel.Account) (*geo.GeoSource, error) {
 	src, err := s.GetSource(ctx, id)
 	if err != nil {
 		return nil, err
@@ -215,7 +238,7 @@ func (s *SourceService) PushToDraft(ctx context.Context, id uint) (*geo.GeoSourc
 	if src.QcStatus == "blocked" {
 		return nil, fmt.Errorf("稿件质检未通过（blocked），暂不可推送；请按质检建议改稿后重新质检")
 	}
-	client, err := newWxmpClient(ctx)
+	client, err := newWxmpClientFor(ctx, acc)
 	if err != nil {
 		return nil, err
 	}
@@ -243,6 +266,110 @@ func (s *SourceService) PushToDraft(ctx context.Context, id uint) (*geo.GeoSourc
 	return src, nil
 }
 
+// PlatformPublishResult 多账号发布单平台结果(部分失败不影响其余账号)。
+type PlatformPublishResult struct {
+	AccountID   uint   `json:"account_id"`
+	AccountName string `json:"account_name"`
+	Platform    string `json:"platform"` // sub/srv/douyin/xhs
+	OK          bool   `json:"ok"`
+	SourceID    uint   `json:"source_id"` // 直接推送=母稿 ID;跨平台=变体稿 ID
+	ItemID      string `json:"item_id"`   // 抖音图文 item_id
+	Error       string `json:"error,omitempty"`
+}
+
+// PublishToPlatforms 把稿件发布到多个账号(可跨渠道多选,一次请求逐账号分发):
+//   - sub/srv:微信草稿箱(账号管理所选公众号/服务号);
+//   - douyin:先按抖音体裁生成变体稿,再用授权账号的 token 发布图文(封面用内置默认封面;
+//     开放平台「图文发布」能力未申请时抖音 API 返回权限错误并透出给前端);
+//   - xhs:预留分支(账号已可配置;笔记发布接入待开放平台能力开通)。
+// 跨渠道发布自动生成对应平台变体稿(每平台一条稿件记录,状态独立可追踪)。
+func (s *SourceService) PublishToPlatforms(ctx context.Context, id uint, accountIDs []uint) ([]*PlatformPublishResult, error) {
+	src, err := s.GetSource(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	if src.ContentType != "article" {
+		return nil, errors.New("仅图文稿支持多账号发布")
+	}
+	if strings.TrimSpace(src.ContentMd) == "" {
+		return nil, errors.New("稿件正文为空")
+	}
+	if src.QcStatus == "blocked" {
+		return nil, fmt.Errorf("稿件质检未通过（blocked），暂不可发布；请按质检建议改稿后重新质检")
+	}
+	if len(accountIDs) == 0 {
+		return nil, errors.New("请至少选择一个发布账号")
+	}
+	results := make([]*PlatformPublishResult, 0, len(accountIDs))
+	for _, aid := range accountIDs {
+		acc, aerr := repository.NewMpAccountRepo().GetByID(ctx, aid)
+		if aerr != nil {
+			results = append(results, &PlatformPublishResult{AccountID: aid, Platform: "?", Error: "账号不存在"})
+			continue
+		}
+		res := &PlatformPublishResult{AccountID: acc.ID, AccountName: acc.Name, Platform: acc.AccountType}
+		switch acc.AccountType {
+		case "sub", "srv":
+			pushed, perr := s.pushWechatDraft(ctx, id, acc)
+			if perr != nil {
+				res.Error = perr.Error()
+			} else {
+				res.OK = true
+				res.SourceID = pushed.ID
+			}
+		case "douyin":
+			variant, verr := s.publishDouyinArticle(ctx, src, acc)
+			if verr != nil {
+				res.Error = verr.Error()
+			} else {
+				res.OK = true
+				res.SourceID = variant.ID
+				res.ItemID = variant.PublishID
+			}
+		case "xhs":
+			res.Error = "小红书笔记发布待开放平台能力开通后接入(账号已可配置,授权与发布为下一迭代)"
+		default:
+			res.Error = "未知账号类型: " + acc.AccountType
+		}
+		results = append(results, res)
+	}
+	return results, nil
+}
+
+// publishDouyinArticle 为稿件生成抖音体裁变体稿并用授权账号发布图文。
+func (s *SourceService) publishDouyinArticle(ctx context.Context, src *geo.GeoSource, acc *mpmodel.Account) (*geo.GeoSource, error) {
+	variant, err := s.GenerateVariant(ctx, src.ID, "douyin")
+	if err != nil {
+		return nil, fmt.Errorf("生成抖音变体稿失败: %w", err)
+	}
+	dyAccs, err := georepo.NewPlatformAccountRepo().ListEnabled(ctx, "douyin")
+	if err != nil || len(dyAccs) == 0 {
+		return nil, errors.New("抖音尚未授权账号:请先在信源库完成抖音账号授权(需开放平台应用+「图文发布」能力)")
+	}
+	dyAcc := dyAccs[0]
+	if time.Time(dyAcc.ExpiresAt).IsZero() == false && time.Time(dyAcc.ExpiresAt).Before(time.Now()) {
+		return nil, errors.New("抖音授权已过期:请重新授权账号")
+	}
+	dclient, err := newDouyinClient(ctx)
+	if err != nil {
+		return nil, err
+	}
+	imageID, err := dclient.UploadImage(ctx, dyAcc.AccessToken, dyAcc.OpenID, "cover.png", wxmp.DefaultCover())
+	if err != nil {
+		return nil, err
+	}
+	itemID, err := dclient.CreateImageItem(ctx, dyAcc.AccessToken, dyAcc.OpenID, []string{imageID}, variant.Title, src.Digest)
+	if err != nil {
+		return nil, err
+	}
+	variant.PublishID = itemID
+	variant.Status = "published"
+	if err := georepo.NewSourceRepo().Update(ctx, variant, "publish_id", "status"); err != nil {
+		return nil, err
+	}
+	return variant, nil
+}
+
 // PublishNow 对已进草稿箱的稿件提交 API 直接发布（freepublish，仅认证账号）。
 func (s *SourceService) PublishNow(ctx context.Context, id uint) (*geo.GeoSource, error) {
 	src, err := s.GetSource(ctx, id)
@@ -252,7 +379,11 @@ func (s *SourceService) PublishNow(ctx context.Context, id uint) (*geo.GeoSource
 	if src.MediaID == "" {
 		return nil, errors.New("稿件尚未推送草稿箱，请先推送")
 	}
-	client, err := newWxmpClient(ctx)
+	acc, err := s.autoWechatAccount(ctx)
+	if err != nil {
+		return nil, err
+	}
+	client, err := newWxmpClientFor(ctx, acc)
 	if err != nil {
 		return nil, err
 	}
@@ -277,7 +408,11 @@ func (s *SourceService) RefreshPublish(ctx context.Context, id uint) (*geo.GeoSo
 	if src.PublishID == "" {
 		return nil, errors.New("稿件没有发布任务，请先「直接发布」")
 	}
-	client, err := newWxmpClient(ctx)
+	acc, err := s.autoWechatAccount(ctx)
+	if err != nil {
+		return nil, err
+	}
+	client, err := newWxmpClientFor(ctx, acc)
 	if err != nil {
 		return nil, err
 	}

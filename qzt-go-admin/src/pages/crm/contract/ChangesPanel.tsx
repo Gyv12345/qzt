@@ -4,8 +4,8 @@ import { PlusOutlined } from '@ant-design/icons'
 import { ModalForm, ProFormDatePicker, ProFormDigit, ProFormTextArea } from '@ant-design/pro-components'
 import type { Dayjs } from 'dayjs'
 import { createContractChange, listContractChanges } from '../../../services/crm'
+import { useMoney } from '../../../utils/format'
 import type { CrmContract, CrmContractChange } from '../../../types/crm'
-import { money } from './constants'
 
 /** 仅已签订/执行中的合同允许发起变更(金额/结束日期) */
 const CHANGEABLE_STAGES = ['SIGNED', 'EXECUTING']
@@ -25,6 +25,7 @@ interface ChangeFormValues {
 /** 合同变更记录面板:变更时间线列表 + 发起变更入口 */
 export default function ChangesPanel({ contract, onChanged }: ChangesPanelProps) {
   const { message } = App.useApp()
+  const money = useMoney()
   const [changes, setChanges] = useState<CrmContractChange[]>([])
   const [loading, setLoading] = useState(false)
   const [modalOpen, setModalOpen] = useState(false)

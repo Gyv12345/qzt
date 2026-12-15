@@ -40,6 +40,7 @@ import type {
   CrmProductPayload,
 } from '../../../types/crm'
 import { pageIndexColumn } from '../../../components/IndexTag'
+import { useMoney } from '../../../utils/format'
 
 /** 商品分类选择节点:value 直接用叶子 name(category 字段存名字字符串) */
 type ProductCatOption = {
@@ -81,6 +82,7 @@ interface ProductFormValues {
 
 export default function ProductPage() {
   const { message } = App.useApp()
+  const money = useMoney()
   const actionRef = useRef<ActionType>(null)
 
   // 产品新增/编辑
@@ -240,14 +242,14 @@ export default function ProductPage() {
       dataIndex: 'standard_price',
       search: false,
       width: 100,
-      render: (_, r) => (r.standard_price ? `¥${r.standard_price}` : '-'),
+      render: (_, r) => (r.standard_price ? money(r.standard_price) : '-'),
     },
     {
       title: '成本价',
       dataIndex: 'cost_price',
       search: false,
       width: 100,
-      render: (_, r) => (r.cost_price ? `¥${r.cost_price}` : '-'),
+      render: (_, r) => (r.cost_price ? money(r.cost_price) : '-'),
     },
     {
       title: '状态',

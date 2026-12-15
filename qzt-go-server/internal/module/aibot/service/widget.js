@@ -46,6 +46,15 @@
     ".m.bot{background:#fff;border:1px solid #e5e7eb;align-self:flex-start;border-top-left-radius:4px}",
     ".m.me{background:#2563eb;color:#fff;align-self:flex-end;border-top-right-radius:4px}",
     ".m.typing::after{content:'…';animation:blink 1s infinite}",
+    // markdown 渲染态:结构标签布局(白空格关闭,换行交给 <p>/<li>)
+    ".m.bot.md{white-space:normal}",
+    ".m.bot.md h5{margin:6px 0 3px;font-size:13px}",
+    ".m.bot.md p{margin:0 0 4px}",
+    ".m.bot.md p:last-child{margin-bottom:0}",
+    ".m.bot.md ul,.m.bot.md ol{margin:0 0 4px;padding-left:18px}",
+    ".m.bot.md li{margin:0 0 2px}",
+    ".m.bot.md code{background:#eef1f4;padding:0 4px;border-radius:4px;font-size:12px}",
+    ".m.bot.md a{color:#2563eb}",
     "@keyframes blink{50%{opacity:.3}}",
     ".quick{display:flex;gap:6px;flex-wrap:wrap;padding:0 12px 8px;flex:none}",
     ".quick button{font-size:12px;padding:4px 10px;border:1px solid #d1d5db;border-radius:14px;background:#fff;color:#374151;cursor:pointer}",
@@ -103,10 +112,55 @@
   function addMsg(role, text) {
     var el = document.createElement("div");
     el.className = "m " + (role === "me" ? "me" : "bot");
-    el.textContent = text; // textContent 渲染:不信任任何 HTML
+    el.textContent = text || ""; // 先纯文本(打字机逐字期);AI 回复在 typeOut 结束后切换 md 渲染
     msgs.appendChild(el);
     msgs.scrollTop = msgs.scrollHeight;
     return el;
+  }
+
+  // ── 极简安全 Markdown 渲染:先整体 HTML 转义,再只生成受控标签 ──
+  // 支持标题(#~######)/无序与有序列表(含中文顿号序号)/**加粗**/`行内代码`/http(s) 链接;
+  // 链接仅放行 http(s) 协议,其余一律不生成 <a>,杜绝 javascript: 注入。
+  function escapeHtml(s) {
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+  function mdInline(s) {
+    return s
+      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+      .replace(/`([^`]+)`/g, "<code>$1</code>")
+      .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,
+        '<a href="$2" target="_blank" rel="noopener noreferrer nofollow">$1</a>');
+  }
+  function mdToSafeHtml(text) {
+    var lines = escapeHtml(text).split(/\r?\n/);
+    var out = [];
+    var list = null; // null | "ul" | "ol"
+    function closeList() {
+      if (list) { out.push("</" + list + ">"); list = null; }
+    }
+    for (var i = 0; i < lines.length; i++) {
+      var l = lines[i];
+      var hm = l.match(/^#{1,6}\s+(.*)$/);
+      if (hm) { closeList(); out.push("<h5>" + mdInline(hm[1]) + "</h5>"); continue; }
+      var ul = l.match(/^\s*[-*]\s+(.*)$/);
+      if (ul) {
+        if (list !== "ul") { closeList(); out.push("<ul>"); list = "ul"; }
+        out.push("<li>" + mdInline(ul[1]) + "</li>");
+        continue;
+      }
+      var ol = l.match(/^\s*\d+[.、]\s+(.*)$/);
+      if (ol) {
+        if (list !== "ol") { closeList(); out.push("<ol>"); list = "ol"; }
+        out.push("<li>" + mdInline(ol[1]) + "</li>");
+        continue;
+      }
+      closeList();
+      if (l.trim() === "") continue;
+      out.push("<p>" + mdInline(l) + "</p>");
+    }
+    closeList();
+    return out.join("");
   }
 
   QUICK.forEach(function (q) {
@@ -191,7 +245,8 @@
     xhr.send(JSON.stringify({ message: q, vid: VID }));
   }
 
-  // typeOut 打字机动画:整段回复逐字显示(服务端非流式,观感对齐)
+  // typeOut 打字机动画:整段回复逐字显示(服务端非流式,观感对齐);
+  // 打完切换 markdown 渲染(先全量转义再生成受控结构标签,见 mdToSafeHtml)。
   function typeOut(el, text) {
     var chars = Array.from(text);
     var i = 0;
@@ -200,7 +255,11 @@
       el.textContent += chars.slice(i, i + step).join("");
       i += step;
       msgs.scrollTop = msgs.scrollHeight;
-      if (i >= chars.length) clearInterval(timer);
+      if (i >= chars.length) {
+        clearInterval(timer);
+        el.classList.add("md");
+        el.innerHTML = mdToSafeHtml(text);
+      }
     }, 24);
   }
 

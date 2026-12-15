@@ -30,6 +30,24 @@ export interface LoginResult {
   user_id: number
   username: string
   nickname: string
+  /** 2FA 两段式:账密通过等待动态码(本次无 token) */
+  need_2fa?: boolean
+  /** 2FA 两段式票据(调 /system/auth/login/2fa 用) */
+  ticket?: string
+  /** 强制双重验证:已登录受限会话,前端引导完成绑定 */
+  require_2fa_setup?: boolean
+}
+
+/** 2FA 绑定准备结果(secret/otpauth_url 仅本响应一次性展示) */
+export interface Setup2FAResult {
+  secret: string
+  otpauth_url: string
+}
+
+/** 登录图形验证码 */
+export interface CaptchaResult {
+  captcha_id: string
+  image: string
 }
 
 export interface SysAPI {
@@ -73,6 +91,8 @@ export interface SysUser {
   employee?: EmployeeBrief | null
   created_at: string
   updated_at: string
+  /** 2FA 双因素:1=已开启(登录需验证器动态码) */
+  totp_enabled?: number
 }
 
 /** 用户简表(GET /system/users/options,仅登录无 RBAC,不含邮箱/手机等敏感字段) */
@@ -395,6 +415,12 @@ export interface PublicSettings {
   watermark_enabled: boolean
   /** 水印字色透明度(0.01~0.30) */
   watermark_opacity: number
+  /** AI 审批节点全局开关 */
+  ai_approval_enabled?: boolean
+  /** 强制双重验证全局开关 */
+  twofa_required?: boolean
+  /** AI 助手全局开关(悬浮球显隐;缺省视为开启由组件 /api/ai/models 兜底) */
+  ai_chat_enabled?: boolean
 }
 
 export interface LoginLogQuery extends PageParams {

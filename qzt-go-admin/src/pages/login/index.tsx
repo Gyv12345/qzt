@@ -5,12 +5,17 @@ import { DingtalkOutlined, WechatOutlined } from '@ant-design/icons'
 import { QRCodeSVG } from 'qrcode.react'
 import { useNavigate } from 'react-router-dom'
 import {
+  enable2FA,
   fetchPublicConfigs,
   fetchUserInfo,
+  getCaptcha,
   getWecomLoginQrcode,
   listEnabledOauth,
   login,
+  login2FA,
+  logout,
   pollWecomLoginStatus,
+  setup2FA,
 } from '../../services/auth'
 import { useAuthStore } from '../../stores/auth'
 import type { LoginResult } from '../../types'
@@ -24,6 +29,8 @@ import './login.css'
 interface LoginForm {
   username: string
   password: string
+  /** 验证码输入(开关开启时展示) */
+  captcha_code?: string
   remember?: boolean
 }
 
@@ -78,6 +85,25 @@ export default function Login() {
   const [beian, setBeian] = useState('')
   const rememberedUsername = localStorage.getItem(REMEMBER_KEY) ?? ''
 
+  // 登录安全:图形验证码(全局开关)+ 2FA 两段式(账密通过 → 输验证器动态码)
+  const [captchaEnabled, setCaptchaEnabled] = useState(false)
+  const [captcha, setCaptcha] = useState<{ captcha_id: string; image: string } | null>(null)
+  const [twofa, setTwofa] = useState<{ ticket: string; username: string } | null>(null)
+  const [twofaCode, setTwofaCode] = useState('')
+  const [twofaLoading, setTwofaLoading] = useState(false)
+  const [trustDevice, setTrustDevice] = useState(true)
+  // 强制双重验证:全局开关开启且用户未绑定 → 登录后必须完成绑定才能使用系统
+  const [requireSetup, setRequireSetup] = useState<{ username: string } | null>(null)
+  const [setup, setSetup] = useState<{ secret: string; otpauth_url: string } | null>(null)
+  const [setupCode, setSetupCode] = useState('')
+  const [setupLoading, setSetupLoading] = useState(false)
+
+  const refreshCaptcha = () => {
+    getCaptcha()
+      .then(setCaptcha)
+      .catch(() => setCaptcha(null))
+  }
+
   // 第三方扫码登录渠道(登录卡内切换展示;企微出码轮询,钉钉/飞书跳平台扫码页)
   const [providers, setProviders] = useState<string[]>([])
   const [scanOpen, setScanOpen] = useState(false)
@@ -100,6 +126,11 @@ export default function Login() {
       if (cfg.logo_url) setLogoUrl(cfg.logo_url)
       setIcp(cfg.icp_beian || '')
       setBeian(cfg.public_security_beian || '')
+      // 登录验证码开关(is_public 配置;开启时展示并预取一张)
+      if (cfg['system.login.captcha.enabled'] === '1') {
+        setCaptchaEnabled(true)
+        refreshCaptcha()
+      }
     })
     listEnabledOauth().then(setProviders)
     return () => stopPolling()
@@ -118,13 +149,86 @@ export default function Login() {
     }
     setLoading(true)
     try {
-      await login(values.username.trim(), values.password)
+      const res = await login({
+        username: values.username.trim(),
+        password: values.password,
+        ...(captchaEnabled ? { captcha_id: captcha?.captcha_id ?? '', captcha_code: values.captcha_code ?? '' } : {}),
+      })
+      if (res.need_2fa) {
+        // 两段式:账密通过,切换到验证器动态码输入
+        setTwofa({ ticket: res.ticket ?? '', username: values.username.trim() })
+        setErrText('')
+        return
+      }
+      if (res.require_2fa_setup) {
+        // 强制双重验证:已登录(受限会话),就地完成绑定
+        setRequireSetup({ username: values.username.trim() })
+        setErrText('')
+        startSetup()
+        return
+      }
       await fetchUserInfo()
       navigate('/', { replace: true })
     } catch (e) {
       setErrText(e instanceof Error ? e.message : '登录失败')
+      // 验证码一次性消费:失败后换新图
+      if (captchaEnabled) refreshCaptcha()
     } finally {
       setLoading(false)
+    }
+  }
+
+  // 强制绑定:生成密钥(受限会话内)
+  const startSetup = () => {
+    setSetupLoading(true)
+    setup2FA()
+      .then(setSetup)
+      .catch((e) => setErrText(e instanceof Error ? e.message : '生成绑定密钥失败'))
+      .finally(() => setSetupLoading(false))
+  }
+
+  // 强制绑定:确认开启(开启即踢下线,回到登录页重新走 2FA 登录)
+  const onEnable = async () => {
+    if (!setup) return
+    if (!/^\d{6}$/.test(setupCode.trim())) {
+      setErrText('请输入 6 位动态码')
+      return
+    }
+    setSetupLoading(true)
+    try {
+      await enable2FA(setup.secret, setupCode.trim())
+      message.success('双重验证已开启,请重新登录')
+      await logout()
+      setRequireSetup(null)
+      setSetup(null)
+      setSetupCode('')
+    } catch (e) {
+      setErrText(e instanceof Error ? e.message : '绑定失败')
+      setSetup(null)
+    } finally {
+      setSetupLoading(false)
+    }
+  }
+
+  // 2FA 动态码提交(两段式第二段)
+  const onTwofaSubmit = async () => {
+    if (!twofa) return
+    if (!/^\d{6}$/.test(twofaCode.trim())) {
+      setErrText('请输入 6 位动态码')
+      return
+    }
+    setErrText('')
+    setTwofaLoading(true)
+    try {
+      await login2FA(twofa.ticket, twofaCode.trim(), trustDevice)
+      await fetchUserInfo()
+      navigate('/', { replace: true })
+    } catch (e) {
+      setErrText(e instanceof Error ? e.message : '二次验证失败')
+      setTwofa(null) // 票据一次性消费,验码失败需重新走账密
+      setTwofaCode('')
+    } finally {
+      setTwofaLoading(false)
     }
   }
 
@@ -272,7 +376,95 @@ export default function Login() {
           </div>
           <div className="login-form-sub">请使用企业账号登录工作台</div>
 
-          {!scanOpen ? (
+          {requireSetup ? (
+            // 强制双重验证:系统开启后未绑定用户就地完成绑定(受限会话,绑定前无法使用系统)
+            <>
+              <div className={errText ? 'login-err show' : 'login-err'} role="alert">
+                {errText}
+              </div>
+              <div style={{ textAlign: 'center', padding: '8px 0 12px' }}>
+                <div style={{ fontSize: 14, marginBottom: 4 }}>
+                  系统已强制开启<b>双重验证</b>
+                </div>
+                <div style={{ fontSize: 12, color: 'var(--ant-color-text-tertiary)' }}>
+                  账号 <b>{requireSetup.username}</b> 尚未绑定验证器,请扫码(或手输密钥)绑定并输入动态码完成设置
+                </div>
+              </div>
+              {setupLoading && <div style={{ textAlign: 'center', padding: 16 }}><Spin /></div>}
+              {setup && !setupLoading && (
+                <div style={{ textAlign: 'center' }}>
+                  <QRCodeSVG value={setup.otpauth_url} size={170} style={{ margin: '8px auto' }} />
+                  <div style={{ fontSize: 12, color: 'var(--ant-color-text-tertiary)', margin: '8px 0' }}>
+                    无法扫码时手动输入密钥
+                  </div>
+                  <Input
+                    value={setup.secret}
+                    readOnly
+                    size="small"
+                    style={{ maxWidth: 260, marginBottom: 12, fontFamily: 'monospace' }}
+                  />
+                  <Input
+                    placeholder="输入验证器中的 6 位动态码"
+                    maxLength={6}
+                    value={setupCode}
+                    onChange={(e) => setSetupCode(e.target.value.replace(/\D/g, ''))}
+                    onPressEnter={onEnable}
+                    style={{ marginBottom: 12, textAlign: 'center', letterSpacing: 6 }}
+                  />
+                  <Button type="primary" block size="large" style={{ height: 42 }} loading={setupLoading} onClick={onEnable}>
+                    完成绑定
+                  </Button>
+                </div>
+              )}
+            </>
+          ) : twofa ? (
+            // 2FA 两段式:账密已通过,输入验证器动态码
+            <>
+              <div className={errText ? 'login-err show' : 'login-err'} role="alert">
+                {errText}
+              </div>
+              <div style={{ textAlign: 'center', padding: '8px 0 16px' }}>
+                <div style={{ fontSize: 14, marginBottom: 4 }}>
+                  账号 <b>{twofa.username}</b> 已开启双重验证
+                </div>
+                <div style={{ fontSize: 12, color: 'var(--ant-color-text-tertiary)' }}>
+                  请输入验证器 App 中的 6 位动态码
+                </div>
+              </div>
+              <Input
+                size="large"
+                placeholder="6 位动态码"
+                maxLength={6}
+                value={twofaCode}
+                onChange={(e) => setTwofaCode(e.target.value.replace(/\D/g, ''))}
+                onPressEnter={onTwofaSubmit}
+                style={{ textAlign: 'center', letterSpacing: 6, marginBottom: 16 }}
+                autoFocus
+              />
+              <Checkbox
+                checked={trustDevice}
+                onChange={(e) => setTrustDevice(e.target.checked)}
+                style={{ marginBottom: 12 }}
+              >
+                这台设备 30 天内不再验证
+              </Checkbox>
+              <Button type="primary" block size="large" style={{ height: 42 }} loading={twofaLoading} onClick={onTwofaSubmit}>
+                验证并登录
+              </Button>
+              <Button
+                type="text"
+                block
+                style={{ marginTop: 8 }}
+                onClick={() => {
+                  setTwofa(null)
+                  setTwofaCode('')
+                  setErrText('')
+                }}
+              >
+                返回账号登录
+              </Button>
+            </>
+          ) : !scanOpen ? (
             <>
               <div className={errText ? 'login-err show' : 'login-err'} role="alert">
                 {errText}
@@ -285,9 +477,27 @@ export default function Login() {
                 <Form.Item name="username" rules={[{ required: true, message: '请输入账号' }]} style={{ marginBottom: 16 }}>
                   <Input placeholder="账号" autoComplete="username" />
                 </Form.Item>
-                <Form.Item name="password" rules={[{ required: true, message: '请输入密码' }]} style={{ marginBottom: 4 }}>
+                <Form.Item name="password" rules={[{ required: true, message: '请输入密码' }]} style={{ marginBottom: captchaEnabled ? 12 : 4 }}>
                   <Input.Password placeholder="密码" autoComplete="current-password" />
                 </Form.Item>
+                {captchaEnabled && (
+                  <Form.Item name="captcha_code" rules={[{ required: true, message: '请输入验证码' }]} style={{ marginBottom: 4 }}>
+                    <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                      <Input placeholder="验证码" maxLength={4} autoComplete="off" style={{ flex: 1 }} />
+                      {captcha ? (
+                        <img
+                          src={captcha.image}
+                          alt="验证码"
+                          title="点击刷新"
+                          style={{ height: 38, borderRadius: 6, cursor: 'pointer', border: '1px solid var(--ant-color-border)' }}
+                          onClick={refreshCaptcha}
+                        />
+                      ) : (
+                        <span style={{ fontSize: 12, color: 'var(--ant-color-text-tertiary)' }}>加载中…</span>
+                      )}
+                    </div>
+                  </Form.Item>
+                )}
                 <div className="login-aux">
                   <Form.Item name="remember" valuePropName="checked" noStyle>
                     <Checkbox>记住登录</Checkbox>

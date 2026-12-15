@@ -15,6 +15,7 @@ import { pushApproval } from '../../services/approval'
 import FormSheet from '../../components/FormSheet'
 import ContractFormSheet from '../../components/ContractFormSheet'
 import { PAYMENT_METHODS, PAYMENT_PLAN_STATUS, type CrmContract, type PaymentPlan, type PaymentRecord, type PaymentSummary } from '../../types/crm'
+import { money } from '../../utils/money'
 
 const STAGE_TEXT: Record<string, string> = {
   DRAFT: '草稿',
@@ -37,8 +38,6 @@ const APPROVAL_TEXT: Record<string, string> = {
 }
 
 const toAmount = (v?: string) => Number(v || '0')
-const formatAmount = (v?: string) =>
-  toAmount(v).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 function Row({ label, value }: { label: string; value: React.ReactNode }) {
   return (
@@ -184,13 +183,13 @@ export default function ContractDetail() {
           <div>
             <div style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>合同总额</div>
             <div style={{ fontSize: 26, fontWeight: 700, color: 'var(--text)', marginTop: 2 }}>
-              ¥{formatAmount(data.total_amount)}
+              {money(data.total_amount)}
             </div>
           </div>
           <div style={{ textAlign: 'right' }}>
             <div style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>已回款</div>
             <div style={{ fontSize: 18, fontWeight: 600, color: 'var(--success)', marginTop: 2 }}>
-              ¥{formatAmount(data.received_amount)}
+              {money(data.received_amount)}
             </div>
           </div>
         </div>
@@ -237,7 +236,7 @@ export default function ContractDetail() {
               style={{ display: 'flex', alignItems: 'center', padding: '10px 0', borderBottom: '1px solid var(--divider)', fontSize: 14 }}
             >
               <span style={{ flex: 1 }}>{p.plan_date?.slice(0, 10)}</span>
-              <span style={{ flex: 1, textAlign: 'right' }}>¥{Number(p.plan_amount).toLocaleString()}</span>
+              <span style={{ flex: 1, textAlign: 'right' }}>{money(p.plan_amount)}</span>
               <span style={{ width: 56, textAlign: 'right' }}>
                 <Tag color={PAYMENT_PLAN_STATUS[p.status]?.color || 'default'} fill="outline">
                   {PAYMENT_PLAN_STATUS[p.status]?.text || '-'}
@@ -270,7 +269,7 @@ export default function ContractDetail() {
             >
               <span style={{ flex: 1 }}>{r.received_date?.slice(0, 10)}</span>
               <span style={{ flex: 1, textAlign: 'right', color: 'var(--success)' }}>
-                ¥{Number(r.amount).toLocaleString()}
+                {money(r.amount)}
               </span>
               <span style={{ width: 110, textAlign: 'right', color: 'var(--text-tertiary)', fontSize: 12 }}>
                 {r.method || '-'}

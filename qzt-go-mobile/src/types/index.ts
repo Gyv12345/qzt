@@ -30,6 +30,12 @@ export interface LoginResult {
   user_id: number
   username: string
   nickname: string
+  /** 2FA 两段式:账密通过等待动态码(本次无 token) */
+  need_2fa?: boolean
+  /** 2FA 两段式票据(调 /system/auth/login/2fa 用) */
+  ticket?: string
+  /** 强制双重验证:已登录受限会话,需在电脑端完成绑定 */
+  require_2fa_setup?: boolean
 }
 
 export interface SysAPI {

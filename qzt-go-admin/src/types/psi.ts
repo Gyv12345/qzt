@@ -130,6 +130,8 @@ export interface PsiSalesOrder {
   id: number
   order_no: string
   customer_id: number
+  /** 关联 CRM 合同 */
+  contract_id?: number | null
   warehouse_id: number
   order_date: string
   total_quantity: string
@@ -165,6 +167,8 @@ export interface PsiSalesOrderItem {
 /** 创建销售单请求 */
 export interface PsiSalesOrderPayload {
   customer_id: number
+  /** 关联 CRM 合同(合同转销售单带入) */
+  contract_id?: number
   warehouse_id: number
   order_date?: string
   discount_amount?: number

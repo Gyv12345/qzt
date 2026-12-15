@@ -28,11 +28,11 @@ func NewAuditLogService() *AuditLogService {
 
 // AuditEntry 一条审计记录(跨模块埋点入口的参数载体)。
 type AuditEntry struct {
-	UserID   *uint  // 操作人用户ID(免登录场景为 nil)
-	Username string // 操作人用户名(冗余)
-	Action   string // upload/download/screenshot
-	Detail   string // 文件名/对象/来源场景
-	IP       string // 客户端IP
+	UserID    *uint  // 操作人用户ID(免登录场景为 nil)
+	Username  string // 操作人用户名(冗余)
+	Action    string // upload/download/screenshot
+	Detail    string // 文件名/对象/来源场景
+	IP        string // 客户端IP
 	UserAgent string
 }
 

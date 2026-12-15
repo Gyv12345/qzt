@@ -20,6 +20,8 @@ export interface LeadQuery extends PageParams {
   /** 公海筛选:PUBLIC=公海 PRIVATE=私海 不传=默认(走数据权限) */
   pool_filter?: string
   pool_id?: number
+  /** 已转化过滤:'1'=只看已转换(status=3) '0'=排除已转换 不传=不过滤 */
+  converted?: string
 }
 
 export const listLeads = (params?: LeadQuery) =>

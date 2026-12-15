@@ -10,7 +10,7 @@ import type { MpAccount, MpArticle, MpMenuItem, MpMenuState } from '../types/mp'
 
 export interface MpAccountPayload {
   name: string
-  account_type: 'sub' | 'srv'
+  account_type: 'sub' | 'srv' | 'douyin' | 'xhs'
   app_id: string
   /** 更新时留空表示不修改(后端按 **** 开头识别) */
   app_secret?: string
@@ -87,6 +87,14 @@ export const pushArticleDraft = (
     `/mp/articles/${id}/push-draft`,
     undefined,
     { silent: true, timeout: PUSH_DRAFT_TIMEOUT },
+  )
+
+/** 同步公众号已群发图文(永久素材库;account_id 缺省同步全部启用公众号)。静默模式 */
+export const syncPublishedArticles = (accountId?: number): Promise<{ fetched: number; inserted: number; skipped: number; message: string }> =>
+  request.post<unknown, { fetched: number; inserted: number; skipped: number; message: string }>(
+    '/mp/articles/sync-published',
+    accountId ? { account_id: accountId } : undefined,
+    { silent: true, timeout: 60000 },
   )
 
 // ---------- 自定义菜单 ----------

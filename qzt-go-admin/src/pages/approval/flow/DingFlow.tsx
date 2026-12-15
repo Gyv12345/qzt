@@ -28,6 +28,7 @@ import {
 import dayjs from 'dayjs'
 import type { Edge, Node } from '@xyflow/react'
 import UserSelect from '../../../components/UserSelect'
+import { runAiRuleOptimize } from '../../../services/ai'
 import { getApprovalFlow, getFormFields, saveApprovalFlowDesign } from '../../../services/approval'
 import type { ApprovalFlowDetail, FormField, FormFieldType, SaveDesignRequest } from '../../../types/approval'
 import { genNumber, validateDesignGraph, type ApprovalNodeData } from './graphShared'
@@ -1077,6 +1078,7 @@ function DingNodeDrawer({
   onCondition,
   onAIConfig,
 }: DingNodeDrawerProps) {
+  const { message } = App.useApp()
   const isCondition = node?.nodeType === 'CONDITION'
   const fieldMap = useMemo(() => new Map(fields.map((f) => [f.key, f])), [fields])
   const fieldGroups = useMemo(() => {
@@ -1097,6 +1099,26 @@ function DingNodeDrawer({
   const emptyAction = (approverCfg.empty_approver_action as string) || 'AUTO_PASS'
   const condCfg = parseCondition(node?.conditionConfig)
   const aiCfg = parseAIConfig(node?.aiConfig)
+  const [aiOptLoading, setAiOptLoading] = useState(false)
+
+  const optimizeRules = async () => {
+    if (!node) return
+    const cur = parseAIConfig(node.aiConfig)
+    if (!cur.rules.trim()) {
+      message.warning('请先写下原始规则,再让 AI 优化')
+      return
+    }
+    setAiOptLoading(true)
+    try {
+      const res = await runAiRuleOptimize({ rules: cur.rules })
+      onAIConfig({ ...cur, rules: res.output })
+      message.success('规则已优化,请核对后保存')
+    } catch (e) {
+      message.error(e instanceof Error ? e.message : 'AI 优化失败,请稍后重试')
+    } finally {
+      setAiOptLoading(false)
+    }
+  }
 
   const updateAIConfig = (patch: Partial<AIConfig>) => {
     if (!node) return
@@ -1241,9 +1263,23 @@ function DingNodeDrawer({
                 <Input.TextArea
                   rows={4}
                   value={aiCfg.rules}
-                  placeholder="如:年假天数不超过剩余年假余额,且工作交接已完成,则通过;否则拒绝"
+                  placeholder="如:年假天数不超过剩余年假余额,且工作交接已完成,则通过;否则拒绝。可用「AI 优化」把随手写的规则改写为规范二值规则"
                   onChange={(e) => updateAIConfig({ rules: e.target.value })}
                 />
+                <Button
+                  size="small"
+                  icon={<RobotOutlined />}
+                  loading={aiOptLoading}
+                  onClick={optimizeRules}
+                  style={{ marginTop: 6 }}
+                >
+                  AI 优化规则
+                </Button>
+                {/转人工|人工审[核批]|需要复核|人工复核/.test(aiCfg.rules) && (
+                  <div style={{ marginTop: 6, padding: '6px 10px', borderRadius: 6, background: 'var(--ant-color-warning-bg)', color: 'var(--ant-color-warning-text-hover)', fontSize: 12, lineHeight: 1.7 }}>
+                    检测到规则含「转人工」类表述:AI 节点现已支持 ESCALATE(转人工)输出,可直接用「AI 优化规则」改写为三值规则;或用条件分支节点按字段路由到大额人工分支。
+                  </div>
+                )}
               </div>
               <div>
                 <div style={{ marginBottom: 6, fontSize: 13, color: 'var(--ant-color-text-secondary)' }}>
@@ -1284,7 +1320,7 @@ function DingNodeDrawer({
                 </div>
               )}
               <div style={{ background: 'var(--ant-color-fill-quaternary)', borderRadius: 8, padding: 10, fontSize: 12, color: 'var(--ant-color-text-secondary)' }}>
-                AI 审批由决策模型按规则自动判断(校准概率);全局开关 approval.ai_enabled 关闭时,本节点一律降级处理。
+                AI 审批由决策模型按规则自动判断(校准概率),支持通过/拒绝/转人工三种输出;需在「系统管理 → AI 模型」启用决策模型档,全局开关 approval.ai_enabled 关闭时本节点一律降级处理。
               </div>
             </>
           )}

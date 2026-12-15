@@ -21,7 +21,7 @@ import type { MpAccount } from '../../../types/mp'
 
 interface AccountFormValues {
   name: string
-  account_type: 'sub' | 'srv'
+  account_type: 'sub' | 'srv' | 'douyin' | 'xhs'
   app_id: string
   /** 编辑模式留空则不修改 */
   app_secret?: string
@@ -29,7 +29,7 @@ interface AccountFormValues {
   enabled: boolean
 }
 
-export default function MpAccountPage() {
+function MpAccountPage() {
   const { message } = App.useApp()
   const actionRef = useRef<ActionType>(null)
   const [form] = Form.useForm<AccountFormValues>()
@@ -48,7 +48,7 @@ export default function MpAccountPage() {
     // app_secret 为脱敏值,编辑时不回填,留空则后端不修改
     form.setFieldsValue({
       name: record.name,
-      account_type: record.account_type,
+      account_type: record.account_type as 'sub' | 'srv' | 'douyin' | 'xhs',
       app_id: record.app_id,
       app_secret: undefined,
       enabled: record.enabled === 1,
@@ -194,11 +194,19 @@ export default function MpAccountPage() {
           rules={[{ required: true, message: '请输入账号名称' }]}
           placeholder="公众号名称,仅后台展示用"
         />
-        <Form.Item name="account_type" label="类型" initialValue="sub" rules={[{ required: true }]}>
+        <Form.Item
+          name="account_type"
+          label="类型"
+          initialValue="sub"
+          rules={[{ required: true }]}
+          extra="订阅号/服务号走微信草稿箱;抖音/小红书为开放平台应用凭证,供稿件库跨渠道发布(抖音还需完成账号授权并申请图文能力)"
+        >
           <Radio.Group
             options={[
               { label: '订阅号', value: 'sub' },
               { label: '服务号', value: 'srv' },
+              { label: '抖音企业应用', value: 'douyin' },
+              { label: '小红书应用', value: 'xhs' },
             ]}
           />
         </Form.Item>
@@ -206,13 +214,13 @@ export default function MpAccountPage() {
           name="app_id"
           label="AppID"
           rules={[{ required: true, message: '请输入 AppID' }]}
-          placeholder="微信公众平台开发者 ID"
+          placeholder="公众号为开发者 ID;抖音/小红书为开放平台 client_key / AppID"
         />
         <ProFormText
           name="app_secret"
           label="AppSecret"
           rules={editing ? [] : [{ required: true, message: '请输入 AppSecret' }]}
-          placeholder={editing ? '留空则不修改' : '微信公众平台开发者密码'}
+          placeholder={editing ? '留空则不修改' : '开发者密码(抖音/小红书为 client_secret / AppSecret)'}
         />
         <Form.Item name="enabled" label="启用" valuePropName="checked">
           <Switch checkedChildren="启用" unCheckedChildren="停用" />
@@ -221,3 +229,6 @@ export default function MpAccountPage() {
     </>
   )
 }
+
+export default MpAccountPage
+export { MpAccountPage as AccountTab }

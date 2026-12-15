@@ -13,6 +13,7 @@ import type { CrmOpportunity, StageDef, StageRecord } from '../../types/crm'
 import { useAuthStore } from '../../stores/auth'
 import OpportunityFormSheet from '../../components/OpportunityFormSheet'
 import FormSheet, { type FormField } from '../../components/FormSheet'
+import { money } from '../../utils/money'
 
 // 本地兜底阶段映射(stage-config 拉取失败时用)
 const STAGE_TEXT: Record<string, string> = {
@@ -31,9 +32,6 @@ const STAGE_COLOR: Record<string, string> = {
   WON: 'success',
   LOST: 'danger',
 }
-
-const formatAmount = (v?: string) =>
-  Number(v || '0').toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 const formatTime = (value?: string | null) => (value ? value.replace('T', ' ').slice(0, 16) : '未记录')
 
@@ -230,7 +228,7 @@ export default function OpportunityDetail() {
         }}
       >
         <div style={{ fontSize: 13, opacity: 0.85 }}>预计金额</div>
-        <div style={{ fontSize: 30, fontWeight: 700, marginTop: 4 }}>¥{formatAmount(data.expected_amount)}</div>
+        <div style={{ fontSize: 30, fontWeight: 700, marginTop: 4 }}>{money(data.expected_amount)}</div>
         {data.probability != null && (
           <div style={{ fontSize: 12, opacity: 0.85, marginTop: 6 }}>成交概率 {data.probability}%</div>
         )}

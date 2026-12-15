@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom'
 import Chart, { barOption } from '../../../components/Chart'
 import { useDictStore } from '../../../stores/dict'
 import { getContractStats } from '../../../services/crm'
+import { useMoney } from '../../../utils/format'
 import type { CrmContractExpiring, CrmContractStats } from '../../../types/crm'
 
 /** 金额字段后端以字符串(decimal)返回 */
@@ -21,6 +22,7 @@ function daysLeftTag(days: number) {
 export default function ContractStatsPage() {
   const navigate = useNavigate()
   const dictLabel = useDictStore((s) => s.label)
+  const money = useMoney()
 
   const [stats, setStats] = useState<CrmContractStats | null>(null)
   const [loading, setLoading] = useState(true)
@@ -69,9 +71,7 @@ export default function ContractStatsPage() {
           <Card bodyStyle={{ padding: '20px 24px' }}>
             <Statistic
               title={<span style={{ fontSize: 13, color: '#8c8c8c' }}>合同总金额</span>}
-              value={toAmount(stats.total_amount)}
-              prefix="¥"
-              precision={2}
+              value={money(stats.total_amount)}
               valueStyle={{ fontWeight: 600, fontSize: 22 }}
             />
           </Card>
@@ -80,9 +80,7 @@ export default function ContractStatsPage() {
           <Card bodyStyle={{ padding: '20px 24px' }}>
             <Statistic
               title={<span style={{ fontSize: 13, color: '#8c8c8c' }}>本月签约</span>}
-              value={toAmount(stats.signed_month_amount)}
-              prefix="¥"
-              precision={2}
+              value={money(stats.signed_month_amount)}
               valueStyle={{ fontWeight: 600, fontSize: 22 }}
             />
           </Card>

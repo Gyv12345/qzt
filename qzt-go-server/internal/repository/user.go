@@ -38,9 +38,10 @@ func (d *UserRepo) GetTokenVersion(ctx context.Context, id uint) (int, error) {
 }
 
 // Update writes only base columns; Roles is managed by SetRoles.
-// ExternalID/IDSource/Username/Remark 由通讯录同步(P32)经 SyncUpdate 专用方法写入。
+// ExternalID/IDSource/Username/Remark 由通讯录同步(P32)经 SyncUpdate 专用方法写入;
+// TOTPSecret/TOTPEnabled 仅由 2FA 自助绑定/解绑与管理员重置三个入口写入。
 func (d *UserRepo) Update(ctx context.Context, user *model.SysUser) error {
-	return d.BaseRepo.Update(ctx, user, "Nickname", "DeptID", "LeaderID", "Email", "Phone", "Avatar", "Status", "Password", "TokenVersion", "WecomUserID")
+	return d.BaseRepo.Update(ctx, user, "Nickname", "DeptID", "LeaderID", "Email", "Phone", "Avatar", "Status", "Password", "TokenVersion", "WecomUserID", "TOTPSecret", "TOTPEnabled")
 }
 
 // SyncUpdate 通讯录同步专用更新列(含外部绑定与备注;用户名允许手机号口径写入)。

@@ -5,6 +5,7 @@ import type {
   AiFollowupDraftResult,
   AiFollowupExtractPayload,
   AiFollowupExtractResult,
+  AiRuleOptimizePayload,
   AiFollowupTemplate,
   AiScenario,
   AiSceneResult,
@@ -99,6 +100,17 @@ export const runAiFollowupDraft = (payload: AiFollowupDraftPayload): Promise<AiF
  */
 export const runAiFollowupExtract = (payload: AiFollowupExtractPayload): Promise<AiFollowupExtractResult> =>
   request.post<unknown, AiFollowupExtractResult>('/api/ai/agents/followup-extract/run', payload, {
+    silent: true,
+    timeout: AI_SCENE_TIMEOUT,
+  })
+
+/** 审批规则优化入参 */
+/**
+ * AI 审批规则优化:把随手写的规则改写为决策模型可执行的规范二值规则。
+ * 结果由用户确认后回填规则输入框。
+ */
+export const runAiRuleOptimize = (payload: AiRuleOptimizePayload): Promise<{ output: string }> =>
+  request.post<unknown, { output: string }>('/api/ai/agents/rule-optimize/run', payload, {
     silent: true,
     timeout: AI_SCENE_TIMEOUT,
   })

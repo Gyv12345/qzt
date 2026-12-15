@@ -17,6 +17,10 @@ type SysUser struct {
 	Status       int8      `json:"status" gorm:"default:1;comment:1-正常 0-禁用"`
 	// 会话版本，自增使旧 token 失效
 	TokenVersion int       `json:"-" gorm:"default:0;comment:会话版本，自增使旧 token 失效"`
+	// TOTP 双因素密钥(绑定流程一次性展示,永不回传;空=未绑定)
+	TOTPSecret  string `json:"-" gorm:"size:255;default:'';comment:TOTP密钥(永不回传;空=未绑定)"`
+	// TOTP 双因素:0未开启/1已开启(开启后账密登录需二次输入动态码)
+	TOTPEnabled int8   `json:"totp_enabled" gorm:"default:0;comment:TOTP双因素:0未开启/1已开启"`
 	// 企业微信UserID
 	WecomUserID  string    `json:"wecom_user_id" gorm:"size:64;index;comment:企业微信UserID"`
 	// 微信服务号openid(通知推送+微信内免登录)

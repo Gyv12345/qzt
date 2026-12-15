@@ -10,9 +10,11 @@ import ExpenseEditModal from './EditModal'
 import ExpenseDetailDrawer from './DetailDrawer'
 import ApprovalFlowSetup from '../../../components/ApprovalFlowSetup'
 import { pageIndexColumn } from '../../../components/IndexTag'
+import { useMoney } from '../../../utils/format'
 
 export default function ExpensePage() {
   const { message } = App.useApp()
+  const money = useMoney()
   const actionRef = useRef<ActionType>(null)
   const [editOpen, setEditOpen] = useState(false)
   const [editingId, setEditingId] = useState<number | null>(null)
@@ -77,7 +79,7 @@ export default function ExpensePage() {
       dataIndex: 'amount',
       width: 120,
       search: false,
-      render: (_, r) => `¥${Number(r.amount).toFixed(2)}`,
+      render: (_, r) => money(r.amount),
     },
     {
       title: '审批状态',

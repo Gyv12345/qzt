@@ -19,6 +19,7 @@ import {
   theme,
   Tooltip,
   Typography,
+  App,
 } from 'antd'
 import { ModalForm, ProFormCheckbox, ProFormText } from '@ant-design/pro-components'
 import { useEffect, useState } from 'react'
@@ -32,12 +33,15 @@ import {
   createApiKey,
   createConnectCode,
   deleteApiKey,
+  disable2FA,
   disableApiKey,
   fetchUserInfo,
   getApiKeyToolsets,
   getWecomBindQrcode,
+  enable2FA,
   listApiKeys,
   logout,
+  setup2FA,
   unbindWecom,
   updateApiKey,
   updateProfile,
@@ -168,6 +172,118 @@ export function PasswordTab({ onClose }: { onClose?: () => void }) {
         修改密码
       </Button>
     </Form>
+  )
+}
+
+/** 双重验证(2FA/TOTP)自助管理:绑定验证器 → 扫码 → 输码开启;解绑需密码确认 */
+export function TwoFactorTab() {
+  const { message } = App.useApp()
+  const navigate = useNavigate()
+  const profile = useAuthStore((s) => s.profile)
+  const enabled = profile?.totp_enabled === 1
+  const [setup, setSetup] = useState<{ secret: string; otpauth_url: string } | null>(null)
+  const [code, setCode] = useState('')
+  const [password, setPassword] = useState('')
+  const [loading, setLoading] = useState(false)
+
+  const startSetup = () => {
+    setLoading(true)
+    setup2FA()
+      .then(setSetup)
+      .catch((e) => message.error(e instanceof Error ? e.message : '生成绑定密钥失败'))
+      .finally(() => setLoading(false))
+  }
+
+  const onEnable = async () => {
+    if (!setup) return
+    if (!/^\d{6}$/.test(code.trim())) {
+      message.warning('请输入 6 位动态码')
+      return
+    }
+    setLoading(true)
+    try {
+      await enable2FA(setup.secret, code.trim())
+      message.success('双重验证已开启,请重新登录')
+      await logout()
+      navigate('/login', { replace: true })
+    } catch {
+      // 错误已由拦截器提示
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const onDisable = async () => {
+    if (!password) {
+      message.warning('请输入密码确认')
+      return
+    }
+    setLoading(true)
+    try {
+      await disable2FA(password)
+      message.success('双重验证已关闭,请重新登录')
+      await logout()
+      navigate('/login', { replace: true })
+    } catch {
+      // 错误已由拦截器提示
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  if (enabled) {
+    return (
+      <div>
+        <Alert type="success" showIcon style={{ marginBottom: 16 }} message="双重验证已开启" description="登录时除账号密码外,还需输入验证器 App 中的 6 位动态码。" />
+        <Input.Password
+          placeholder="输入登录密码以关闭双重验证"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          style={{ marginBottom: 12 }}
+        />
+        <Button danger block loading={loading} onClick={onDisable}>
+          关闭双重验证
+        </Button>
+      </div>
+    )
+  }
+  return (
+    <div>
+      <Alert
+        type="info"
+        showIcon
+        style={{ marginBottom: 16 }}
+        message="未开启双重验证"
+        description="开启后,登录时除账号密码外还需输入验证器 App 中的 6 位动态码,防止密码泄露导致的账号盗用。使用任意验证器 App(如 Google Authenticator、企微令牌)扫码绑定。"
+      />
+      {setup ? (
+        <>
+          <div style={{ textAlign: 'center', margin: '8px 0' }}>
+            <QRCodeSVG value={setup.otpauth_url} size={180} />
+            <div style={{ fontSize: 12, color: 'var(--ant-color-text-tertiary)', margin: '8px 0' }}>
+              无法扫码时,可在验证器中手动输入密钥:
+            </div>
+            <Typography.Text code copyable style={{ wordBreak: 'break-all' }}>
+              {setup.secret}
+            </Typography.Text>
+          </div>
+          <Input
+            placeholder="输入验证器中的 6 位动态码"
+            maxLength={6}
+            value={code}
+            onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+            style={{ marginBottom: 12, textAlign: 'center', letterSpacing: 6 }}
+          />
+          <Button type="primary" block loading={loading} onClick={onEnable}>
+            确认开启
+          </Button>
+        </>
+      ) : (
+        <Button type="primary" block loading={loading} onClick={startSetup}>
+          开始绑定
+        </Button>
+      )}
+    </div>
   )
 }
 
@@ -868,6 +984,7 @@ export default function ProfileCenter({ open, onClose }: ProfileCenterProps) {
         items={[
           { key: 'basic', label: '基本信息', children: <BasicInfoTab /> },
           { key: 'password', label: '修改密码', children: <PasswordTab onClose={onClose} /> },
+          { key: 'twofa', label: '双重验证', children: <TwoFactorTab /> },
           { key: 'wecom', label: '企业微信', children: <WecomTab /> },
           { key: 'apikey', label: 'API Key', children: <ApiKeyTab /> },
         ]}

@@ -15,6 +15,7 @@ import (
 	"qzt-go-server/internal/repository"
 	apprrepo "qzt-go-server/internal/repository/approval"
 	crrepo "qzt-go-server/internal/repository/crm"
+	"qzt-go-server/pkg/xlogger"
 	"qzt-go-server/pkg/xtime"
 )
 
@@ -40,6 +41,7 @@ type ContractService struct {
 	recordRepo *crrepo.PaymentRecordRepo
 	titleRepo  *crrepo.BusinessTitleRepo
 	changeRepo *crrepo.ContractChangeRepo
+	itemRepo   *crrepo.ContractItemRepo
 }
 
 func NewContractService() *ContractService {
@@ -49,6 +51,7 @@ func NewContractService() *ContractService {
 		recordRepo: crrepo.NewPaymentRecordRepo(),
 		titleRepo:  crrepo.NewBusinessTitleRepo(),
 		changeRepo: crrepo.NewContractChangeRepo(),
+		itemRepo:   crrepo.NewContractItemRepo(),
 	}
 }
 
@@ -56,22 +59,51 @@ func NewContractService() *ContractService {
 type CreateContractRequest struct {
 	Name          string             `json:"name" binding:"required"`
 	ContractNo    string             `json:"contract_no"` // 留空则自动生成
-	CustomerID    uint               `json:"customer_id" binding:"required"`
+	CustomerID    uint               `json:"customer_id"` // 选商机时可省,自动取商机关联客户
 	OpportunityID *uint              `json:"opportunity_id"`
 	TitleID       *uint              `json:"title_id"`
-	TotalAmount   decimal.Decimal    `json:"total_amount" binding:"required"`
+	TotalAmount   decimal.Decimal    `json:"total_amount"` // 留空/0 时按明细成交小计汇总;仍为 0 则拒绝
 	SignedDate    xtime.NullDateTime `json:"signed_date"`
 	StartDate     xtime.NullDateTime `json:"start_date"`
 	EndDate       xtime.NullDateTime `json:"end_date"`
 	Category      string             `json:"category"`
 	OwnerID       *uint              `json:"owner_id"`
 	Content       string             `json:"content"`
+	// Items 随合同同事务落库的产品明细(可选);提供时合同金额=Σ(数量*单价*折扣)
+	Items []ContractItemInput `json:"items"`
 }
 
-// Create 创建合同(默认 stage=DRAFT,received_amount=0)。
+// ContractItemInput 创建合同时一并提交的产品明细(结构同明细创建,内联轻量版)。
+type ContractItemInput struct {
+	ProductID   *uint           `json:"product_id"`
+	ProductName string          `json:"product_name" binding:"required"`
+	Quantity    decimal.Decimal `json:"quantity"`
+	Unit        string          `json:"unit"`
+	UnitPrice   decimal.Decimal `json:"unit_price"`
+	Discount    *decimal.Decimal `json:"discount"`
+	Remark      string          `json:"remark"`
+}
+
+// Create 创建合同(默认 stage=DRAFT,received_amount=0;带 items 时同事务落明细,
+// 合同金额=明细成交小计汇总——前端以明细为源,避免手填金额与明细不一致;
+// 只选商机未选客户时,客户自动取商机关联客户——支持「先选商机」的录入顺序)。
 func (s *ContractService) Create(ctx context.Context, req *CreateContractRequest, currentUserID uint) (*crmmodel.CrmContract, error) {
-	if req.TotalAmount.LessThanOrEqual(decimal.Zero) {
-		return nil, errors.New("合同金额必须大于 0")
+	// 客户口径:未填客户但选了商机 → 从商机回填客户;客户与商机的客户不一致 → 以商机为准并记日志
+	if req.OpportunityID != nil && *req.OpportunityID > 0 {
+		opp, err := crrepo.NewOpportunityRepo().GetByID(ctx, *req.OpportunityID)
+		if err != nil {
+			return nil, repository.NotFoundOr(err, "关联商机不存在")
+		}
+		if req.CustomerID == 0 {
+			req.CustomerID = opp.CustomerID
+		} else if req.CustomerID != opp.CustomerID {
+			xlogger.InfofCtx(ctx, "合同创建: 客户(%d)与商机关联客户(%d)不一致,以商机关联客户为准 contract=%s",
+				req.CustomerID, opp.CustomerID, req.Name)
+			req.CustomerID = opp.CustomerID
+		}
+	}
+	if req.CustomerID == 0 {
+		return nil, errors.New("请选择客户或关联商机(商机的客户将自动带入)")
 	}
 	ownerID := req.OwnerID
 	if ownerID == nil {
@@ -82,13 +114,62 @@ func (s *ContractService) Create(ctx context.Context, req *CreateContractRequest
 	if contractNo == "" {
 		contractNo, _ = numbergen.Generate(ctx, "contract")
 	}
+
+	// 金额口径:有明细时以明细成交小计汇总为准(手填值忽略),无明细时用请求值
+	total := req.TotalAmount
+	if len(req.Items) > 0 {
+		total = decimal.Zero
+		for _, it := range req.Items {
+			discount := decimal.NewFromInt(1)
+			if it.Discount != nil {
+				discount = *it.Discount
+			}
+			if it.Quantity.LessThanOrEqual(decimal.Zero) {
+				return nil, errors.New("产品明细数量必须大于 0")
+			}
+			total = total.Add(itemAmount(it.Quantity, it.UnitPrice, discount))
+		}
+		if total.LessThanOrEqual(decimal.Zero) {
+			return nil, errors.New("合同金额必须大于 0(明细汇总为零,请检查明细单价/折扣)")
+		}
+	} else if total.LessThanOrEqual(decimal.Zero) {
+		return nil, errors.New("合同金额必须大于 0")
+	}
+
 	contract := &crmmodel.CrmContract{
 		Name: req.Name, ContractNo: contractNo, CustomerID: req.CustomerID, OpportunityID: req.OpportunityID, TitleID: req.TitleID,
-		TotalAmount: req.TotalAmount, ReceivedAmount: decimal.Zero, SignedDate: req.SignedDate,
+		TotalAmount: total, ReceivedAmount: decimal.Zero, SignedDate: req.SignedDate,
 		StartDate: req.StartDate, EndDate: req.EndDate, Stage: crmmodel.ContractStageDraft,
 		Category: req.Category, OwnerID: ownerID, Content: req.Content,
 	}
-	if err := s.repo.Create(ctx, contract); err != nil {
+	if err := repository.Transaction(ctx, func(ctx context.Context) error {
+		if err := s.repo.Create(ctx, contract); err != nil {
+			return err
+		}
+		// 明细同事务落库(失败整体回滚,防"合同在明细不在")
+		for i := range req.Items {
+			it := req.Items[i]
+			discount := decimal.NewFromInt(1)
+			if it.Discount != nil {
+				discount = *it.Discount
+			}
+			item := &crmmodel.CrmContractItem{
+				ContractID:  contract.ID,
+				ProductID:   it.ProductID,
+				ProductName: it.ProductName,
+				Quantity:    it.Quantity,
+				Unit:        it.Unit,
+				UnitPrice:   it.UnitPrice,
+				Discount:    discount,
+				Amount:      itemAmount(it.Quantity, it.UnitPrice, discount),
+				Remark:      it.Remark,
+			}
+			if err := s.itemRepo.Create(ctx, item); err != nil {
+				return err
+			}
+		}
+		return nil
+	}); err != nil {
 		return nil, err
 	}
 	return contract, nil

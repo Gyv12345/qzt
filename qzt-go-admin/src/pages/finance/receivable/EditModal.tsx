@@ -1,5 +1,6 @@
 import { App } from 'antd'
 import { ModalForm, ProForm, ProFormDatePicker, ProFormDigit, ProFormRadio, ProFormSelect, ProFormText, ProFormTextArea } from '@ant-design/pro-components'
+import { BizIdSelect, BizTypeSelect } from '../../../components/BizRefSelect'
 import { createReceivable } from '../../../services/finance'
 
 interface EditModalProps {
@@ -16,6 +17,7 @@ interface FormValues {
   due_date?: string
   original_amount: number
   biz_type?: string
+  biz_id?: number
   remark?: string
 }
 
@@ -32,6 +34,7 @@ export default function ReceivableEditModal({ open, onOpenChange, onSuccess }: E
       due_date: values.due_date || '',
       original_amount: String(values.original_amount),
       biz_type: values.biz_type || '',
+      biz_id: values.biz_id,
       remark: values.remark || '',
     })
     message.success('已创建')
@@ -84,7 +87,19 @@ export default function ReceivableEditModal({ open, onOpenChange, onSuccess }: E
         rules={[{ required: true, message: '请输入' }]}
         colProps={{ span: 12 }}
       />
-      <ProFormText name="biz_type" label="业务类型" placeholder="如 CONTRACT/PURCHASE_ORDER" colProps={{ span: 12 }} />
+      <ProForm.Item name="biz_type" label="业务类型" colProps={{ span: 12 }}>
+        <BizTypeSelect />
+      </ProForm.Item>
+      <ProForm.Item
+        noStyle
+        shouldUpdate={(p: Record<string, unknown>, c: Record<string, unknown>) => p.biz_type !== c.biz_type}
+      >
+        {({ getFieldValue }: { getFieldValue: (name: string) => string | undefined }) => (
+          <ProForm.Item name="biz_id" label="业务单据" colProps={{ span: 12 }}>
+            <BizIdSelect bizType={getFieldValue('biz_type')} />
+          </ProForm.Item>
+        )}
+      </ProForm.Item>
       <ProFormDatePicker name="occur_date" label="发生日期" rules={[{ required: true, message: '请选择' }]} colProps={{ span: 12 }} />
       <ProFormDatePicker name="due_date" label="到期日期" colProps={{ span: 12 }} />
       <ProFormTextArea name="remark" label="备注" colProps={{ span: 24 }} />

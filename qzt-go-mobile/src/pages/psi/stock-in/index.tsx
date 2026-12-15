@@ -7,6 +7,7 @@ import type { PsiStockInOrder } from '../../../types/psi'
 import { STOCK_IN_BIZ_TYPE, STOCK_IO_STATUS } from '../../../types/psi'
 import { useInfiniteList } from '../../../hooks/useInfiniteList'
 import StockIoSheet from '../../../components/StockIoSheet'
+import { money } from '../../../utils/money'
 
 const TABS = [
   { key: '', label: '全部' },
@@ -40,7 +41,7 @@ export default function StockInList() {
                 key={o.id}
                 onClick={() => navigate(`/psi/stock-in/${o.id}`)}
                 description={<span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>{o.order_no} · {STOCK_IN_BIZ_TYPE[o.biz_type] || o.biz_type}</span>}
-                extra={<span><div style={{ textAlign: 'right' }}>¥{Number(o.total_amount || 0).toFixed(2)}</div><Tag color={s.color} fill="outline">{s.text}</Tag></span>}
+                extra={<span><div style={{ textAlign: 'right' }}>{money(o.total_amount)}</div><Tag color={s.color} fill="outline">{s.text}</Tag></span>}
               >
                 {o.warehouse_name || `仓库#${o.warehouse_id}`}
               </List.Item>

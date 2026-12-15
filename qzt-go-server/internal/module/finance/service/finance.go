@@ -137,6 +137,9 @@ func (s *FinanceService) CreateVoucher(ctx context.Context, req *CreateVoucherRe
 	if req.Direction != finmodel.BalanceDirDebit && req.Direction != finmodel.BalanceDirCredit {
 		return nil, errors.New("direction 只能是 DEBIT 或 CREDIT")
 	}
+	if err := ValidateBizRef(ctx, req.BizType, req.BizID); err != nil {
+		return nil, err
+	}
 
 	// 生成凭证编号
 	voucherNo := s.generateVoucherNo(ctx, voucherDate)
@@ -216,6 +219,9 @@ func (s *FinanceService) CreateInvoice(ctx context.Context, req *CreateInvoiceRe
 	taxRate, _ := decimal.NewFromString(req.TaxRate)
 	taxAmount := amount.Mul(taxRate).Round(2)
 	total := amount.Add(taxAmount)
+	if err := ValidateBizRef(ctx, req.BizType, req.BizID); err != nil {
+		return nil, err
+	}
 
 	inv := &finmodel.FinInvoice{
 		InvoiceNo:   req.InvoiceNo,

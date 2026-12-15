@@ -7,6 +7,7 @@ import type { PsiPurchaseOrder } from '../../../types/psi'
 import { PURCHASE_STATUS } from '../../../types/psi'
 import { useInfiniteList } from '../../../hooks/useInfiniteList'
 import PurchaseOrderSheet from '../../../components/PurchaseOrderSheet'
+import { money } from '../../../utils/money'
 
 export default function PurchaseList() {
   const navigate = useNavigate()
@@ -26,7 +27,7 @@ export default function PurchaseList() {
                 key={p.id}
                 onClick={() => navigate(`/psi/purchase/${p.id}`)}
                 description={<span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>{p.order_no} · {p.supplier_name || '-'}</span>}
-                extra={<span><div style={{ textAlign: 'right' }}>¥{Number(p.total_amount || 0).toFixed(2)}</div><Tag color={s.color} fill="outline">{s.text}</Tag></span>}
+                extra={<span><div style={{ textAlign: 'right' }}>{money(p.total_amount)}</div><Tag color={s.color} fill="outline">{s.text}</Tag></span>}
               >
                 {p.supplier_name || '采购单'}
               </List.Item>

@@ -14,15 +14,18 @@ import {
   listCustomers,
 } from '../../../services/crm'
 import { useUserStore } from '../../../stores/users'
+import { useMoney } from '../../../utils/format'
 import type { CrmContract, CrmCustomer } from '../../../types/crm'
 import CustomerDetailDrawer from '../customer/DetailDrawer'
 import ContractEditModal from './EditModal'
 import ContractDetailDrawer from './DetailDrawer'
-import { APPROVAL_STATUS, money } from './constants'
+import SalesOrderModal from './SalesOrderModal'
+import { APPROVAL_STATUS } from './constants'
 import { pageIndexColumn } from '../../../components/IndexTag'
 
 export default function ContractPage() {
   const { message } = App.useApp()
+  const money = useMoney()
   const actionRef = useRef<ActionType>(null)
   const nickname = useUserStore((s) => s.nickname)
 
@@ -40,6 +43,10 @@ export default function ContractPage() {
   // 详情抽屉
   const [detail, setDetail] = useState<CrmContract | null>(null)
   const [drawerOpen, setDrawerOpen] = useState(false)
+
+  // 合同「转销售单」弹窗
+  const [salesOrderFor, setSalesOrderFor] = useState<CrmContract | null>(null)
+  const openSalesOrder = (record: CrmContract) => setSalesOrderFor(record)
 
   useEffect(() => {
     listCustomers({ page: 1, page_size: 100 })
@@ -223,10 +230,15 @@ export default function ContractPage() {
     {
       title: '操作',
       valueType: 'option',
-      width: 220,
+      width: 280,
       fixed: 'right',
       render: (_, record) => (
         <Space>
+          <Auth perm="psi:sales-order:add">
+            <Button type="link" size="small" style={{ color: '#52c41a' }} onClick={() => openSalesOrder(record)}>
+              转销售单
+            </Button>
+          </Auth>
           {!['APPROVING', 'PROCESSING', 'APPROVED'].includes(record.approval_status) && (
             <Auth perm="crm:contract:edit">
               <Popconfirm
@@ -317,6 +329,18 @@ export default function ContractPage() {
         onOpenChange={setDrawerOpen}
         onViewCustomer={setViewCustomer}
         onPaymentsChanged={() => actionRef.current?.reload()}
+        onConvertSalesOrder={(c) => setSalesOrderFor(c)}
+      />
+
+      {/* 合同转销售单(客户/合同/明细预填) */}
+      <SalesOrderModal
+        contract={salesOrderFor}
+        customerName={salesOrderFor ? customerMap.get(salesOrderFor.customer_id) : undefined}
+        open={!!salesOrderFor}
+        onOpenChange={(v) => {
+          if (!v) setSalesOrderFor(null)
+        }}
+        onSuccess={() => actionRef.current?.reload()}
       />
 
       {/* 客户详情抽屉(点击列表/详情中的客户名打开) */}

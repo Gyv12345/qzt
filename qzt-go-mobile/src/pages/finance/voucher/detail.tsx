@@ -3,6 +3,7 @@ import { Button, Card, Dialog, ErrorBlock, NavBar, SpinLoading, Tag, Toast } fro
 import { useNavigate, useParams } from 'react-router-dom'
 import { confirmVoucher, getVoucher } from '../../../services/finance'
 import { BALANCE_DIR, VOUCHER_STATUS, type FinVoucher } from '../../../types/finance'
+import { money } from '../../../utils/money'
 
 export default function VoucherDetail() {
   const navigate = useNavigate()
@@ -58,7 +59,7 @@ export default function VoucherDetail() {
             </div>
           </Card>
           <Card title="金额" style={{ marginTop: 12 }}>
-            <div style={{ color: '#ff4d4f', fontSize: 18, fontWeight: 600 }}>¥{Number(data.amount || 0).toFixed(2)}</div>
+            <div style={{ color: '#ff4d4f', fontSize: 18, fontWeight: 600 }}>{money(data.amount)}</div>
           </Card>
           {data.status === 'DRAFT' && (
             <Button block color="primary" fill="outline" style={{ marginTop: 12 }} loading={acting} onClick={onConfirm}>过账</Button>

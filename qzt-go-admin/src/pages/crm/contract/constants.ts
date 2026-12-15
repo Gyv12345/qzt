@@ -1,5 +1,3 @@
-import { formatMoney } from '../../../utils/format'
-
 /** 回款计划状态: 0未回款 1部分回款 2已回款 */
 export const PLAN_STATUS: Record<number, { text: string; color: string }> = {
   0: { text: '未回款', color: 'default' },
@@ -17,6 +15,3 @@ export const APPROVAL_STATUS: Record<string, { text: string; color: string }> = 
   UNAPPROVED: { text: '已驳回', color: 'error' },
   REVOKED: { text: '已撤回', color: 'warning' },
 }
-
-/** 金额显示:复用全站 formatMoney(¥ + 千分位 + 两位小数) */
-export const money = formatMoney

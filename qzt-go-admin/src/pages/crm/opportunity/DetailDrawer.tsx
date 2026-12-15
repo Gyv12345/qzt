@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Button, Descriptions, Drawer, Spin, Table, Tabs, Tag, type TableProps } from 'antd'
+import Auth from '../../../components/Auth'
 import AttachmentsPanel from '../../../components/AttachmentsPanel'
 import { DictTag } from '../../../components/DictSelect'
 import FollowPanel from '../customer/FollowPanel'
+import ContractEditModal, { type ContractPreset } from '../contract/EditModal'
 import { getOpportunity, getOpportunityStageHistory } from '../../../services/crm'
 import { useUserStore } from '../../../stores/users'
 import type { CrmOpportunity, CrmStageRecord } from '../../../types/crm'
@@ -28,6 +30,8 @@ export default function DetailDrawer({ opportunityId, customerName, open, onClos
   const [loading, setLoading] = useState(false)
   const [history, setHistory] = useState<CrmStageRecord[]>([])
   const [historyLoading, setHistoryLoading] = useState(false)
+  // 已成交商机「转合同」(详情页右上角入口)
+  const [contractPreset, setContractPreset] = useState<ContractPreset | null>(null)
 
   useEffect(() => {
     if (!open || !opportunityId) {
@@ -90,6 +94,29 @@ export default function DetailDrawer({ opportunityId, customerName, open, onClos
       open={open}
       onClose={onClose}
       destroyOnHidden
+      extra={
+        o?.stage === 'WON' ? (
+          <Auth perm="crm:contract:add">
+            <Button
+              type="primary"
+              size="small"
+              onClick={() =>
+                setContractPreset({
+                  customer_id: o.customer_id,
+                  opportunity_id: o.id,
+                  name: o.name,
+                  owner_id: o.owner_id ?? undefined,
+                  total_amount: o.expected_amount ? Number(o.expected_amount) : undefined,
+                  customer_name: customerName ?? `#${o.customer_id}`,
+                  owner_name: o.owner_id ? nickname(o.owner_id) : undefined,
+                })
+              }
+            >
+              转合同
+            </Button>
+          </Auth>
+        ) : undefined
+      }
     >
       <Spin spinning={loading && !o}>
         {o && (
@@ -207,6 +234,16 @@ export default function DetailDrawer({ opportunityId, customerName, open, onClos
           />
         )}
       </Spin>
+      {/* 已成交转合同(预填新建) */}
+      <ContractEditModal
+        open={!!contractPreset}
+        editing={null}
+        preset={contractPreset ?? undefined}
+        onOpenChange={(v) => {
+          if (!v) setContractPreset(null)
+        }}
+        onSuccess={onClose}
+      />
     </Drawer>
   )
 }

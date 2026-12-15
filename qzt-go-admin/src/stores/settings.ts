@@ -20,6 +20,8 @@ export interface LayoutSettings {
   colorWeak: boolean
   /** 多页签模式(内容区顶部 Tab 栏,切换保留页面状态) */
   multiTab: boolean
+  /** 金额千分位分隔(开启=¥12,345.00,关闭=¥12345.00;全局金额展示统一走 useMoney/formatMoney) */
+  moneySeparator: boolean
   /** 页面水印(内容区平铺显示当前登录用户,防截屏外传溯源) */
 }
 
@@ -42,6 +44,7 @@ export const DEFAULT_SETTINGS: LayoutSettings = {
   compactMode: false,
   colorWeak: false,
   multiTab: true,
+  moneySeparator: true,
 }
 
 /** 计算当前设置与出厂默认的差异(仅遍历 LayoutSettings 键,空对象=与默认一致) */
@@ -66,7 +69,7 @@ export const useSettingsStore = create<SettingsState>()(
     }),
     {
       name: 'qzt-go-admin:settings',
-      version: 7,
+      version: 8,
       // 只持久化用户设置本身;systemDark 是系统实时值,不入 localStorage
       partialize: (s) => ({
         colorPrimary: s.colorPrimary,
@@ -76,18 +79,21 @@ export const useSettingsStore = create<SettingsState>()(
         compactMode: s.compactMode,
         colorWeak: s.colorWeak,
         multiTab: s.multiTab,
+        moneySeparator: s.moneySeparator,
       }),
       // v1 默认圆角 8 → v2 调整为 6(旧用户若仍是旧默认值则归正,自定义值保留);
       // v3 新增 compactMode / colorWeak,旧数据缺失字段补默认值;
       // v4 默认主色亮蓝化 #2f54eb → #1677ff(仅归正仍为旧默认值的情况,自定义主色保留);
       // v5 新增 multiTab(多页签模式),旧数据缺失字段补默认值;
       // v6 darkMode:boolean → themeMode:'light'|'dark'|'auto'(true→'dark',false→'light');
+      // v8 新增 moneySeparator(金额千分位开关),旧数据缺失字段补默认值(true);
       migrate: (persisted: unknown) => {
         const s = { ...(persisted ?? {}) } as Partial<LayoutSettings> & { darkMode?: boolean }
         if (s.borderRadius === 8) s.borderRadius = DEFAULT_SETTINGS.borderRadius
         if (s.compactMode === undefined) s.compactMode = DEFAULT_SETTINGS.compactMode
         if (s.colorWeak === undefined) s.colorWeak = DEFAULT_SETTINGS.colorWeak
         if (s.multiTab === undefined) s.multiTab = DEFAULT_SETTINGS.multiTab
+        if (s.moneySeparator === undefined) s.moneySeparator = DEFAULT_SETTINGS.moneySeparator
         if (s.colorPrimary?.toLowerCase() === '#2f54eb') s.colorPrimary = DEFAULT_SETTINGS.colorPrimary
         if (s.colorInfo?.toLowerCase() === '#2f54eb') s.colorInfo = DEFAULT_SETTINGS.colorInfo
         if (s.themeMode === undefined) {

@@ -283,3 +283,6 @@ func translateWxErr(action string, errcode int, errmsg string) error {
 	}
 	return fmt.Errorf("%s失败: errcode=%d errmsg=%s%s", action, errcode, errmsg, hint)
 }
+
+// DefaultCover 返回内置默认封面 PNG(信源库发布到抖音图文等外部平台复用同一封面素材)。
+func DefaultCover() []byte { return defaultCover }

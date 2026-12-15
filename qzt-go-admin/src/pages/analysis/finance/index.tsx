@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Card, Col, Row, Statistic } from 'antd'
 import Chart, { lineOption } from '../../../components/Chart'
 import { getFinanceSummary, getFinanceTrend } from '../../../services/dashboard'
+import { useMoney } from '../../../utils/format'
 
 function useData<T>(loader: () => Promise<T>, deps: unknown[] = []) {
   const [data, setData] = useState<T | null>(null)
@@ -14,9 +15,8 @@ function useData<T>(loader: () => Promise<T>, deps: unknown[] = []) {
   return { data, loading }
 }
 
-const money = (v: string | undefined) => `¥${Number(v ?? 0).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-
 export default function FinanceAnalysis() {
+  const money = useMoney()
   const summary = useData(() => getFinanceSummary())
   const trend = useData(() => getFinanceTrend(6))
 

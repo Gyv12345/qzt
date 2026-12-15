@@ -260,6 +260,29 @@ export const printContractDocument = (contractId: number, templateId: number) =>
 export const listContractItems = (contractId: number) =>
   request.get<unknown, CrmContractItem[]>(`/crm/contracts/${contractId}/items`)
 
+// ---------- 回款记录(全局列表,财务业务关联选择器用) ----------
+
+/** 回款记录 + 合同摘要(ListRecords 全局分页 DTO) */
+export interface PaymentRecordRef {
+  id: number
+  contract_id: number
+  contract_no?: string
+  contract_name?: string
+  received_date: string | null
+  amount: string
+  method?: string
+  remark?: string
+}
+
+export interface PaymentRecordQuery extends PageParams {
+  keyword?: string
+  customer_id?: number
+  contract_id?: number
+}
+
+export const listAllPaymentRecords = (params?: PaymentRecordQuery) =>
+  request.get<unknown, CrmPageResult<PaymentRecordRef>>('/crm/payment-records', { params })
+
 export const createContractItem = (contractId: number, data: CrmContractItemPayload) =>
   request.post(`/crm/contracts/${contractId}/items`, data)
 
@@ -296,9 +319,10 @@ export const deletePaymentRecord = (id: number) => request.delete(`/crm/payment-
 // ---------- 产品管理 ----------
 
 export interface ProductQuery extends PageParams {
+  /** 状态筛选(1 上架 2 下架);明细选产品等场景传 1 只拉上架 */
+  status?: number
   keyword?: string
   category?: string
-  status?: number
 }
 
 export const listProducts = (params?: ProductQuery) =>

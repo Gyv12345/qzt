@@ -6,6 +6,7 @@ import { createVoucher, listAccounts, listVouchers } from '../../../services/fin
 import { BALANCE_DIR, VOUCHER_STATUS, type FinAccount, type FinVoucher } from '../../../types/finance'
 import { useInfiniteList } from '../../../hooks/useInfiniteList'
 import FormSheet from '../../../components/FormSheet'
+import { money } from '../../../utils/money'
 
 export default function VoucherList() {
   const navigate = useNavigate()
@@ -33,7 +34,7 @@ export default function VoucherList() {
                 key={v.id}
                 onClick={() => navigate(`/finance/voucher/${v.id}`)}
                 description={<span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>{v.voucher_no} · {v.voucher_date}</span>}
-                extra={<span><div style={{ textAlign: 'right' }}>¥{Number(v.amount || 0).toFixed(2)} {BALANCE_DIR[v.direction]}</div><Tag color={st?.color} fill="outline">{st?.text}</Tag></span>}
+                extra={<span><div style={{ textAlign: 'right' }}>{money(v.amount)} {BALANCE_DIR[v.direction]}</div><Tag color={st?.color} fill="outline">{st?.text}</Tag></span>}
               >
                 {v.description}
               </List.Item>

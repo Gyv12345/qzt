@@ -6,6 +6,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"qzt-go-server/internal/module/crm/service"
+	syservice "qzt-go-server/internal/module/system/service"
 	"qzt-go-server/internal/module/system/errcode"
 	response "qzt-go-server/pkg/xresponse"
 )
@@ -267,6 +268,31 @@ func (h *PaymentHandler) ListRecordsByContract(c *gin.Context) {
 		return
 	}
 	response.OK(c, list)
+}
+
+// ListRecords 全局回款记录分页(财务业务关联选择器)
+// @Summary  全局回款记录分页
+// @Tags     回款管理
+// @Produce  json
+// @Security BearerAuth
+// @Param    page         query  int     false  "页码"
+// @Param    page_size    query  int     false  "每页条数"
+// @Param    keyword      query  string  false  "备注关键词"
+// @Param    customer_id  query  int     false  "客户ID(经合同过滤)"
+// @Param    contract_id  query  int     false  "合同ID"
+// @Success  200          {object}  xresponse.Response
+// @Router   /crm/payment-records [get]
+func (h *PaymentHandler) ListRecords(c *gin.Context) {
+	p := syservice.GetPagination(c)
+	keyword := c.Query("keyword")
+	customerID, _ := strconv.ParseUint(c.DefaultQuery("customer_id", "0"), 10, 64)
+	contractID, _ := strconv.ParseUint(c.DefaultQuery("contract_id", "0"), 10, 64)
+	list, total, err := h.svc.ListRecords(c.Request.Context(), p.Page, p.PageSize, keyword, uint(customerID), uint(contractID))
+	if err != nil {
+		response.Fail(c, errcode.ErrServer, err.Error())
+		return
+	}
+	response.OK(c, gin.H{"list": list, "total": total})
 }
 
 // ── 回款汇总 ──

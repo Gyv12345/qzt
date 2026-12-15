@@ -127,8 +127,11 @@ func (r *SaveAccountRequest) validate() error {
 	if strings.TrimSpace(r.Name) == "" {
 		return errors.New("账号名称不能为空")
 	}
-	if r.AccountType != "sub" && r.AccountType != "srv" {
-		return errors.New("account_type 必须是 sub(订阅号) 或 srv(服务号)")
+	// sub/srv=微信订阅号/服务号(wxmp API 同协议);douyin/xhs=开放平台应用凭证(信源库图文发布用)
+	switch r.AccountType {
+	case "sub", "srv", "douyin", "xhs":
+	default:
+		return errors.New("account_type 必须是 sub(订阅号)/srv(服务号)/douyin(抖音企业应用)/xhs(小红书应用)")
 	}
 	if strings.TrimSpace(r.AppID) == "" {
 		return errors.New("app_id 不能为空")

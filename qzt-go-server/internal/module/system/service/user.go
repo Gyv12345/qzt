@@ -370,3 +370,23 @@ func (s *UserService) ListTeam(ctx context.Context) ([]PublicTeamMemberDTO, int6
 	}
 	return out, int64(len(out)), nil
 }
+
+// Reset2FA 管理员重置指定用户的 2FA(丢失验证器的兜底):清空 TOTP 绑定,
+// TokenVersion++ 使该用户旧会话失效,下次账密登录恢复普通流程。
+func (s *UserService) Reset2FA(ctx context.Context, id uint) error {
+	user, err := s.userRepo.GetByID(ctx, id)
+	if err != nil {
+		return errors.New("用户不存在")
+	}
+	if user.TOTPEnabled != 1 {
+		return errors.New("该用户未开启双重验证")
+	}
+	user.TOTPSecret = ""
+	user.TOTPEnabled = 0
+	user.TokenVersion++
+	if err := s.userRepo.Update(ctx, user); err != nil {
+		return err
+	}
+	RevokeTrustDevices(ctx, id)
+	return nil
+}

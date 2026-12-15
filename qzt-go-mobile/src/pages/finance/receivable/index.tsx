@@ -5,6 +5,7 @@ import { listReceivables } from '../../../services/finance'
 import type { FinReceivable } from '../../../types/finance'
 import { SETTLE_STATUS, DIRECTION_TEXT } from '../../../types/finance'
 import { useInfiniteList } from '../../../hooks/useInfiniteList'
+import { money } from '../../../utils/money'
 
 export default function ReceivableList() {
   const navigate = useNavigate()
@@ -35,7 +36,7 @@ export default function ReceivableList() {
                 extra={
                   <span>
                     <div style={{ textAlign: 'right', fontWeight: 600, color: remaining > 0 ? '#ff4d4f' : 'inherit' }}>
-                      ¥{remaining.toFixed(2)}
+                      {money(remaining)}
                     </div>
                     <Tag color={d.color} fill="outline" style={{ marginTop: 2 }}>{d.text}</Tag>
                     <Tag color={s.color} fill="outline" style={{ marginLeft: 4 }}>{s.text}</Tag>

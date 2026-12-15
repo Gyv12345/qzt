@@ -132,6 +132,7 @@ export const stockOutPurchaseReturn = (id: number) =>
 export interface SalesOrderQuery extends PageParams {
   keyword?: string
   customer_id?: number
+  contract_id?: number
   status?: number
   approval_status?: string
 }

@@ -8,9 +8,11 @@ import { ASSET_STATUS, type PsiAsset } from '../../../types/psi'
 import AssetEditModal from './EditModal'
 import DepreciationDrawer from './DepreciationDrawer'
 import { pageIndexColumn } from '../../../components/IndexTag'
+import { useMoney } from '../../../utils/format'
 
 export default function AssetPage() {
   const { message } = App.useApp()
+  const money = useMoney()
   const actionRef = useRef<ActionType>(null)
   const [editOpen, setEditOpen] = useState(false)
   const [editingId, setEditingId] = useState<number | null>(null)
@@ -30,7 +32,7 @@ export default function AssetPage() {
     setDepreciating(true)
     try {
       const res = await runAssetDepreciation()
-      message.success(`计提完成:本次处理 ${res.count} 项资产,合计计提 ¥${res.total_amount}`)
+      message.success(`计提完成:本次处理 ${res.count} 项资产,合计计提 ${money(res.total_amount)}`)
       actionRef.current?.reload()
     } finally {
       setDepreciating(false)
@@ -44,8 +46,8 @@ export default function AssetPage() {
     { title: '类别', dataIndex: 'category', width: 80 },
     { title: '规格', dataIndex: 'spec', width: 120, ellipsis: true, search: false },
     { title: 'SN码', dataIndex: 'serial_no', width: 120, ellipsis: true, search: false },
-    { title: '采购价', dataIndex: 'purchase_price', width: 90, search: false, render: (_, r) => r.purchase_price ? `¥${r.purchase_price}` : '-' },
-    { title: '净值', dataIndex: 'net_value', width: 90, search: false, render: (_, r) => r.net_value ? `¥${r.net_value}` : '-' },
+    { title: '采购价', dataIndex: 'purchase_price', width: 90, search: false, render: (_, r) => r.purchase_price ? money(r.purchase_price) : '-' },
+    { title: '净值', dataIndex: 'net_value', width: 90, search: false, render: (_, r) => r.net_value ? money(r.net_value) : '-' },
     {
       title: '状态', dataIndex: 'status', width: 90,
       valueType: 'select',

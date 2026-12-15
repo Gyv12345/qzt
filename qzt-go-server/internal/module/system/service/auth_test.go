@@ -24,11 +24,11 @@ func TestLogin_Success(t *testing.T) {
 	svc := NewAuthService()
 
 	// 先制造 1 次失败计数,验证成功登录会清零
-	if _, err := svc.Login(ctx, &LoginRequest{Username: "alice", Password: "wrong"}, testLoginIP); err == nil {
+	if _, err := svc.Login(ctx, &LoginRequest{Username: "alice", Password: "wrong"}, testLoginIP, ""); err == nil {
 		t.Fatal("期望错误密码登录失败")
 	}
 
-	resp, err := svc.Login(ctx, &LoginRequest{Username: "alice", Password: testPassword}, testLoginIP)
+	resp, err := svc.Login(ctx, &LoginRequest{Username: "alice", Password: testPassword}, testLoginIP, "")
 	if err != nil {
 		t.Fatalf("正确密码登录失败: %v", err)
 	}
@@ -46,7 +46,7 @@ func TestLogin_Success(t *testing.T) {
 	}
 
 	// 计数已清零:再次失败从满额 5 次重新倒数
-	_, err = svc.Login(ctx, &LoginRequest{Username: "alice", Password: "wrong"}, testLoginIP)
+	_, err = svc.Login(ctx, &LoginRequest{Username: "alice", Password: "wrong"}, testLoginIP, "")
 	if err == nil || err.Error() != "用户名或密码错误，还可尝试 4 次" {
 		t.Fatalf("成功登录应清空失败计数(重新从 5 次倒数), 实际 err=%v", err)
 	}
@@ -61,7 +61,7 @@ func TestLogin_WrongPasswordCountdownAndLock(t *testing.T) {
 	svc := NewAuthService()
 
 	for i := 1; i < testLoginMaxCnt; i++ {
-		_, err := svc.Login(ctx, &LoginRequest{Username: "alice", Password: "wrong"}, testLoginIP)
+		_, err := svc.Login(ctx, &LoginRequest{Username: "alice", Password: "wrong"}, testLoginIP, "")
 		want := fmt.Sprintf("用户名或密码错误，还可尝试 %d 次", testLoginMaxCnt-i)
 		if err == nil || err.Error() != want {
 			t.Fatalf("第 %d 次失败应提示 %q, 实际 err=%v", i, want, err)
@@ -69,13 +69,13 @@ func TestLogin_WrongPasswordCountdownAndLock(t *testing.T) {
 	}
 
 	// 第 5 次失败:计数耗尽,临时锁定
-	_, err := svc.Login(ctx, &LoginRequest{Username: "alice", Password: "wrong"}, testLoginIP)
+	_, err := svc.Login(ctx, &LoginRequest{Username: "alice", Password: "wrong"}, testLoginIP, "")
 	if err == nil || err.Error() != "登录失败次数过多，账户已被临时锁定" {
 		t.Fatalf("第 %d 次失败应提示临时锁定, 实际 err=%v", testLoginMaxCnt, err)
 	}
 
 	// 锁定后:正确密码也被拒(IsLoginLocked 先于密码校验),提示带分钟数
-	resp, err := svc.Login(ctx, &LoginRequest{Username: "alice", Password: testPassword}, testLoginIP)
+	resp, err := svc.Login(ctx, &LoginRequest{Username: "alice", Password: testPassword}, testLoginIP, "")
 	if err == nil {
 		t.Fatalf("锁定后正确密码也不应登录成功, got %+v", resp)
 	}
@@ -91,18 +91,18 @@ func TestLogin_UnknownUser(t *testing.T) {
 	ctx := context.Background()
 	svc := NewAuthService()
 
-	_, err := svc.Login(ctx, &LoginRequest{Username: "ghost", Password: "whatever"}, testLoginIP)
+	_, err := svc.Login(ctx, &LoginRequest{Username: "ghost", Password: "whatever"}, testLoginIP, "")
 	if err == nil || err.Error() != "用户名或密码错误" {
 		t.Fatalf("用户不存在应返回统一文案, 实际 err=%v", err)
 	}
 	// 计数确实发生:同 (username, ip) 累计 5 次后,下一次登录被锁定
 	// (用户不存在路径每次都返回统一文案,不展示倒数,锁定提示出现在第 6 次)
 	for i := 1; i < testLoginMaxCnt; i++ {
-		if _, err := svc.Login(ctx, &LoginRequest{Username: "ghost", Password: "whatever"}, testLoginIP); err == nil {
+		if _, err := svc.Login(ctx, &LoginRequest{Username: "ghost", Password: "whatever"}, testLoginIP, ""); err == nil {
 			t.Fatal("用户不存在登录应失败")
 		}
 	}
-	resp, err := svc.Login(ctx, &LoginRequest{Username: "ghost", Password: "whatever"}, testLoginIP)
+	resp, err := svc.Login(ctx, &LoginRequest{Username: "ghost", Password: "whatever"}, testLoginIP, "")
 	if err == nil {
 		t.Fatalf("计数满额后应锁定, got %+v", resp)
 	}
@@ -129,7 +129,7 @@ func TestLogin_DisabledUserUnifiedMessage(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			resp, err := svc.Login(ctx, &LoginRequest{Username: "bob", Password: c.pwd}, testLoginIP)
+			resp, err := svc.Login(ctx, &LoginRequest{Username: "bob", Password: c.pwd}, testLoginIP, "")
 			if err == nil {
 				t.Fatalf("禁用用户不应登录成功, got %+v", resp)
 			}
@@ -141,7 +141,7 @@ func TestLogin_DisabledUserUnifiedMessage(t *testing.T) {
 
 	// 多次尝试后不产生计数 key → 不会误锁定
 	for i := 0; i < testLoginMaxCnt*2; i++ {
-		if _, err := svc.Login(ctx, &LoginRequest{Username: "bob", Password: "wrong"}, testLoginIP); err == nil {
+		if _, err := svc.Login(ctx, &LoginRequest{Username: "bob", Password: "wrong"}, testLoginIP, ""); err == nil {
 			t.Fatal("禁用用户登录应失败")
 		}
 	}
@@ -165,12 +165,12 @@ func TestLogin_UsernameDimensionLock(t *testing.T) {
 	// 每次换 IP,IP 维度计数永不达 5;15 次后用户名维度达阈值
 	for i := 0; i < 15; i++ {
 		ip := fmt.Sprintf("10.0.%d.%d", i/250, i%250+1)
-		if _, err := svc.Login(ctx, &LoginRequest{Username: "ghost", Password: "x"}, ip); err == nil {
+		if _, err := svc.Login(ctx, &LoginRequest{Username: "ghost", Password: "x"}, ip, ""); err == nil {
 			t.Fatalf("用户不存在登录应失败(ip=%s)", ip)
 		}
 	}
 	// 第 16 次换新 IP 仍被拒(用户名维度锁定)
-	resp, err := svc.Login(ctx, &LoginRequest{Username: "ghost", Password: "x"}, "172.16.0.1")
+	resp, err := svc.Login(ctx, &LoginRequest{Username: "ghost", Password: "x"}, "172.16.0.1", "")
 	if err == nil {
 		t.Fatalf("用户名维度锁定后换 IP 也不应放行, got %+v", resp)
 	}
@@ -179,7 +179,7 @@ func TestLogin_UsernameDimensionLock(t *testing.T) {
 	}
 
 	// 其他用户名不受牵连
-	if _, err := svc.Login(ctx, &LoginRequest{Username: "another", Password: "x"}, "172.16.0.1"); err == nil || err.Error() != "用户名或密码错误" {
+	if _, err := svc.Login(ctx, &LoginRequest{Username: "another", Password: "x"}, "172.16.0.1", ""); err == nil || err.Error() != "用户名或密码错误" {
 		t.Fatalf("其他用户名不应被连带锁定, 实际 err=%v", err)
 	}
 }
@@ -220,7 +220,7 @@ func TestRefresh_RotatesAndBlacklistsOld(t *testing.T) {
 	env.seedUser(t, 103, "alice", 1)
 	svc := NewAuthService()
 
-	login, err := svc.Login(ctx, &LoginRequest{Username: "alice", Password: testPassword}, testLoginIP)
+	login, err := svc.Login(ctx, &LoginRequest{Username: "alice", Password: testPassword}, testLoginIP, "")
 	if err != nil {
 		t.Fatalf("登录失败: %v", err)
 	}
@@ -292,7 +292,7 @@ func TestRefresh_TokenVersionMismatch(t *testing.T) {
 	env.seedUser(t, 104, "alice", 1)
 	svc := NewAuthService()
 
-	login, err := svc.Login(ctx, &LoginRequest{Username: "alice", Password: testPassword}, testLoginIP)
+	login, err := svc.Login(ctx, &LoginRequest{Username: "alice", Password: testPassword}, testLoginIP, "")
 	if err != nil {
 		t.Fatalf("登录失败: %v", err)
 	}
@@ -353,7 +353,7 @@ func TestChangePassword(t *testing.T) {
 		u := env.seedUser(t, 106, "alice", 1)
 		svc := NewAuthService()
 
-		login, err := svc.Login(ctx, &LoginRequest{Username: "alice", Password: testPassword}, testLoginIP)
+		login, err := svc.Login(ctx, &LoginRequest{Username: "alice", Password: testPassword}, testLoginIP, "")
 		if err != nil {
 			t.Fatalf("登录失败: %v", err)
 		}
@@ -373,7 +373,7 @@ func TestChangePassword(t *testing.T) {
 			t.Fatal("改密后旧 refresh token 应失效")
 		}
 		// 新密码可登录
-		if _, err := svc.Login(ctx, &LoginRequest{Username: "alice", Password: "NewPass123"}, testLoginIP); err != nil {
+		if _, err := svc.Login(ctx, &LoginRequest{Username: "alice", Password: "NewPass123"}, testLoginIP, ""); err != nil {
 			t.Fatalf("新密码登录应成功: %v", err)
 		}
 	})

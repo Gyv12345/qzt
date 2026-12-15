@@ -8779,10 +8779,13 @@ CREATE TABLE IF NOT EXISTS `mp_article` (
   `theme` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT 'AI 生成:主题',
   `points` text COLLATE utf8mb4_unicode_ci COMMENT 'AI 生成:要点(换行分隔)',
   `content_md` longtext COLLATE utf8mb4_unicode_ci COMMENT '正文 Markdown',
-  `status` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'draft' COMMENT 'draft=草稿,pushed=已推草稿箱,failed=推送失败',
+  `status` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'draft' COMMENT 'draft=草稿,pushed=已推草稿箱,failed=推送失败,published=公众号已群发(同步来的只读记录)',
   `wx_media_id` varchar(128) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '微信草稿 media_id',
+  `wx_publish_id` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '公众号已群发文章标识(永久素材 media_id,同步防重)',
+  `wx_url` varchar(500) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '公众号文章公开链接',
   `error_msg` varchar(500) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '最近一次推送错误',
   `pushed_at` datetime(3) DEFAULT NULL COMMENT '最近推送成功时间',
+  `published_at` datetime(3) DEFAULT NULL COMMENT '公众号发布/群发时间',
   `created_at` datetime(3) DEFAULT NULL,
   `updated_at` datetime(3) DEFAULT NULL,
   `deleted_at` datetime(3) DEFAULT NULL,
@@ -10245,7 +10248,8 @@ CREATE TABLE IF NOT EXISTS `aibot_connector` (
   `type` varchar(20) NOT NULL COMMENT '连接器类型(mp_sub/mp_svc/wecom_kf,新增渠道追加)',
   `name` varchar(100) NOT NULL COMMENT '实例显示名',
   `app_id` varchar(128) NOT NULL DEFAULT '' COMMENT 'appid或corpid(回调匹配实例)',
-  `secret` varchar(255) NOT NULL DEFAULT '' COMMENT '凭证secret',
+  `secret` varchar(255) NOT NULL DEFAULT '' COMMENT '凭证secret(留空=引用ref_account_id取信源管理账号secret)',
+  `ref_account_id` bigint unsigned NOT NULL DEFAULT '0' COMMENT '引用mp_account(信源管理)账号ID;secret留空时运行时取其secret',
   `extra` text COMMENT '扩展配置JSON(token/aes_key/open_kf_ids)',
   `enabled` tinyint NOT NULL DEFAULT '0' COMMENT '1启用0停用',
   `last_ok_at` bigint NOT NULL DEFAULT '0' COMMENT '最近成功收发时间(unix秒)',
@@ -10372,3 +10376,336 @@ SELECT 'approval', 'approval.ai_enabled', 'AI 审批节点开关', '0', 'bool', 
        '开启后审批流中 AI_APPROVER 节点调用决策模型自动通过/拒绝(置信度达标才自动,不达标按节点降级策略);默认关闭控风险,改后无需重启即时生效'
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `sys_config` WHERE `key` = 'approval.ai_enabled');
 -- ======================================================================
+
+-- ======================================================================
+-- 增量段 登录安全(2026-12-14):验证码开关 + sys_user TOTP 列 + 新端点登记
+-- 原文见 docs/sql/auth_2fa.sql;本段全部幂等,可随基线重放。
+-- ======================================================================
+SET @col := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'sys_user' AND COLUMN_NAME = 'totp_secret');
+SET @ddl := IF(@col = 0, 'ALTER TABLE sys_user ADD COLUMN totp_secret VARCHAR(255) NOT NULL DEFAULT '''' COMMENT ''TOTP密钥(绑定流程一次性展示,永不回传;空=未绑定)'' AFTER token_version', 'SELECT 1');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @col := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'sys_user' AND COLUMN_NAME = 'totp_enabled');
+SET @ddl := IF(@col = 0, 'ALTER TABLE sys_user ADD COLUMN totp_enabled TINYINT NOT NULL DEFAULT 0 COMMENT ''TOTP双因素:0未开启/1已开启(开启后账密登录需二次输入动态码)'' AFTER totp_secret', 'SELECT 1');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+INSERT INTO `sys_config` (`group`, `key`, `name`, `value`, `type`, `is_public`, `editable`, `builtin`, `sort`, `remark`)
+SELECT 'system', 'system.login.captcha.enabled', '登录验证码', '0', 'bool', 1, 1, 1, 1,
+       '开启后登录页(后台/移动端)要求输入图形验证码,防密码爆破;默认关闭,入口在「安全与水印」页'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `sys_config` WHERE `key` = 'system.login.captcha.enabled');
+
+INSERT INTO `sys_api` (`id`, `path`, `method`, `group`, `description`) VALUES
+  (1005, '/system/auth/captcha', 'GET', 'system', '登录图形验证码(免鉴权)'),
+  (1006, '/system/auth/login/2fa', 'POST', 'system', '登录二次验证(2FA 票据+动态码)'),
+  (1007, '/system/auth/2fa/setup', 'POST', 'system', '生成 2FA 绑定密钥(本人)'),
+  (1008, '/system/auth/2fa/enable', 'POST', 'system', '确认开启 2FA(本人)'),
+  (1009, '/system/auth/2fa/disable', 'POST', 'system', '关闭 2FA(本人,验密码)'),
+  (1010, '/system/users/:id/reset-2fa', 'PUT', 'system', '管理员重置用户 2FA')
+ON DUPLICATE KEY UPDATE `path` = VALUES(`path`), `method` = VALUES(`method`), `group` = VALUES(`group`), `description` = VALUES(`description`);
+
+DELETE FROM `casbin_rule` WHERE `ptype` = 'p' AND `v1` = '/system/users/:id/reset-2fa';
+INSERT INTO `casbin_rule` (`ptype`, `v0`, `v1`, `v2`) VALUES
+  ('p', 'super_admin', '/system/users/:id/reset-2fa', 'PUT');
+
+INSERT IGNORE INTO `sys_menu_api` (`sys_menu_id`, `sys_api_id`)
+SELECT m.id, 1010 FROM `sys_menu` m WHERE m.component = 'system/user/index' AND m.deleted_at IS NULL
+LIMIT 1;
+-- ======================================================================
+
+INSERT INTO `sys_config` (`group`, `key`, `name`, `value`, `type`, `is_public`, `editable`, `builtin`, `sort`, `remark`)
+SELECT 'system', 'system.2fa.required', '强制双重验证', '0', 'bool', 0, 1, 1, 2,
+       '开启后所有未绑定 2FA 的用户登录即被要求完成验证器绑定(绑定页白名单外全部拦截);关闭时绑定与否由用户自愿;默认关闭'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `sys_config` WHERE `key` = 'system.2fa.required');
+
+-- ======================================================================
+-- 增量段 合同明细折扣列(2026-12-14):discount + amount 语义=成交小计
+-- ======================================================================
+SET @col := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'crm_contract_item' AND COLUMN_NAME = 'discount');
+SET @ddl := IF(@col = 0, 'ALTER TABLE crm_contract_item ADD COLUMN discount DECIMAL(6,4) NOT NULL DEFAULT 1 COMMENT ''折扣(1=不打折,0.85=85折);成交小计=数量*单价*折扣'' AFTER unit_price', 'SELECT 1');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+-- ======================================================================
+
+-- ======================================================================
+-- 增量段 P3 表单渠道/线索池退役(2026-12-14):四获客入口直入公海,中转池无增益
+-- 原文见 docs/sql/auth_2fa.sql 第 7 节;菜单/API 软删,marketing_pool_lead/
+-- marketing_form_channel 表保留数据不再读写。
+-- ======================================================================
+UPDATE `sys_menu` SET `deleted_at` = NOW(3) WHERE `id` IN (2411, 2412) AND `deleted_at` IS NULL;
+UPDATE `sys_menu` SET `deleted_at` = NOW(3) WHERE `parent_id` IN (2411, 2412) AND `deleted_at` IS NULL;
+UPDATE `sys_api` SET `deleted_at` = NOW(3) WHERE `id` BETWEEN 924 AND 930 AND `deleted_at` IS NULL;
+DELETE FROM `casbin_rule` WHERE `v1` IN ('/marketing/channels','/marketing/channels/:id','/marketing/pool-leads','/marketing/pool-leads/:id/convert','/marketing/pool-leads/:id/ignore','/marketing/public/forms/:token');
+-- ======================================================================
+
+-- ======================================================================
+-- 增量段 AI 菜单收敛(2026-12-14):删 AI 助手/AI 对话菜单,AI 模型挪挂系统管理
+-- ======================================================================
+UPDATE `sys_menu` SET `deleted_at` = NOW(3) WHERE `id` IN (2316, 2317) AND `deleted_at` IS NULL;
+UPDATE `sys_menu` SET `parent_id` = 1 WHERE `id` = 2359 AND `deleted_at` IS NULL;
+DELETE FROM `sys_role_menu` WHERE `sys_menu_id` IN (2316, 2317);
+-- ======================================================================
+
+-- ======================================================================
+-- 增量段 四块功能退役/改造(2026-12-14):商城管理/IM 改敬请期待占位并挪菜单末尾;
+-- 自动化(P27 工作流)与营销渠道账号/同步日志完全退役。原文见 docs/sql/module_retire_20261214.sql;
+-- 后端 module/workflow 与 marketing account/log/sync/job、MCP tools_workflow/tools_marketing
+-- 已从代码删除;workflow_definition/workflow_run/marketing_account/marketing_lead_log
+-- 表软退役(数据保留,不再读写)。
+-- ======================================================================
+UPDATE `sys_menu` SET `deleted_at` = NOW(3) WHERE `id` IN (1001, 2382, 2383) AND `deleted_at` IS NULL;
+UPDATE `sys_menu` SET `deleted_at` = NOW(3) WHERE `id` IN (2320, 2321, 2322) AND `deleted_at` IS NULL;
+UPDATE `sys_menu` SET `deleted_at` = NOW(3) WHERE `parent_id` IN (2320, 2321, 2322) AND `deleted_at` IS NULL;
+UPDATE `sys_menu` SET `deleted_at` = NOW(3) WHERE `id` IN (981, 982) AND `deleted_at` IS NULL;
+UPDATE `sys_menu` SET `deleted_at` = NOW(3) WHERE `parent_id` IN (981, 982) AND `deleted_at` IS NULL;
+UPDATE `sys_menu` SET `path` = '/mall', `component` = 'mall/index', `sort` = 190, `updated_at` = NOW(3) WHERE `id` = 1000 AND `deleted_at` IS NULL;
+UPDATE `sys_menu` SET `type` = 1 WHERE `id` = 1000 AND `deleted_at` IS NULL;
+UPDATE `sys_menu` SET `path` = '/im', `component` = 'im/index', `sort` = 200, `updated_at` = NOW(3) WHERE `id` = 2381 AND `deleted_at` IS NULL;
+INSERT INTO `sys_menu` (`id`, `parent_id`, `name`, `path`, `component`, `icon`, `sort`, `type`, `permission`, `visible`, `status`, `created_at`, `updated_at`, `deleted_at`)
+SELECT 2381, 0, '即时通讯', '/im', 'im/index', 'MessageOutlined', 200, 1, '', 1, 1, NOW(3), NOW(3), NULL
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `sys_menu` WHERE `id` = 2381);
+UPDATE `sys_api` SET `deleted_at` = NOW(3) WHERE `id` BETWEEN 830 AND 841 AND `deleted_at` IS NULL;
+UPDATE `sys_api` SET `deleted_at` = NOW(3) WHERE `id` BETWEEN 510 AND 517 AND `deleted_at` IS NULL;
+DELETE sa FROM `sys_menu_api` sa JOIN `sys_api` a ON a.`id` = sa.`sys_api_id` WHERE a.`path` LIKE '/workflow%' OR a.`path` LIKE '/marketing/accounts%' OR a.`path` LIKE '/marketing/logs%';
+DELETE FROM `casbin_rule` WHERE `v1` LIKE '/workflow%' OR `v1` LIKE '/marketing/accounts%' OR `v1` LIKE '/marketing/logs%' OR `v1` LIKE '/marketing/oauth%';
+UPDATE `sys_job` SET `deleted_at` = NOW(3), `status` = 0 WHERE `id` = 13 AND `deleted_at` IS NULL;
+-- ======================================================================
+
+-- ======================================================================
+-- 增量段 GEO 菜单重组 + 公众号运营入营销(2026-12-14)
+-- 原文见 docs/sql/geo_menu_reorg_20261214.sql;GEO 监测转目录+五子菜单
+-- (监测看板 2420/提示词库 2421/平台管理 2422/选题池 2423/信源库 2419),
+-- 公众号运营 2390 搬入营销(parent 980, sort 6)。对应前端五页拆分。
+-- ======================================================================
+UPDATE `sys_menu` SET `type` = 0, `path` = '', `component` = NULL, `permission` = '', `updated_at` = NOW(3) WHERE `id` = 2210 AND `deleted_at` IS NULL;
+DELETE FROM sys_menu WHERE id BETWEEN 2415 AND 2418 AND parent_id = 2210 AND name IN ('监测看板','提示词库','平台管理','选题池');
+INSERT INTO `sys_menu` (`id`, `parent_id`, `name`, `path`, `component`, `icon`, `sort`, `type`, `permission`, `visible`, `status`, `created_at`, `updated_at`)
+SELECT x.id, 2210, x.name, x.path, x.comp, x.icon, x.sort, 1, x.perm, 1, 1, NOW(3), NOW(3) FROM (
+  SELECT 2420 AS id, '监测看板' AS name, '/marketing/geo' AS path, 'marketing/geo/index' AS comp, 'DashboardOutlined' AS icon, 1 AS sort, 'marketing:geo:list' AS perm UNION ALL
+  SELECT 2421, '提示词库', '/marketing/geo/prompts', 'marketing/geo/prompts', 'FileTextOutlined', 2, 'marketing:geo:list' UNION ALL
+  SELECT 2422, '平台管理', '/marketing/geo/platforms', 'marketing/geo/platforms', 'ApiOutlined', 3, 'marketing:geo:list' UNION ALL
+  SELECT 2423, '选题池', '/marketing/geo/topics', 'marketing/geo/topics', 'BulbOutlined', 4, 'marketing:geo:list'
+) x WHERE NOT EXISTS (SELECT 1 FROM `sys_menu` WHERE `id` = x.id);
+UPDATE `sys_menu` SET `path` = '/marketing/geo/sources', `component` = 'marketing/geo/sources', `name` = '稿件库', `icon` = 'BookOutlined', `sort` = 5, `type` = 1, `status` = 1, `updated_at` = NOW(3) WHERE `id` = 2419;
+UPDATE `sys_menu` SET `parent_id` = 980, `sort` = 6, `updated_at` = NOW(3) WHERE `id` = 2390 AND `deleted_at` IS NULL;
+-- 2026-12-14 晚修正:公众号运营改挂 GEO 监测目录下(2210),它是 GEO 信源的发布出口
+UPDATE `sys_menu` SET `parent_id` = 2210, `sort` = 6, `updated_at` = NOW(3) WHERE `id` = 2390 AND `deleted_at` IS NULL;
+INSERT IGNORE INTO `sys_role_menu` (`sys_role_id`, `sys_menu_id`) VALUES (1, 2420), (1, 2421), (1, 2422), (1, 2423), (1, 2419);
+-- ======================================================================
+
+
+-- ======================================================================
+-- 增量段 公众号运营改「信源管理」单页+多账号发布(2026-12-15)
+-- 原文见 docs/sql/source_manage_20261215.sql:公众号运营目录(2390)与三子页软删,
+-- 改单页「信源管理」(2424,parent=GEO 2210,mp/manage/index 三 Tab 聚合);
+-- 账号管理扩四渠道(mp_account.account_type: sub/srv/douyin/xhs);
+-- 多账号发布 API 1011(/geo/sources/:id/publish-accounts)登记+超管授权。
+-- ======================================================================
+UPDATE `sys_menu` SET `deleted_at` = NOW(3) WHERE `id` IN (2390, 2400, 2391, 2397) AND `deleted_at` IS NULL;
+UPDATE `sys_menu` SET `deleted_at` = NOW(3) WHERE `parent_id` IN (2390, 2400, 2391, 2397) AND `deleted_at` IS NULL;
+INSERT INTO `sys_menu` (`id`, `parent_id`, `name`, `path`, `component`, `icon`, `sort`, `type`, `permission`, `visible`, `status`, `created_at`, `updated_at`)
+SELECT 2424, 2210, '信源管理', '/mp', 'mp/manage/index', 'ReadOutlined', 6, 1, '', 1, 1, NOW(3), NOW(3)
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `sys_menu` WHERE `id` = 2424);
+INSERT INTO `sys_api` (`id`, `path`, `method`, `group`, `description`, `created_at`, `updated_at`)
+SELECT 1011, '/geo/sources/:id/publish-accounts', 'POST', 'GEO', '信源多账号发布(跨渠道多选)', NOW(3), NOW(3)
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `sys_api` WHERE `id` = 1011 AND `deleted_at` IS NULL);
+INSERT IGNORE INTO `sys_role_menu` (`sys_role_id`, `sys_menu_id`) VALUES (1, 2424);
+INSERT IGNORE INTO `casbin_rule` (`ptype`, `v0`, `v1`, `v2`) VALUES ('p', 'super_admin', '/geo/sources/:id/publish-accounts', 'POST');
+-- ======================================================================
+
+
+-- ======================================================================
+-- 增量段 审批中心一级菜单提前(2026-12-15):sort 110→25(高频入口进浅);
+-- 顶栏另有审批快捷按钮(待办数角标直达)。原文见 docs/sql/approval_menu_sort_20261215.sql
+-- ======================================================================
+UPDATE `sys_menu` SET `sort` = 25, `updated_at` = NOW(3) WHERE `id` = 131 AND `deleted_at` IS NULL;
+-- ======================================================================
+
+
+-- ======================================================================
+-- 增量段 一级菜单业务流重排(2026-12-15):官网内容→营销→客户管理→进销存→
+-- 财务→人事→办公→审批→项目→知识库→网盘→开放集成→系统→商城→IM。
+-- 审批中心从上一段的 sort=25 调整为 75(落在办公中心之后、工具类之前)。
+-- 附:恢复 sys_menu id=20(「用户详情」按钮,parent=2)sort=1 为基线原值。
+-- ======================================================================
+UPDATE `sys_menu` SET `sort` = 1, `updated_at` = NOW(3) WHERE `id` = 20;
+UPDATE `sys_menu` SET `sort` = 20, `updated_at` = NOW(3) WHERE `id` = 980 AND `deleted_at` IS NULL;
+UPDATE `sys_menu` SET `sort` = 30, `updated_at` = NOW(3) WHERE `id` = 73 AND `deleted_at` IS NULL;
+UPDATE `sys_menu` SET `sort` = 40, `updated_at` = NOW(3) WHERE `id` = 170 AND `deleted_at` IS NULL;
+UPDATE `sys_menu` SET `sort` = 50, `updated_at` = NOW(3) WHERE `id` = 300 AND `deleted_at` IS NULL;
+UPDATE `sys_menu` SET `sort` = 60, `updated_at` = NOW(3) WHERE `id` = 157 AND `deleted_at` IS NULL;
+UPDATE `sys_menu` SET `sort` = 70, `updated_at` = NOW(3) WHERE `id` = 800 AND `deleted_at` IS NULL;
+UPDATE `sys_menu` SET `sort` = 75, `updated_at` = NOW(3) WHERE `id` = 131 AND `deleted_at` IS NULL;
+-- ======================================================================
+
+
+-- ======================================================================
+-- 增量段 GEO 按钮归位到页面(2026-12-15):原 GEO 单页时代按钮直挂 GEO 监测(2210,
+-- 时为页面),重组转目录后 21 个按钮错挂目录;按功能归位到五张子页(type 0→1→2 规范)。
+-- 监测看板 2420:手动监测/导出明细;提示词库 2421:提示词三键;平台管理 2422:平台三键;
+-- 选题池 2423:选题四键;信源库 2419:稿件增删改/推送/直发/分发/产稿/抖音账号/质检。
+-- sys_role_menu 按按钮 id 授权,改层级不影响权限;前端 Auth 按权限码,无代码改动。
+-- ======================================================================
+UPDATE `sys_menu` SET `parent_id` = 2420, `sort` = 1, `updated_at` = NOW(3) WHERE `id` = 2211 AND `deleted_at` IS NULL;
+UPDATE `sys_menu` SET `parent_id` = 2420, `sort` = 2, `updated_at` = NOW(3) WHERE `id` = 2218 AND `deleted_at` IS NULL;
+UPDATE `sys_menu` SET `parent_id` = 2421, `sort` = 1, `updated_at` = NOW(3) WHERE `id` = 2212 AND `deleted_at` IS NULL;
+UPDATE `sys_menu` SET `parent_id` = 2421, `sort` = 2, `updated_at` = NOW(3) WHERE `id` = 2213 AND `deleted_at` IS NULL;
+UPDATE `sys_menu` SET `parent_id` = 2421, `sort` = 3, `updated_at` = NOW(3) WHERE `id` = 2214 AND `deleted_at` IS NULL;
+UPDATE `sys_menu` SET `parent_id` = 2422, `sort` = 1, `updated_at` = NOW(3) WHERE `id` = 2215 AND `deleted_at` IS NULL;
+UPDATE `sys_menu` SET `parent_id` = 2422, `sort` = 2, `updated_at` = NOW(3) WHERE `id` = 2216 AND `deleted_at` IS NULL;
+UPDATE `sys_menu` SET `parent_id` = 2422, `sort` = 3, `updated_at` = NOW(3) WHERE `id` = 2217 AND `deleted_at` IS NULL;
+UPDATE `sys_menu` SET `parent_id` = 2423, `sort` = 1, `updated_at` = NOW(3) WHERE `id` = 2220 AND `deleted_at` IS NULL;
+UPDATE `sys_menu` SET `parent_id` = 2423, `sort` = 2, `updated_at` = NOW(3) WHERE `id` = 2221 AND `deleted_at` IS NULL;
+UPDATE `sys_menu` SET `parent_id` = 2423, `sort` = 3, `updated_at` = NOW(3) WHERE `id` = 2222 AND `deleted_at` IS NULL;
+UPDATE `sys_menu` SET `parent_id` = 2423, `sort` = 4, `updated_at` = NOW(3) WHERE `id` = 2223 AND `deleted_at` IS NULL;
+UPDATE `sys_menu` SET `parent_id` = 2419, `sort` = 1, `updated_at` = NOW(3) WHERE `id` = 2224 AND `deleted_at` IS NULL;
+UPDATE `sys_menu` SET `parent_id` = 2419, `sort` = 2, `updated_at` = NOW(3) WHERE `id` = 2225 AND `deleted_at` IS NULL;
+UPDATE `sys_menu` SET `parent_id` = 2419, `sort` = 3, `updated_at` = NOW(3) WHERE `id` = 2226 AND `deleted_at` IS NULL;
+UPDATE `sys_menu` SET `parent_id` = 2419, `sort` = 4, `updated_at` = NOW(3) WHERE `id` = 2227 AND `deleted_at` IS NULL;
+UPDATE `sys_menu` SET `parent_id` = 2419, `sort` = 5, `updated_at` = NOW(3) WHERE `id` = 2228 AND `deleted_at` IS NULL;
+UPDATE `sys_menu` SET `parent_id` = 2419, `sort` = 6, `updated_at` = NOW(3) WHERE `id` = 2229 AND `deleted_at` IS NULL;
+UPDATE `sys_menu` SET `parent_id` = 2419, `sort` = 7, `updated_at` = NOW(3) WHERE `id` = 2230 AND `deleted_at` IS NULL;
+UPDATE `sys_menu` SET `parent_id` = 2419, `sort` = 8, `updated_at` = NOW(3) WHERE `id` = 2231 AND `deleted_at` IS NULL;
+UPDATE `sys_menu` SET `parent_id` = 2419, `sort` = 9, `updated_at` = NOW(3) WHERE `id` = 2296 AND `deleted_at` IS NULL;
+-- ======================================================================
+
+
+-- ======================================================================
+-- 增量段 信源管理按钮补齐+API 关联(2026-12-15)
+-- 原文见 docs/sql/mp_buttons_20261215.sql:信源管理(2424)此前无按钮且未关联
+-- 任何 API(超管中间件放行不受影响,非超管勾了页面也 403)。
+-- 建按钮 2425~2432(账号三键/文章三键/菜单两键,权限码与前端 <Auth> 对应);
+-- sys_menu_api:页面级 GET(900/904/906/911)挂 2424,按钮级写挂对应按钮;
+-- AI 生成 909/推草稿箱 910 前端无入口暂不关联;超管 sys_role_menu 补勾。
+-- ======================================================================
+INSERT INTO `sys_menu` (`id`, `parent_id`, `name`, `path`, `component`, `icon`, `sort`, `type`, `permission`, `visible`, `status`, `created_at`, `updated_at`)
+SELECT x.id, 2424, x.name, '', NULL, '', x.sort, 2, x.perm, 1, 1, NOW(3), NOW(3) FROM (
+  SELECT 2425 AS id, '新增账号' AS name, 1 AS sort, 'mp:account:add' AS perm UNION ALL
+  SELECT 2426, '编辑账号', 2, 'mp:account:edit' UNION ALL
+  SELECT 2427, '删除账号', 3, 'mp:account:delete' UNION ALL
+  SELECT 2428, '新增文章', 4, 'mp:article:add' UNION ALL
+  SELECT 2429, '编辑文章', 5, 'mp:article:edit' UNION ALL
+  SELECT 2430, '删除文章', 6, 'mp:article:delete' UNION ALL
+  SELECT 2431, '发布菜单', 7, 'mp:menu:edit' UNION ALL
+  SELECT 2432, '删除菜单', 8, 'mp:menu:delete'
+) x WHERE NOT EXISTS (SELECT 1 FROM `sys_menu` WHERE `id` = x.id);
+INSERT IGNORE INTO `sys_menu_api` (`sys_menu_id`, `sys_api_id`) VALUES
+(2424, 900), (2424, 904), (2424, 906), (2424, 911),
+(2425, 901), (2426, 902), (2427, 903),
+(2428, 905), (2429, 907), (2430, 908),
+(2431, 912), (2432, 913);
+INSERT IGNORE INTO `sys_role_menu` (`sys_role_id`, `sys_menu_id`) VALUES
+(1, 2425), (1, 2426), (1, 2427), (1, 2428), (1, 2429), (1, 2430), (1, 2431), (1, 2432);
+-- ======================================================================
+
+
+-- ======================================================================
+-- 增量段 AI助手按钮补齐+API 缺口补登(2026-12-15)
+-- 原文见 docs/sql/aibot_buttons_20261215.sql:AI助手(2413)/设置(2414)此前
+-- 无按钮无 Auth,5 条写 API(访客详情/聚类/配置保存/连接器更新/删除)未登记。
+-- 补 sys_api 933/1012~1015;建按钮 2433~2438(聚类/检索/保存/连接器增删改);
+-- sys_menu_api 读挂页面写挂按钮,清 2414 遗留写挂载(936/938);超管补勾。
+-- 前端同批:aibot 两页操作按钮包 <Auth perm>(见 git 提交)。
+-- ======================================================================
+INSERT INTO `sys_api` (`id`, `path`, `method`, `group`, `description`, `created_at`, `updated_at`)
+SELECT x.id, x.path, x.method, 'aibot', x.`desc`, NOW(3), NOW(3) FROM (
+  SELECT 933 AS id, '/aibot/visitors/:id' AS path, 'GET' AS method, 'AI助手访客详情' AS `desc` UNION ALL
+  SELECT 1012, '/aibot/unknowns/cluster', 'POST', 'AI助手未知问题聚类' UNION ALL
+  SELECT 1013, '/aibot/config', 'POST', 'AI助手配置保存' UNION ALL
+  SELECT 1014, '/aibot/connectors/:id', 'PUT', 'AI助手连接器更新(含启停)' UNION ALL
+  SELECT 1015, '/aibot/connectors/:id/delete', 'POST', 'AI助手连接器删除'
+) x WHERE NOT EXISTS (SELECT 1 FROM `sys_api` WHERE `id` = x.id AND deleted_at IS NULL);
+INSERT INTO `sys_menu` (`id`, `parent_id`, `name`, `path`, `component`, `icon`, `sort`, `type`, `permission`, `visible`, `status`, `created_at`, `updated_at`)
+SELECT x.id, x.pid, x.name, '', NULL, '', x.sort, 2, x.perm, 1, 1, NOW(3), NOW(3) FROM (
+  SELECT 2433 AS id, 2413 AS pid, '聚类分析' AS name, 1 AS sort, 'aibot:unknown:cluster' AS perm UNION ALL
+  SELECT 2434, 2413, '检索测试', 2, 'aibot:retrieval:test' UNION ALL
+  SELECT 2435, 2414, '保存设置', 1, 'aibot:config:save' UNION ALL
+  SELECT 2436, 2414, '新增连接器', 2, 'aibot:connector:add' UNION ALL
+  SELECT 2437, 2414, '编辑连接器', 3, 'aibot:connector:edit' UNION ALL
+  SELECT 2438, 2414, '删除连接器', 4, 'aibot:connector:delete'
+) x WHERE NOT EXISTS (SELECT 1 FROM `sys_menu` WHERE `id` = x.id);
+INSERT IGNORE INTO `sys_menu_api` (`sys_menu_id`, `sys_api_id`) VALUES
+(2413, 931), (2413, 933), (2413, 934), (2413, 935),
+(2414, 932), (2414, 937),
+(2433, 1012), (2434, 936), (2435, 1013), (2436, 938), (2437, 1014), (2438, 1015);
+DELETE FROM `sys_menu_api` WHERE `sys_menu_id` = 2414 AND `sys_api_id` IN (936, 938);
+INSERT IGNORE INTO `sys_role_menu` (`sys_role_id`, `sys_menu_id`) VALUES
+(1, 2433), (1, 2434), (1, 2435), (1, 2436), (1, 2437), (1, 2438);
+-- ======================================================================
+
+-- ======================================================================
+-- 增量段 AI营销一级目录补 path(2026-12-15):12-14 转目录时漏补,
+-- 其余 14 个一级目录均有 path;二级目录(含 GEO 监测)按行简惯例 path 留空。
+-- ======================================================================
+UPDATE `sys_menu` SET `path` = '/marketing', `updated_at` = NOW(3) WHERE `id` = 980 AND `deleted_at` IS NULL;
+
+
+-- ======================================================================
+-- 增量段 财务业务关联打通:回款记录全局分页端点(2026-12-15)
+-- 原文见 docs/sql/finance_bizref_20261215.sql:财务「业务类型+业务ID」联动
+-- 选择需要回款记录全局分页,补 sys_api 1016(GET /crm/payment-records)+
+-- 挂合同管理菜单(89)+超管 casbin;bizref 校验在代码层(bizref.go),无 DDL。
+-- ======================================================================
+INSERT INTO `sys_api` (`id`, `path`, `method`, `group`, `description`, `created_at`, `updated_at`)
+SELECT 1016, '/crm/payment-records', 'GET', 'CRM', '回款记录全局分页(财务业务关联选择器)', NOW(3), NOW(3)
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `sys_api` WHERE `id` = 1016 AND deleted_at IS NULL);
+INSERT IGNORE INTO `sys_menu_api` (`sys_menu_id`, `sys_api_id`) VALUES (89, 1016);
+INSERT IGNORE INTO `casbin_rule` (`ptype`, `v0`, `v1`, `v2`) VALUES ('p', 'super_admin', '/crm/payment-records', 'GET');
+-- ======================================================================
+
+-- ======================================================================
+-- 增量段 R82 补充:payment-records 非超管角色 casbin 补规则(2026-12-15)
+-- 勾选合同管理(89)的角色(sale/sales_manager/finance/test_role/sales_director)
+-- 补 ('p', role, '/crm/payment-records', 'GET'),勾选集未变仅补新 API 规则。
+-- ======================================================================
+INSERT IGNORE INTO `casbin_rule` (`ptype`, `v0`, `v1`, `v2`) VALUES
+('p', 'sale', '/crm/payment-records', 'GET'),
+('p', 'sales_manager', '/crm/payment-records', 'GET'),
+('p', 'finance', '/crm/payment-records', 'GET'),
+('p', 'test_role', '/crm/payment-records', 'GET'),
+('p', 'sales_director', '/crm/payment-records', 'GET');
+
+-- ════════════════════════════════════════════════════════════════════════════
+-- 增量段 AI助手「渠道接入」下线(2026-12-15,commit 8f54157b 后续)
+-- 用户确认拆除渠道接入管理界面(概念与「信源管理」重复,企微客服连接器均为空凭据未启用)。
+-- 回调引擎(RegisterPublicMP/RegisterPublicWecomKF)与 aibot_connector 表保留,
+-- 连接器数据经 SQL 配置(aibot_ref_account_20261215.sql 可引用 mp_account 凭据)。
+-- 软删:按钮 2436~2438(新增/编辑/删除连接器)+ sys_api 937/938/1014/1015 + 挂载 + casbin。
+-- ════════════════════════════════════════════════════════════════════════════
+UPDATE `sys_menu` SET `deleted_at` = NOW(3), `updated_at` = NOW(3) WHERE `id` IN (2436, 2437, 2438) AND `type` = 2;
+DELETE FROM `sys_menu_api` WHERE `sys_menu_id` IN (2436, 2437, 2438);
+UPDATE `sys_api` SET `deleted_at` = NOW(3), `updated_at` = NOW(3) WHERE `id` IN (937, 938, 1014, 1015);
+DELETE FROM `casbin_rule` WHERE `v1` LIKE '/aibot/connectors%';
+-- =============================================================
+-- menu_api_patch_20261215.sql 菜单「关联API」口径归一补关联(2026-12-15)
+-- 用途:全量菜单审计发现页面专属接口未挂 sys_menu_api,历史上靠角色自定义API兜底;
+--       导致新建角色只勾菜单时这些页面全 403。本批挂到对应页面菜单,勾菜单即授接口。
+-- 范围说明:商城(菜单1000)与 IM(2381)已退役(占位页),其接口不补关联。
+-- 执行:幂等(INSERT IGNORE),可重复执行;存量角色 casbin 策略不受影响(已授权的保留)。
+-- 执行方式:DBX MCP 或手动 mysql 对 qztgo 库执行;已同步追加进 docs/sql/qztgo.sql 基线尾部。
+-- =============================================================
+
+-- 菜单 2242 库存盘点:7 个接口
+INSERT IGNORE INTO sys_menu_api (sys_menu_id, sys_api_id) VALUES (2242, 723),(2242, 724),(2242, 725),(2242, 726),(2242, 727),(2242, 728),(2242, 729);
+
+-- 菜单 2247 库存调拨:6 个接口
+INSERT IGNORE INTO sys_menu_api (sys_menu_id, sys_api_id) VALUES (2247, 730),(2247, 731),(2247, 732),(2247, 733),(2247, 734),(2247, 735);
+
+-- 菜单 2252 排班管理:3 个接口
+INSERT IGNORE INTO sys_menu_api (sys_menu_id, sys_api_id) VALUES (2252, 748),(2252, 749),(2252, 750);
+
+-- 菜单 2256 薪酬设置(含班次/节假日/考勤组/社保/工资项):20 个接口
+INSERT IGNORE INTO sys_menu_api (sys_menu_id, sys_api_id) VALUES (2256, 736),(2256, 737),(2256, 738),(2256, 739),(2256, 740),(2256, 741),(2256, 742),(2256, 743),(2256, 744),(2256, 745),(2256, 746),(2256, 747),(2256, 751),(2256, 752),(2256, 753),(2256, 754),(2256, 755),(2256, 756),(2256, 757),(2256, 758);
+
+-- 菜单 2416 企微客户+外呼:9 个接口
+INSERT IGNORE INTO sys_menu_api (sys_menu_id, sys_api_id) VALUES (2416, 941),(2416, 942),(2416, 943),(2416, 944),(2416, 945),(2416, 947),(2416, 946),(2416, 948),(2416, 949);
+
+-- 菜单 2410 客户价值分析:3 个接口
+INSERT IGNORE INTO sys_menu_api (sys_menu_id, sys_api_id) VALUES (2410, 921),(2410, 922),(2410, 923);
+
+-- 菜单 2419 稿件库(质检+多账号发布):2 个接口
+INSERT IGNORE INTO sys_menu_api (sys_menu_id, sys_api_id) VALUES (2419, 791),(2419, 1011);
+
+-- 菜单 2420 监测看板(轮次详情):1 个接口
+INSERT IGNORE INTO sys_menu_api (sys_menu_id, sys_api_id) VALUES (2420, 670);
+
+-- 菜单 965 线索公海(评分重算):1 个接口
+INSERT IGNORE INTO sys_menu_api (sys_menu_id, sys_api_id) VALUES (965, 920);

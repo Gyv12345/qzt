@@ -64,7 +64,6 @@ var demoConfigTables = []string{
 	"sys_oauth_config",   // 企微/服务号 OAuth 凭证(企微通知、扫码登录依赖)
 	"sys_storage_config", // OSS AK/SK(文件上传依赖)
 	"sys_api_key",        // 用户 MCP/API Key(demo 账号禁止签发,现存全为真实用户)
-	"marketing_account",  // 抖音渠道账号 token(marketing.feiyu.pull 每 15 分钟依赖)
 	"open_webhook",       // 开放平台 Webhook 订阅
 }
 

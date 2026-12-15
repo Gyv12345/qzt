@@ -47,6 +47,9 @@ func (s *ReceivableService) Create(ctx context.Context, req *CreateReceivableReq
 	if err != nil {
 		return nil, errors.New("金额格式错误")
 	}
+	if err := ValidateBizRef(ctx, req.BizType, req.BizID); err != nil {
+		return nil, err
+	}
 	occurDate, err := parseFinDate(req.OccurDate)
 	if err != nil {
 		return nil, errors.New("发生日期格式错误(yyyy-MM-dd)")

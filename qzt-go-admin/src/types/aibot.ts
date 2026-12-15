@@ -83,13 +83,17 @@ export interface AibotVisitorDetail {
 export type AibotConnectorType = 'mp_sub' | 'mp_svc' | 'wecom_kf'
 
 /** 连接器=一个具体接入实例(某个服务号/某个企微账号),同类型可多实例。
- * secret/token/aes_key 后端脱敏返回(****尾4,空=未配置) */
+ * secret/token/aes_key 后端脱敏返回(****尾4,空=未配置;secret='ref'=引用信源管理账号模式) */
 export interface AibotConnector {
   id: number
   type: AibotConnectorType
   name: string
   app_id: string
   secret: string
+  /** 引用信源管理账号(mp_account)ID;>0 且 secret 留空=运行时取引用账号 secret */
+  ref_account_id: number
+  /** 引用账号显示名(空=未引用或账号已删) */
+  ref_account_name: string
   token: string
   aes_key: string
   /** 公众号原始 ID(gh_开头;明文模式多实例路由用,可选) */
@@ -104,12 +108,14 @@ export interface AibotConnector {
   remark: string
 }
 
-/** 连接器新建/编辑载荷。secret/token/aes_key 编辑时留空=不修改、****开头=保持原值;type 创建后不可改 */
+/** 连接器新建/编辑载荷。secret/token/aes_key 编辑时留空=不修改、****开头=保持原值;type 创建后不可改;
+ * 公众号类可传 ref_account_id 引用信源管理账号(secret 留空运行时取引用账号) */
 export interface AibotConnectorPayload {
   type: AibotConnectorType
   name: string
   app_id: string
   secret?: string
+  ref_account_id?: number
   token?: string
   aes_key?: string
   origin_id?: string

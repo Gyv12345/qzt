@@ -6,6 +6,7 @@ import { createProduct, listProducts } from '../../services/crm'
 import type { CrmProduct } from '../../types/crm'
 import { useInfiniteList } from '../../hooks/useInfiniteList'
 import FormSheet from '../../components/FormSheet'
+import { money } from '../../utils/money'
 
 export default function ProductList() {
   const navigate = useNavigate()
@@ -41,7 +42,7 @@ export default function ProductList() {
               key={p.id}
               onClick={() => navigate(`/product/${p.id}`)}
               description={<span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>{p.product_no} · {p.category || '-'} · {p.spec || '-'}</span>}
-              extra={<span style={{ fontWeight: 600, color: 'var(--brand)' }}>{p.price ? `¥${p.price}` : ''}</span>}
+              extra={<span style={{ fontWeight: 600, color: 'var(--brand)' }}>{p.price ? money(p.price) : ''}</span>}
             >
               {p.name}
               {p.status === 2 && <Tag color="default" style={{ marginLeft: 6 }}>已下架</Tag>}

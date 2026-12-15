@@ -3,6 +3,7 @@ import { App, Button, Form, Popconfirm } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import {
   ModalForm,
+  ProForm,
   ProFormDatePicker,
   ProFormDigit,
   ProFormRadio,
@@ -15,6 +16,7 @@ import {
 } from '@ant-design/pro-components'
 import Auth from '../../../components/Auth'
 import ExportButtons from '../../../components/ExportButtons'
+import { BizIdSelect, BizTypeSelect, bizTypeLabel } from '../../../components/BizRefSelect'
 import { confirmVoucher, createVoucher, listAccounts, listVouchers } from '../../../services/finance'
 import type { CreateVoucherPayload, FinAccount, FinVoucher } from '../../../types/finance'
 import { pageIndexColumn } from '../../../components/IndexTag'
@@ -115,6 +117,13 @@ export default function VoucherPage() {
     },
     { title: '金额', dataIndex: 'amount', width: 130, search: false, align: 'right' },
     { title: '币种', dataIndex: 'currency', width: 80, search: false },
+    {
+      title: '业务关联',
+      dataIndex: 'biz_type',
+      width: 130,
+      search: false,
+      render: (_, r) => (r.biz_type ? `${bizTypeLabel(r.biz_type)}${r.biz_id ? ` #${r.biz_id}` : ''}` : '-'),
+    },
     {
       title: '状态',
       dataIndex: 'status',
@@ -238,8 +247,19 @@ export default function VoucherPage() {
           fieldProps={{ style: { width: '100%' } }}
           colProps={{ span: 12 }}
         />
-        <ProFormText name="biz_type" label="业务类型" placeholder="如 PURCHASE/SALES" colProps={{ span: 12 }} />
-        <ProFormDigit name="biz_id" label="业务ID" min={0} colProps={{ span: 12 }} />
+        <ProForm.Item name="biz_type" label="业务类型" colProps={{ span: 12 }}>
+          <BizTypeSelect />
+        </ProForm.Item>
+        <ProForm.Item
+          noStyle
+          shouldUpdate={(p: Record<string, unknown>, c: Record<string, unknown>) => p.biz_type !== c.biz_type}
+        >
+          {({ getFieldValue }: { getFieldValue: (name: string) => string | undefined }) => (
+            <ProForm.Item name="biz_id" label="业务单据" colProps={{ span: 12 }}>
+              <BizIdSelect bizType={getFieldValue('biz_type')} />
+            </ProForm.Item>
+          )}
+        </ProForm.Item>
         <ProFormTextArea name="remark" label="备注" colProps={{ span: 12 }} />
       </ModalForm>
     </>

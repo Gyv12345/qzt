@@ -167,6 +167,7 @@ func (m *Module) RegisterRoutes(rg *gin.RouterGroup) {
 		// 回款记录
 		auth.GET("/contracts/:id/payment-records", DataScopeGuard("contract"), paymentHandler.ListRecordsByContract)
 		auth.POST("/contracts/:id/payment-records", DataScopeGuard("contract"), paymentHandler.CreateRecord)
+		auth.GET("/payment-records", DataScopeGuard("payment_record"), paymentHandler.ListRecords)
 		auth.GET("/payment-records/:id", DataScopeGuard("payment_record"), paymentHandler.GetRecord)
 		auth.PUT("/payment-records/:id", DataScopeGuard("payment_record"), paymentHandler.UpdateRecord)
 		auth.DELETE("/payment-records/:id", DataScopeGuard("payment_record"), paymentHandler.DeleteRecord)

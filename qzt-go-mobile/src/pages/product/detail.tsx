@@ -4,6 +4,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { deleteProduct, getProduct, updateProduct } from '../../services/crm'
 import type { CrmProduct } from '../../types/crm'
 import FormSheet from '../../components/FormSheet'
+import { money } from '../../utils/money'
 
 export default function ProductDetail() {
   const { id } = useParams<{ id: string }>()
@@ -59,7 +60,7 @@ export default function ProductDetail() {
           <List.Item extra={data.category || '-'}>分类</List.Item>
           <List.Item extra={data.spec || '-'}>规格</List.Item>
           <List.Item extra={data.unit || '-'}>单位</List.Item>
-          <List.Item extra={data.price ? `¥${data.price}` : '-'}>标准价</List.Item>
+          <List.Item extra={data.price ? money(data.price) : '-'}>标准价</List.Item>
           {data.description && <List.Item extra={data.description}>描述</List.Item>}
         </List>
       </Card>

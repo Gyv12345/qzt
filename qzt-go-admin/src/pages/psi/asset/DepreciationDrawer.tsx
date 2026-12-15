@@ -4,6 +4,7 @@ import type { ColumnsType } from 'antd/es/table'
 import { useUserStore } from '../../../stores/users'
 import { listAssetDepreciationLogs } from '../../../services/psi'
 import { ASSET_STATUS, type PsiAsset, type PsiDepreciationLog } from '../../../types/psi'
+import { useMoney } from '../../../utils/format'
 
 interface DepreciationDrawerProps {
   open: boolean
@@ -14,6 +15,7 @@ interface DepreciationDrawerProps {
 /** 资产折旧记录抽屉(P33):期间/本期计提/期初累计/期末累计 */
 export default function DepreciationDrawer({ open, asset, onClose }: DepreciationDrawerProps) {
   const nickname = useUserStore((s) => s.nickname)
+  const money = useMoney()
   const [logs, setLogs] = useState<PsiDepreciationLog[]>([])
   const [loading, setLoading] = useState(false)
 
@@ -27,9 +29,9 @@ export default function DepreciationDrawer({ open, asset, onClose }: Depreciatio
 
   const columns: ColumnsType<PsiDepreciationLog> = [
     { title: '期间', dataIndex: 'period', width: 100, render: (_, r) => <Tag color="blue">{r.period}</Tag> },
-    { title: '本期计提', dataIndex: 'amount', width: 120, align: 'right', render: (_, r) => `¥${r.amount}` },
-    { title: '期初累计折旧', dataIndex: 'before_depreciation', width: 130, align: 'right', render: (_, r) => `¥${r.before_depreciation}` },
-    { title: '期末累计折旧', dataIndex: 'after_depreciation', width: 130, align: 'right', render: (_, r) => `¥${r.after_depreciation}` },
+    { title: '本期计提', dataIndex: 'amount', width: 120, align: 'right', render: (_, r) => money(r.amount) },
+    { title: '期初累计折旧', dataIndex: 'before_depreciation', width: 130, align: 'right', render: (_, r) => money(r.before_depreciation) },
+    { title: '期末累计折旧', dataIndex: 'after_depreciation', width: 130, align: 'right', render: (_, r) => money(r.after_depreciation) },
     { title: '计提时间', dataIndex: 'created_at', width: 170, render: (_, r) => r.created_at || '-' },
   ]
 
@@ -51,9 +53,9 @@ export default function DepreciationDrawer({ open, asset, onClose }: Depreciatio
             {statusInfo ? <Tag color={statusInfo.color}>{statusInfo.text}</Tag> : asset.status}
           </Descriptions.Item>
           <Descriptions.Item label="归属人">{nickname(asset.owner_id)}</Descriptions.Item>
-          <Descriptions.Item label="采购价">{asset.purchase_price ? `¥${asset.purchase_price}` : '-'}</Descriptions.Item>
-          <Descriptions.Item label="累计折旧">{asset.depreciation ? `¥${asset.depreciation}` : '-'}</Descriptions.Item>
-          <Descriptions.Item label="净值">{asset.net_value ? `¥${asset.net_value}` : '-'}</Descriptions.Item>
+          <Descriptions.Item label="采购价">{asset.purchase_price ? money(asset.purchase_price) : '-'}</Descriptions.Item>
+          <Descriptions.Item label="累计折旧">{asset.depreciation ? money(asset.depreciation) : '-'}</Descriptions.Item>
+          <Descriptions.Item label="净值">{asset.net_value ? money(asset.net_value) : '-'}</Descriptions.Item>
           <Descriptions.Item label="使用年限">{asset.useful_life ? `${asset.useful_life} 月` : '-'}</Descriptions.Item>
         </Descriptions>
       )}

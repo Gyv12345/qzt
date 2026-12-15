@@ -56,7 +56,7 @@ func (s *SourceService) UpdateTopic(ctx context.Context, id uint, p *TopicPayloa
 	return georepo.NewTopicRepo().Update(ctx, m)
 }
 
-// ReviewTopic 审批选题：approve=true 进入产稿队列，否则驳回。
+// ReviewTopic 审批选题：approve=true 进入产稿队列并即时异步产稿，否则驳回。
 func (s *SourceService) ReviewTopic(ctx context.Context, id uint, approve bool) error {
 	m, err := georepo.NewTopicRepo().GetByID(ctx, id)
 	if err != nil {
@@ -67,7 +67,14 @@ func (s *SourceService) ReviewTopic(ctx context.Context, id uint, approve bool) 
 	} else {
 		m.Status = "rejected"
 	}
-	return georepo.NewTopicRepo().Update(ctx, m)
+	if err := georepo.NewTopicRepo().Update(ctx, m); err != nil {
+		return err
+	}
+	// 批准即产:异步把该选题产成图文入信源库(不等每日产线);驳回无后续动作
+	if approve {
+		s.AutoProduceForApprovedTopic(m)
+	}
+	return nil
 }
 
 // DeleteTopic 删除选题。

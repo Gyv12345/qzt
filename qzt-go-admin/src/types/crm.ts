@@ -486,6 +486,18 @@ export interface CrmOpportunityStagePayload {
   lost_reason?: string
 }
 
+/** 创建合同随单提交的产品明细(total_amount 省略时由明细成交小计汇总) */
+export interface ContractItemPayload {
+  product_id?: number
+  product_name: string
+  quantity: number
+  unit?: string
+  unit_price: number
+  /** 折扣(1=不打折,0.85=85折);缺省 1 */
+  discount?: number
+  remark?: string
+}
+
 export interface CrmContractPayload {
   name: string
   contract_no?: string
@@ -499,6 +511,8 @@ export interface CrmContractPayload {
   stage?: string
   owner_id?: number
   content?: string
+  /** 创建时随单落库的产品明细;提供时合同金额=Σ(数量*单价*折扣) */
+  items?: ContractItemPayload[]
 }
 
 // ── 合同模板 ──
@@ -535,12 +549,16 @@ export interface CrmContractItem {
   quantity: string
   unit: string
   unit_price: string
+  /** 折扣(1=不打折,0.85=85折) */
+  discount: string
+  /** 成交小计(数量*单价*折扣) */
   amount: string
   remark: string
 }
 
 export interface CrmContractItemPayload {
   product_id?: number
+  discount?: number
   product_name: string
   quantity?: number
   unit?: string

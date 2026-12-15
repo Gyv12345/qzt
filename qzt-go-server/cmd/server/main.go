@@ -40,8 +40,6 @@ import (
 	psimod "qzt-go-server/internal/module/psi"
 	scrmmod "qzt-go-server/internal/module/scrm"
 	"qzt-go-server/internal/module/system"
-	wfmod "qzt-go-server/internal/module/workflow"
-	wfsvc "qzt-go-server/internal/module/workflow/service"
 	"qzt-go-server/internal/pkg/ipregion"
 	"qzt-go-server/internal/pkg/setting"
 	"qzt-go-server/internal/server"
@@ -102,7 +100,7 @@ func main() {
 		app.Log.Warnf("IP 归属地库加载失败(登录日志将不显示地址): %v", err)
 	}
 
-	// 4. 组装路由（注册 20 个业务模块:system/api/cms/crm/enterprise/approval/hrm/psi/finance/oa/im/kb/cloud/project/marketing/mall/geo/open/workflow/deploy）
+	// 4. 组装路由（注册 19 个业务模块:system/api/cms/crm/enterprise/approval/hrm/psi/finance/oa/im/kb/cloud/project/marketing/mall/geo/open/deploy）
 	router := server.NewRouter(
 		system.New(),
 		apimod.New(),
@@ -123,7 +121,6 @@ func main() {
 		mallmod.New(),
 		geomod.New(),
 		openmod.New(),
-		wfmod.New(),
 		mpmod.New(),
 		deploymod.New(),
 		scrmmod.New(),
@@ -141,14 +138,6 @@ func main() {
 
 	// 4.5.1 CRM 回款→财务凭证联动(回款创建后自动生成收入凭证)
 	crmsvc.RegisterPaymentListener(context.Background())
-
-	// 4.5.2 工作流引擎:事件订阅 + 定时调度(casbin 需重启;调度随启停实时重载)
-	// 启动即清理上次进程遗留的 RUNNING 僵尸记录(重启中断的执行不可能再恢复)
-	if err := wfsvc.CleanupOrphanRuns(context.Background()); err != nil {
-		app.Log.Warnf("工作流僵尸 RUNNING 清理失败(不阻断): %v", err)
-	}
-	wfsvc.RegisterEventSubscribers(context.Background())
-	wfsvc.StartWorkflowScheduler(context.Background())
 
 	// 4.6 启动定时任务调度器(从 DB 加载已启用的任务)
 	scheduler := entsvc.NewJobScheduler()

@@ -11,6 +11,7 @@ import (
 
 	aibotmodel "qzt-go-server/internal/model/aibot"
 	aibotrepo "qzt-go-server/internal/repository/aibot"
+	"qzt-go-server/internal/repository"
 )
 
 // ConnectorCred 连接器凭证视图(从 Connector 行解出 Extra)。
@@ -25,10 +26,19 @@ type ConnectorCred struct {
 }
 
 // credOf Connector 行 → 凭证视图。
-func credOf(c *aibotmodel.Connector) *ConnectorCred {
+func credOf(ctx context.Context, c *aibotmodel.Connector) *ConnectorCred {
 	out := &ConnectorCred{
 		ID: c.ID, Type: c.Type, Name: c.Name,
 		Enabled: c.Enabled == 1, AppID: c.AppID, Secret: c.Secret,
+	}
+	// 公众号类连接器 secret 留空=引用信源管理账号(mp_account)取其 secret(凭据一处维护)
+	if out.Secret == "" && c.RefAccountID > 0 && (c.Type == "mp_sub" || c.Type == "mp_svc") {
+		if acc, err := repository.NewMpAccountRepo().GetByID(ctx, c.RefAccountID); err == nil && acc != nil {
+			if out.AppID == "" {
+				out.AppID = acc.AppID
+			}
+			out.Secret = acc.AppSecret
+		}
 	}
 	if c.Extra != "" {
 		_ = json.Unmarshal([]byte(c.Extra), &out.Extra)
@@ -44,7 +54,7 @@ func listEnabledConnectors(ctx context.Context, typ string) ([]*ConnectorCred, e
 	}
 	out := make([]*ConnectorCred, 0, len(rows))
 	for i := range rows {
-		out = append(out, credOf(&rows[i]))
+		out = append(out, credOf(ctx, &rows[i]))
 	}
 	return out, nil
 }
@@ -59,7 +69,7 @@ func matchConnector(ctx context.Context, typ, appID string) (*ConnectorCred, err
 	if err != nil {
 		return nil, nil // 无匹配实例(调用方按未配置处理)
 	}
-	return credOf(row), nil
+	return credOf(ctx, row), nil
 }
 
 // matchConnectorByOriginID 按 Extra.origin_id(公众号原始 ID gh_)匹配(明文模式多实例)。

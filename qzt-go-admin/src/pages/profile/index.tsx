@@ -4,7 +4,7 @@ import { ArrowLeftOutlined, CheckCircleOutlined, EditOutlined } from '@ant-desig
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../../stores/auth'
 import { getDashboardOverview } from '../../services/dashboard'
-import { BasicInfoTab, PasswordTab, WecomTab, ApiKeyTab } from '../../components/layout/ProfileCenter'
+import { BasicInfoTab, PasswordTab, TwoFactorTab, WecomTab, ApiKeyTab } from '../../components/layout/ProfileCenter'
 import type { DashboardOverview } from '../../types/dashboard'
 
 export default function ProfilePage() {
@@ -168,6 +168,7 @@ export default function ProfilePage() {
                 items={[
                   { key: 'basic', label: '基本信息', children: <BasicInfoTab /> },
                   { key: 'password', label: '修改密码', children: <PasswordTab /> },
+                  { key: 'twofa', label: '双重验证', children: <TwoFactorTab /> },
                   { key: 'wecom', label: '企业微信', children: <WecomTab /> },
                   { key: 'apikey', label: 'API Key', children: <ApiKeyTab /> },
                 ]}

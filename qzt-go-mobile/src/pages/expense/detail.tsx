@@ -5,6 +5,7 @@ import { deleteExpense, getExpense, submitExpenseApproval, updateExpense } from 
 import type { OaExpenseDetail } from '../../types/oa'
 import { APPROVAL_STATUS, EXPENSE_TYPE } from '../../types/oa'
 import FormSheet from '../../components/FormSheet'
+import { money } from '../../utils/money'
 
 export default function ExpenseDetail() {
   const { id } = useParams<{ id: string }>()
@@ -61,7 +62,7 @@ export default function ExpenseDetail() {
         <List>
           <List.Item extra={e.expense_no}>单号</List.Item>
           <List.Item extra={EXPENSE_TYPE[e.expense_type] || e.expense_type}>费用类型</List.Item>
-          <List.Item extra={`¥${Number(e.amount).toFixed(2)}`}>金额</List.Item>
+          <List.Item extra={money(e.amount)}>金额</List.Item>
           <List.Item extra={e.occur_date?.slice(0, 10) || '-'}>发生日期</List.Item>
           {e.description && <List.Item extra={e.description}>说明</List.Item>}
           <List.Item extra={e.created_at}>创建时间</List.Item>
@@ -74,7 +75,7 @@ export default function ExpenseDetail() {
             {items.map((it) => (
               <List.Item
                 key={it.id}
-                description={<span style={{ fontSize: 12 }}>{it.invoice_no ? `发票:${it.invoice_no} · ` : ''}¥{Number(it.amount).toFixed(2)}</span>}
+                description={<span style={{ fontSize: 12 }}>{it.invoice_no ? `发票:${it.invoice_no} · ` : ''}{money(it.amount)}</span>}
                 extra={it.remark || ''}
               >
                 {it.item_type || '明细'}

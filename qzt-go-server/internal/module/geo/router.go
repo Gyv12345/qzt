@@ -66,6 +66,7 @@ func (m *Module) RegisterRoutes(rg *gin.RouterGroup) {
 		auth.DELETE("/sources/:id", h.DeleteSource)
 		auth.POST("/sources/:id/push", h.PushSource)
 		auth.POST("/sources/:id/publish", h.PublishSource)
+		auth.POST("/sources/:id/publish-accounts", h.PublishToAccounts)
 		auth.GET("/sources/:id/publish", h.RefreshPublish)
 		auth.POST("/sources/:id/douyin", h.PushSourceDouyin)
 		auth.POST("/sources/:id/variants", h.GenerateVariant)

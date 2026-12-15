@@ -1,4 +1,5 @@
 import type { EChartsOption } from 'echarts'
+import { formatMoney } from '../../utils/format'
 
 // 经营数据大屏专用 ECharts 暗色配置工厂。
 // 图表组件复用 src/components/Chart.tsx(按需注册已含 line/bar/funnel),此处只负责出暗色 option。
@@ -21,7 +22,7 @@ const darkTooltip = {
 export function trendOption(points: { date: string; amount: string }[]): EChartsOption {
   return {
     backgroundColor: 'transparent',
-    tooltip: { trigger: 'axis', ...darkTooltip, valueFormatter: (v) => `¥${Number(v).toLocaleString()}` },
+    tooltip: { trigger: 'axis', ...darkTooltip, valueFormatter: (v) => formatMoney(v as number) },
     grid: { left: 62, right: 20, top: 26, bottom: 30 },
     xAxis: {
       type: 'category',
@@ -114,7 +115,7 @@ export function stageBarOption(categories: string[], values: number[]): EChartsO
       trigger: 'axis',
       axisPointer: { type: 'shadow' },
       ...darkTooltip,
-      valueFormatter: (v) => `¥${Number(v).toLocaleString()}`,
+      valueFormatter: (v) => formatMoney(v as number),
     },
     grid: { left: 84, right: 70, top: 10, bottom: 10 },
     xAxis: {

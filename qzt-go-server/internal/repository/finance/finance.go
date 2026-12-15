@@ -76,6 +76,13 @@ func (r *VoucherRepo) CountByBiz(ctx context.Context, bizType string, bizID uint
 	return count, err
 }
 
+// DeleteByBiz 按业务单据软删其全部凭证(业务单据删除时联动清理系统自动凭证,
+// 如删除回款记录带走其 CONTRACT_PAYMENT 自动凭证;手动凭证不受影响)。
+func (r *VoucherRepo) DeleteByBiz(ctx context.Context, bizType string, bizID uint) error {
+	return repoDB(ctx).Where("biz_type = ? AND biz_id = ?", bizType, bizID).
+		Delete(&finmodel.FinVoucher{}).Error
+}
+
 func (r *VoucherRepo) Update(ctx context.Context, m *finmodel.FinVoucher) error {
 	return r.BaseRepo.Update(ctx, m, "VoucherDate", "AccountID", "Description", "Direction", "Amount", "Currency", "BizType", "BizID", "Status", "OperatorID", "Remark")
 }
