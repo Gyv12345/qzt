@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { App, Input, Modal, Select, Spin } from 'antd'
+import { useTranslation } from 'react-i18next'
 import { dialCall } from '../../../services/scrm'
 import { listContacts } from '../../../services/crm'
 
@@ -16,6 +17,7 @@ interface CallDialModalProps {
 }
 
 export default function CallDialModal({ customerId, open, onClose, onDialed }: CallDialModalProps) {
+  const { t } = useTranslation('crmCustomer')
   const { message } = App.useApp()
   const [phone, setPhone] = useState<string | undefined>()
   const [customPhone, setCustomPhone] = useState('')
@@ -41,13 +43,13 @@ export default function CallDialModal({ customerId, open, onClose, onDialed }: C
   const submit = async () => {
     const target = customPhone || phone
     if (!target) {
-      message.warning('请选择或输入客户手机号')
+      message.warning(t('customer.dial.warning'))
       return
     }
     setSaving(true)
     try {
       await dialCall({ customer_id: customerId, customer_phone: target })
-      message.success('已发起外呼,请留意来电并接起;通话结束后自动写入跟进记录')
+      message.success(t('customer.dial.success'))
       onDialed()
     } finally {
       setSaving(false)
@@ -57,22 +59,22 @@ export default function CallDialModal({ customerId, open, onClose, onDialed }: C
   return (
     <Modal
       open={open}
-      title="拨打电话(云外呼回拨)"
+      title={t('customer.dial.title')}
       onCancel={onClose}
       onOk={submit}
-      okText="呼出"
+      okText={t('customer.dial.ok')}
       okButtonProps={{ loading: saving }}
       destroyOnHidden
     >
       <div style={{ marginBottom: 12, color: '#888' }}>
-        线路将先呼叫你的手机,接起后再呼叫客户。当前为 mock 模拟模式,真实线路开通后自动切换。
+        {t('customer.dial.tip')}
       </div>
       <Spin spinning={loading}>
         <Select
           showSearch
           allowClear
           style={{ width: '100%', marginBottom: 12 }}
-          placeholder="选择联系人电话"
+          placeholder={t('customer.dial.contactPlaceholder')}
           optionFilterProp="label"
           options={options}
           onChange={(v) => {
@@ -83,7 +85,7 @@ export default function CallDialModal({ customerId, open, onClose, onDialed }: C
         />
       </Spin>
       <Input
-        placeholder="或手动输入手机号"
+        placeholder={t('customer.dial.customPlaceholder')}
         value={customPhone}
         onChange={(e) => {
           setCustomPhone(e.target.value)

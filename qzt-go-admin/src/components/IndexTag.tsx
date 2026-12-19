@@ -1,5 +1,6 @@
 import type { RefObject } from 'react'
 import type { ActionType, ProColumns } from '@ant-design/pro-components'
+import i18n from '../i18n'
 
 /**
  * 序号/排名胶囊,复刻 ProTable valueType="indexBorder" 的样式(前三名深色高亮,之后灰色)。
@@ -38,7 +39,8 @@ export function pageIndexColumn<T extends object>(
   overrides?: ProColumns<T>,
 ): ProColumns<T> {
   return {
-    title: '编号',
+    // 每次渲染求值(语言切换后页面会整页刷新),故直接取 i18n 实例而非 hook
+    title: i18n.t('action.index'),
     width: 70,
     search: false,
     ...overrides,

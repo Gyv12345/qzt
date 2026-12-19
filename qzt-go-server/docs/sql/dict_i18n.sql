@@ -1,0 +1,92 @@
+-- =============================================================
+-- dict_i18n.sql — 字典项多语言文本(sys_dict_item_i18n)
+-- 用途:字典项 label 的界面可填多语言覆盖,按 (dict_id, value, lang) 挂接
+--       (不按 item_id:字典项编辑时先删后建整体重建,ID 会变,value 才稳定);
+--       缺失语言回落 sys_dict_item.label(中文)。
+-- 执行方式:手动执行(可重复执行,幂等);已同步进 qztgo.sql 基线尾部。
+-- ID 分配区间:自增,无固定区间。
+-- =============================================================
+
+CREATE TABLE IF NOT EXISTS `sys_dict_item_i18n` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `dict_id` bigint unsigned NOT NULL COMMENT '所属字典ID',
+  `value` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字典项存储值',
+  `lang` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '语言码(BCP-47)',
+  `label` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '该语言显示文本',
+  `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
+  `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
+  `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `idx_dict_item_i18n_key` (`dict_id`,`value`,`lang`),
+  KEY `idx_sys_dict_item_i18n_created_at` (`created_at`),
+  KEY `idx_sys_dict_item_i18n_deleted_at` (`deleted_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='字典项多语言文本';
+
+-- 存量字典项 en-US 文本(12 字典 65 项;label 与线上 sys_dict_item 逐字对应,按 (dict_id,value) 挂接)
+INSERT INTO `sys_dict_item_i18n` (`dict_id`, `value`, `lang`, `label`) VALUES
+(3, 'A', 'en-US', 'Key'),
+(3, 'B', 'en-US', 'Standard'),
+(3, 'C', 'en-US', 'Low Value'),
+(4, '1', 'en-US', 'Direct Outreach'),
+(4, '2', 'en-US', 'Referral'),
+(4, '3', 'en-US', 'Marketing Campaign'),
+(4, '4', 'en-US', 'Online Promotion'),
+(4, '5', 'en-US', 'Store'),
+(4, '99', 'en-US', 'Other'),
+(5, 'IT', 'en-US', 'IT / Internet'),
+(5, 'FIN', 'en-US', 'Finance'),
+(5, 'MFG', 'en-US', 'Manufacturing'),
+(5, 'EDU', 'en-US', 'Education'),
+(5, 'MED', 'en-US', 'Healthcare'),
+(5, 'RTL', 'en-US', 'Retail'),
+(5, 'OTHER', 'en-US', 'Other'),
+(6, 'PROSPECTING', 'en-US', 'Prospecting'),
+(6, 'ANALYSIS', 'en-US', 'Needs Analysis'),
+(6, 'PROPOSAL', 'en-US', 'Proposal'),
+(6, 'NEGOTIATION', 'en-US', 'Negotiation'),
+(6, 'WON', 'en-US', 'Won'),
+(6, 'LOST', 'en-US', 'Lost'),
+(7, 'DRAFT', 'en-US', 'Draft'),
+(7, 'APPROVAL', 'en-US', 'In Approval'),
+(7, 'SIGNED', 'en-US', 'Signed'),
+(7, 'EXECUTING', 'en-US', 'Executing'),
+(7, 'COMPLETED', 'en-US', 'Completed'),
+(7, 'TERMINATED', 'en-US', 'Terminated'),
+(8, 'TRANSFER', 'en-US', 'Bank Transfer'),
+(8, 'CASH', 'en-US', 'Cash'),
+(8, 'CHECK', 'en-US', 'Cheque'),
+(8, 'OTHER', 'en-US', 'Other'),
+(12, 'WECHAT', 'en-US', 'WeChat'),
+(12, 'PHONE', 'en-US', 'Phone'),
+(12, 'VISIT', 'en-US', 'Visit'),
+(12, 'EMAIL', 'en-US', 'Email'),
+(12, 'OTHER', 'en-US', 'Other'),
+(25, '1', 'en-US', 'Direct Outreach'),
+(25, '2', 'en-US', 'Referral'),
+(25, '3', 'en-US', 'Marketing Campaign'),
+(25, '4', 'en-US', 'Online Promotion'),
+(25, '5', 'en-US', 'Douyin Ad'),
+(25, '99', 'en-US', 'Other'),
+(26, 'A', 'en-US', 'High'),
+(26, 'B', 'en-US', 'Medium'),
+(26, 'C', 'en-US', 'Low'),
+(28, 'TRAVEL', 'en-US', 'Travel'),
+(28, 'OFFICE', 'en-US', 'Office'),
+(28, 'HOSPITALITY', 'en-US', 'Hospitality'),
+(28, 'TRANSPORT', 'en-US', 'Transport'),
+(28, 'COMMUNICATION', 'en-US', 'Communication'),
+(28, 'OTHER', 'en-US', 'Other'),
+(29, 'PERSONAL', 'en-US', 'Personal Leave'),
+(29, 'SICK', 'en-US', 'Sick Leave'),
+(29, 'ANNUAL', 'en-US', 'Annual Leave'),
+(29, 'MARRIAGE', 'en-US', 'Marriage Leave'),
+(29, 'MATERNITY', 'en-US', 'Maternity Leave'),
+(29, 'OTHER', 'en-US', 'Other'),
+(39, 'PRICE', 'en-US', 'Price / Budget Mismatch'),
+(39, 'FEATURE', 'en-US', 'Missing Features'),
+(39, 'BUDGET', 'en-US', 'No Budget'),
+(39, 'COMPETITOR', 'en-US', 'Chose Competitor'),
+(39, 'NO_DECISION', 'en-US', 'No Decision Maker'),
+(39, 'TIMING', 'en-US', 'Bad Timing'),
+(39, 'OTHER', 'en-US', 'Other')
+ON DUPLICATE KEY UPDATE `label` = VALUES(`label`);

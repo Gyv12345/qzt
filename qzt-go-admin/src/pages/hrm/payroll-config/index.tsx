@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { App, Button, Form, Space, Tag } from 'antd'
+import { useTranslation } from 'react-i18next'
 import { PlusOutlined } from '@ant-design/icons'
 import {
   ModalForm,
@@ -55,14 +56,15 @@ interface ItemRow {
   status: number
 }
 
-const KIND_TEXT: Record<string, { t: string; c: string }> = {
-  INCOME: { t: '收入', c: 'green' },
-  DEDUCT: { t: '扣款', c: 'orange' },
-  TAX: { t: '扣税', c: 'red' },
+const KIND_COLOR: Record<string, string> = {
+  INCOME: 'green',
+  DEDUCT: 'orange',
+  TAX: 'red',
 }
 
 /** 社保方案面板 */
 function PlanPanel() {
+  const { t } = useTranslation('hrm')
   const { message, modal } = App.useApp()
   const actionRef = useRef<ActionType>(null)
   const [formRef] = Form.useForm<Record<string, unknown>>()
@@ -90,28 +92,28 @@ function PlanPanel() {
 
   const columns: ProColumns<PlanRow>[] = [
     pageIndexColumn(actionRef),
-    { title: '方案名称', dataIndex: 'name', search: false },
-    { title: '养老', dataIndex: 'pension_rate', width: 80, search: false, render: (v) => `${(Number(v) * 100).toFixed(1)}%` },
-    { title: '医疗', dataIndex: 'medical_rate', width: 80, search: false, render: (v) => `${(Number(v) * 100).toFixed(1)}%` },
-    { title: '失业', dataIndex: 'unemployment_rate', width: 80, search: false, render: (v) => `${(Number(v) * 100).toFixed(1)}%` },
-    { title: '工伤', dataIndex: 'injury_rate', width: 80, search: false, render: (v) => `${(Number(v) * 100).toFixed(1)}%` },
-    { title: '生育', dataIndex: 'maternity_rate', width: 80, search: false, render: (v) => `${(Number(v) * 100).toFixed(1)}%` },
-    { title: '公积金', dataIndex: 'fund_rate', width: 80, search: false, render: (v) => `${(Number(v) * 100).toFixed(1)}%` },
+    { title: t('payroll.planName'), dataIndex: 'name', search: false },
+    { title: t('payroll.pension'), dataIndex: 'pension_rate', width: 80, search: false, render: (v) => `${(Number(v) * 100).toFixed(1)}%` },
+    { title: t('payroll.medical'), dataIndex: 'medical_rate', width: 80, search: false, render: (v) => `${(Number(v) * 100).toFixed(1)}%` },
+    { title: t('payroll.unemployment'), dataIndex: 'unemployment_rate', width: 80, search: false, render: (v) => `${(Number(v) * 100).toFixed(1)}%` },
+    { title: t('payroll.injury'), dataIndex: 'injury_rate', width: 80, search: false, render: (v) => `${(Number(v) * 100).toFixed(1)}%` },
+    { title: t('payroll.maternity'), dataIndex: 'maternity_rate', width: 80, search: false, render: (v) => `${(Number(v) * 100).toFixed(1)}%` },
+    { title: t('payroll.fund'), dataIndex: 'fund_rate', width: 80, search: false, render: (v) => `${(Number(v) * 100).toFixed(1)}%` },
     {
-      title: '基数范围',
+      title: t('payroll.baseRange'),
       width: 130,
       search: false,
       render: (_, r) => `${r.base_min ? Number(r.base_min) : '∞'} ~ ${r.base_max ? Number(r.base_max) : '∞'}`,
     },
     {
-      title: '操作',
+      title: t('payroll.actions'),
       valueType: 'option',
       width: 110,
       render: (_, r) => (
         <Space>
           <Auth perm="hrm:payroll-config:edit">
             <Button type="link" size="small" onClick={() => openForm(r)}>
-              编辑
+              {t('payroll.edit')}
             </Button>
           </Auth>
           <Auth perm="hrm:payroll-config:delete">
@@ -121,17 +123,17 @@ function PlanPanel() {
               danger
               onClick={() =>
                 modal.confirm({
-                  title: '删除方案',
-                  content: '确认删除该社保方案?',
+                  title: t('payroll.deletePlanTitle'),
+                  content: t('payroll.deletePlanConfirm'),
                   onOk: async () => {
                     await deleteInsurancePlan(r.id)
-                    message.success('已删除')
+                    message.success(t('payroll.deleted'))
                     actionRef.current?.reload()
                   },
                 })
               }
             >
-              删除
+              {t('payroll.delete')}
             </Button>
           </Auth>
         </Space>
@@ -154,15 +156,15 @@ function PlanPanel() {
         toolBarRender={() => [
           <Auth perm="hrm:payroll-config:add" key="add">
             <Button type="primary" icon={<PlusOutlined />} onClick={() => openForm()}>
-              新建方案
+              {t('payroll.addPlan')}
             </Button>
           </Auth>,
         ]}
-        headerTitle="社保公积金方案(员工薪酬结构可挂载;生成工资条按方案比例+基数钳制)"
+        headerTitle={t('payroll.planTitle')}
       />
       <ModalForm
         form={formRef}
-        title={editing ? '编辑社保方案' : '新建社保方案'}
+        title={editing ? t('payroll.editPlan') : t('payroll.addPlan')}
         open={open}
         onOpenChange={setOpen}
         modalProps={{ destroyOnHidden: true }}
@@ -182,27 +184,27 @@ function PlanPanel() {
           }
           if (editing) {
             await updateInsurancePlan(editing.id, payload)
-            message.success('方案已更新')
+            message.success(t('payroll.planUpdated'))
           } else {
             await createInsurancePlan(payload)
-            message.success('方案已创建')
+            message.success(t('payroll.planCreated'))
           }
           actionRef.current?.reload()
           return true
         }}
       >
-        <ProFormText name="name" label="方案名称" rules={[{ required: true }]} />
+        <ProFormText name="name" label={t('payroll.planName')} rules={[{ required: true }]} />
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12 }}>
-          <ProFormDigit name="pension_rate" label="养老比例" min={0} max={1} fieldProps={{ step: 0.001, precision: 4 }} initialValue={0.08} />
-          <ProFormDigit name="medical_rate" label="医疗比例" min={0} max={1} fieldProps={{ step: 0.001, precision: 4 }} initialValue={0.02} />
-          <ProFormDigit name="unemployment_rate" label="失业比例" min={0} max={1} fieldProps={{ step: 0.001, precision: 4 }} initialValue={0.005} />
-          <ProFormDigit name="injury_rate" label="工伤比例" min={0} max={1} fieldProps={{ step: 0.001, precision: 4 }} />
-          <ProFormDigit name="maternity_rate" label="生育比例" min={0} max={1} fieldProps={{ step: 0.001, precision: 4 }} />
-          <ProFormDigit name="fund_rate" label="公积金比例" min={0} max={1} fieldProps={{ step: 0.001, precision: 4 }} initialValue={0.07} />
+          <ProFormDigit name="pension_rate" label={t('payroll.pensionRate')} min={0} max={1} fieldProps={{ step: 0.001, precision: 4 }} initialValue={0.08} />
+          <ProFormDigit name="medical_rate" label={t('payroll.medicalRate')} min={0} max={1} fieldProps={{ step: 0.001, precision: 4 }} initialValue={0.02} />
+          <ProFormDigit name="unemployment_rate" label={t('payroll.unemploymentRate')} min={0} max={1} fieldProps={{ step: 0.001, precision: 4 }} initialValue={0.005} />
+          <ProFormDigit name="injury_rate" label={t('payroll.injuryRate')} min={0} max={1} fieldProps={{ step: 0.001, precision: 4 }} />
+          <ProFormDigit name="maternity_rate" label={t('payroll.maternityRate')} min={0} max={1} fieldProps={{ step: 0.001, precision: 4 }} />
+          <ProFormDigit name="fund_rate" label={t('payroll.fundRate')} min={0} max={1} fieldProps={{ step: 0.001, precision: 4 }} initialValue={0.07} />
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-          <ProFormDigit name="base_min" label="基数下限(可空)" min={0} fieldProps={{ precision: 2 }} />
-          <ProFormDigit name="base_max" label="基数上限(可空)" min={0} fieldProps={{ precision: 2 }} />
+          <ProFormDigit name="base_min" label={t('payroll.baseMin')} min={0} fieldProps={{ precision: 2 }} />
+          <ProFormDigit name="base_max" label={t('payroll.baseMax')} min={0} fieldProps={{ precision: 2 }} />
         </div>
       </ModalForm>
     </>
@@ -211,6 +213,7 @@ function PlanPanel() {
 
 /** 工资项面板 */
 function ItemPanel() {
+  const { t } = useTranslation('hrm')
   const { message, modal } = App.useApp()
   const actionRef = useRef<ActionType>(null)
   const [formRef] = Form.useForm<Record<string, unknown>>()
@@ -235,32 +238,32 @@ function ItemPanel() {
 
   const columns: ProColumns<ItemRow>[] = [
     pageIndexColumn(actionRef),
-    { title: '编码', dataIndex: 'code', width: 180, search: false },
-    { title: '名称', dataIndex: 'name', width: 140, search: false },
+    { title: t('payroll.code'), dataIndex: 'code', width: 180, search: false },
+    { title: t('payroll.name'), dataIndex: 'name', width: 140, search: false },
     {
-      title: '类别',
+      title: t('payroll.kind'),
       dataIndex: 'kind',
       width: 90,
       search: false,
-      render: (_, r) => <Tag color={KIND_TEXT[r.kind]?.c}>{KIND_TEXT[r.kind]?.t ?? r.kind}</Tag>,
+      render: (_, r) => <Tag color={KIND_COLOR[r.kind]}>{t(`payroll.kind${r.kind === 'INCOME' ? 'Income' : r.kind === 'DEDUCT' ? 'Deduct' : 'Tax'}`, { defaultValue: r.kind })}</Tag>,
     },
     {
-      title: '公式/固定值',
+      title: t('payroll.formulaOrFixed'),
       dataIndex: 'formula',
       search: false,
       ellipsis: true,
       render: (_, r) => (r.formula ? <code style={{ fontSize: 12 }}>{r.formula}</code> : Number(r.fixed_amount || 0)),
     },
-    { title: '排序', dataIndex: 'sort', width: 70, search: false },
+    { title: t('payroll.sort'), dataIndex: 'sort', width: 70, search: false },
     {
-      title: '操作',
+      title: t('payroll.actions'),
       valueType: 'option',
       width: 110,
       render: (_, r) => (
         <Space>
           <Auth perm="hrm:payroll-config:edit">
             <Button type="link" size="small" onClick={() => openForm(r)}>
-              编辑
+              {t('payroll.edit')}
             </Button>
           </Auth>
           <Auth perm="hrm:payroll-config:delete">
@@ -270,17 +273,17 @@ function ItemPanel() {
               danger
               onClick={() =>
                 modal.confirm({
-                  title: '删除工资项',
-                  content: '确认删除该工资项?(已有工资条快照不受影响)',
+                  title: t('payroll.deleteItemTitle'),
+                  content: t('payroll.deleteItemConfirm'),
                   onOk: async () => {
                     await deleteSalaryItem(r.id)
-                    message.success('已删除')
+                    message.success(t('payroll.deleted'))
                     actionRef.current?.reload()
                   },
                 })
               }
             >
-              删除
+              {t('payroll.delete')}
             </Button>
           </Auth>
         </Space>
@@ -303,15 +306,15 @@ function ItemPanel() {
         toolBarRender={() => [
           <Auth perm="hrm:payroll-config:add" key="add">
             <Button type="primary" icon={<PlusOutlined />} onClick={() => openForm()}>
-              新建工资项
+              {t('payroll.addItem')}
             </Button>
           </Auth>,
         ]}
-        headerTitle="工资项(启用≥1 项时工资条切换公式引擎模式;全部停用回退传统口径)"
+        headerTitle={t('payroll.itemTitle')}
       />
       <ModalForm
         form={formRef}
-        title={editing ? '编辑工资项' : '新建工资项'}
+        title={editing ? t('payroll.editItem') : t('payroll.addItem')}
         open={open}
         onOpenChange={setOpen}
         modalProps={{ destroyOnHidden: true }}
@@ -328,10 +331,10 @@ function ItemPanel() {
           }
           if (editing) {
             await updateSalaryItem(editing.id, payload)
-            message.success('工资项已更新')
+            message.success(t('payroll.itemUpdated'))
           } else {
             await createSalaryItem(payload)
-            message.success('工资项已创建')
+            message.success(t('payroll.itemCreated'))
           }
           actionRef.current?.reload()
           return true
@@ -339,30 +342,30 @@ function ItemPanel() {
       >
         <ProFormText
           name="code"
-          label="编码(公式引用,大写字母开头)"
+          label={t('payroll.codeLabel')}
           rules={[
             { required: true },
-            { pattern: /^[A-Z][A-Z0-9_]*$/, message: '大写字母/数字/下划线' },
+            { pattern: /^[A-Z][A-Z0-9_]*$/, message: t('payroll.codePattern') },
           ]}
         />
-        <ProFormText name="name" label="名称" rules={[{ required: true }]} />
+        <ProFormText name="name" label={t('payroll.name')} rules={[{ required: true }]} />
         <ProFormRadio.Group
           name="kind"
-          label="类别"
+          label={t('payroll.kind')}
           initialValue="INCOME"
           options={[
-            { label: '收入', value: 'INCOME' },
-            { label: '扣款', value: 'DEDUCT' },
-            { label: '扣税', value: 'TAX' },
+            { label: t('payroll.kindIncome'), value: 'INCOME' },
+            { label: t('payroll.kindDeduct'), value: 'DEDUCT' },
+            { label: t('payroll.kindTax'), value: 'TAX' },
           ]}
         />
         <ProFormText
           name="formula"
-          label="公式(数字/项编码/+ - * / 括号/round(x,n);留空用固定值)"
-          placeholder="如 round(BASE_SALARY * 0.1, 2)"
+          label={t('payroll.formulaLabel')}
+          placeholder={t('payroll.formulaPlaceholder')}
         />
-        <ProFormDigit name="fixed_amount" label="固定值(无公式时)" min={0} fieldProps={{ precision: 2 }} />
-        <ProFormDigit name="sort" label="排序(求值顺序)" min={0} fieldProps={{ precision: 0 }} initialValue={1} />
+        <ProFormDigit name="fixed_amount" label={t('payroll.fixedAmount')} min={0} fieldProps={{ precision: 2 }} />
+        <ProFormDigit name="sort" label={t('payroll.sortLabel')} min={0} fieldProps={{ precision: 0 }} initialValue={1} />
       </ModalForm>
     </>
   )
@@ -370,11 +373,12 @@ function ItemPanel() {
 
 /** 薪酬设置页(P16) */
 export default function PayrollConfigPage() {
+  const { t } = useTranslation('hrm')
   return (
     <Tabs
       items={[
-        { key: 'plan', label: '社保方案', children: <PlanPanel /> },
-        { key: 'item', label: '工资项', children: <ItemPanel /> },
+        { key: 'plan', label: t('payroll.tabPlan'), children: <PlanPanel /> },
+        { key: 'item', label: t('payroll.tabItem'), children: <ItemPanel /> },
       ]}
     />
   )

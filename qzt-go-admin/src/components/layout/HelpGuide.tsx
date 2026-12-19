@@ -1,6 +1,7 @@
 import { App, Dropdown } from 'antd'
 import type { MenuProps } from 'antd'
 import { QuestionCircleOutlined } from '@ant-design/icons'
+import { useTranslation } from 'react-i18next'
 import { useGuide } from '../guide/GuideProvider'
 import { pageGuides } from '../../guides'
 
@@ -9,21 +10,22 @@ import { pageGuides } from '../../guides'
  */
 export default function HelpGuide() {
   const { message, modal } = App.useApp()
+  const { t } = useTranslation('layout')
   const { pageKey, startTour, openHelp, resetAll } = useGuide()
 
   const currentPage = pageKey ? pageGuides[pageKey] : undefined
 
   const items: MenuProps['items'] = [
-    { key: 'global', label: '查看新手引导' },
+    { key: 'global', label: t('helpGuide.viewTour') },
     // 当前页有向导内容时才提供本页入口
     ...(currentPage
       ? [
-          { key: 'page-tour', label: `查看「${currentPage.title}」页面引导` },
-          { key: 'page-help', label: `查看「${currentPage.title}」使用帮助` },
+          { key: 'page-tour', label: t('helpGuide.viewPageTour', { page: t(currentPage.title) }) },
+          { key: 'page-help', label: t('helpGuide.viewPageHelp', { page: t(currentPage.title) }) },
         ]
       : []),
     { type: 'divider' },
-    { key: 'reset', label: '重新显示所有引导' },
+    { key: 'reset', label: t('helpGuide.resetAll') },
   ]
 
   const onClick: MenuProps['onClick'] = ({ key }) => {
@@ -32,12 +34,12 @@ export default function HelpGuide() {
     else if (key === 'page-help') openHelp(pageKey)
     else if (key === 'reset') {
       modal.confirm({
-        title: '重新显示所有引导?',
-        content: '将清空「已看过」记录,刷新页面后所有引导会重新自动弹出。',
-        okText: '重置',
+        title: t('helpGuide.resetConfirmTitle'),
+        content: t('helpGuide.resetConfirmContent'),
+        okText: t('helpGuide.resetOk'),
         onOk: () => {
           resetAll()
-          message.success('已重置,刷新页面后生效')
+          message.success(t('helpGuide.resetDone'))
         },
       })
     }

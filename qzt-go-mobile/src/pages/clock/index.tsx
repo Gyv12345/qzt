@@ -6,9 +6,11 @@ import 'dayjs/locale/zh-cn'
 dayjs.locale('zh-cn')
 import { clockIn, listMyClocks } from '../../services/hrm'
 import type { HrmClockRecord } from '../../types/hrm'
+import { formatDateTime } from '../../utils/datetime'
 
 const todayStr = () => dayjs().format('YYYY-MM-DD')
-const fmtTime = (t?: string) => (t ? dayjs(t).format('HH:mm:ss') : '')
+// 打卡时间展示:后端为服务器时区无偏移字符串,按统一时区工具换算到用户时区
+const fmtTime = (t?: string) => (t ? formatDateTime(t, { format: 'HH:mm:ss' }) : '')
 
 export default function ClockPage() {
   const navigate = useNavigate()

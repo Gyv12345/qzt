@@ -1,3 +1,4 @@
+import { dateTimeRender } from '../../../utils/datetime'
 import { useRef, useState } from 'react'
 import { App, Button, Col, Form, Popconfirm, Space, Tag, TreeSelect } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
@@ -11,6 +12,7 @@ import {
   type ActionType,
   type ProColumns,
 } from '@ant-design/pro-components'
+import { useTranslation } from 'react-i18next'
 import Auth from '../../../components/Auth'
 import UserSelect from '../../../components/UserSelect'
 import {
@@ -45,6 +47,7 @@ const toTreeData = (list: HrmDepartment[]): DeptTreeNode[] =>
   }))
 
 export default function DepartmentPage() {
+  const { t } = useTranslation('hrm')
   const { message } = App.useApp()
   const actionRef = useRef<ActionType>(null)
   const [form] = Form.useForm<DepartmentFormValues>()
@@ -84,10 +87,10 @@ export default function DepartmentPage() {
     }
     if (editing) {
       await updateDepartment(editing.id, payload)
-      message.success('部门已更新')
+      message.success(t('department.updated'))
     } else {
       await createDepartment(payload)
-      message.success('部门已创建')
+      message.success(t('department.created'))
     }
     actionRef.current?.reload()
     return true
@@ -95,29 +98,29 @@ export default function DepartmentPage() {
 
   const handleDelete = async (record: HrmDepartment) => {
     await deleteDepartment(record.id)
-    message.success('部门已删除')
+    message.success(t('department.deleted'))
     actionRef.current?.reload()
   }
 
   const columns: ProColumns<HrmDepartment>[] = [
-    { title: '名称', dataIndex: 'name', width: 220 },
-    { title: '编码', dataIndex: 'code', width: 140 },
+    { title: t('department.name'), dataIndex: 'name', width: 220 },
+    { title: t('department.code'), dataIndex: 'code', width: 140 },
     {
-      title: '负责人',
+      title: t('department.leader'),
       dataIndex: 'leader_id',
       width: 120,
       render: (_, r) => (r.leader_id ? nickname(r.leader_id) : '-'),
     },
-    { title: '排序', dataIndex: 'sort', width: 70 },
+    { title: t('department.sort'), dataIndex: 'sort', width: 70 },
     {
-      title: '状态',
+      title: t('department.status'),
       dataIndex: 'status',
       width: 80,
-      render: (_, r) => (r.status === 1 ? <Tag color="green">启用</Tag> : <Tag>停用</Tag>),
+      render: (_, r) => (r.status === 1 ? <Tag color="green">{t('department.enabled')}</Tag> : <Tag>{t('department.disabled')}</Tag>),
     },
-    { title: '创建时间', dataIndex: 'created_at', valueType: 'dateTime', width: 170 },
+    { title: t('department.createdAt'), dataIndex: 'created_at', valueType: 'dateTime', render: dateTimeRender, width: 170 },
     {
-      title: '操作',
+      title: t('department.actions'),
       valueType: 'option',
       width: 190,
       fixed: 'right',
@@ -125,25 +128,25 @@ export default function DepartmentPage() {
         <Space size={0}>
           <Auth perm="hrm:department:add">
             <Button type="link" size="small" onClick={() => openCreate(record)}>
-              新增子部门
+              {t('department.addChild')}
             </Button>
           </Auth>
           <Auth perm="hrm:department:edit">
             <Button type="link" size="small" onClick={() => openEdit(record)}>
-              编辑
+              {t('department.edit')}
             </Button>
           </Auth>
           <Auth perm="hrm:department:delete">
             <Popconfirm
-              title="确认删除该部门?"
-              description="删除前请确保其下无子部门与员工"
-              okText="删除"
+              title={t('department.deleteConfirm')}
+              description={t('department.deleteWarn')}
+              okText={t('department.delete')}
               okButtonProps={{ danger: true }}
-              cancelText="取消"
+              cancelText={t('department.cancel')}
               onConfirm={() => handleDelete(record)}
             >
               <Button type="link" size="small" danger>
-                删除
+                {t('department.delete')}
               </Button>
             </Popconfirm>
           </Auth>
@@ -170,14 +173,14 @@ export default function DepartmentPage() {
         toolBarRender={() => [
           <Auth perm="hrm:department:add" key="add">
             <Button type="primary" icon={<PlusOutlined />} onClick={() => openCreate()}>
-              新增部门
+              {t('department.add')}
             </Button>
           </Auth>,
         ]}
-        headerTitle="部门列表"
+        headerTitle={t('department.title')}
       />
       <ModalForm<DepartmentFormValues>
-        title={editing ? '编辑部门' : '新增部门'}
+        title={editing ? t('department.editTitle') : t('department.add')}
         form={form}
         open={modalOpen}
         onOpenChange={setModalOpen}
@@ -187,48 +190,48 @@ export default function DepartmentPage() {
         grid
       >
         <Col span={24}>
-          <ProForm.Item name="parent_id" label="上级部门">
+          <ProForm.Item name="parent_id" label={t('department.parent')}>
             <TreeSelect
               treeData={treeData}
               treeDefaultExpandAll
               allowClear
-              placeholder="不选则为顶级部门"
+              placeholder={t('department.parentPlaceholder')}
             />
           </ProForm.Item>
         </Col>
         <ProFormText
           name="name"
-          label="名称"
-          rules={[{ required: true, message: '请输入部门名称' }]}
-          placeholder="如 技术部"
+          label={t('department.name')}
+          rules={[{ required: true, message: t('department.nameRequired') }]}
+          placeholder={t('department.namePlaceholder')}
           colProps={{ span: 12 }}
         />
         <ProFormText
           name="code"
-          label="编码"
-          rules={[{ required: true, message: '请输入部门编码' }]}
-          placeholder="如 TECH"
+          label={t('department.code')}
+          rules={[{ required: true, message: t('department.codeRequired') }]}
+          placeholder={t('department.codePlaceholder')}
           colProps={{ span: 12 }}
         />
         <Col span={12}>
-          <ProForm.Item name="leader_id" label="负责人">
-            <UserSelect placeholder="选择负责人" />
+          <ProForm.Item name="leader_id" label={t('department.leader')}>
+            <UserSelect placeholder={t('department.leaderPlaceholder')} />
           </ProForm.Item>
         </Col>
         <ProFormDigit
           name="sort"
-          label="排序"
+          label={t('department.sort')}
           min={0}
           fieldProps={{ precision: 0 }}
           colProps={{ span: 12 }}
         />
         <ProFormRadio.Group
           name="status"
-          label="状态"
-          rules={[{ required: true, message: '请选择状态' }]}
+          label={t('department.status')}
+          rules={[{ required: true, message: t('department.statusRequired') }]}
           options={[
-            { label: '启用', value: 1 },
-            { label: '停用', value: 0 },
+            { label: t('department.enabled'), value: 1 },
+            { label: t('department.disabled'), value: 0 },
           ]}
           colProps={{ span: 12 }}
         />

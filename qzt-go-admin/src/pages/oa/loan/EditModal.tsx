@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { App } from 'antd'
 import { ModalForm, ProForm, ProFormDatePicker, ProFormDigit, ProFormSelect, ProFormText, ProFormTextArea } from '@ant-design/pro-components'
 import { createLoan, getLoan, updateLoan } from '../../../services/oa'
@@ -20,6 +21,7 @@ interface FormValues {
 }
 
 export default function LoanEditModal({ open, editingId, onOpenChange, onSuccess }: EditModalProps) {
+  const { t } = useTranslation('oa')
   const { message } = App.useApp()
   const [form] = ProForm.useForm<FormValues>()
 
@@ -50,10 +52,10 @@ export default function LoanEditModal({ open, editingId, onOpenChange, onSuccess
     }
     if (editingId) {
       await updateLoan(editingId, payload)
-      message.success('已更新')
+      message.success(t('common.updated'))
     } else {
       await createLoan(payload)
-      message.success('已创建')
+      message.success(t('common.created'))
     }
     onSuccess()
     return true
@@ -61,7 +63,7 @@ export default function LoanEditModal({ open, editingId, onOpenChange, onSuccess
 
   return (
     <ModalForm<FormValues>
-      title={editingId ? '编辑借款' : '新增借款'}
+      title={editingId ? t('loan.editTitle') : t('loan.addTitle')}
       form={form}
       open={open}
       onOpenChange={onOpenChange}
@@ -70,11 +72,11 @@ export default function LoanEditModal({ open, editingId, onOpenChange, onSuccess
       width={560}
       grid
     >
-      <ProFormText name="title" label="借款标题" rules={[{ required: true, message: '请输入' }]} colProps={{ span: 24 }} />
-      <ProFormSelect name="loan_type" label="借款类型" options={LOAN_TYPE_OPTIONS} rules={[{ required: true, message: '请选择' }]} colProps={{ span: 12 }} />
-      <ProFormDigit name="amount" label="借款金额" min={0} precision={2} fieldProps={{ addonBefore: '¥' }} rules={[{ required: true, message: '请输入' }]} colProps={{ span: 12 }} />
-      <ProFormDatePicker name="expected_date" label="预计还款日期" colProps={{ span: 12 }} />
-      <ProFormTextArea name="reason" label="借款事由" colProps={{ span: 24 }} />
+      <ProFormText name="title" label={t('loan.titleLabel')} rules={[{ required: true, message: t('common.required') }]} colProps={{ span: 24 }} />
+      <ProFormSelect name="loan_type" label={t('loan.typeLabel')} options={LOAN_TYPE_OPTIONS.map((o) => ({ label: t(o.labelKey), value: o.value }))} rules={[{ required: true, message: t('common.requiredSelect') }]} colProps={{ span: 12 }} />
+      <ProFormDigit name="amount" label={t('loan.amountLabel')} min={0} precision={2} fieldProps={{ addonBefore: '¥' }} rules={[{ required: true, message: t('common.required') }]} colProps={{ span: 12 }} />
+      <ProFormDatePicker name="expected_date" label={t('loan.expectedDate')} colProps={{ span: 12 }} />
+      <ProFormTextArea name="reason" label={t('loan.reason')} colProps={{ span: 24 }} />
     </ModalForm>
   )
 }

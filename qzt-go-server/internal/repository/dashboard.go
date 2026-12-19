@@ -9,6 +9,7 @@ import (
 	apprmodel "qzt-go-server/internal/model/approval"
 	crmmodel "qzt-go-server/internal/model/crm"
 	psimodel "qzt-go-server/internal/model/psi"
+	"qzt-go-server/internal/pkg/dialect"
 )
 
 // dashboard.go 仪表盘报表聚合 repository。
@@ -307,7 +308,7 @@ func applyDashboardDateRange(db *gorm.DB, col, start, end string) *gorm.DB {
 func (r *DashboardRepo) ContractTrend(ctx context.Context, start string) ([]MonthValue, error) {
 	var rows []MonthValue
 	err := dbFrom(ctx).Table("crm_contract").
-		Select("DATE_FORMAT(signed_date, '%Y-%m') AS month, COALESCE(SUM(total_amount),0) AS amount, COUNT(*) AS count").
+		Select(dialect.DateFormat("signed_date", "%Y-%m")+" AS month, COALESCE(SUM(total_amount),0) AS amount, COUNT(*) AS count").
 		Where("signed_date >= ?", start+"-01").Where("deleted_at IS NULL").
 		Group("month").Order("month ASC").Scan(&rows).Error
 	return rows, err
@@ -371,7 +372,7 @@ func (r *DashboardRepo) EmployeeDistribution(ctx context.Context, dimension stri
 func (r *DashboardRepo) HeadcountTrend(ctx context.Context, start string) ([]MonthValue, error) {
 	var rows []MonthValue
 	err := dbFrom(ctx).Table("hrm_employee").
-		Select("DATE_FORMAT(entry_date, '%Y-%m') AS month, 0 AS amount, COUNT(*) AS count").
+		Select(dialect.DateFormat("entry_date", "%Y-%m")+" AS month, 0 AS amount, COUNT(*) AS count").
 		Where("entry_date >= ?", start+"-01").Where("deleted_at IS NULL").
 		Group("month").Order("month ASC").Scan(&rows).Error
 	return rows, err
@@ -384,7 +385,7 @@ func (r *DashboardRepo) LeaveDaysByDept(ctx context.Context, month string) []Dep
 		Select("COALESCE(d.name,'未分配') AS dept, COALESCE(SUM(l.duration_days),0) AS days").
 		Joins("LEFT JOIN hrm_employee AS e ON e.id = l.employee_id").
 		Joins("LEFT JOIN hrm_department AS d ON d.id = e.department_id").
-		Where("DATE_FORMAT(l.start_date, '%Y-%m') = ?", month).Where("l.deleted_at IS NULL").
+		Where(dialect.DateFormat("l.start_date", "%Y-%m")+" = ?", month).Where("l.deleted_at IS NULL").
 		Group("d.id").Scan(&leaves)
 	return leaves
 }
@@ -396,7 +397,7 @@ func (r *DashboardRepo) OTHoursByDept(ctx context.Context, month string) []DeptO
 		Select("COALESCE(d.name,'未分配') AS dept, COALESCE(SUM(o.duration_hours),0) AS hours").
 		Joins("LEFT JOIN hrm_employee AS e ON e.id = o.employee_id").
 		Joins("LEFT JOIN hrm_department AS d ON d.id = e.department_id").
-		Where("DATE_FORMAT(o.start_date, '%Y-%m') = ?", month).Where("o.deleted_at IS NULL").
+		Where(dialect.DateFormat("o.start_date", "%Y-%m")+" = ?", month).Where("o.deleted_at IS NULL").
 		Group("d.id").Scan(&ots)
 	return ots
 }
@@ -407,7 +408,7 @@ func (r *DashboardRepo) OTHoursByDept(ctx context.Context, month string) []DeptO
 func (r *DashboardRepo) FinanceTrend(ctx context.Context, start string) ([]FinanceTrendRow, error) {
 	var rows []FinanceTrendRow
 	err := dbFrom(ctx).Table("fin_voucher").
-		Select("DATE_FORMAT(voucher_date, '%Y-%m') AS month, "+
+		Select(dialect.DateFormat("voucher_date", "%Y-%m")+" AS month, "+
 			"COALESCE(SUM(CASE WHEN direction='CREDIT' THEN amount ELSE 0 END),0) AS income, "+
 			"COALESCE(SUM(CASE WHEN direction='DEBIT' THEN amount ELSE 0 END),0) AS expense").
 		Where("voucher_date >= ?", start+"-01").Where("deleted_at IS NULL").
@@ -433,7 +434,7 @@ func (r *DashboardRepo) StockValueByWarehouse(ctx context.Context) ([]WarehouseS
 func (r *DashboardRepo) PurchaseAmountByMonth(ctx context.Context, start string) ([]MonthAmountAgg, error) {
 	var rows []MonthAmountAgg
 	err := dbFrom(ctx).Table("psi_purchase_order AS po").
-		Select("DATE_FORMAT(po.order_date, '%Y-%m') AS month, "+
+		Select(dialect.DateFormat("po.order_date", "%Y-%m")+" AS month, "+
 			"COALESCE(SUM(po.total_amount),0) AS amount").
 		Where("po.order_date >= ?", start+"-01").Where("po.deleted_at IS NULL").
 		Group("month").Scan(&rows).Error
@@ -444,7 +445,7 @@ func (r *DashboardRepo) PurchaseAmountByMonth(ctx context.Context, start string)
 func (r *DashboardRepo) SalesAmountByMonth(ctx context.Context, start string) ([]MonthAmountAgg, error) {
 	var sales []MonthAmountAgg
 	err := dbFrom(ctx).Table("psi_sales_order AS so").
-		Select("DATE_FORMAT(so.order_date, '%Y-%m') AS month, COALESCE(SUM(so.total_amount),0) AS amount").
+		Select(dialect.DateFormat("so.order_date", "%Y-%m")+" AS month, COALESCE(SUM(so.total_amount),0) AS amount").
 		Where("so.order_date >= ?", start+"-01").Where("so.deleted_at IS NULL").
 		Group("month").Scan(&sales).Error
 	return sales, err

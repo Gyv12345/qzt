@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"qzt-go-server/internal/model"
+	"qzt-go-server/internal/pkg/dialect"
 	"qzt-go-server/internal/repository"
 )
 
@@ -69,7 +70,7 @@ func (s *APIService) Delete(ctx context.Context, id uint) error {
 
 func (s *APIService) List(ctx context.Context, page, pageSize int) ([]model.SysAPI, int64, error) {
 	return s.apiRepo.PageList(ctx, page, pageSize, &repository.QueryOptions{
-		Order: []string{"`group` ASC", "id ASC"},
+		Order: []string{dialect.Quote("group") + " ASC", "id ASC"},
 	})
 }
 

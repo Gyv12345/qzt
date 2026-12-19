@@ -1,4 +1,6 @@
+import { dateTimeRender } from '../../../utils/datetime'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { App, Button, Col, Descriptions, Drawer, Form, Popconfirm, Space, Table, Tag } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import {
@@ -164,11 +166,11 @@ export interface OrderDocPageProps<T extends OrderDocRecord> {
 }
 
 /** 审批状态: NONE 无需审批 / PENDING 审批中 / APPROVED 已通过 / REJECTED 已驳回 */
-const APPROVAL_STATUS: Record<string, { text: string; color: string }> = {
-  NONE: { text: '无需审批', color: 'default' },
-  PENDING: { text: '审批中', color: 'processing' },
-  APPROVED: { text: '已通过', color: 'success' },
-  REJECTED: { text: '已驳回', color: 'error' },
+const APPROVAL_STATUS: Record<string, { text: string; textKey: string; color: string }> = {
+  NONE: { text: '无需审批', textKey: 'comp.approval.NONE', color: 'default' },
+  PENDING: { text: '审批中', textKey: 'comp.approval.PENDING', color: 'processing' },
+  APPROVED: { text: '已通过', textKey: 'comp.approval.APPROVED', color: 'success' },
+  REJECTED: { text: '已驳回', textKey: 'comp.approval.REJECTED', color: 'error' },
 }
 
 /** 单据状态标签颜色: 1 进行中(待入库/待出库) 2 完成 3 已关闭 */
@@ -211,6 +213,7 @@ export default function OrderDocPage<T extends OrderDocRecord>({
   perms,
   service,
 }: OrderDocPageProps<T>) {
+  const { t } = useTranslation('psi')
   const { message } = App.useApp()
   const money = useMoney()
   const actionRef = useRef<ActionType>(null)
@@ -307,15 +310,15 @@ export default function OrderDocPage<T extends OrderDocRecord>({
             unit_price: Number(it.unit_price) * Number(it.discount || 1),
           }))
         if (lines.length === 0) {
-          message.warning('该合同没有可带入的产品明细(明细未关联商品)')
+          message.warning(t('comp.contractNoImportable'))
           return
         }
         lines.forEach((it) => ensureSkus(it.product_id))
         form.setFieldsValue({ items: lines } as OrderDocFormValues)
         message.success(
           skippable > 0
-            ? `已带入 ${lines.length} 行合同明细;${skippable} 行未关联商品已跳过`
-            : `已带入 ${lines.length} 行合同明细,可调整`,
+            ? t('comp.contractImportedSkipped', { count: lines.length, skipped: skippable })
+            : t('comp.contractImported', { count: lines.length }),
         )
       })
       .catch(() => {})
@@ -336,7 +339,7 @@ export default function OrderDocPage<T extends OrderDocRecord>({
       .catch(() => {})
   }, [party])
 
-  const partyLabel = party === 'supplier' ? '供应商' : '客户'
+  const partyLabel = party === 'supplier' ? t('comp.party.supplier') : t('comp.party.customer')
 
   /** 往来对象显示:可空单据(退货)无 id 时显示 '-' */
   const renderParty = (record: T): ReactNode => {
@@ -402,10 +405,10 @@ export default function OrderDocPage<T extends OrderDocRecord>({
     }
     if (editing) {
       await service.update?.(editing.id, payload)
-      message.success(`${docName}已更新`)
+      message.success(t('comp.updated', { name: docName }))
     } else {
       await service.create(payload)
-      message.success(createMessage ?? `${docName}已创建`)
+      message.success(createMessage ?? t('comp.created', { name: docName }))
     }
     actionRef.current?.reload()
     return true
@@ -413,7 +416,7 @@ export default function OrderDocPage<T extends OrderDocRecord>({
 
   const handleDelete = async (record: T) => {
     await service.remove?.(record.id)
-    message.success(`${docName}已删除`)
+    message.success(t('comp.deleted', { name: docName }))
     actionRef.current?.reload()
   }
 
@@ -435,14 +438,14 @@ export default function OrderDocPage<T extends OrderDocRecord>({
   }
 
   const renderApproval = (v?: string) => {
-    const s = APPROVAL_STATUS[v ?? ''] ?? { text: v ?? '-', color: 'default' }
-    return <Tag color={s.color}>{s.text}</Tag>
+    const s = APPROVAL_STATUS[v ?? '']
+    return s ? <Tag color={s.color}>{t(s.textKey, { defaultValue: s.text })}</Tag> : <Tag>{v ?? '-'}</Tag>
   }
 
   const columns: ProColumns<T>[] = [
     pageIndexColumn(actionRef),
     {
-      title: '单号',
+      title: t('common.orderNo'),
       dataIndex: 'order_no',
       width: 180,
       search: false,
@@ -456,7 +459,7 @@ export default function OrderDocPage<T extends OrderDocRecord>({
       render: (_, record) => renderParty(record),
     },
     {
-      title: '仓库',
+      title: t('common.warehouse'),
       dataIndex: 'warehouse_id',
       width: 140,
       search: false,
@@ -466,7 +469,7 @@ export default function OrderDocPage<T extends OrderDocRecord>({
     ...(showExpectedDate
       ? [
           {
-            title: '预计到货',
+            title: t('comp.expectedDate'),
             dataIndex: 'expected_date',
             valueType: 'date' as const,
             width: 110,
@@ -475,15 +478,15 @@ export default function OrderDocPage<T extends OrderDocRecord>({
           },
         ]
       : []),
-    { title: '总数量', dataIndex: 'total_quantity', width: 100, search: false },
-    { title: '总金额', dataIndex: 'total_amount', width: 110, search: false, render: (_, record) => money(record.total_amount) },
+    { title: t('common.totalQuantity'), dataIndex: 'total_quantity', width: 100, search: false },
+    { title: t('comp.totalAmount'), dataIndex: 'total_amount', width: 110, search: false, render: (_, record) => money(record.total_amount) },
     ...(showDiscountInList
-      ? [{ title: '优惠', dataIndex: 'discount_amount', width: 90, search: false, render: (_: unknown, record: T) => record.discount_amount != null ? money(record.discount_amount) : '-' }]
+      ? [{ title: t('comp.discount'), dataIndex: 'discount_amount', width: 90, search: false, render: (_: unknown, record: T) => record.discount_amount != null ? money(record.discount_amount) : '-' }]
       : []),
     ...(showApproval
       ? [
           {
-            title: '审批状态',
+            title: t('comp.approvalStatus'),
             dataIndex: 'approval_status',
             width: 100,
             search: false,
@@ -492,13 +495,13 @@ export default function OrderDocPage<T extends OrderDocRecord>({
         ]
       : []),
     {
-      title: '创建时间',
+      title: t('common.createdAt'),
       dataIndex: 'created_at',
-      valueType: 'dateTime',
+      valueType: 'dateTime', render: dateTimeRender,
       width: 170,
       search: false,
     },
-    { title: '关键词', dataIndex: 'keyword', hideInTable: true },
+    { title: t('common.keyword'), dataIndex: 'keyword', hideInTable: true },
     ...(party === 'supplier'
       ? [
           {
@@ -523,7 +526,7 @@ export default function OrderDocPage<T extends OrderDocRecord>({
           },
         ]),
     {
-      title: '状态',
+      title: t('common.status'),
       dataIndex: 'status',
       hideInTable: !statusLabels,
       valueType: 'select',
@@ -541,21 +544,21 @@ export default function OrderDocPage<T extends OrderDocRecord>({
     ...(showApproval
       ? [
           {
-            title: '审批状态',
+            title: t('comp.approvalStatus'),
             dataIndex: 'approval_status',
             hideInTable: true,
             valueType: 'select' as const,
             valueEnum: {
-              NONE: { text: '无需审批' },
-              PENDING: { text: '审批中' },
-              APPROVED: { text: '已通过' },
-              REJECTED: { text: '已驳回' },
+              NONE: { text: t('comp.approval.NONE') },
+              PENDING: { text: t('comp.approval.PENDING') },
+              APPROVED: { text: t('comp.approval.APPROVED') },
+              REJECTED: { text: t('comp.approval.REJECTED') },
             },
           },
         ]
       : []),
     {
-      title: guide ? <span data-guide="action-column">操作</span> : '操作',
+      title: guide ? <span data-guide="action-column">{t('common.actions')}</span> : t('common.actions'),
       valueType: 'option',
       width: service.update ? 240 : 180,
       fixed: 'right',
@@ -564,21 +567,21 @@ export default function OrderDocPage<T extends OrderDocRecord>({
           {service.update && canEditDoc(record) && (
             <Auth perm={perms.edit ?? ''}>
               <Button type="link" size="small" onClick={() => openEdit(record)}>
-                编辑
+                {t('common.edit')}
               </Button>
             </Auth>
           )}
           {service.remove && canEditDoc(record) && (
             <Auth perm={perms.delete ?? ''}>
               <Popconfirm
-                title={`确认删除该${docName}?`}
-                okText="删除"
+                title={t('comp.deleteConfirm', { name: docName })}
+                okText={t('common.delete')}
                 okButtonProps={{ danger: true }}
-                cancelText="取消"
+                cancelText={t('common.cancel')}
                 onConfirm={() => handleDelete(record)}
               >
                 <Button type="link" size="small" danger>
-                  删除
+                  {t('common.delete')}
                 </Button>
               </Popconfirm>
             </Auth>
@@ -587,8 +590,8 @@ export default function OrderDocPage<T extends OrderDocRecord>({
             <Auth perm={service.stock.perm}>
               <Popconfirm
                 title={service.stock.confirmTitle}
-                okText="执行"
-                cancelText="取消"
+                okText={t('common.execute')}
+                cancelText={t('common.cancel')}
                 onConfirm={() => handleStock(record)}
               >
                 <Button type="link" size="small">
@@ -598,7 +601,7 @@ export default function OrderDocPage<T extends OrderDocRecord>({
             </Auth>
           )}
           <Button type="link" size="small" onClick={() => openDetail(record)}>
-            详情
+            {t('common.detail')}
           </Button>
         </Space>
       ),
@@ -607,40 +610,40 @@ export default function OrderDocPage<T extends OrderDocRecord>({
 
   const itemColumns = [
     {
-      title: '商品',
+      title: t('common.product'),
       dataIndex: 'product_id',
       width: 160,
       render: (v: number) => productMap.get(v) ?? v,
     },
     {
-      title: '规格',
+      title: t('common.spec'),
       dataIndex: 'sku_spec',
       width: 110,
-      render: (v?: string) => v || '默认规格',
+      render: (v?: string) => v || t('common.defaultSpec'),
     },
-    { title: '数量', dataIndex: 'quantity', width: 90 },
+    { title: t('common.quantity'), dataIndex: 'quantity', width: 90 },
     ...(detailItemExtra === 'received'
-      ? [{ title: '已收数量', dataIndex: 'received_quantity', width: 90, render: (v?: string) => v ?? '-' }]
+      ? [{ title: t('comp.receivedQty'), dataIndex: 'received_quantity', width: 90, render: (v?: string) => v ?? '-' }]
       : []),
     ...(detailItemExtra === 'shipped'
-      ? [{ title: '已发数量', dataIndex: 'delivered_quantity', width: 90, render: (v?: string) => v ?? '-' }]
+      ? [{ title: t('comp.shippedQty'), dataIndex: 'delivered_quantity', width: 90, render: (v?: string) => v ?? '-' }]
       : []),
-    { title: '单价', dataIndex: 'unit_price', width: 100, render: (v?: string) => v != null ? money(v) : '-' },
-    { title: '金额', dataIndex: 'amount', width: 110, render: (v?: string) => v != null ? money(v) : '-' },
-    { title: '备注', dataIndex: 'remark', width: 160, render: (v: string) => v || '-' },
+    { title: t('common.unitPrice'), dataIndex: 'unit_price', width: 100, render: (v?: string) => v != null ? money(v) : '-' },
+    { title: t('common.amount'), dataIndex: 'amount', width: 110, render: (v?: string) => v != null ? money(v) : '-' },
+    { title: t('common.remark'), dataIndex: 'remark', width: 160, render: (v: string) => v || '-' },
   ]
 
   const detailDescriptions = (d: T) =>
     detailFields.map((f) => {
       switch (f.key) {
         case 'no':
-          return { key: 'no', label: '单号', children: (d as { return_no?: string }).return_no ?? d.order_no ?? '-', span: f.span }
+          return { key: 'no', label: t('common.orderNo'), children: (d as { return_no?: string }).return_no ?? d.order_no ?? '-', span: f.span }
         case 'party':
           return { key: 'party', label: partyLabel, children: renderParty(d), span: f.span }
         case 'warehouse':
           return {
             key: 'warehouse',
-            label: '仓库',
+            label: t('common.warehouse'),
             children: warehouseMap.get(d.warehouse_id) ?? d.warehouse_id,
             span: f.span,
           }
@@ -649,38 +652,40 @@ export default function OrderDocPage<T extends OrderDocRecord>({
         case 'expected':
           return {
             key: 'expected',
-            label: '预计到货',
+            label: t('comp.expectedDate'),
             children: d.expected_date ?? '-',
             span: f.span,
           }
         case 'approval':
           return {
             key: 'approval',
-            label: '审批状态',
+            label: t('comp.approvalStatus'),
             children: renderApproval(d.approval_status),
             span: f.span,
           }
         case 'totalQuantity':
-          return { key: 'totalQuantity', label: '总数量', children: d.total_quantity, span: f.span }
+          return { key: 'totalQuantity', label: t('common.totalQuantity'), children: d.total_quantity, span: f.span }
         case 'totalAmount':
-          return { key: 'totalAmount', label: '总金额', children: money(d.total_amount), span: f.span }
+          return { key: 'totalAmount', label: t('comp.totalAmount'), children: money(d.total_amount), span: f.span }
         case 'discount':
           return {
             key: 'discount',
-            label: '优惠',
+            label: t('comp.discount'),
             children: d.discount_amount != null ? money(d.discount_amount) : '-',
             span: f.span,
           }
         case 'createdAt':
-          return { key: 'createdAt', label: '创建时间', children: d.created_at, span: f.span }
+          return { key: 'createdAt', label: t('common.createdAt'), children: d.created_at, span: f.span }
         case 'remark':
-          return { key: 'remark', label: '备注', children: d.remark || '-', span: f.span }
+          return { key: 'remark', label: t('common.remark'), children: d.remark || '-', span: f.span }
       }
     })
 
   return (
     <>
       <ProTable<T>
+        // 搜索条件快速变化时合并请求,减少无效后端压力
+        debounceTime={300}
         rowKey="id"
         actionRef={actionRef}
         columns={columns}
@@ -706,7 +711,7 @@ export default function OrderDocPage<T extends OrderDocRecord>({
         headerTitle={listTitle}
       />
       <ModalForm<OrderDocFormValues>
-        title={editing ? `编辑${docName}` : `新增${docName}`}
+        title={editing ? t('comp.editTitle', { name: docName }) : t('comp.addTitle', { name: docName })}
         form={form}
         open={modalOpen}
         onOpenChange={setModalOpen}
@@ -718,19 +723,19 @@ export default function OrderDocPage<T extends OrderDocRecord>({
         {party === 'supplier' ? (
           <ProFormSelect
             name="party_id"
-            label="供应商"
-            rules={[{ required: true, message: '请选择供应商' }]}
+            label={t('comp.party.supplier')}
+            rules={[{ required: true, message: t('comp.selectSupplier') }]}
             options={partyOptions}
             fieldProps={{ showSearch: true, optionFilterProp: 'label' }}
-            placeholder="选择供应商"
+            placeholder={t('comp.supplierPlaceholder')}
             colProps={{ span: 12 }}
           />
         ) : (
           <Col span={12}>
             <ProForm.Item
               name="party_id"
-              label="客户"
-              rules={[{ required: true, message: '请选择客户' }]}
+              label={t('comp.party.customer')}
+              rules={[{ required: true, message: t('comp.selectCustomer') }]}
             >
               <CustomerSelect />
             </ProForm.Item>
@@ -739,10 +744,10 @@ export default function OrderDocPage<T extends OrderDocRecord>({
         {contractEnabled && party === 'customer' && (
           <ProFormSelect
             name="contract_id"
-            label="关联合同"
+            label={t('comp.contractLabel')}
             options={contractOptions}
             fieldProps={{ showSearch: true, optionFilterProp: 'label' }}
-            placeholder={selectedPartyId ? '选择该客户的合同(可空)' : '先选客户后可选合同'}
+            placeholder={selectedPartyId ? t('comp.contractPlaceholder') : t('comp.contractDisabledPlaceholder')}
             disabled={!selectedPartyId}
             allowClear
             colProps={{ span: 12 }}
@@ -750,20 +755,20 @@ export default function OrderDocPage<T extends OrderDocRecord>({
         )}
         <ProFormSelect
           name="warehouse_id"
-          label="仓库"
-          rules={[{ required: true, message: '请选择仓库' }]}
+          label={t('common.warehouse')}
+          rules={[{ required: true, message: t('common.selectWarehouse') }]}
           options={warehouseOptions}
           fieldProps={{ showSearch: true, optionFilterProp: 'label' }}
-          placeholder="选择仓库"
+          placeholder={t('common.warehousePlaceholder')}
           colProps={{ span: 12 }}
         />
         <ProFormDatePicker name="order_date" label={dateLabel} colProps={{ span: 12 }} />
         {showExpectedDate && (
-          <ProFormDatePicker name="expected_date" label="预计到货" colProps={{ span: 12 }} />
+          <ProFormDatePicker name="expected_date" label={t('comp.expectedDate')} colProps={{ span: 12 }} />
         )}
         <ProFormDigit
           name="discount_amount"
-          label="优惠金额"
+          label={t('comp.discountAmount')}
           min={0}
           fieldProps={{ precision: 2 }}
           colProps={{ span: 12 }}
@@ -772,13 +777,13 @@ export default function OrderDocPage<T extends OrderDocRecord>({
           name="items"
           label={itemsLabel}
           colProps={{ span: 24 }}
-          creatorButtonProps={{ creatorButtonText: '添加明细' }}
+          creatorButtonProps={{ creatorButtonText: t('common.addItem') }}
           min={1}
           rules={[
             {
               validator: async (_, value) => {
                 if (!value || value.length === 0) {
-                  throw new Error('请至少添加一行明细')
+                  throw new Error(t('comp.itemsAtLeastOne'))
                 }
               },
             },
@@ -787,15 +792,15 @@ export default function OrderDocPage<T extends OrderDocRecord>({
           <ProFormGroup grid>
             <ProFormSelect
               name="product_id"
-              label="商品"
-              rules={[{ required: true, message: '请选择商品' }]}
+              label={t('common.product')}
+              rules={[{ required: true, message: t('common.selectProduct') }]}
               options={productOptions}
               fieldProps={{
                 showSearch: true,
                 optionFilterProp: 'label',
                 onChange: (v) => ensureSkus(v as number),
               }}
-              placeholder="选择商品"
+              placeholder={t('common.productPlaceholder')}
               colProps={{ span: 6 }}
             />
             <ProFormDependency name={['product_id']}>
@@ -805,10 +810,10 @@ export default function OrderDocPage<T extends OrderDocRecord>({
                 return (
                   <ProFormSelect
                     name="sku_id"
-                    label="规格"
-                    rules={[{ required: true, message: '请选择规格' }]}
-                    options={skus.map((s) => ({ label: s.spec || '默认规格', value: s.id }))}
-                    placeholder="选择规格"
+                    label={t('common.spec')}
+                    rules={[{ required: true, message: t('common.selectSpec') }]}
+                    options={skus.map((s) => ({ label: s.spec || t('common.defaultSpec'), value: s.id }))}
+                    placeholder={t('common.specPlaceholder')}
                     colProps={{ span: 5 }}
                   />
                 )
@@ -816,25 +821,25 @@ export default function OrderDocPage<T extends OrderDocRecord>({
             </ProFormDependency>
             <ProFormDigit
               name="quantity"
-              label="数量"
-              rules={[{ required: true, message: '请输入数量' }]}
+              label={t('common.quantity')}
+              rules={[{ required: true, message: t('common.inputQuantity') }]}
               min={1}
               fieldProps={{ precision: 0 }}
               colProps={{ span: 5 }}
             />
             <ProFormDigit
               name="unit_price"
-              label="单价"
+              label={t('common.unitPrice')}
               min={0}
               fieldProps={{ precision: 2 }}
               colProps={{ span: 4 }}
             />
-            <ProFormText name="remark" label="备注" colProps={{ span: 4 }} />
+            <ProFormText name="remark" label={t('common.remark')} colProps={{ span: 4 }} />
           </ProFormGroup>
         </ProFormList>
       </ModalForm>
       <Drawer
-        title={`${docName}详情`}
+        title={t('comp.detailTitle', { name: docName })}
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
         width={drawerWidth}

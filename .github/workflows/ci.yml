@@ -61,25 +61,6 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
 
-  mall:
-    name: Mall H5 (build)
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: qzt-go-mall
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 10
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: pnpm
-          cache-dependency-path: qzt-go-mall/pnpm-lock.yaml
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm build
-
   cms:
     name: CMS site (build)
     runs-on: ubuntu-latest

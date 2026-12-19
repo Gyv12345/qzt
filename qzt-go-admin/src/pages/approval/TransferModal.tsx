@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { App, Form, Input, Modal, Radio, Typography } from 'antd'
 import UserSelect from '../../components/UserSelect'
 import { transferTask } from '../../services/approval'
@@ -14,6 +15,7 @@ interface TransferModalProps {
 }
 
 export default function TransferModal({ open, task, onClose, onSuccess }: TransferModalProps) {
+  const { t } = useTranslation('approval')
   const { message } = App.useApp()
   const [form] = Form.useForm<{ target_user_id: number; mode: TransferMode; comment?: string }>()
 
@@ -26,20 +28,20 @@ export default function TransferModal({ open, task, onClose, onSuccess }: Transf
       mode: values.mode,
       comment: values.comment?.trim() || undefined,
     })
-    message.success(values.mode === 'DELEGATE' ? '已委托' : '已转办')
+    message.success(values.mode === 'DELEGATE' ? t('instance.transfer.delegated') : t('instance.transfer.transferred'))
     onSuccess()
   }
 
   return (
     <Modal
-      title="转办/委托"
+      title={t('instance.transfer.title')}
       open={open}
       onOk={handleOk}
       onCancel={onClose}
       destroyOnHidden
       width={480}
-      okText="确认"
-      cancelText="取消"
+      okText={t('instance.transfer.okText')}
+      cancelText={t('shared.actions.cancel')}
     >
       <Form
         form={form}
@@ -48,27 +50,27 @@ export default function TransferModal({ open, task, onClose, onSuccess }: Transf
       >
         <Form.Item
           name="mode"
-          label="操作类型"
-          rules={[{ required: true, message: '请选择操作类型' }]}
+          label={t('instance.transfer.modeLabel')}
+          rules={[{ required: true, message: t('instance.transfer.modeRequired') }]}
         >
           <Radio.Group>
-            <Radio value="TRANSFER">转办(任务让渡,我出队)</Radio>
-        <Radio value="DELEGATE">委托(他人代审,责任仍在我)</Radio>
+            <Radio value="TRANSFER">{t('instance.transfer.modeTransfer')}</Radio>
+            <Radio value="DELEGATE">{t('instance.transfer.modeDelegate')}</Radio>
           </Radio.Group>
         </Form.Item>
         <Form.Item
           name="target_user_id"
-          label="目标审批人"
-          rules={[{ required: true, message: '请选择目标审批人' }]}
+          label={t('instance.transfer.targetLabel')}
+          rules={[{ required: true, message: t('instance.transfer.targetRequired') }]}
         >
-          <UserSelect placeholder="选择转办/委托给谁" />
+          <UserSelect placeholder={t('instance.transfer.targetPlaceholder')} />
         </Form.Item>
-        <Form.Item name="comment" label="说明(可选)">
-          <Input.TextArea rows={3} placeholder="转办/委托原因" />
+        <Form.Item name="comment" label={t('instance.transfer.commentLabel')}>
+          <Input.TextArea rows={3} placeholder={t('instance.transfer.commentPlaceholder')} />
         </Form.Item>
       </Form>
       <Typography.Text type="secondary">
-        转办后任务从我的待办消失,由目标审批人处理;委托后受托人代为审批,审计记录标注代审。
+        {t('instance.transfer.footer')}
       </Typography.Text>
     </Modal>
   )

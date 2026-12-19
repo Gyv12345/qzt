@@ -1,3 +1,4 @@
+import { dateTimeRender } from '../../../utils/datetime'
 import { useRef, useState } from 'react'
 import { App, Button, Form, Popconfirm, Space } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
@@ -89,7 +90,7 @@ export default function TagPage() {
     {
       title: '创建时间',
       dataIndex: 'created_at',
-      valueType: 'dateTime',
+      valueType: 'dateTime', render: dateTimeRender,
       width: 170,
       search: false,
     },

@@ -2,7 +2,6 @@ package service
 
 import (
 	"context"
-	"fmt"
 	"regexp"
 	"time"
 
@@ -291,4 +290,3 @@ func formatDate(t xtime.NullDateTime) string {
 }
 
 // 确保 fmt 在辅助函数错误信息中被引用(未来扩展)
-var _ = fmt.Sprintf

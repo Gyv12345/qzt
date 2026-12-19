@@ -6,6 +6,7 @@ import type { PsiPurchaseOrder } from '../../../types/psi'
 import { PURCHASE_STATUS } from '../../../types/psi'
 import PurchaseOrderSheet from '../../../components/PurchaseOrderSheet'
 import { money } from '../../../utils/money'
+import { formatDateTime } from '../../../utils/datetime'
 
 export default function PurchaseDetail() {
   const navigate = useNavigate()
@@ -72,7 +73,7 @@ export default function PurchaseDetail() {
           </div>
           <div style={{ color: 'var(--text-secondary)', fontSize: 14 }}>
             <div>供应商: {data.supplier_name || '-'}</div>
-            <div>创建时间: {data.created_at?.slice(0, 16)}</div>
+            <div>创建时间: {formatDateTime(data.created_at)}</div>
             {(data as any).remark && <div>备注: {(data as any).remark}</div>}
           </div>
         </Card>

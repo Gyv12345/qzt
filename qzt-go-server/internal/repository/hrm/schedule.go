@@ -4,6 +4,7 @@ import (
 	"context"
 
 	hrmmodel "qzt-go-server/internal/model/hrm"
+	"qzt-go-server/internal/pkg/dialect"
 	"qzt-go-server/internal/repository"
 )
 
@@ -50,7 +51,7 @@ func (r *ScheduleRepo) ListByEmpRange(ctx context.Context, employeeID uint, star
 // ListByMonth 按月列全部排班(月视图)。
 func (r *ScheduleRepo) ListByMonth(ctx context.Context, month string) ([]hrmmodel.HrmSchedule, error) {
 	var list []hrmmodel.HrmSchedule
-	err := repoDB(ctx).Where("DATE_FORMAT(schedule_date, '%Y-%m') = ?", month).Find(&list).Error
+	err := repoDB(ctx).Where(dialect.DateFormat("schedule_date", "%Y-%m")+" = ?", month).Find(&list).Error
 	return list, err
 }
 

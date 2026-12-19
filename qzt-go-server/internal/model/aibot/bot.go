@@ -100,7 +100,7 @@ func (Dedup) TableName() string { return "aibot_dedup" }
 // Qualify 三连问状态(做什么形态/预算/上线时间,各记已问已答)。
 type Qualify struct {
 	// 访客 ID(主键,一访客一行)
-	VisitorID uint `json:"visitor_id" gorm:"primaryKey;comment:访客ID"`
+	VisitorID        uint `json:"visitor_id" gorm:"primaryKey;comment:访客ID"`
 	AskedForm        bool `json:"asked_form" gorm:"comment:已问形态"`
 	AnsweredForm     bool `json:"answered_form" gorm:"comment:已答形态"`
 	AskedBudget      bool `json:"asked_budget" gorm:"comment:已问预算"`
@@ -133,6 +133,7 @@ type Profile struct {
 	Budget   string `json:"budget,omitempty"`    // 预算表述
 	Timeline string `json:"timeline,omitempty"`  // 上线时间表述
 	RedFlag  string `json:"red_flag,omitempty"`  // 红旗
+	Topic    string `json:"topic,omitempty"`     // 咨询主题(≤8字,如「华为云部署OA」;兜底建线索的线索名素材)
 }
 
 // SysOauthConfig 的 aibot provider 常量(凭证存 sys_oauth_config,在 demo_reset 备份回填名单,重置免疫)。

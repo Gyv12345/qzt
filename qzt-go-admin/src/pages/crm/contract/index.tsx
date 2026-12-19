@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { App, Button, Popconfirm, Select, Space, Tag } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import { ProTable, type ActionType, type ProColumns } from '@ant-design/pro-components'
+import { useTranslation } from 'react-i18next'
 import Auth from '../../../components/Auth'
 import CustomerSelect from '../../../components/CustomerSelect'
 import DictSelect, { DictTag } from '../../../components/DictSelect'
@@ -25,6 +26,7 @@ import { pageIndexColumn } from '../../../components/IndexTag'
 
 export default function ContractPage() {
   const { message } = App.useApp()
+  const { t } = useTranslation('crmDeal')
   const money = useMoney()
   const actionRef = useRef<ActionType>(null)
   const nickname = useUserStore((s) => s.nickname)
@@ -68,7 +70,7 @@ export default function ContractPage() {
 
   const handleDelete = async (record: CrmContract) => {
     await deleteContract(record.id)
-    message.success('合同已删除')
+    message.success(t('contract.list.deleted'))
     actionRef.current?.reload()
   }
 
@@ -80,7 +82,7 @@ export default function ContractPage() {
   /** 提交审批:走审批模块 CONTRACT 流程(需先在审批中心启用流程) */
   const handlePushApproval = async (record: CrmContract) => {
     await pushApproval({ form_type: 'CONTRACT', resource_id: record.id })
-    message.success('已提交审批')
+    message.success(t('contract.list.approvalSubmitted'))
     actionRef.current?.reload()
   }
 
@@ -88,44 +90,44 @@ export default function ContractPage() {
 
   const columns: ProColumns<CrmContract>[] = [
     pageIndexColumn(actionRef),
-    { title: '合同名称', dataIndex: 'keyword', hideInTable: true },
+    { title: t('common.contractName'), dataIndex: 'keyword', hideInTable: true },
     {
-      title: '客户',
+      title: t('common.customer'),
       dataIndex: 'customer_id',
       hideInTable: true,
       renderFormItem: () => <CustomerSelect />,
     },
     {
-      title: '阶段',
+      title: t('common.stage'),
       dataIndex: 'stage',
       hideInTable: true,
-      renderFormItem: () => <DictSelect code="CONTRACT_STAGE" placeholder="选择阶段" />,
+      renderFormItem: () => <DictSelect code="CONTRACT_STAGE" placeholder={t('common.selectStage')} />,
     },
     {
-      title: '分类',
+      title: t('common.category'),
       dataIndex: 'category',
       hideInTable: true,
       colSize: 1,
-      fieldProps: { placeholder: '输入分类' },
+      fieldProps: { placeholder: t('contract.list.inputCategory') },
     },
     {
-      title: '归档状态',
+      title: t('common.archiveStatus'),
       dataIndex: 'archived',
       hideInTable: true,
       initialValue: 'no',
       renderFormItem: () => (
         <Select
-          placeholder="归档状态"
+          placeholder={t('common.archiveStatus')}
           options={[
-            { value: 'no', label: '未归档' },
-            { value: 'yes', label: '已归档' },
-            { value: 'all', label: '全部' },
+            { value: 'no', label: t('common.unarchived') },
+            { value: 'yes', label: t('common.archived') },
+            { value: 'all', label: t('contract.list.archiveAll') },
           ]}
         />
       ),
     },
     {
-      title: '合同编号',
+      title: t('common.contractNo'),
       dataIndex: 'contract_no',
       width: 140,
       search: false,
@@ -136,7 +138,7 @@ export default function ContractPage() {
       ),
     },
     {
-      title: '合同名称',
+      title: t('common.contractName'),
       dataIndex: 'name',
       width: 240,
       search: false,
@@ -148,7 +150,7 @@ export default function ContractPage() {
       ),
     },
     {
-      title: '客户',
+      title: t('common.customer'),
       dataIndex: 'customer_id',
       width: 140,
       search: false,
@@ -166,7 +168,7 @@ export default function ContractPage() {
       ),
     },
     {
-      title: '分类',
+      title: t('common.category'),
       dataIndex: 'category',
       width: 100,
       search: false,
@@ -174,14 +176,14 @@ export default function ContractPage() {
         r.archived_at ? (
           <Space size={4}>
             {r.category}
-            <Tag color="default">已归档</Tag>
+            <Tag color="default">{t('common.archived')}</Tag>
           </Space>
         ) : (
           r.category || '-'
         ),
     },
     {
-      title: '合同金额',
+      title: t('common.contractAmount'),
       dataIndex: 'total_amount',
       width: 120,
       search: false,
@@ -189,7 +191,7 @@ export default function ContractPage() {
       render: (_, r) => money(r.total_amount),
     },
     {
-      title: '已回款',
+      title: t('common.receivedAmount'),
       dataIndex: 'received_amount',
       width: 120,
       search: false,
@@ -197,38 +199,38 @@ export default function ContractPage() {
       render: (_, r) => <span style={{ color: '#52c41a' }}>{money(r.received_amount)}</span>,
     },
     {
-      title: '阶段',
+      title: t('common.stage'),
       dataIndex: 'stage',
       width: 120,
       search: false,
       render: (_, r) => <DictTag code="CONTRACT_STAGE" value={r.stage} />,
     },
     {
-      title: '审批状态',
+      title: t('contract.list.approvalStatus'),
       dataIndex: 'approval_status',
       width: 100,
       search: false,
       render: (_, r) => {
         const s = APPROVAL_STATUS[r.approval_status] ?? APPROVAL_STATUS.NONE
-        return <Tag color={s.color}>{s.text}</Tag>
+        return <Tag color={s.color}>{t(s.text)}</Tag>
       },
     },
     {
-      title: '签订日期',
+      title: t('common.signedDate'),
       dataIndex: 'signed_date',
       width: 110,
       search: false,
       render: (_, r) => r.signed_date ?? '-',
     },
     {
-      title: '负责人',
+      title: t('common.owner'),
       dataIndex: 'owner_id',
       width: 100,
       search: false,
       render: (_, r) => nickname(r.owner_id),
     },
     {
-      title: '操作',
+      title: t('common.actions'),
       valueType: 'option',
       width: 280,
       fixed: 'right',
@@ -236,39 +238,39 @@ export default function ContractPage() {
         <Space>
           <Auth perm="psi:sales-order:add">
             <Button type="link" size="small" style={{ color: '#52c41a' }} onClick={() => openSalesOrder(record)}>
-              转销售单
+              {t('contract.toSalesOrder')}
             </Button>
           </Auth>
           {!['APPROVING', 'PROCESSING', 'APPROVED'].includes(record.approval_status) && (
             <Auth perm="crm:contract:edit">
               <Popconfirm
-                title="提交审批?"
-                description="将按审批中心的合同流程发起审批"
-                okText="提交"
-                cancelText="取消"
+                title={t('contract.list.pushApprovalConfirm')}
+                description={t('contract.list.pushApprovalDesc')}
+                okText={t('contract.list.submit')}
+                cancelText={t('common.cancel')}
                 onConfirm={() => handlePushApproval(record)}
               >
                 <Button type="link" size="small">
-                  提交审批
+                  {t('contract.list.pushApproval')}
                 </Button>
               </Popconfirm>
             </Auth>
           )}
           <Auth perm="crm:contract:edit">
             <Button type="link" size="small" onClick={() => openEdit(record)}>
-              编辑
+              {t('common.edit')}
             </Button>
           </Auth>
           <Auth perm="crm:contract:delete">
             <Popconfirm
-              title="确认删除该合同?"
-              okText="删除"
+              title={t('contract.list.deleteConfirm')}
+              okText={t('common.delete')}
               okButtonProps={{ danger: true }}
-              cancelText="取消"
+              cancelText={t('common.cancel')}
               onConfirm={() => handleDelete(record)}
             >
               <Button type="link" size="small" danger>
-                删除
+                {t('common.delete')}
               </Button>
             </Popconfirm>
           </Auth>
@@ -292,12 +294,12 @@ export default function ContractPage() {
         toolBarRender={() => [
           <Auth perm="crm:contract:add" key="add">
             <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
-              新增合同
+              {t('contract.list.add')}
             </Button>
           </Auth>,
           <ExportButtons
             key="export"
-            fileName="合同列表"
+            fileName={t('contract.list.exportFileName')}
             columns={columns}
             fetchAll={async () => {
               const res = await listContracts({ page: 1, page_size: 1000 })
@@ -307,8 +309,8 @@ export default function ContractPage() {
         ]}
         headerTitle={
           <Space align="center">
-            <span>合同列表</span>
-            <ApprovalFlowSetup formType="CONTRACT" label="合同审批" />
+            <span>{t('contract.list.title')}</span>
+            <ApprovalFlowSetup formType="CONTRACT" label={t('contract.list.approvalLabel')} />
           </Space>
         }
       />

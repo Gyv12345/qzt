@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { App, Col, Row, Tabs } from 'antd'
+import { useTranslation } from 'react-i18next'
 import {
   createCustomField,
   deleteCustomField,
@@ -14,6 +15,7 @@ import PropEditor from './PropEditor'
 
 /** CRM 自定义字段配置:类型面板 + 表单预览 + 属性编辑三栏 */
 export default function CrmFieldPage() {
+  const { t } = useTranslation('crmCustomer')
   const { message } = App.useApp()
   const [currentKey, setCurrentKey] = useState<string>(CRM_FORM_KEYS[0].value)
   const [fields, setFields] = useState<CrmCustomField[]>([])
@@ -21,7 +23,9 @@ export default function CrmFieldPage() {
   const [loading, setLoading] = useState(false)
 
   const selectedField = fields.find((f) => f.id === selectedId)
-  const currentLabel = CRM_FORM_KEYS.find((f) => f.value === currentKey)?.label ?? currentKey
+  const currentLabel = t('fieldMeta.formKeys.' + currentKey, {
+    defaultValue: CRM_FORM_KEYS.find((f) => f.value === currentKey)?.label ?? currentKey,
+  })
 
   const loadFields = async () => {
     setLoading(true)
@@ -49,7 +53,7 @@ export default function CrmFieldPage() {
         type,
         pos: maxPos + 10,
       })
-      message.success('字段已添加')
+      message.success(t('field.message.added'))
       await loadFields()
       // 选中新增的(最后一个)
       const data = await listCustomFields(currentKey)
@@ -62,7 +66,7 @@ export default function CrmFieldPage() {
 
   const handleDelete = async (id: string) => {
     await deleteCustomField(id)
-    message.success('字段已删除')
+    message.success(t('field.message.deleted'))
     if (selectedId === id) setSelectedId(undefined)
     await loadFields()
   }
@@ -93,7 +97,10 @@ export default function CrmFieldPage() {
       <Tabs
         activeKey={currentKey}
         onChange={setCurrentKey}
-        items={CRM_FORM_KEYS.map((f) => ({ key: f.value, label: f.label }))}
+        items={CRM_FORM_KEYS.map((f) => ({
+          key: f.value,
+          label: t('fieldMeta.formKeys.' + f.value, { defaultValue: f.label }),
+        }))}
         style={{ marginBottom: 16 }}
       />
 

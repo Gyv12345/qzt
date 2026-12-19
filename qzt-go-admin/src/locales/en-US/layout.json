@@ -1,0 +1,389 @@
+{
+  "loading": {
+    "user": "Loading user info...",
+    "userFailed": "Failed to load user info",
+    "userFailedTip": "Please check your network and try again",
+    "reload": "Reload"
+  },
+  "breadcrumb": {
+    "label": "Breadcrumb"
+  },
+  "header": {
+    "defaultSiteName": "Business Management Platform",
+    "selectModule": "Select module",
+    "contentFullscreen": "Content fullscreen",
+    "exitContentFullscreen": "Exit content fullscreen",
+    "exitContentFullscreenTip": "Exit content fullscreen (Esc)",
+    "approvalCenter": "Approval center",
+    "approvalCenterTodo": "Approval center ({{n}} pending)"
+  },
+  "userMenu": {
+    "profile": "Profile",
+    "settings": "Admin settings",
+    "changelog": "Release notes",
+    "about": "About",
+    "logout": "Sign out"
+  },
+  "changelog": {
+    "title": "Release notes",
+    "running": "Current",
+    "added": "New",
+    "fixed": "Fixed",
+    "note": "Only major changes are listed. The running version follows the backend build; open About to see the full build details."
+  },
+  "about": {
+    "title": "About",
+    "loadFailed": "Failed to load version info",
+    "systemVersion": "System version",
+    "gitCommit": "Git commit",
+    "buildTime": "Build time",
+    "goVersion": "Go version",
+    "contactUs": "Contact us",
+    "phone": "Phone",
+    "email": "Email",
+    "address": "Address",
+    "workHours": "Service hours"
+  },
+  "themeColors": {
+    "dawnBlue": "Daybreak Blue",
+    "geekBlue": "Geek Blue",
+    "purple": "Purple",
+    "cyan": "Cyan",
+    "auroraGreen": "Aurora Green",
+    "sunset": "Sunset",
+    "dusk": "Dusk"
+  },
+  "settings": {
+    "title": "Layout settings",
+    "themeStyle": "Theme style",
+    "appearanceMode": "Appearance",
+    "appearanceModeDesc": "Dark background reduces eye strain; Follow system switches automatically with your OS dark preference",
+    "modeLight": "Light",
+    "modeDark": "Dark",
+    "modeSystem": "Follow system",
+    "themeColor": "Theme color",
+    "themeColorDesc": "Click a preset swatch to switch quickly, or pick a custom color",
+    "customColor": "Custom",
+    "customColorLabel": "Custom color",
+    "colorWeakMode": "Color-weak mode",
+    "colorWeakModeDesc": "Enhances contrast to assist color-blind users",
+    "interfaceLayout": "Interface layout",
+    "borderRadiusLabel": "Corner radius · {{radius}} px",
+    "borderRadiusDesc": "Controls the corner radius of cards and buttons",
+    "compactMode": "Compact mode",
+    "compactModeDesc": "Tightens spacing and controls for higher information density",
+    "multiTabMode": "Multi-tab mode",
+    "multiTabModeDesc": "Shows tabs of opened pages at the top of the content area and keeps page state when switching",
+    "moneySeparator": "Thousands separator",
+    "moneySeparatorDesc": "Adds a thousands separator to amounts site-wide, e.g. ¥12,345.00; when off shows ¥12345.00. The page reloads once after switching to apply it site-wide",
+    "languageRegion": "Language & region",
+    "interfaceLanguage": "Interface language",
+    "interfaceLanguageDesc": "Interface copy and component language; register new languages in i18n/languages.ts",
+    "timezone": "Timezone",
+    "timezoneDesc": "Times are shown in this timezone; leave empty to follow the device timezone (current: {{tz}})",
+    "timezoneAutoPlaceholder": "Auto (device timezone)",
+    "currency": "Currency",
+    "currencyDesc": "Currency used for amount display; conversion takes effect once the multi-currency feature is available",
+    "copyDiff": "Copy diff",
+    "copyDiffTip": "Copies the JSON diff between current settings and factory defaults — keep it as a personal backup, or paste it into code as the factory defaults of a new version",
+    "copyFailed": "Copy failed. Please check the browser clipboard permission",
+    "resetDefault": "Reset to defaults",
+    "resetDone": "Defaults restored"
+  },
+  "profileCenter": {
+    "title": "Profile",
+    "tabBasic": "Basic info",
+    "tabPassword": "Change password",
+    "tabTwoFactor": "Two-factor verification",
+    "tabWecom": "WeCom",
+    "basicInfo": {
+      "updated": "Profile updated",
+      "nickname": "Nickname",
+      "nicknamePlaceholder": "Enter a nickname",
+      "email": "Email",
+      "emailInvalid": "Invalid email address",
+      "emailPlaceholder": "Enter an email",
+      "phone": "Phone",
+      "phonePlaceholder": "Enter a phone number",
+      "avatar": "Avatar",
+      "save": "Save"
+    },
+    "password": {
+      "resetSuccess": "Password changed. Please sign in again",
+      "oldPassword": "Current password",
+      "oldPasswordRequired": "Enter your current password",
+      "oldPasswordPlaceholder": "Enter your current password",
+      "newPassword": "New password",
+      "newPasswordRequired": "Enter a new password",
+      "newPasswordMin": "New password must be at least 6 characters",
+      "newPasswordPlaceholder": "At least 6 characters",
+      "confirmPassword": "Confirm new password",
+      "confirmRequired": "Enter the new password again",
+      "confirmMismatch": "The two passwords do not match",
+      "confirmPlaceholder": "Enter the new password again",
+      "submit": "Change password"
+    },
+    "twoFactor": {
+      "genSecretFailed": "Failed to generate the binding secret",
+      "enterCode": "Enter the 6-digit code",
+      "enabledMsg": "Two-factor verification is on. Please sign in again",
+      "enabledTitle": "Two-factor verification is on",
+      "enabledDesc": "Besides the account and password, sign-in also requires the 6-digit code from your authenticator app.",
+      "enterPasswordConfirm": "Enter your password to confirm",
+      "disabledMsg": "Two-factor verification is off. Please sign in again",
+      "disablePasswordPlaceholder": "Enter your sign-in password to turn off two-factor verification",
+      "disableBtn": "Turn off two-factor verification",
+      "notEnabledTitle": "Two-factor verification is off",
+      "notEnabledDesc": "Once enabled, sign-in requires the 6-digit code from an authenticator app besides the account and password, protecting your account if the password leaks. Bind by scanning the QR code with any authenticator app (e.g. Google Authenticator or WeCom token).",
+      "manualSecretTip": "If you cannot scan the code, enter this secret manually in your authenticator:",
+      "codePlaceholder": "Enter the 6-digit code from your authenticator",
+      "confirmEnable": "Confirm and enable",
+      "startBind": "Start binding"
+    },
+    "wecom": {
+      "bindSuccess": "WeCom bound successfully",
+      "getQrcodeFailed": "Failed to get the binding QR code",
+      "statusRefreshed": "Binding status refreshed",
+      "unbound": "WeCom unbound",
+      "boundTitle": "WeCom is bound",
+      "userIdLabel": "WeCom UserID:",
+      "unbindConfirm": "Unbind WeCom?",
+      "unbindBtn": "Unbind",
+      "scanTip": "Scan with WeCom; the binding completes automatically once confirmed",
+      "qrcodeFailedTitle": "Failed to generate the binding QR code",
+      "emptyTip": "Click the button below to generate a binding QR code",
+      "generateQrcode": "Generate binding QR code",
+      "regenerateQrcode": "Regenerate QR code",
+      "refreshStatus": "Refresh binding status"
+    },
+    "apiKey": {
+      "toolsetJoiner": ", ",
+      "allTools": "All tools",
+      "moduleCount": "{{n}} modules",
+      "createTitle": "Create API Key",
+      "createTitleWecom": "Create API Key (WeCom connector)",
+      "nameLabel": "Name",
+      "namePlaceholder": "Give the key a name so its purpose is easy to recognize",
+      "nameRequired": "Enter a name",
+      "toolsetExtraCreate": "Once checked, the key can only use the MCP tools of the selected modules; leave unchecked for no restriction (exposes all tools and significantly increases the AI's context usage)",
+      "toolsetExtraEdit": "No module checked = no restriction (exposes all tools)",
+      "toolsetGroupLabel": "Available modules (MCP toolsets)",
+      "selectAll": "Select all",
+      "clearAll": "Clear",
+      "createBtn": "Create key",
+      "wecomEntry": "WeCom integration",
+      "workbuddyEntry": "WorkBuddy integration",
+      "colName": "Name",
+      "colPrefix": "Prefix",
+      "colToolsets": "Modules",
+      "colLastUsed": "Last used",
+      "neverUsed": "Never used",
+      "colExpiresAt": "Expires at",
+      "neverExpires": "Never expires",
+      "colStatus": "Status",
+      "statusEnabled": "Enabled",
+      "statusDisabled": "Disabled",
+      "colAction": "Actions",
+      "editTitle": "Edit API Key",
+      "editBtn": "Edit",
+      "disableConfirm": "Disable this key?",
+      "disableBtn": "Disable",
+      "deleteConfirm": "Delete this key?",
+      "deleteBtn": "Delete",
+      "disabled": "Disabled",
+      "deleted": "Deleted",
+      "updated": "Updated",
+      "mcpSectionTitle": "🔗 MCP configuration",
+      "mcpClients": "Claude Code / Codex / Cursor / WorkBuddy, etc.",
+      "mcpIntroBefore": "The MCP endpoint of Xingjian ERP is ",
+      "mcpIntroMid": ", authenticated with an API key. In the configs below, replace ",
+      "mcpIntroAfter": " with your key.",
+      "createdTitle": "API Key created",
+      "savedConfirmBtn": "I've saved it",
+      "plaintextWarning": "The plaintext key is shown only once — store it safely",
+      "mcpClientConfigTitle": "🔗 MCP client configuration",
+      "mcpClientConfigDesc": "Write the configs below into the matching clients and you can operate Xingjian ERP directly from your IDE / AI assistant. The key generated this time is already filled in.",
+      "mcpFileClaude": ".mcp.json (project root) or ~/.claude.json",
+      "mcpFileCursor": ".cursor/mcp.json (project root)",
+      "mcpFileWorkbuddy": "~/.workbuddy/mcp.json (can be written automatically by the skill pack script)",
+      "mcpLabelWecom": "WeCom (MCP connector)",
+      "mcpFileWecom": "Paste directly into the \"Import via JSON\" dialog",
+      "wbIntro": "WorkBuddy is an AI assistant that supports MCP and skills. Integration takes three steps via the \"skill pack + connection code\" — no need to create or move API keys manually; you can authorize with one click while signed in.",
+      "wbStep1": "Download the skill pack and install it into WorkBuddy (unzip into its skill directory, or install via its skill import)",
+      "wbStep2": "Click \"Generate connection code\" and copy the activation command",
+      "wbStep3Before": "Run the command in WorkBuddy: it automatically redeems and creates a ",
+      "wbStep3FullKey": "full-access API Key",
+      "wbStep3After": " named WorkBuddy, saves the config and verifies. It loads automatically after WorkBuddy restarts and is ready to use in conversations.",
+      "wbDownloadBtn": "Download skill pack (xingjian-connect.zip)",
+      "wbGenCodeBtn": "Generate connection code",
+      "wbCodeValid": "The connection code is valid for 10 minutes and can be used only once",
+      "wbCodeLabel": "Connection code:",
+      "wbActivateCmdLabel": "Activation command (run inside the WorkBuddy skill pack directory):",
+      "wbFooterNote": "The demo environment opens this integration too — any signed-in user can generate a connection code to try it. You can also take the manual path: create a key via \"Create key\" above and follow each client's configuration.",
+      "finishBtn": "Done"
+    }
+  },
+  "messageBox": {
+    "title": "Message box",
+    "refresh": "Refresh",
+    "markAllRead": "Mark all read",
+    "unread": "Unread",
+    "empty": "No messages",
+    "tooltip": "Notifications"
+  },
+  "tabBar": {
+    "refresh": "Refresh",
+    "close": "Close",
+    "closeOthers": "Close others",
+    "closeAll": "Close all",
+    "dashboard": "Dashboard",
+    "documentEditor": "Document Editor"
+  },
+  "helpGuide": {
+    "viewTour": "View onboarding tour",
+    "viewPageTour": "View \"{{page}}\" page tour",
+    "viewPageHelp": "View \"{{page}}\" help",
+    "resetAll": "Show all guides again",
+    "resetConfirmTitle": "Show all guides again?",
+    "resetConfirmContent": "This clears the \"seen\" records; all guides will pop up automatically again after the page is refreshed.",
+    "resetOk": "Reset",
+    "resetDone": "Reset — takes effect after the page is refreshed"
+  },
+  "guides": {
+    "helpModalTitle": "{{title}} · Help",
+    "global": {
+      "title": "Welcome",
+      "tour": {
+        "moduleNav": {
+          "title": "Switch modules",
+          "desc": "Click here to switch between business modules such as CRM, PSI, Finance, OA, and HR."
+        },
+        "sideNav": {
+          "title": "Page navigation",
+          "desc": "The first column on the left lists the current module's page groups and pages; if a group has sub-pages, they expand in the second column."
+        },
+        "message": {
+          "title": "Notifications",
+          "desc": "The bell holds real-time in-app messages (approval reminders, follow-up reminders, etc.); a new message shows an unread count."
+        },
+        "settings": {
+          "title": "Layout settings",
+          "desc": "In the gear you can adjust the theme color, dark/compact mode and other interface preferences."
+        },
+        "help": {
+          "title": "Find the guides anytime",
+          "desc": "If you forget how things work later, click this \"?\" to replay the onboarding tour or the current page's guide, or reset all guides."
+        }
+      }
+    },
+    "crm": {
+      "title": "Customer management",
+      "tour": {
+        "add": {
+          "title": "Add customer",
+          "desc": "Enter the customer's basic info; if the owner is left empty the customer goes to the public pool automatically and can be claimed later."
+        },
+        "search": {
+          "title": "Search & filter",
+          "desc": "Filter by customer name, level, source, owner and more; the list refreshes instantly."
+        },
+        "import": {
+          "title": "Bulk import",
+          "desc": "Download the template, fill it in by column, and import customers in bulk; the list refreshes automatically when the import finishes."
+        },
+        "rowActions": {
+          "title": "Row actions",
+          "desc": "Each row can be edited, viewed for follow-up records, moved to the public pool, or deleted; after moving to the pool, claim it again in \"Customer pool\"."
+        }
+      },
+      "help": {
+        "operations": {
+          "title": "Common actions",
+          "add": "Add customer: click \"Add customer\" at the top right and fill in the basic info; leaving the owner empty sends it to the public pool.",
+          "filter": "Filter: use the search area above the table by level, source, owner and more.",
+          "importExport": "Import/export: \"Import/Export\" at the top right supports bulk Excel processing.",
+          "releaseToPool": "Release to pool: use \"More → Release\" in a row to return the customer to the pool."
+        },
+        "concepts": {
+          "title": "Key concepts",
+          "privateSea": "Private customers: customers with an assigned owner, visible only to the owner and their superiors (subject to data permissions).",
+          "publicSea": "Public pool customers: customers without an assigned owner; claim them in \"Customer pool\"."
+        }
+      }
+    },
+    "hrm": {
+      "title": "Employee profiles",
+      "tour": {
+        "add": {
+          "title": "Add employee",
+          "desc": "Fill in the employee profile section by section (basic info → organization → contact), and link a system login account after onboarding."
+        },
+        "search": {
+          "title": "Search & filter",
+          "desc": "Filter employees by name, department, position and employment status."
+        },
+        "rowActions": {
+          "title": "Row actions",
+          "desc": "Each row can edit the profile, view details, or process offboarding; the login account is deactivated automatically after offboarding."
+        }
+      },
+      "help": {
+        "operations": {
+          "title": "Common actions",
+          "add": "Add employee: click \"Add\" at the top right; the form is sectioned into basic info / organization / contacts.",
+          "org": "Organization: the department and position determine data permissions and attendance ownership.",
+          "resign": "Offboarding: row actions can mark an employee as offboarded and deactivate their login account."
+        }
+      }
+    },
+    "psi": {
+      "title": "Purchase orders",
+      "tour": {
+        "add": {
+          "title": "Create purchase order",
+          "desc": "Enter the supplier and purchase details (product/quantity/unit price); the order number is generated automatically if left empty. After submission, proceed with review and warehousing."
+        },
+        "search": {
+          "title": "Search & filter",
+          "desc": "Filter purchase orders by order number, supplier, status and date range."
+        },
+        "rowActions": {
+          "title": "Row actions",
+          "desc": "Each row can be edited, viewed, or submitted for review; an approved order generates the inbound order automatically."
+        }
+      },
+      "help": {
+        "operations": {
+          "title": "Common actions",
+          "add": "Create purchase order: click \"Add\" at the top right and fill in the supplier and purchase details.",
+          "detailRows": "Detail rows support adding and removing; the amount is totaled automatically as quantity × unit price.",
+          "statusFlow": "Status flow: draft → submitted for review → approved → warehoused."
+        }
+      }
+    },
+    "oa": {
+      "title": "Business trip requests",
+      "tour": {
+        "add": {
+          "title": "Start a trip request",
+          "desc": "Fill in the reason, time and itinerary, then submit it into the approval flow; once approved it can be linked to attendance in HRM."
+        },
+        "search": {
+          "title": "Search & filter",
+          "desc": "Filter trip requests by applicant, status and date."
+        },
+        "rowActions": {
+          "title": "Row actions",
+          "desc": "Drafts can be edited and resubmitted; submitted requests show their approval progress."
+        }
+      },
+      "help": {
+        "operations": {
+          "title": "Common actions",
+          "add": "Start a request: click \"Add\" at the top right, fill in the trip info and submit for approval.",
+          "approvalStatus": "Approval status: the \"Status\" column reflects the approval progress in real time; the detail page shows the flow records."
+        }
+      }
+    }
+  }
+}

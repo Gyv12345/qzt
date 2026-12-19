@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { ErrorBlock, NavBar, SpinLoading, Tag } from 'antd-mobile'
 import { useParams, useNavigate } from 'react-router-dom'
-import dayjs from 'dayjs'
 import { getPublicArticle } from '../../services/cms'
 import type { CmsArticle } from '../../types/cms'
 import { sanitizeHtml } from '../../utils/sanitize'
 import { resolveResourceRefsInText } from '../../utils/resource'
+import { formatDateTime } from '../../utils/datetime'
 
 export default function NewsDetail() {
   const { id } = useParams<{ id: string }>()
@@ -41,7 +41,7 @@ export default function NewsDetail() {
         <h1 style={{ fontSize: 20, lineHeight: 1.4, marginBottom: 8 }}>{article.title}</h1>
         <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginBottom: 16 }}>
           {article.author_name ? `${article.author_name} · ` : ''}
-          {dayjs(article.created_at).format('YYYY-MM-DD HH:mm')}
+          {formatDateTime(article.created_at)}
           {article.view_count ? ` · 阅读 ${article.view_count}` : ''}
         </div>
 

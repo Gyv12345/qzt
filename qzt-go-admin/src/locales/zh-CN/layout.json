@@ -1,0 +1,389 @@
+{
+  "loading": {
+    "user": "加载用户信息...",
+    "userFailed": "用户信息加载失败",
+    "userFailedTip": "请检查网络后重试",
+    "reload": "重新加载"
+  },
+  "breadcrumb": {
+    "label": "面包屑"
+  },
+  "header": {
+    "defaultSiteName": "业务管理平台",
+    "selectModule": "选择模块",
+    "contentFullscreen": "内容全屏",
+    "exitContentFullscreen": "退出内容全屏",
+    "exitContentFullscreenTip": "退出内容全屏(Esc)",
+    "approvalCenter": "审批中心",
+    "approvalCenterTodo": "审批中心(待办 {{n}})"
+  },
+  "userMenu": {
+    "profile": "个人中心",
+    "settings": "后台设置",
+    "changelog": "版本说明",
+    "about": "关于系统",
+    "logout": "退出登录"
+  },
+  "changelog": {
+    "title": "版本说明",
+    "running": "当前运行",
+    "added": "新增",
+    "fixed": "修复",
+    "note": "仅收录主要变更;运行版本以后端构建为准,「关于系统」可查看完整构建信息。"
+  },
+  "about": {
+    "title": "关于系统",
+    "loadFailed": "版本信息加载失败",
+    "systemVersion": "系统版本",
+    "gitCommit": "Git 提交",
+    "buildTime": "构建时间",
+    "goVersion": "Go 版本",
+    "contactUs": "联系我们",
+    "phone": "电话",
+    "email": "邮箱",
+    "address": "地址",
+    "workHours": "服务时间"
+  },
+  "themeColors": {
+    "dawnBlue": "拂晓蓝",
+    "geekBlue": "极客蓝",
+    "purple": "酱紫",
+    "cyan": "明青",
+    "auroraGreen": "极光绿",
+    "sunset": "日暮",
+    "dusk": "薄暮"
+  },
+  "settings": {
+    "title": "布局设置",
+    "themeStyle": "主题风格",
+    "appearanceMode": "外观模式",
+    "appearanceModeDesc": "深色背景降低视觉疲劳;「跟随系统」按操作系统的深色偏好自动切换",
+    "modeLight": "浅色",
+    "modeDark": "深色",
+    "modeSystem": "跟随系统",
+    "themeColor": "主题色",
+    "themeColorDesc": "点击预设色块快速切换,或用取色器自定义",
+    "customColor": "自定义",
+    "customColorLabel": "自定义颜色",
+    "colorWeakMode": "色弱模式",
+    "colorWeakModeDesc": "增强对比,辅助色觉障碍用户",
+    "interfaceLayout": "界面布局",
+    "borderRadiusLabel": "页面圆角 · {{radius}} px",
+    "borderRadiusDesc": "控制卡片与按钮的圆角大小",
+    "compactMode": "紧凑模式",
+    "compactModeDesc": "收紧间距与控件,提高信息密度",
+    "multiTabMode": "多页签模式",
+    "multiTabModeDesc": "内容区顶部显示已打开页面的页签,切换时保留页面状态",
+    "moneySeparator": "金额千分位",
+    "moneySeparatorDesc": "全站金额展示加千分位分隔符,如 ¥12,345.00;关闭则显示 ¥12345.00。切换后页面自动刷新一次以全站生效",
+    "languageRegion": "语言与地区",
+    "interfaceLanguage": "界面语言",
+    "interfaceLanguageDesc": "界面文案与组件语言;新增语言在 i18n/languages.ts 注册",
+    "timezone": "时区",
+    "timezoneDesc": "时间按此时区显示;留空自动跟随设备时区(当前: {{tz}})",
+    "timezoneAutoPlaceholder": "自动(设备时区)",
+    "currency": "金额币种",
+    "currencyDesc": "金额展示所用币种;汇率换算在多币种功能上线后生效",
+    "copyDiff": "复制差异",
+    "copyDiffTip": "复制当前设置与出厂默认的差异 JSON,可作为个人备份,或粘贴进代码作为新版本的出厂默认",
+    "copyFailed": "复制失败,请检查浏览器剪贴板权限",
+    "resetDefault": "恢复默认",
+    "resetDone": "已恢复默认配置"
+  },
+  "profileCenter": {
+    "title": "个人中心",
+    "tabBasic": "基本信息",
+    "tabPassword": "修改密码",
+    "tabTwoFactor": "双重验证",
+    "tabWecom": "企业微信",
+    "basicInfo": {
+      "updated": "个人信息已更新",
+      "nickname": "昵称",
+      "nicknamePlaceholder": "请输入昵称",
+      "email": "邮箱",
+      "emailInvalid": "邮箱格式不正确",
+      "emailPlaceholder": "请输入邮箱",
+      "phone": "手机",
+      "phonePlaceholder": "请输入手机号",
+      "avatar": "头像",
+      "save": "保存"
+    },
+    "password": {
+      "resetSuccess": "密码已修改,请重新登录",
+      "oldPassword": "旧密码",
+      "oldPasswordRequired": "请输入旧密码",
+      "oldPasswordPlaceholder": "请输入旧密码",
+      "newPassword": "新密码",
+      "newPasswordRequired": "请输入新密码",
+      "newPasswordMin": "新密码至少 6 位",
+      "newPasswordPlaceholder": "至少 6 位",
+      "confirmPassword": "确认新密码",
+      "confirmRequired": "请再次输入新密码",
+      "confirmMismatch": "两次输入的密码不一致",
+      "confirmPlaceholder": "请再次输入新密码",
+      "submit": "修改密码"
+    },
+    "twoFactor": {
+      "genSecretFailed": "生成绑定密钥失败",
+      "enterCode": "请输入 6 位动态码",
+      "enabledMsg": "双重验证已开启,请重新登录",
+      "enabledTitle": "双重验证已开启",
+      "enabledDesc": "登录时除账号密码外,还需输入验证器 App 中的 6 位动态码。",
+      "enterPasswordConfirm": "请输入密码确认",
+      "disabledMsg": "双重验证已关闭,请重新登录",
+      "disablePasswordPlaceholder": "输入登录密码以关闭双重验证",
+      "disableBtn": "关闭双重验证",
+      "notEnabledTitle": "未开启双重验证",
+      "notEnabledDesc": "开启后,登录时除账号密码外还需输入验证器 App 中的 6 位动态码,防止密码泄露导致的账号盗用。使用任意验证器 App(如 Google Authenticator、企微令牌)扫码绑定。",
+      "manualSecretTip": "无法扫码时,可在验证器中手动输入密钥:",
+      "codePlaceholder": "输入验证器中的 6 位动态码",
+      "confirmEnable": "确认开启",
+      "startBind": "开始绑定"
+    },
+    "wecom": {
+      "bindSuccess": "企业微信绑定成功",
+      "getQrcodeFailed": "获取绑定二维码失败",
+      "statusRefreshed": "绑定状态已刷新",
+      "unbound": "已解绑企业微信",
+      "boundTitle": "已绑定企业微信",
+      "userIdLabel": "企业微信 UserID:",
+      "unbindConfirm": "确认解绑企业微信?",
+      "unbindBtn": "解绑",
+      "scanTip": "使用企业微信扫码,扫码确认后自动完成绑定",
+      "qrcodeFailedTitle": "无法生成绑定二维码",
+      "emptyTip": "点击下方按钮生成绑定二维码",
+      "generateQrcode": "生成绑定二维码",
+      "regenerateQrcode": "重新生成二维码",
+      "refreshStatus": "刷新绑定状态"
+    },
+    "apiKey": {
+      "toolsetJoiner": "、",
+      "allTools": "全部工具",
+      "moduleCount": "{{n}} 个模块",
+      "createTitle": "创建 API Key",
+      "createTitleWecom": "创建 API Key(企业微信接入)",
+      "nameLabel": "名称",
+      "namePlaceholder": "给这个 Key 起个名字,便于识别用途",
+      "nameRequired": "请输入名称",
+      "toolsetExtraCreate": "勾选后该 Key 只能使用所选模块的 MCP 工具;不勾选 = 不限制(暴露全部工具,会显著增加 AI 的上下文占用)",
+      "toolsetExtraEdit": "不勾选任何模块 = 不限制(暴露全部工具)",
+      "toolsetGroupLabel": "可用模块(MCP 工具集)",
+      "selectAll": "全选",
+      "clearAll": "清空",
+      "createBtn": "创建 Key",
+      "wecomEntry": "企业微信接入",
+      "workbuddyEntry": "WorkBuddy 接入",
+      "colName": "名称",
+      "colPrefix": "前缀",
+      "colToolsets": "可用模块",
+      "colLastUsed": "最后使用",
+      "neverUsed": "从未使用",
+      "colExpiresAt": "过期时间",
+      "neverExpires": "永不过期",
+      "colStatus": "状态",
+      "statusEnabled": "启用",
+      "statusDisabled": "禁用",
+      "colAction": "操作",
+      "editTitle": "编辑 API Key",
+      "editBtn": "编辑",
+      "disableConfirm": "确认禁用该 Key?",
+      "disableBtn": "禁用",
+      "deleteConfirm": "确认删除该 Key?",
+      "deleteBtn": "删除",
+      "disabled": "已禁用",
+      "deleted": "已删除",
+      "updated": "已更新",
+      "mcpSectionTitle": "🔗 MCP 配置说明",
+      "mcpClients": "Claude Code / Codex / Cursor / WorkBuddy 等",
+      "mcpIntroBefore": "行简 ERP 的 MCP 端点为",
+      "mcpIntroMid": ",使用 API Key 认证。将下方配置中的",
+      "mcpIntroAfter": "替换为你的 Key 即可。",
+      "createdTitle": "API Key 创建成功",
+      "savedConfirmBtn": "我已保存",
+      "plaintextWarning": "明文密钥仅此一次展示,请妥善保存",
+      "mcpClientConfigTitle": "🔗 MCP 客户端配置",
+      "mcpClientConfigDesc": "将以下配置写入对应客户端,即可在你的 IDE / AI 助手里直接操作行简 ERP。 下方已自动填入本次生成的 Key。",
+      "mcpFileClaude": ".mcp.json(项目根目录)或 ~/.claude.json",
+      "mcpFileCursor": ".cursor/mcp.json(项目根目录)",
+      "mcpFileWorkbuddy": "~/.workbuddy/mcp.json(可由技能包脚本自动写入)",
+      "mcpLabelWecom": "企业微信(MCP 连接器)",
+      "mcpFileWecom": "「通过 JSON 导入」弹窗直接粘贴",
+      "wbIntro": "WorkBuddy 是支持 MCP 与技能(Skill)的 AI 助手。通过「技能包 + 连接授权码」三步完成接入, 无需手动创建或搬运 API Key;已登录本系统即可一键授权。",
+      "wbStep1": "下载技能包并安装到 WorkBuddy(解压到其技能目录,或按其技能导入方式安装)",
+      "wbStep2": "点击「生成授权码」,复制激活命令",
+      "wbStep3Before": "在 WorkBuddy 中执行该命令:自动兑换并创建名为 WorkBuddy 的",
+      "wbStep3FullKey": "全量 API Key",
+      "wbStep3After": "、保存配置并验证;重启 WorkBuddy 即自动加载, 直接对话使用",
+      "wbDownloadBtn": "下载技能包 (xingjian-connect.zip)",
+      "wbGenCodeBtn": "生成授权码",
+      "wbCodeValid": "授权码 10 分钟内有效,且仅可使用一次",
+      "wbCodeLabel": "授权码:",
+      "wbActivateCmdLabel": "激活命令(在 WorkBuddy 技能包目录下执行):",
+      "wbFooterNote": "演示环境同样开放该接入方式,所有登录用户均可生成授权码试用。 也可走手动路径:上方「创建 Key」后按各客户端配置接入。",
+      "finishBtn": "完成"
+    }
+  },
+  "messageBox": {
+    "title": "消息盒子",
+    "refresh": "刷新",
+    "markAllRead": "全部已读",
+    "unread": "未读",
+    "empty": "暂无消息",
+    "tooltip": "消息通知"
+  },
+  "tabBar": {
+    "refresh": "刷新",
+    "close": "关闭",
+    "closeOthers": "关闭其他",
+    "closeAll": "关闭全部",
+    "dashboard": "工作台",
+    "documentEditor": "文档编辑"
+  },
+  "helpGuide": {
+    "viewTour": "查看新手引导",
+    "viewPageTour": "查看「{{page}}」页面引导",
+    "viewPageHelp": "查看「{{page}}」使用帮助",
+    "resetAll": "重新显示所有引导",
+    "resetConfirmTitle": "重新显示所有引导?",
+    "resetConfirmContent": "将清空「已看过」记录,刷新页面后所有引导会重新自动弹出。",
+    "resetOk": "重置",
+    "resetDone": "已重置,刷新页面后生效"
+  },
+  "guides": {
+    "helpModalTitle": "{{title}} · 使用帮助",
+    "global": {
+      "title": "欢迎使用",
+      "tour": {
+        "moduleNav": {
+          "title": "切换业务模块",
+          "desc": "点击这里在 CRM、PSI、财务、OA、人事等业务模块之间切换。"
+        },
+        "sideNav": {
+          "title": "页面导航",
+          "desc": "左侧第一列是当前模块的页面分组/页面,若分组下还有子页面,会在第二列展开。"
+        },
+        "message": {
+          "title": "消息通知",
+          "desc": "铃铛里是站内实时消息(审批提醒、跟进提醒等),有新消息会显示未读数。"
+        },
+        "settings": {
+          "title": "布局设置",
+          "desc": "齿轮里可以调整主题色、深色/紧凑模式等界面偏好。"
+        },
+        "help": {
+          "title": "随时找回引导",
+          "desc": "以后忘了怎么操作,点这个「?」可以重新查看新手引导、当前页面引导,或重置所有引导。"
+        }
+      }
+    },
+    "crm": {
+      "title": "客户管理",
+      "tour": {
+        "add": {
+          "title": "新增客户",
+          "desc": "录入客户基础信息;负责人留空则客户自动进入公海,可稍后再分配领取。"
+        },
+        "search": {
+          "title": "搜索与筛选",
+          "desc": "按客户名称/等级/来源/负责人等条件筛选,列表实时刷新。"
+        },
+        "import": {
+          "title": "批量导入",
+          "desc": "下载模板后按列填写,可批量导入客户;导入完成自动刷新列表。"
+        },
+        "rowActions": {
+          "title": "行内操作",
+          "desc": "每行可编辑、查看跟进记录、转入公海或删除;转入公海后可到「客户公海」重新领取。"
+        }
+      },
+      "help": {
+        "operations": {
+          "title": "常用操作",
+          "add": "新增客户:点右上「新增客户」,填写基础信息;负责人留空则进公海。",
+          "filter": "筛选:表格上方搜索区按等级/来源/负责人等条件过滤。",
+          "importExport": "导入导出:右上「导入/导出」支持 Excel 批量处理。",
+          "releaseToPool": "释放到公海:行内「更多 → 释放」把客户退回公海池。"
+        },
+        "concepts": {
+          "title": "相关概念",
+          "privateSea": "私海客户:已分配负责人的客户,仅本人及上级可见(受数据权限控制)。",
+          "publicSea": "公海客户:未分配负责人的客户,可在「客户公海」领取。"
+        }
+      }
+    },
+    "hrm": {
+      "title": "员工档案",
+      "tour": {
+        "add": {
+          "title": "新增员工",
+          "desc": "按「基本信息 → 组织信息 → 联系方式」逐段填写员工档案,入职后可关联系统登录账号。"
+        },
+        "search": {
+          "title": "搜索与筛选",
+          "desc": "按姓名/部门/岗位/在职状态筛选员工。"
+        },
+        "rowActions": {
+          "title": "行内操作",
+          "desc": "每行可编辑档案、查看详情、办理离职;离职后账号自动停用。"
+        }
+      },
+      "help": {
+        "operations": {
+          "title": "常用操作",
+          "add": "新增员工:点右上「新增」,表单按基本信息/组织/联系方式分段。",
+          "org": "组织信息:部门与岗位决定数据权限与考勤归属。",
+          "resign": "离职办理:行内操作可将员工置为离职,并停用其登录账号。"
+        }
+      }
+    },
+    "psi": {
+      "title": "采购单",
+      "tour": {
+        "add": {
+          "title": "新建采购单",
+          "desc": "录入供应商、采购明细(商品/数量/单价),单号留空自动生成,提交后可推进审核与入库。"
+        },
+        "search": {
+          "title": "搜索与筛选",
+          "desc": "按单号/供应商/单据状态/日期范围筛选采购单。"
+        },
+        "rowActions": {
+          "title": "行内操作",
+          "desc": "每行可编辑、查看详情、提交审核;审核通过后关联生成入库单。"
+        }
+      },
+      "help": {
+        "operations": {
+          "title": "常用操作",
+          "add": "新建采购单:点右上「新增」,填写供应商与采购明细。",
+          "detailRows": "明细行支持增删,金额自动按 数量 × 单价 汇总。",
+          "statusFlow": "单据状态流转:草稿 → 提交审核 → 已审核 → 入库。"
+        }
+      }
+    },
+    "oa": {
+      "title": "出差申请",
+      "tour": {
+        "add": {
+          "title": "发起出差申请",
+          "desc": "填写出差事由、时间与行程,提交后走审批流;审批通过后可在 HRM 侧关联考勤。"
+        },
+        "search": {
+          "title": "搜索与筛选",
+          "desc": "按申请人/状态/日期筛选出差单。"
+        },
+        "rowActions": {
+          "title": "行内操作",
+          "desc": "草稿可编辑重提;已提交的单据可查看审批进度。"
+        }
+      },
+      "help": {
+        "operations": {
+          "title": "常用操作",
+          "add": "发起申请:点右上「新增」,填写出差信息后提交审批。",
+          "approvalStatus": "审批状态:列表「状态」列实时反映审批进度,详情页可看流转记录。"
+        }
+      }
+    }
+  }
+}

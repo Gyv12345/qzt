@@ -12,6 +12,7 @@ import {
   Tag,
 } from 'antd'
 import { ReloadOutlined } from '@ant-design/icons'
+import { useTranslation } from 'react-i18next'
 import { ProTable, type ActionType, type ProColumns } from '@ant-design/pro-components'
 import type { CrmCustomerValue, RfmThresholds } from '../../../types/crm'
 import {
@@ -45,6 +46,7 @@ const SEGMENT_OPTIONS = SEGMENTS.map((s) => ({ value: s.key, label: s.key }))
 const segmentColor = (v: string) => SEGMENTS.find((s) => s.key === v)?.color ?? 'default'
 
 export default function CustomerValuePage() {
+  const { t } = useTranslation('crmLead')
   const [dist, setDist] = useState<Record<string, number>>({})
   const [segment, setSegment] = useState<string | undefined>()
   const [keyword, setKeyword] = useState<string>('')
@@ -74,7 +76,7 @@ export default function CustomerValuePage() {
     setRefreshing(true)
     try {
       const res = await refreshCustomerValues()
-      message.success(`已重算 ${res.computed} 个客户`)
+      message.success(t('customerValue.recomputed', { count: res.computed }))
       await load()
       actionRef.current?.reload()
     } finally {
@@ -83,15 +85,15 @@ export default function CustomerValuePage() {
   }
 
   const columns: ProColumns<CrmCustomerValue>[] = [
-    { title: '客户名称', dataIndex: 'customer_name', width: 200 },
+    { title: t('shared.customerName'), dataIndex: 'customer_name', width: 200 },
     {
-      title: '分层',
+      title: t('customerValue.segment'),
       dataIndex: 'segment',
       width: 120,
       render: (_, r) => <Tag color={segmentColor(r.segment)}>{r.segment}</Tag>,
       renderFormItem: () => (
         <Select
-          placeholder="按分层筛选"
+          placeholder={t('customerValue.segmentFilter')}
           allowClear
           options={SEGMENT_OPTIONS}
           onChange={(v) => setSegment(v)}
@@ -100,32 +102,32 @@ export default function CustomerValuePage() {
       ),
     },
     {
-      title: 'R 最近回款',
+      title: t('customerValue.rLabel'),
       dataIndex: 'r_days',
       width: 150,
       search: false,
       render: (_, r) =>
         r.r_days === null || r.r_days === undefined ? (
-          <Tag>从未回款</Tag>
+          <Tag>{t('customerValue.neverPaid')}</Tag>
         ) : (
-          <span>{r.r_days} 天前</span>
+          <span>{t('customerValue.daysAgo', { days: r.r_days })}</span>
         ),
     },
     {
-      title: 'F 合同数',
+      title: t('customerValue.fLabel'),
       dataIndex: 'contract_count',
       width: 100,
       search: false,
     },
     {
-      title: 'M 累计回款',
+      title: t('customerValue.mLabel'),
       dataIndex: 'total_amount',
       width: 130,
       search: false,
       render: (_, r) => <span>{money(r.total_amount)}</span>,
     },
-    { title: '负责人', dataIndex: 'owner_id', width: 100, search: false, render: (_, r) => nickname(r.owner_id) || '-' },
-    { title: '计算时间', dataIndex: 'computed_at', width: 160, search: false },
+    { title: t('shared.owner'), dataIndex: 'owner_id', width: 100, search: false, render: (_, r) => nickname(r.owner_id) || '-' },
+    { title: t('customerValue.computedAt'), dataIndex: 'computed_at', width: 160, search: false },
   ]
 
   return (
@@ -136,8 +138,12 @@ export default function CustomerValuePage() {
         style={{ marginBottom: 16 }}
         message={
           thresholds
-            ? `RFM 分层口径:R=距最近回款≤${thresholds.r_days}天为高(从未回款恒为低);F=合同数≥${thresholds.f_count}为高;M=累计回款≥${money(thresholds.m_amount)}为高。每日 03:10 自动刷新,支持手动重算。`
-            : 'RFM 分层:R=最近回款/F=合同数/M=累计回款,三维各切高低组成八象限。每日 03:10 自动刷新。'
+            ? t('customerValue.alertWithThresholds', {
+                rDays: thresholds.r_days,
+                fCount: thresholds.f_count,
+                mAmount: money(thresholds.m_amount),
+              })
+            : t('customerValue.alertDefault')
         }
       />
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
@@ -165,7 +171,7 @@ export default function CustomerValuePage() {
         ))}
       </div>
       <ProTable<CrmCustomerValue, CustomerValueQuery>
-        headerTitle="客户价值列表"
+        headerTitle={t('customerValue.title')}
         rowKey="customer_id"
         actionRef={actionRef}
         search={false}
@@ -184,7 +190,7 @@ export default function CustomerValuePage() {
           <Input.Search
             key="kw"
             allowClear
-            placeholder="客户名模糊搜索"
+            placeholder={t('customerValue.searchPlaceholder')}
             style={{ width: 220 }}
             onSearch={(v) => {
               setKeyword(v)
@@ -194,7 +200,7 @@ export default function CustomerValuePage() {
           <Select
             key="seg"
             allowClear
-            placeholder="按分层筛选"
+            placeholder={t('customerValue.segmentFilter')}
             style={{ width: 160 }}
             options={SEGMENT_OPTIONS}
             value={segment}
@@ -204,9 +210,9 @@ export default function CustomerValuePage() {
             }}
           />,
           <Auth key="refresh" perm="system:config:edit">
-            <Popconfirm title="全量重算所有客户的 RFM 分层?" onConfirm={onRefresh}>
+            <Popconfirm title={t('customerValue.recomputeConfirm')} onConfirm={onRefresh}>
               <Button icon={<ReloadOutlined />} loading={refreshing}>
-                立即重算
+                {t('customerValue.recomputeNow')}
               </Button>
             </Popconfirm>
           </Auth>,
@@ -214,7 +220,7 @@ export default function CustomerValuePage() {
         columns={columns}
       />
       <Space style={{ marginTop: 8, color: '#888' }}>
-        <span>分层口径与阈值在 sys_config「crm.rfm.thresholds」配置(默认 R≤90 天 / F≥2 单 / M≥1 万)。</span>
+        <span>{t('customerValue.thresholdNote')}</span>
       </Space>
     </Card>
   )

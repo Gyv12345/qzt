@@ -14,7 +14,6 @@ import (
 	"github.com/mark3labs/mcp-go/mcp"
 	"github.com/mark3labs/mcp-go/server"
 
-	"qzt-go-server/config"
 	"qzt-go-server/internal/app"
 	"qzt-go-server/internal/model"
 	apisvc "qzt-go-server/internal/module/api/service"
@@ -403,8 +402,11 @@ func handleFileSign(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallTool
 
 // handleFileUploadSTS 复刻 api/handler/upload.go 的 STS 逻辑(OSS 直传预签名)。
 func handleFileUploadSTS(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-	storageCfg := config.Get().Storage
-	if storageCfg.Driver != config.StorageDriverOSS {
+	storageCfg := app.ActiveStorageConfig()
+	if storageCfg == nil {
+		storageCfg = &model.SysStorageConfig{}
+	}
+	if storageCfg.Driver != model.StorageDriverOSS {
 		// local 模式:前端走后端上传,返回 driver=local
 		return resultText(map[string]any{
 			"driver": "local",
@@ -433,14 +435,14 @@ func handleFileUploadSTS(ctx context.Context, req mcp.CallToolRequest) (*mcp.Cal
 	objectKey := strings.Trim(folder, "/") + "/" + now.Format("20060102") + "/" + randomHexToken(16) + ext
 
 	// 用 OSS SDK 签 PUT URL(15 分钟有效)
-	client, err := oss.New(storageCfg.OSS.Endpoint, storageCfg.OSS.AccessKeyID, storageCfg.OSS.AccessKeySecret)
+	client, err := oss.New(storageCfg.OSSEndpoint, storageCfg.OSSAccessKeyID, storageCfg.OSSAccessKeySecret)
 	if err != nil {
 		return resultError(fmt.Sprintf("创建 OSS 客户端失败: %v", err))
 	}
 
-	bucketName := storageCfg.OSS.BucketName
+	bucketName := storageCfg.OSSBucketName
 	if usePrivate {
-		bucketName = storageCfg.OSS.PrivateBucketName
+		bucketName = storageCfg.OSSPrivateBucketName
 	}
 	if bucketName == "" {
 		return resultError("私有桶未配置,请在配置文件设置 oss.private_bucket_name")
@@ -474,8 +476,8 @@ func handleFileUploadSTS(ctx context.Context, req mcp.CallToolRequest) (*mcp.Cal
 			fileURL = uploader.PublicURL(objectKey)
 		}
 		if fileURL == "" {
-			host := strings.TrimPrefix(strings.TrimPrefix(storageCfg.OSS.Endpoint, "https://"), "http://")
-			fileURL = fmt.Sprintf("https://%s.%s/%s", storageCfg.OSS.BucketName, host, objectKey)
+			host := strings.TrimPrefix(strings.TrimPrefix(storageCfg.OSSEndpoint, "https://"), "http://")
+			fileURL = fmt.Sprintf("https://%s.%s/%s", storageCfg.OSSBucketName, host, objectKey)
 		}
 	}
 

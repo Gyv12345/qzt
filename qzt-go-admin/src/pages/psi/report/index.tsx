@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Button, Card, DatePicker, Empty, Select, Space, Table } from 'antd'
+import { useTranslation } from 'react-i18next'
 import dayjs, { type Dayjs } from 'dayjs'
 import IndexTag from '../../../components/IndexTag'
+import { formatDateOnly } from '../../../utils/datetime'
 import { getPurchaseSummary, getSalesRanking, listEnabledWarehouses } from '../../../services/psi'
 import type { PsiPurchaseSummaryItem, PsiSalesRankItem, PsiWarehouse } from '../../../types/psi'
 
@@ -15,6 +17,7 @@ const formatRange = (range: DateRange) => ({
 })
 
 export default function PsiReportPage() {
+  const { t } = useTranslation('psi')
   // 采购汇总
   const [summaryRange, setSummaryRange] = useState<DateRange>([dayjs().startOf('month'), dayjs()])
   const [summary, setSummary] = useState<PsiPurchaseSummaryItem[]>([])
@@ -67,14 +70,14 @@ export default function PsiReportPage() {
 
   const summaryColumns = [
     {
-      title: '日期',
+      title: t('common.date'),
       dataIndex: 'date',
       width: 160,
       // 后端聚合返回 DATE 类型被序列化成 ISO 串(2026-08-04T00:00:00+08:00),截日期部分展示
-      render: (v: string) => (v ? v.slice(0, 10) : '-'),
+      render: (v: string) => formatDateOnly(v),
     },
-    { title: '单数', dataIndex: 'count', width: 120 },
-    { title: '金额', dataIndex: 'amount', width: 160 },
+    { title: t('report.colCount'), dataIndex: 'count', width: 120 },
+    { title: t('common.amount'), dataIndex: 'amount', width: 160 },
   ]
 
   const totalCount = summary.reduce((sum, it) => sum + (it.count ?? 0), 0)
@@ -82,24 +85,24 @@ export default function PsiReportPage() {
 
   const rankColumns = [
     {
-      title: '排名',
+      title: t('report.colRank'),
       width: 80,
       render: (_: unknown, __: PsiSalesRankItem, index: number) => <IndexTag index={index} />,
     },
     {
-      title: '商品',
+      title: t('common.product'),
       dataIndex: 'product_name',
       width: 220,
       render: (_: unknown, record: PsiSalesRankItem) => record.product_name ?? record.product_id ?? '-',
     },
-    { title: '数量', dataIndex: 'quantity', width: 120, render: (v?: string) => v ?? '-' },
-    { title: '金额', dataIndex: 'amount', width: 160, render: (v?: string) => v ?? '-' },
+    { title: t('common.quantity'), dataIndex: 'quantity', width: 120, render: (v?: string) => v ?? '-' },
+    { title: t('common.amount'), dataIndex: 'amount', width: 160, render: (v?: string) => v ?? '-' },
   ]
 
   return (
     <Space direction="vertical" size={16} style={{ width: '100%' }}>
       <Card
-        title="采购汇总"
+        title={t('report.purchaseSummary')}
         extra={
           <Space>
             <RangePicker
@@ -110,7 +113,7 @@ export default function PsiReportPage() {
               allowClear={false}
             />
             <Button type="primary" onClick={() => loadSummary()}>
-              查询
+              {t('report.query')}
             </Button>
           </Space>
         }
@@ -123,11 +126,11 @@ export default function PsiReportPage() {
           dataSource={summary}
           pagination={false}
           scroll={{ x: 'max-content' }}
-          locale={{ emptyText: <Empty description="暂无采购数据" /> }}
+          locale={{ emptyText: <Empty description={t('report.emptyPurchase')} /> }}
           summary={() =>
             summary.length > 0 ? (
               <Table.Summary.Row>
-                <Table.Summary.Cell index={0}>合计</Table.Summary.Cell>
+                <Table.Summary.Cell index={0}>{t('report.total')}</Table.Summary.Cell>
                 <Table.Summary.Cell index={1}>{totalCount}</Table.Summary.Cell>
                 <Table.Summary.Cell index={2}>{totalAmount.toFixed(2)}</Table.Summary.Cell>
               </Table.Summary.Row>
@@ -136,14 +139,14 @@ export default function PsiReportPage() {
         />
       </Card>
       <Card
-        title="商品销量排行"
+        title={t('report.salesRanking')}
         extra={
           <Space>
             <Select
               allowClear
               showSearch
               optionFilterProp="label"
-              placeholder="全部仓库"
+              placeholder={t('report.allWarehouses')}
               style={{ width: 180 }}
               options={warehouseOptions}
               value={rankWarehouseId}
@@ -157,7 +160,7 @@ export default function PsiReportPage() {
               allowClear={false}
             />
             <Button type="primary" onClick={() => loadRanking()}>
-              查询
+              {t('report.query')}
             </Button>
           </Space>
         }
@@ -170,7 +173,7 @@ export default function PsiReportPage() {
           dataSource={ranking}
           pagination={false}
           scroll={{ x: 'max-content' }}
-          locale={{ emptyText: <Empty description="暂无销量数据" /> }}
+          locale={{ emptyText: <Empty description={t('report.emptySales')} /> }}
         />
       </Card>
     </Space>

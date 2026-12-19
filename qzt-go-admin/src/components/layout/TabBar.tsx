@@ -2,12 +2,14 @@ import { useEffect, useMemo, useRef } from 'react'
 import { Dropdown } from 'antd'
 import { CloseOutlined, RedoOutlined } from '@ant-design/icons'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { HOME_TAB, useTabsStore } from '../../stores/tabs'
 import { useAuthStore } from '../../stores/auth'
 import { resolveTabTitle } from '../../utils/menu'
 
 /** 内容区顶部的多 Tab 栏:单击切换、hover 出现关闭按钮、右键菜单(刷新/关闭/关闭其他/关闭全部) */
 export default function TabBar() {
+  const { t } = useTranslation('layout')
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const menus = useAuthStore((s) => s.menus)
@@ -62,11 +64,11 @@ export default function TabBar() {
             trigger={['contextMenu']}
             menu={{
               items: [
-                { key: 'refresh', icon: <RedoOutlined />, label: '刷新' },
-                ...(closable ? [{ key: 'close', icon: <CloseOutlined />, label: '关闭' }] : []),
+                { key: 'refresh', icon: <RedoOutlined />, label: t('tabBar.refresh') },
+                ...(closable ? [{ key: 'close', icon: <CloseOutlined />, label: t('tabBar.close') }] : []),
                 { type: 'divider' },
-                { key: 'closeOthers', label: '关闭其他' },
-                { key: 'closeAll', label: '关闭全部' },
+                { key: 'closeOthers', label: t('tabBar.closeOthers') },
+                { key: 'closeAll', label: t('tabBar.closeAll') },
               ],
               onClick: ({ key }) => {
                 if (key === 'refresh') {
@@ -97,7 +99,7 @@ export default function TabBar() {
               {closable && (
                 <span
                   className="qzt-tab-close"
-                  aria-label="关闭"
+                  aria-label={t('tabBar.close')}
                   onClick={(e) => {
                     e.stopPropagation()
                     onClose(path)

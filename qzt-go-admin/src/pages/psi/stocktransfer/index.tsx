@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { App, Button, Drawer, Descriptions, Form, Space, Table, Tag } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import {
@@ -35,6 +36,7 @@ import type {
 import type { CrmProductSku } from '../../../types/crm'
 import { STOCK_TRANSFER_STATUS } from '../../../types/psi'
 import { pageIndexColumn } from '../../../components/IndexTag'
+import { formatDateTime, dateTimeRender } from '../../../utils/datetime'
 
 const STATUS = STOCK_TRANSFER_STATUS
 
@@ -55,6 +57,7 @@ interface TransferFormValues {
 
 /** 库存调拨:列表 + 新增(在途) + 详情(执行/作废/删除) */
 export default function StockTransferPage() {
+  const { t } = useTranslation('psi')
   const { message, modal } = App.useApp()
   const actionRef = useRef<ActionType>(null)
   const [form] = Form.useForm<TransferFormValues>()
@@ -108,7 +111,7 @@ export default function StockTransferPage() {
       remark: values.remark || undefined,
       items,
     })
-    message.success('调拨单已创建(在途),执行后才动库存')
+    message.success(t('transfer.created'))
     actionRef.current?.reload()
     return true
   }
@@ -120,106 +123,106 @@ export default function StockTransferPage() {
   }
 
   const withConfirm = (title: string, content: string, run: () => Promise<unknown>) => {
-    modal.confirm({ title, content, okText: '确认', cancelText: '取消', onOk: run })
+    modal.confirm({ title, content, okText: t('common.confirm'), cancelText: t('common.cancel'), onOk: run })
   }
 
   const handleExecute = (record: PsiStockTransfer) => {
-    withConfirm('执行调拨', '将在同一事务内完成调出仓出库+调入仓入库,失败整单回滚。继续?', async () => {
+    withConfirm(t('transfer.executeTitle'), t('transfer.executeDesc'), async () => {
       await executeStockTransferOrder(record.id)
-      message.success('调拨已执行,库存已变动')
+      message.success(t('transfer.executed'))
       actionRef.current?.reload()
     })
   }
 
   const handleCancel = (record: PsiStockTransfer) => {
-    withConfirm('作废调拨', '作废不产生任何库存变动,作废后可删除。继续?', async () => {
+    withConfirm(t('transfer.cancelTitle'), t('transfer.cancelDesc'), async () => {
       await cancelStockTransferOrder(record.id)
-      message.success('已作废')
+      message.success(t('common.voided'))
       actionRef.current?.reload()
     })
   }
 
   const handleDelete = (record: PsiStockTransfer) => {
-    withConfirm('删除调拨单', '仅已作废的单可删除。继续?', async () => {
+    withConfirm(t('transfer.deleteTitle'), t('transfer.deleteDesc'), async () => {
       await deleteStockTransferOrder(record.id)
-      message.success('已删除')
+      message.success(t('common.deleted'))
       actionRef.current?.reload()
     })
   }
 
   const columns: ProColumns<PsiStockTransfer>[] = [
     pageIndexColumn(actionRef),
-    { title: '调拨单号', dataIndex: 'transfer_no', width: 180, search: false },
+    { title: t('transfer.col.transferNo'), dataIndex: 'transfer_no', width: 180, search: false },
     {
-      title: '调出仓库',
+      title: t('transfer.col.fromWarehouse'),
       dataIndex: 'from_warehouse_id',
       width: 130,
       valueType: 'select',
       fieldProps: {
         allowClear: true,
-        placeholder: '调出仓',
+        placeholder: t('transfer.fromPlaceholder'),
         options: warehouses.map((w) => ({ label: w.name, value: w.id })),
       },
       render: (_, r) => r.from_warehouse_name ?? `#${r.from_warehouse_id}`,
     },
     {
-      title: '调入仓库',
+      title: t('transfer.col.toWarehouse'),
       dataIndex: 'to_warehouse_id',
       width: 130,
       valueType: 'select',
       fieldProps: {
         allowClear: true,
-        placeholder: '调入仓',
+        placeholder: t('transfer.toPlaceholder'),
         options: warehouses.map((w) => ({ label: w.name, value: w.id })),
       },
       render: (_, r) => r.to_warehouse_name ?? `#${r.to_warehouse_id}`,
     },
     {
-      title: '状态',
+      title: t('common.status'),
       dataIndex: 'status',
       width: 90,
       valueType: 'select',
       fieldProps: {
         allowClear: true,
-        placeholder: '选择状态',
-        options: Object.entries(STATUS).map(([v, s]) => ({ label: s.text, value: Number(v) })),
+        placeholder: t('common.statusPlaceholder'),
+        options: Object.entries(STATUS).map(([v, s]) => ({ label: t(s.textKey, { defaultValue: s.text }), value: Number(v) })),
       },
       render: (_, r) => {
         const s = STATUS[r.status]
-        return s ? <Tag color={s.color}>{s.text}</Tag> : r.status
+        return s ? <Tag color={s.color}>{t(s.textKey, { defaultValue: s.text })}</Tag> : r.status
       },
     },
-    { title: '调拨日期', dataIndex: 'transfer_date', valueType: 'date', width: 110, search: false },
-    { title: '执行时间', dataIndex: 'execute_time', valueType: 'dateTime', width: 150, search: false },
-    { title: '备注', dataIndex: 'remark', width: 140, search: false, ellipsis: true },
+    { title: t('transfer.col.transferDate'), dataIndex: 'transfer_date', valueType: 'date', width: 110, search: false },
+    { title: t('transfer.col.executeTime'), dataIndex: 'execute_time', valueType: 'dateTime', render: dateTimeRender, width: 150, search: false },
+    { title: t('common.remark'), dataIndex: 'remark', width: 140, search: false, ellipsis: true },
     {
-      title: '操作',
+      title: t('common.actions'),
       valueType: 'option',
       width: 210,
       fixed: 'right',
       render: (_, r) => (
         <Space>
           <Button type="link" size="small" onClick={() => openDetail(r)}>
-            详情
+            {t('common.detail')}
           </Button>
           {r.status === 1 && (
             <Auth perm="psi:stocktransfer:execute">
               <Button type="link" size="small" onClick={() => handleExecute(r)}>
-                执行
+                {t('common.execute')}
               </Button>
             </Auth>
           )}
           {r.status === 1 && (
             <Auth perm="psi:stocktransfer:cancel">
               <Button type="link" size="small" danger onClick={() => handleCancel(r)}>
-                作废
+                {t('common.voided')}
               </Button>
             </Auth>
           )}
           {r.status === 3 && (
             <Auth perm="psi:stocktransfer:delete">
               <Button type="link" size="small" danger onClick={() => handleDelete(r)}>
-                删除
+                {t('common.delete')}
               </Button>
             </Auth>
           )}
@@ -230,19 +233,19 @@ export default function StockTransferPage() {
 
   const detailItemColumns = [
     {
-      title: '商品',
+      title: t('common.product'),
       dataIndex: 'product_id',
       width: 160,
       render: (v: number) => productMap.get(v) ?? `#${v}`,
     },
     {
-      title: '规格',
+      title: t('common.spec'),
       dataIndex: 'sku_spec',
       width: 110,
-      render: (v?: string) => v || '默认规格',
+      render: (v?: string) => v || t('common.defaultSpec'),
     },
-    { title: '数量', dataIndex: 'quantity', width: 100 },
-    { title: '备注', dataIndex: 'remark' },
+    { title: t('common.quantity'), dataIndex: 'quantity', width: 100 },
+    { title: t('common.remark'), dataIndex: 'remark' },
   ]
 
   return (
@@ -264,14 +267,14 @@ export default function StockTransferPage() {
               icon={<PlusOutlined />}
               onClick={openCreate}
             >
-              新增调拨
+              {t('transfer.add')}
             </Button>
           </Auth>,
         ]}
-        headerTitle="库存调拨"
+        headerTitle={t('transfer.listTitle')}
       />
       <ModalForm<TransferFormValues>
-        title="新增调拨单(创建后在途,执行时才动库存)"
+        title={t('transfer.addModalTitle')}
         form={form}
         open={createOpen}
         onOpenChange={setCreateOpen}
@@ -282,34 +285,34 @@ export default function StockTransferPage() {
       >
         <ProFormSelect
           name="from_warehouse_id"
-          label="调出仓库"
-          rules={[{ required: true, message: '请选择调出仓库' }]}
+          label={t('transfer.col.fromWarehouse')}
+          rules={[{ required: true, message: t('transfer.selectFromWarehouse') }]}
           options={warehouses.map((w) => ({ label: w.name, value: w.id }))}
-          placeholder="调出仓"
+          placeholder={t('transfer.fromPlaceholder')}
           colProps={{ span: 12 }}
         />
         <ProFormSelect
           name="to_warehouse_id"
-          label="调入仓库"
-          rules={[{ required: true, message: '请选择调入仓库' }]}
+          label={t('transfer.col.toWarehouse')}
+          rules={[{ required: true, message: t('transfer.selectToWarehouse') }]}
           options={warehouses.map((w) => ({ label: w.name, value: w.id }))}
-          placeholder="调入仓"
+          placeholder={t('transfer.toPlaceholder')}
           colProps={{ span: 12 }}
         />
-        <ProFormDatePicker name="order_date" label="调拨日期" colProps={{ span: 12 }} />
-        <ProFormTextArea name="remark" label="备注" colProps={{ span: 12 }} />
+        <ProFormDatePicker name="order_date" label={t('transfer.col.transferDate')} colProps={{ span: 12 }} />
+        <ProFormTextArea name="remark" label={t('common.remark')} colProps={{ span: 12 }} />
         <ProFormList
           name="items"
-          label="明细"
+          label={t('common.items')}
           min={1}
           creatorRecord={{ quantity: 1 }}
-          creatorButtonProps={{ creatorButtonText: '添加明细' }}
+          creatorButtonProps={{ creatorButtonText: t('common.addItem') }}
           colProps={{ span: 24 }}
         >
           <ProFormSelect
             name="product_id"
-            label="商品"
-            rules={[{ required: true, message: '请选择商品' }]}
+            label={t('common.product')}
+            rules={[{ required: true, message: t('common.selectProduct') }]}
             options={productOptions}
             showSearch
             fieldProps={{ optionFilterProp: 'label', onChange: (v) => ensureSkus(v as number) }}
@@ -322,10 +325,10 @@ export default function StockTransferPage() {
               return (
                 <ProFormSelect
                   name="sku_id"
-                  label="规格"
-                  rules={[{ required: true, message: '请选择规格' }]}
-                  options={skus.map((s) => ({ label: s.spec || '默认规格', value: s.id }))}
-                  placeholder="选择规格"
+                  label={t('common.spec')}
+                  rules={[{ required: true, message: t('common.selectSpec') }]}
+                  options={skus.map((s) => ({ label: s.spec || t('common.defaultSpec'), value: s.id }))}
+                  placeholder={t('common.specPlaceholder')}
                   width="sm"
                 />
               )
@@ -333,40 +336,40 @@ export default function StockTransferPage() {
           </ProFormDependency>
           <ProFormDigit
             name="quantity"
-            label="数量"
-            rules={[{ required: true, message: '请输入数量' }]}
+            label={t('common.quantity')}
+            rules={[{ required: true, message: t('common.inputQuantity') }]}
             min={1}
             fieldProps={{ precision: 0 }}
             width="sm"
           />
-          <ProFormText name="remark" label="备注" width="sm" />
+          <ProFormText name="remark" label={t('common.remark')} width="sm" />
         </ProFormList>
       </ModalForm>
       <Drawer
         width={720}
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
-        title={detail ? `调拨详情:${detail.transfer_no}` : '调拨详情'}
+        title={detail ? t('transfer.detailTitle', { no: detail.transfer_no }) : t('transfer.detailTitlePlain')}
       >
         {detail && (
           <Space direction="vertical" size="large" style={{ width: '100%' }}>
             <Descriptions column={2} size="small" bordered>
-              <Descriptions.Item label="调拨单号">{detail.transfer_no}</Descriptions.Item>
-              <Descriptions.Item label="状态">
+              <Descriptions.Item label={t('transfer.col.transferNo')}>{detail.transfer_no}</Descriptions.Item>
+              <Descriptions.Item label={t('common.status')}>
                 {(() => {
                   const s = STATUS[detail.status]
-                  return s ? <Tag color={s.color}>{s.text}</Tag> : detail.status
+                  return s ? <Tag color={s.color}>{t(s.textKey, { defaultValue: s.text })}</Tag> : detail.status
                 })()}
               </Descriptions.Item>
-              <Descriptions.Item label="调出仓库">
+              <Descriptions.Item label={t('transfer.col.fromWarehouse')}>
                 {detail.from_warehouse_name ?? `#${detail.from_warehouse_id}`}
               </Descriptions.Item>
-              <Descriptions.Item label="调入仓库">
+              <Descriptions.Item label={t('transfer.col.toWarehouse')}>
                 {detail.to_warehouse_name ?? `#${detail.to_warehouse_id}`}
               </Descriptions.Item>
-              <Descriptions.Item label="调拨日期">{detail.transfer_date || '-'}</Descriptions.Item>
-              <Descriptions.Item label="执行时间">{detail.execute_time || '-'}</Descriptions.Item>
-              <Descriptions.Item label="备注" span={2}>
+              <Descriptions.Item label={t('transfer.col.transferDate')}>{formatDateTime(detail.transfer_date)}</Descriptions.Item>
+              <Descriptions.Item label={t('transfer.col.executeTime')}>{formatDateTime(detail.execute_time)}</Descriptions.Item>
+              <Descriptions.Item label={t('common.remark')} span={2}>
                 {detail.remark || '-'}
               </Descriptions.Item>
             </Descriptions>

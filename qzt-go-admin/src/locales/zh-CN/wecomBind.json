@@ -1,0 +1,8 @@
+{
+  "okTitle": "企业微信绑定成功",
+  "okSubtitle": "请在电脑端查看绑定状态",
+  "okAction": "完成",
+  "failTitle": "企业微信绑定失败",
+  "failSubtitle": "未知错误,请重新扫码",
+  "failAction": "回到首页"
+}

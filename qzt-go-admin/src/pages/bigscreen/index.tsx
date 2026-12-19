@@ -6,7 +6,7 @@ import { useNavigate } from 'react-router-dom'
 import Chart from '../../components/Chart'
 import CountUp from '../../components/reactbits/CountUp'
 import { useDictStore } from '../../stores/dict'
-import { useMoney } from '../../utils/format'
+import { useMoney, STAGE_LABELS } from '../../utils/format'
 import { getContractStats } from '../../services/crm'
 import { getDashboardOverview, getOpportunityFunnel, getSalesTrend } from '../../services/dashboard'
 import type {
@@ -21,14 +21,6 @@ import './bigscreen.css'
 // 金额字段后端以字符串(decimal)返回
 const toAmount = (value?: string) => Number(value) || 0
 
-// 商机阶段英文 code → 中文(与工作台 /dashboard 口径一致)
-const STAGE_LABELS: Record<string, string> = {
-  LEAD: '线索',
-  NEGOTIATION: '洽谈',
-  PROPOSAL: '方案',
-  WON: '赢单',
-  LOST: '输单',
-}
 
 // 设计稿 1920×1080,等比缩放适配视口(1440+ 宽整屏无裁切)
 const DESIGN_W = 1920

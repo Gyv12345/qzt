@@ -6,6 +6,7 @@ import (
 	"gorm.io/gorm"
 
 	entmodel "qzt-go-server/internal/model/enterprise"
+	"qzt-go-server/internal/pkg/dialect"
 	"qzt-go-server/internal/repository"
 )
 
@@ -13,6 +14,7 @@ import (
 
 // repoDB 返回当前 context 下的 *gorm.DB。
 func repoDB(ctx context.Context) *gorm.DB { return repository.DBFrom(ctx) }
+
 // 含 ListEnabled(启动时加载已启用的任务)和 WriteLog(记录执行日志)。
 
 type JobRepo struct {
@@ -46,7 +48,7 @@ func NewJobLogRepo() *JobLogRepo { return &JobLogRepo{} }
 // sys_job_log 保留期治理用:job24/26 每分钟各落一行,无保留期则无限膨胀。
 func (r *JobLogRepo) DeleteOlderThan(ctx context.Context, keepDays int) (int64, error) {
 	res := repoDB(ctx).Unscoped().
-		Where("created_at < NOW() - INTERVAL ? DAY", keepDays).
+		Where("created_at < "+dialect.IntervalDays(dialect.Now(), "?"), keepDays).
 		Delete(&entmodel.SysJobLog{})
 	return res.RowsAffected, res.Error
 }

@@ -1,3 +1,4 @@
+import { dateTimeRender } from '../../../utils/datetime'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { App, Button, Form, Popconfirm, Space } from 'antd'
@@ -16,6 +17,7 @@ import Auth from '../../../components/Auth'
 import { createJob, deleteJob, listJobs, listJobHandlers, runJob, updateJob } from '../../../services/enterprise'
 import type { EntJob } from '../../../types/enterprise'
 import { pageIndexColumn } from '../../../components/IndexTag'
+import { useReloadOnReturn } from '../../../hooks/useReloadOnReturn'
 
 interface JobFormValues {
   job_name: string
@@ -30,6 +32,8 @@ export default function JobPage() {
   const { message } = App.useApp()
   const navigate = useNavigate()
   const actionRef = useRef<ActionType>(null)
+  // 任务日志页返回时刷新(执行状态可能已变化)
+  useReloadOnReturn(actionRef, '/enterprise/job')
   const [form] = Form.useForm<JobFormValues>()
   const [modalOpen, setModalOpen] = useState(false)
   const [editing, setEditing] = useState<EntJob | null>(null)
@@ -124,7 +128,7 @@ export default function JobPage() {
     {
       title: '创建时间',
       dataIndex: 'created_at',
-      valueType: 'dateTime',
+      valueType: 'dateTime', render: dateTimeRender,
       width: 170,
       search: false,
     },

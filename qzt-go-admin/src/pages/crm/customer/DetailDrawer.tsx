@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { App, Button, Descriptions, Drawer, Spin, Tabs, Tag } from 'antd'
 import { RobotOutlined } from '@ant-design/icons'
+import { useTranslation } from 'react-i18next'
 import AttachmentsPanel from '../../../components/AttachmentsPanel'
 import { DictTag } from '../../../components/DictSelect'
 import AiSceneModal from '../../../components/ai/AiSceneModal'
@@ -9,6 +10,7 @@ import { createFollowRecord, getCustomer, listCustomFields } from '../../../serv
 import { listExternalContacts } from '../../../services/scrm'
 import { useUserStore } from '../../../stores/users'
 import type { CrmCustomField, CrmCustomer, CrmCustomerDetail } from '../../../types/crm'
+import { fieldName } from './CustomFields'
 import CallPanel from './CallPanel'
 import CallDialModal from './CallDialModal'
 import ContactsPanel from './ContactsPanel'
@@ -19,10 +21,10 @@ import OwnerHistoryPanel from './OwnerHistoryPanel'
 import ChangeLogPanel from './ChangeLogPanel'
 import TianyanchaSection from './TianyanchaSection'
 
-const STATUS_MAP: Record<number, { text: string; color: string }> = {
-  1: { text: '正常', color: 'success' },
-  2: { text: '冻结', color: 'warning' },
-  3: { text: '流失', color: 'default' },
+const STATUS_MAP: Record<number, { textKey: string; color: string }> = {
+  1: { textKey: 'customer.status.normal', color: 'success' },
+  2: { textKey: 'customer.status.frozen', color: 'warning' },
+  3: { textKey: 'customer.status.churned', color: 'default' },
 }
 
 interface DetailDrawerProps {
@@ -33,6 +35,7 @@ interface DetailDrawerProps {
 
 /** 客户详情抽屉:基本信息 / 联系人 / 跟进记录 / 归属历史 */
 export default function DetailDrawer({ customer, open, onClose }: DetailDrawerProps) {
+  const { t } = useTranslation('crmCustomer')
   const { message, modal } = App.useApp()
   const nickname = useUserStore((s) => s.nickname)
   const aiEnabled = useAiEnabled()
@@ -80,7 +83,7 @@ export default function DetailDrawer({ customer, open, onClose }: DetailDrawerPr
   return (
     <>
       <Drawer
-        title={c ? `客户详情:${c.name}` : '客户详情'}
+        title={c ? t('customer.detail.titleWithName', { name: c.name }) : t('customer.detail.title')}
         width={720}
         open={open}
         onClose={onClose}
@@ -91,41 +94,41 @@ export default function DetailDrawer({ customer, open, onClose }: DetailDrawerPr
         <>
         {/* 基本信息(固定在 Tab 上方) */}
         <Descriptions bordered size="small" column={2} style={{ marginBottom: 16 }}>
-          <Descriptions.Item label="客户名称">
+          <Descriptions.Item label={t('customer.label.name')}>
             {c.name}
             {wecomBound && (
               <Tag color="green" style={{ marginLeft: 8 }}>
-                已加企微
+                {t('customer.detail.wecomTag')}
               </Tag>
             )}
           </Descriptions.Item>
-          <Descriptions.Item label="客户编号">{c.customer_no || '-'}</Descriptions.Item>
-          <Descriptions.Item label="等级">
+          <Descriptions.Item label={t('customer.label.customerNo')}>{c.customer_no || '-'}</Descriptions.Item>
+          <Descriptions.Item label={t('customer.label.level')}>
             <DictTag code="CUSTOMER_LEVEL" value={c.level} />
           </Descriptions.Item>
-          <Descriptions.Item label="来源">
+          <Descriptions.Item label={t('customer.label.source')}>
             <DictTag code="CUSTOMER_SOURCE" value={c.source} />
           </Descriptions.Item>
-          <Descriptions.Item label="行业">
+          <Descriptions.Item label={t('customer.label.industry')}>
             <DictTag code="INDUSTRY" value={c.industry} />
           </Descriptions.Item>
-          <Descriptions.Item label="状态">
+          <Descriptions.Item label={t('customer.label.status')}>
             {STATUS_MAP[c.status] ? (
-              <Tag color={STATUS_MAP[c.status].color}>{STATUS_MAP[c.status].text}</Tag>
+              <Tag color={STATUS_MAP[c.status].color}>{t(STATUS_MAP[c.status].textKey)}</Tag>
             ) : (
               c.status
             )}
           </Descriptions.Item>
-          <Descriptions.Item label="负责人">
-            {c.in_pool === 1 ? <Tag color="orange">公海</Tag> : nickname(c.owner_id)}
+          <Descriptions.Item label={t('customer.label.owner')}>
+            {c.in_pool === 1 ? <Tag color="orange">{t('customer.detail.poolTag')}</Tag> : nickname(c.owner_id)}
           </Descriptions.Item>
-          <Descriptions.Item label="最新跟进时间">
+          <Descriptions.Item label={t('customer.label.lastFollowAt')}>
             {c.follow_time ?? '-'}
           </Descriptions.Item>
-          <Descriptions.Item label="创建时间">{c.created_at}</Descriptions.Item>
-          <Descriptions.Item label="更新时间">{c.updated_at}</Descriptions.Item>
+          <Descriptions.Item label={t('customer.label.createdAt')}>{c.created_at}</Descriptions.Item>
+          <Descriptions.Item label={t('customer.label.updatedAt')}>{c.updated_at}</Descriptions.Item>
           {customFields.map((f) => (
-            <Descriptions.Item key={f.id} label={f.name}>
+            <Descriptions.Item key={f.id} label={fieldName(f)}>
               {detail?.fields?.[f.id] || '-'}
             </Descriptions.Item>
           ))}
@@ -137,11 +140,11 @@ export default function DetailDrawer({ customer, open, onClose }: DetailDrawerPr
         {/* 通话入口:云外呼回拨(骨架期 mock 模式)+ AI 画像(useAiEnabled 门控) */}
         <div style={{ marginBottom: 12, display: 'flex', gap: 8 }}>
           <Button type="primary" ghost onClick={() => setDialOpen(true)}>
-            拨打电话
+            {t('customer.detail.call')}
           </Button>
           {aiEnabled && (
             <Button icon={<RobotOutlined style={{ color: '#722ed1' }} />} onClick={() => setInsightOpen(true)}>
-              AI 画像
+              {t('customer.detail.aiInsight')}
             </Button>
           )}
         </div>
@@ -151,42 +154,42 @@ export default function DetailDrawer({ customer, open, onClose }: DetailDrawerPr
           items={[
             {
               key: 'follow',
-              label: '跟进记录',
+              label: t('customer.detail.tab.follow'),
               children: <FollowPanel customerId={c.id} />,
             },
             {
               key: 'calls',
-              label: '通话记录',
+              label: t('customer.detail.tab.calls'),
               children: <CallPanel customerId={c.id} />,
             },
             {
               key: 'contacts',
-              label: '联系人',
+              label: t('customer.detail.tab.contacts'),
               children: <ContactsPanel customerId={c.id} />,
             },
             {
               key: 'opportunities',
-              label: '商机',
+              label: t('customer.detail.tab.opportunities'),
               children: <OpportunitiesPanel customerId={c.id} />,
             },
             {
               key: 'contracts',
-              label: '合同',
+              label: t('customer.detail.tab.contracts'),
               children: <ContractsPanel customerId={c.id} />,
             },
             {
               key: 'history',
-              label: '归属历史',
+              label: t('customer.detail.tab.history'),
               children: <OwnerHistoryPanel customerId={c.id} />,
             },
             {
               key: 'changelog',
-              label: '变更历史',
+              label: t('customer.detail.tab.changelog'),
               children: <ChangeLogPanel bizType="CUSTOMER" resourceId={c.id} />,
             },
             {
               key: 'attachments',
-              label: '附件',
+              label: t('customer.detail.tab.attachments'),
               children: (
                 <AttachmentsPanel
                   bizType="CUSTOMER"
@@ -213,8 +216,8 @@ export default function DetailDrawer({ customer, open, onClose }: DetailDrawerPr
       {c && (
         <AiSceneModal
           scenario="customer-insight"
-          title="客户 AI 画像"
-          description={`画像基于该客户的跟进记录、商机与联系人数据生成,仅供参考;写入跟进前请人工核对。`}
+          title={t('customer.detail.ai.title')}
+          description={t('customer.detail.ai.description')}
           open={insightOpen && open}
           onClose={() => setInsightOpen(false)}
           renderActions={(output) => (
@@ -223,9 +226,9 @@ export default function DetailDrawer({ customer, open, onClose }: DetailDrawerPr
               loading={savingInsight}
               onClick={() =>
                 modal.confirm({
-                  title: '将画像写入跟进记录?',
-                  content: '以「其他」类型写入本客户的跟进时间线,内容以【AI 画像】前缀标注;写入后所有人可见,请确认已核对内容。',
-                  okText: '确认写入',
+                  title: t('customer.detail.ai.confirmTitle'),
+                  content: t('customer.detail.ai.confirmContent'),
+                  okText: t('customer.detail.ai.confirmOk'),
                   onOk: async () => {
                     setSavingInsight(true)
                     try {
@@ -235,10 +238,10 @@ export default function DetailDrawer({ customer, open, onClose }: DetailDrawerPr
                         follow_time: new Date().toISOString().slice(0, 19).replace('T', ' '),
                         customer_id: c.id,
                       })
-                      message.success('画像已写入跟进记录')
+                      message.success(t('customer.detail.ai.saved'))
                       setInsightOpen(false)
                     } catch (e) {
-                      message.error((e as { msg?: string })?.msg || '写入失败,请稍后重试')
+                      message.error((e as { msg?: string })?.msg || t('customer.detail.ai.writeFailed'))
                     } finally {
                       setSavingInsight(false)
                     }
@@ -246,7 +249,7 @@ export default function DetailDrawer({ customer, open, onClose }: DetailDrawerPr
                 })
               }
             >
-              写入跟进记录
+              {t('customer.detail.ai.write')}
             </Button>
           )}
         />

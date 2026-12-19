@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { App } from 'antd'
 import { ModalForm, ProForm, ProFormSelect, ProFormText, ProFormTextArea } from '@ant-design/pro-components'
 import { createSeal, getSeal, updateSeal } from '../../../services/oa'
@@ -21,6 +22,7 @@ interface FormValues {
 }
 
 export default function SealEditModal({ open, editingId, onOpenChange, onSuccess }: EditModalProps) {
+  const { t } = useTranslation('oa')
   const { message } = App.useApp()
   const [form] = ProForm.useForm<FormValues>()
   const [userOptions, setUserOptions] = useState<{ label: string; value: number }[]>([])
@@ -57,10 +59,10 @@ export default function SealEditModal({ open, editingId, onOpenChange, onSuccess
     }
     if (editingId) {
       await updateSeal(editingId, payload)
-      message.success('已更新')
+      message.success(t('common.updated'))
     } else {
       await createSeal(payload)
-      message.success('已创建')
+      message.success(t('common.created'))
     }
     onSuccess()
     return true
@@ -68,7 +70,7 @@ export default function SealEditModal({ open, editingId, onOpenChange, onSuccess
 
   return (
     <ModalForm<FormValues>
-      title={editingId ? '编辑印章' : '新增印章'}
+      title={editingId ? t('seal.editSeal') : t('seal.addSeal')}
       form={form}
       open={open}
       onOpenChange={onOpenChange}
@@ -77,18 +79,18 @@ export default function SealEditModal({ open, editingId, onOpenChange, onSuccess
       width={560}
       grid
     >
-      <ProFormText name="name" label="印章名称" rules={[{ required: true, message: '请输入印章名称' }]} colProps={{ span: 12 }} />
-      <ProFormSelect name="type" label="印章类型" options={SEAL_TYPE_OPTIONS} colProps={{ span: 12 }} />
+      <ProFormText name="name" label={t('seal.colName')} rules={[{ required: true, message: t('seal.form.nameRequired') }]} colProps={{ span: 12 }} />
+      <ProFormSelect name="type" label={t('seal.form.typeLabel')} options={SEAL_TYPE_OPTIONS.map((o) => ({ label: t(o.labelKey), value: o.value }))} colProps={{ span: 12 }} />
       <ProFormSelect
         name="keeper_id"
-        label="保管人"
+        label={t('seal.colKeeper')}
         options={userOptions}
         fieldProps={{ showSearch: true, optionFilterProp: 'label' }}
         allowClear
         colProps={{ span: 12 }}
       />
-      <ProFormSelect name="status" label="状态" options={SEAL_STATUS_OPTIONS} colProps={{ span: 12 }} />
-      <ProFormTextArea name="remark" label="备注" colProps={{ span: 24 }} />
+      <ProFormSelect name="status" label={t('common.status')} options={SEAL_STATUS_OPTIONS.map((o) => ({ label: t(o.labelKey), value: o.value }))} colProps={{ span: 12 }} />
+      <ProFormTextArea name="remark" label={t('common.remark')} colProps={{ span: 24 }} />
     </ModalForm>
   )
 }

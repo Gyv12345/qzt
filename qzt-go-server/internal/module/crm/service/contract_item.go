@@ -68,6 +68,8 @@ func (s *ContractItemService) Create(ctx context.Context, contractID uint, req *
 
 // UpdateContractItemRequest 更新明细请求。
 type UpdateContractItemRequest struct {
+	// ProductID 关联产品ID;传 0 表示清空关联(退回自由文本行),缺省不改
+	ProductID   *uint            `json:"product_id"`
 	ProductName *string          `json:"product_name"`
 	Quantity    *decimal.Decimal `json:"quantity"`
 	Unit        *string          `json:"unit"`
@@ -80,6 +82,14 @@ func (s *ContractItemService) Update(ctx context.Context, id uint, req *UpdateCo
 	item, err := s.repo.GetByID(ctx, id)
 	if err != nil {
 		return repository.NotFoundOr(err, "明细不存在")
+	}
+	if req.ProductID != nil {
+		// repo.Update 以显式列名更新,置 nil 可落库为 NULL
+		if *req.ProductID == 0 {
+			item.ProductID = nil
+		} else {
+			item.ProductID = req.ProductID
+		}
 	}
 	if req.ProductName != nil {
 		item.ProductName = *req.ProductName

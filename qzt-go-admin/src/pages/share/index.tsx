@@ -1,7 +1,9 @@
+import { formatDateTime } from '../../utils/datetime'
 import { useCallback, useEffect, useState, type CSSProperties } from 'react'
 import { App, Alert, Button, Card, Input, Result, Spin, Typography } from 'antd'
 import { DownloadOutlined, FileOutlined } from '@ant-design/icons'
 import { useParams } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { downloadShare, getShareMeta, shareErrMsg } from '../../services/cloudShare'
 import type { CloudShareMeta } from '../../types/cloud'
 
@@ -29,6 +31,7 @@ type Stage = 'loading' | 'invalid' | 'ready'
 /** 公开领取页:免登录,按 token 查看分享并获取下载链接 */
 export default function ShareReceive() {
   const { token = '' } = useParams<{ token: string }>()
+  const { t } = useTranslation('share')
   const { message } = App.useApp()
   const [stage, setStage] = useState<Stage>('loading')
   const [meta, setMeta] = useState<CloudShareMeta | null>(null)
@@ -49,7 +52,7 @@ export default function ShareReceive() {
       setMeta(res)
       setStage('ready')
     } catch (e) {
-      setErrText(shareErrMsg(e, '分享不存在或已失效', '访问过于频繁,请稍后再试'))
+      setErrText(shareErrMsg(e, t('errInvalid'), t('errRateLimited')))
       setStage('invalid')
     }
   }, [token])
@@ -58,7 +61,7 @@ export default function ShareReceive() {
 
   const handleDownload = async () => {
     if (meta?.has_code && !/^[A-Za-z0-9]{4,12}$/.test(code.trim())) {
-      message.error('请输入 4-12 位字母或数字提取码')
+      message.error(t('errCode'))
       return
     }
     setSubmitting(true)
@@ -69,7 +72,7 @@ export default function ShareReceive() {
       // 触发浏览器下载(当前页不跳走)
       window.location.href = res.download_url
     } catch (e) {
-      setDlErr(shareErrMsg(e, '获取下载链接失败,请稍后重试'))
+      setDlErr(shareErrMsg(e, t('errDownload')))
     } finally {
       setSubmitting(false)
     }
@@ -89,9 +92,9 @@ export default function ShareReceive() {
         <Card style={cardStyle}>
           <Result
             status="warning"
-            title="无法访问该分享"
+            title={t('invalidTitle')}
             subTitle={errText}
-            extra={<Button type="primary" onClick={loadMeta}>重新加载</Button>}
+            extra={<Button type="primary" onClick={loadMeta}>{t('reload')}</Button>}
           />
         </Card>
       </div>
@@ -108,14 +111,14 @@ export default function ShareReceive() {
           </Typography.Title>
         </div>
         <div style={{ display: 'grid', gap: 6, color: 'var(--ant-color-text-secondary)', margin: '16px 0 20px' }}>
-          <span>大小:{formatSize(meta?.size || 0)}</span>
-          <span>有效期至:{(meta?.expire_at || '').slice(0, 16)}</span>
-          <span>已被下载 {meta?.download_count ?? 0} 次</span>
+          <span>{t('size', { size: formatSize(meta?.size || 0) })}</span>
+          <span>{t('expireAt', { time: formatDateTime(meta?.expire_at) })}</span>
+          <span>{t('downloadCount', { count: meta?.download_count ?? 0 })}</span>
         </div>
 
         {meta?.has_code && !dlUrl && (
           <Input
-            placeholder="请输入提取码"
+            placeholder={t('codePlaceholder')}
             maxLength={12}
             value={code}
             onChange={(e) => setCode(e.target.value)}
@@ -132,7 +135,7 @@ export default function ShareReceive() {
             loading={submitting}
             onClick={handleDownload}
           >
-            {meta?.has_code ? '验证并获取下载链接' : '获取下载链接'}
+            {meta?.has_code ? t('getLinkWithCode') : t('getLink')}
           </Button>
         )}
         {dlErr && <Alert type="error" showIcon style={{ marginTop: 12 }} message={dlErr} />}
@@ -141,8 +144,8 @@ export default function ShareReceive() {
             type="success"
             showIcon
             style={{ marginTop: 12 }}
-            message="下载已开始"
-            description={<a href={dlUrl}>若未自动开始,请点此重试</a>}
+            message={t('downloadStarted')}
+            description={<a href={dlUrl}>{t('downloadRetry')}</a>}
           />
         )}
       </Card>

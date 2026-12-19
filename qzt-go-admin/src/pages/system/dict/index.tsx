@@ -1,3 +1,4 @@
+import { dateTimeRender } from '../../../utils/datetime'
 import { useRef, useState } from 'react'
 import { App, Button, Col, Form, Input, InputNumber, Popconfirm, Space, Switch } from 'antd'
 import { MinusCircleOutlined, PlusOutlined } from '@ant-design/icons'
@@ -11,10 +12,16 @@ import {
   type ActionType,
   type ProColumns,
 } from '@ant-design/pro-components'
+import { useTranslation } from 'react-i18next'
 import Auth from '../../../components/Auth'
 import { createDict, deleteDict, listDicts, updateDict } from '../../../services/system'
 import type { SysDict } from '../../../types'
 import { pageIndexColumn } from '../../../components/IndexTag'
+import { DEFAULT_LANGUAGE, LANGUAGES } from '../../../i18n/languages'
+import { useSettingsStore } from '../../../stores/settings'
+
+/** 除默认语言外的界面可选语言(每语言一个显示名输入框;新增语言在 languages.ts 注册后自动出现) */
+const I18N_LANGS = LANGUAGES.filter((l) => l.code !== DEFAULT_LANGUAGE)
 
 interface DictItemFormValues {
   label: string
@@ -22,6 +29,8 @@ interface DictItemFormValues {
   sort?: number
   status: boolean
   remark?: string
+  /** 多语言显示名:lang -> label */
+  i18n?: Record<string, string>
 }
 
 interface DictFormValues {
@@ -30,10 +39,16 @@ interface DictFormValues {
   sort?: number
   status: boolean
   remark?: string
+  /** 多语言字典名称:lang -> name */
+  i18n?: Record<string, string>
   items?: DictItemFormValues[]
 }
 
 export default function DictPage() {
+  const { t } = useTranslation('sysPlatform')
+  const lang = useSettingsStore((s) => s.language)
+  /** 字典名当前语言显示:优先 i18n 覆盖,缺失回落中文 */
+  const dictName = (d: SysDict) => d.i18n?.find((x) => x.lang === lang)?.name || d.name
   const { message } = App.useApp()
   const actionRef = useRef<ActionType>(null)
   const [form] = Form.useForm<DictFormValues>()
@@ -55,6 +70,7 @@ export default function DictPage() {
       sort: record.sort,
       status: record.status === 1,
       remark: record.remark,
+      i18n: Object.fromEntries(I18N_LANGS.map((l) => [l.code, record.i18n?.find((x) => x.lang === l.code)?.name ?? ''])),
       items:
         record.items?.map((item) => ({
           label: item.label,
@@ -62,6 +78,7 @@ export default function DictPage() {
           sort: item.sort,
           status: item.status === 1,
           remark: item.remark,
+          i18n: Object.fromEntries(I18N_LANGS.map((l) => [l.code, item.i18n?.find((x) => x.lang === l.code)?.label ?? ''])),
         })) ?? [],
     })
     setModalOpen(true)
@@ -74,20 +91,22 @@ export default function DictPage() {
       sort: values.sort,
       status: values.status ? 1 : 0,
       remark: values.remark,
+      i18n: I18N_LANGS.map((l) => ({ lang: l.code, name: values.i18n?.[l.code] ?? '' })).filter((x) => x.name),
       items: (values.items ?? []).map((item) => ({
         label: item.label,
         value: item.value,
         sort: item.sort ?? 0,
         status: item.status ? 1 : 0,
         remark: item.remark,
+        i18n: I18N_LANGS.map((l) => ({ lang: l.code, label: item.i18n?.[l.code] ?? '' })).filter((x) => x.label),
       })),
     }
     if (editing) {
       await updateDict(editing.id, payload)
-      message.success('字典已更新')
+      message.success(t('dict.messages.updated'))
     } else {
       await createDict(payload)
-      message.success('字典已创建')
+      message.success(t('dict.messages.created'))
     }
     actionRef.current?.reload()
     return true
@@ -95,36 +114,36 @@ export default function DictPage() {
 
   const handleDelete = async (record: SysDict) => {
     await deleteDict(record.id)
-    message.success('字典已删除')
+    message.success(t('dict.messages.deleted'))
     actionRef.current?.reload()
   }
 
   const columns: ProColumns<SysDict>[] = [
     pageIndexColumn(actionRef),
-    { title: '字典名称', dataIndex: 'keyword', hideInTable: true },
-    { title: '名称', dataIndex: 'name', width: 160, search: false },
-    { title: '编码', dataIndex: 'code', width: 180, search: false },
+    { title: t('dict.columns.keyword'), dataIndex: 'keyword', hideInTable: true },
+    { title: t('dict.columns.name'), dataIndex: 'name', width: 160, search: false, render: (_, r) => dictName(r) },
+    { title: t('dict.columns.code'), dataIndex: 'code', width: 180, search: false },
     {
-      title: '字典项',
+      title: t('dict.columns.items'),
       dataIndex: 'items',
       search: false,
-      render: (_, r) => `${r.items?.length ?? 0} 项`,
+      render: (_, r) => t('dict.columns.itemsCount', { n: r.items?.length ?? 0 }),
     },
     {
-      title: '状态',
+      title: t('dict.columns.status'),
       dataIndex: 'status',
       width: 80,
       search: false,
       valueEnum: {
-        1: { text: '正常', status: 'Success' },
-        0: { text: '停用', status: 'Default' },
+        1: { text: t('dict.columns.normal'), status: 'Success' },
+        0: { text: t('dict.columns.disabled'), status: 'Default' },
       },
     },
-    { title: '排序', dataIndex: 'sort', width: 70, search: false },
-    { title: '备注', dataIndex: 'remark', width: 200, ellipsis: true, search: false },
-    { title: '创建时间', dataIndex: 'created_at', valueType: 'dateTime', width: 170, search: false },
+    { title: t('dict.columns.sort'), dataIndex: 'sort', width: 70, search: false },
+    { title: t('dict.columns.remark'), dataIndex: 'remark', width: 200, ellipsis: true, search: false },
+    { title: t('dict.columns.createdAt'), dataIndex: 'created_at', valueType: 'dateTime', render: dateTimeRender, width: 170, search: false },
     {
-      title: '操作',
+      title: t('dict.columns.actions'),
       valueType: 'option',
       width: 140,
       fixed: 'right',
@@ -132,19 +151,19 @@ export default function DictPage() {
         <Space>
           <Auth perm="system:dict:edit">
             <Button type="link" size="small" onClick={() => openEdit(record)}>
-              编辑
+              {t('dict.columns.edit')}
             </Button>
           </Auth>
           <Auth perm="system:dict:delete">
             <Popconfirm
-              title="确认删除该字典?"
-              okText="删除"
+              title={t('dict.columns.deleteConfirm')}
+              okText={t('dict.columns.okDelete')}
               okButtonProps={{ danger: true }}
-              cancelText="取消"
+              cancelText={t('dict.columns.cancel')}
               onConfirm={() => handleDelete(record)}
             >
               <Button type="link" size="small" danger>
-                删除
+                {t('dict.columns.delete')}
               </Button>
             </Popconfirm>
           </Auth>
@@ -168,14 +187,14 @@ export default function DictPage() {
         toolBarRender={() => [
           <Auth perm="system:dict:add" key="add">
             <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
-              新增字典
+              {t('dict.toolbar.add')}
             </Button>
           </Auth>,
         ]}
-        headerTitle="字典列表"
+        headerTitle={t('dict.toolbar.title')}
       />
       <ModalForm<DictFormValues>
-        title={editing ? '编辑字典' : '新增字典'}
+        title={editing ? t('dict.modal.edit') : t('dict.modal.create')}
         form={form}
         open={modalOpen}
         onOpenChange={setModalOpen}
@@ -186,60 +205,74 @@ export default function DictPage() {
       >
         <ProFormText
           name="name"
-          label="名称"
-          rules={[{ required: true, message: '请输入字典名称' }]}
-          placeholder="字典名称"
+          label={t('dict.form.name')}
+          rules={[{ required: true, message: t('dict.form.nameRequired') }]}
+          placeholder={t('dict.form.namePlaceholder')}
           colProps={{ span: 12 }}
         />
+        {I18N_LANGS.map((l) => (
+          <ProFormText
+            key={l.code}
+            name={['i18n', l.code]}
+            label={l.label}
+            placeholder={t('dict.form.nameI18nPlaceholder', { lang: l.label })}
+            colProps={{ span: 12 }}
+          />
+        ))}
         <ProFormText
           name="code"
-          label="编码"
+          label={t('dict.form.code')}
           disabled={!!editing}
-          rules={[{ required: true, message: '请输入字典编码' }]}
-          placeholder="字典编码"
+          rules={[{ required: true, message: t('dict.form.codeRequired') }]}
+          placeholder={t('dict.form.codePlaceholder')}
           colProps={{ span: 12 }}
         />
         <ProFormDigit
           name="sort"
-          label="排序"
+          label={t('dict.form.sort')}
           min={0}
           fieldProps={{ precision: 0 }}
           colProps={{ span: 12 }}
         />
         <Col span={12}>
-          <ProForm.Item name="status" label="状态" valuePropName="checked">
-            <Switch checkedChildren="正常" unCheckedChildren="停用" />
+          <ProForm.Item name="status" label={t('dict.form.status')} valuePropName="checked">
+            <Switch checkedChildren={t('dict.form.normal')} unCheckedChildren={t('dict.form.disabled')} />
           </ProForm.Item>
         </Col>
-        <ProFormTextArea name="remark" label="备注" placeholder="备注" colProps={{ span: 24 }} />
-        <ProForm.Item label="字典项" colProps={{ span: 24 }}>
+        <ProFormTextArea name="remark" label={t('dict.form.remark')} placeholder={t('dict.form.remarkPlaceholder')} colProps={{ span: 24 }} />
+        <ProForm.Item label={t('dict.form.items')} colProps={{ span: 24 }}>
           <Form.List name="items">
             {(fields, { add, remove }) => (
               <>
                 {fields.map((field) => (
-                  <Space key={field.key} align="baseline" style={{ display: 'flex', marginBottom: 8 }}>
+                  <Space key={field.key} align="baseline" wrap style={{ display: 'flex', marginBottom: 8 }}>
                     <ProForm.Item
                       name={[field.name, 'label']}
-                      rules={[{ required: true, message: '请输入显示名' }]}
+                      rules={[{ required: true, message: t('dict.item.displayRequired') }]}
                       noStyle
                     >
-                      <Input placeholder="显示名" style={{ width: 140 }} />
+                      <Input placeholder={t('dict.item.displayPlaceholder')} style={{ width: 120 }} />
                     </ProForm.Item>
+                    {I18N_LANGS.map((l) => (
+                      <ProForm.Item key={l.code} name={[field.name, 'i18n', l.code]} noStyle>
+                        <Input placeholder={t('dict.item.i18nPlaceholder', { lang: l.code })} style={{ width: 120 }} />
+                      </ProForm.Item>
+                    ))}
                     <ProForm.Item
                       name={[field.name, 'value']}
-                      rules={[{ required: true, message: '请输入值' }]}
+                      rules={[{ required: true, message: t('dict.item.valueRequired') }]}
                       noStyle
                     >
-                      <Input placeholder="值" style={{ width: 140 }} />
+                      <Input placeholder={t('dict.item.valuePlaceholder')} style={{ width: 110 }} />
                     </ProForm.Item>
                     <ProForm.Item name={[field.name, 'sort']} noStyle>
-                      <InputNumber placeholder="排序" style={{ width: 70 }} min={0} precision={0} />
+                      <InputNumber placeholder={t('dict.item.sortPlaceholder')} style={{ width: 64 }} min={0} precision={0} />
                     </ProForm.Item>
                     <ProForm.Item name={[field.name, 'status']} valuePropName="checked" noStyle>
                       <Switch />
                     </ProForm.Item>
                     <ProForm.Item name={[field.name, 'remark']} noStyle>
-                      <Input placeholder="备注" />
+                      <Input placeholder={t('dict.item.remarkPlaceholder')} style={{ width: 110 }} />
                     </ProForm.Item>
                     <MinusCircleOutlined onClick={() => remove(field.name)} />
                   </Space>
@@ -251,7 +284,7 @@ export default function DictPage() {
                     icon={<PlusOutlined />}
                     onClick={() => add({ sort: 0, status: true })}
                   >
-                    添加字典项
+                    {t('dict.item.add')}
                   </Button>
                 </ProForm.Item>
               </>

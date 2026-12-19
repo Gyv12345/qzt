@@ -79,6 +79,15 @@ type SysSiteConfig struct {
 	AnalyticsCode string `json:"analytics_code" gorm:"type:text;comment:统计代码(GA/百度统计等JS)"`
 	// 官网FAQ列表(JSON: [{q,a}],GEO问答结构,AI搜索引擎引用)
 	FaqJSON string `json:"faq_json" gorm:"type:text;comment:官网FAQ列表(JSON: [{q,a}],GEO问答结构)"`
+	// ── SEO 主动推送(原 config seo 节,2026-12-17 迁入) ──
+	// 站点根地址:推送 URL 前缀 + 域名白名单
+	SeoSite string `json:"seo_site" gorm:"size:255;not null;default:'';comment:SEO推送站点根地址(URL前缀+域名白名单)"`
+	// 百度主动推送 token(百度搜索资源平台)
+	SeoBaiduToken string `json:"seo_baidu_token" gorm:"size:255;not null;default:'';comment:百度主动推送token"`
+	// IndexNow key(须与站点 /<key>.txt 一致)
+	SeoIndexnowKey string `json:"seo_indexnow_key" gorm:"size:255;not null;default:'';comment:IndexNow密钥"`
+	// 每日兜底任务推百度的最大条数
+	SeoDailyQuota int `json:"seo_daily_quota" gorm:"not null;default:10;comment:每日百度推送上限"`
 
 	// ── 其他 ──
 	// 版权声明(如 © 2024 某某科技有限公司)

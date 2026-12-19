@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { App } from 'antd'
 import { ModalForm, ProForm, ProFormDatePicker, ProFormDigit, ProFormSelect, ProFormTextArea } from '@ant-design/pro-components'
 import DictSelect from '../../../components/DictSelect'
@@ -20,6 +21,7 @@ interface FormValues {
 }
 
 export default function LeaveEditModal({ open, onOpenChange, onSuccess }: EditModalProps) {
+  const { t } = useTranslation('oa')
   const { message } = App.useApp()
   const [form] = ProForm.useForm<FormValues>()
   const [employees, setEmployees] = useState<{ label: string; value: number }[]>([])
@@ -47,14 +49,14 @@ export default function LeaveEditModal({ open, onOpenChange, onSuccess }: EditMo
       duration_days: String(values.duration_days),
       reason: values.reason,
     })
-    message.success('已提交请假申请')
+    message.success(t('leave.submitted'))
     onSuccess()
     return true
   }
 
   return (
     <ModalForm<FormValues>
-      title="申请请假"
+      title={t('leave.apply')}
       form={form}
       open={open}
       onOpenChange={onOpenChange}
@@ -65,36 +67,36 @@ export default function LeaveEditModal({ open, onOpenChange, onSuccess }: EditMo
     >
       <ProFormSelect
         name="employee_id"
-        label="请假人"
+        label={t('leave.person')}
         options={employees}
-        rules={[{ required: true, message: '请选择员工' }]}
+        rules={[{ required: true, message: t('leave.selectEmployee') }]}
         colProps={{ span: 24 }}
       />
-      <ProForm.Item name="leave_type" label="请假类型" rules={[{ required: true, message: '请选择' }]} colProps={{ span: 12 }}>
-        <DictSelect code="LEAVE_TYPE" placeholder="选择类型" />
+      <ProForm.Item name="leave_type" label={t('leave.colType')} rules={[{ required: true, message: t('common.requiredSelect') }]} colProps={{ span: 12 }}>
+        <DictSelect code="LEAVE_TYPE" placeholder={t('leave.selectType')} />
       </ProForm.Item>
       <ProFormDigit
         name="duration_days"
-        label="请假天数"
+        label={t('leave.days')}
         min={0.5}
         step={0.5}
         precision={1}
-        rules={[{ required: true, message: '请输入天数' }]}
+        rules={[{ required: true, message: t('leave.daysRequired') }]}
         colProps={{ span: 12 }}
       />
       <ProFormDatePicker
         name="start_date"
-        label="开始日期"
-        rules={[{ required: true, message: '请选择' }]}
+        label={t('leave.colStart')}
+        rules={[{ required: true, message: t('common.requiredSelect') }]}
         colProps={{ span: 12 }}
       />
       <ProFormDatePicker
         name="end_date"
-        label="结束日期"
-        rules={[{ required: true, message: '请选择' }]}
+        label={t('leave.colEnd')}
+        rules={[{ required: true, message: t('common.requiredSelect') }]}
         colProps={{ span: 12 }}
       />
-      <ProFormTextArea name="reason" label="请假事由" colProps={{ span: 24 }} />
+      <ProFormTextArea name="reason" label={t('leave.reason')} colProps={{ span: 24 }} />
     </ModalForm>
   )
 }

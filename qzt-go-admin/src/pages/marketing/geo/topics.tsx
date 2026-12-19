@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import {
+  Alert,
   App,
   Button,
   Form,
@@ -43,8 +45,10 @@ interface TopicFormValues {
 
 export function TopicsTab() {
   const { message } = App.useApp()
+  const navigate = useNavigate()
   const [form] = Form.useForm<TopicFormValues>()
   const [modalOpen, setModalOpen] = useState(false)
+  const [showApprovedNotice, setShowApprovedNotice] = useState(false)
   const [editing, setEditing] = useState<GeoTopic | null>(null)
   const [status, setStatus] = useState<string | undefined>()
   const [origin, setOrigin] = useState<string | undefined>()
@@ -105,7 +109,6 @@ export function TopicsTab() {
   }
 
   const columns: ProColumns<GeoTopic>[] = [
-    { title: 'ID', dataIndex: 'id', width: 60 },
     { title: '选题问题', dataIndex: 'question' },
     {
       title: '来源',
@@ -134,7 +137,8 @@ export function TopicsTab() {
                   size="small"
                   onClick={async () => {
                     await reviewTopic(r.id, true)
-                    message.success('已批准,进入产稿队列')
+                    setShowApprovedNotice(true)
+                    message.success('已批准，稿件正在异步生成')
                     load()
                   }}
                 >
@@ -181,6 +185,22 @@ export function TopicsTab() {
 
   return (
     <>
+      {showApprovedNotice && (
+        <Alert
+          type="success"
+          showIcon
+          closable
+          style={{ marginBottom: 16 }}
+          message="选题已批准，稿件正在异步生成"
+          description="无需再点一次“AI 生成选题”。稍后到稿件库刷新，查看新稿并进行质检、发布。"
+          action={
+            <Button type="link" onClick={() => navigate('/marketing/geo/sources')}>
+              查看稿件库
+            </Button>
+          }
+          onClose={() => setShowApprovedNotice(false)}
+        />
+      )}
       <ProTable<GeoTopic>
         rowKey="id"
         headerTitle="选题池(AI 监测回流 + 手册矩阵 + 手工)"

@@ -4,8 +4,8 @@ package model
 // 由 SeedData 创建，禁止复用或删除。与 config/rbac_model.conf 的 matcher 一致。
 const SuperAdminRoleCode = "super_admin"
 
-// DemoRoleCode 演示账号标记角色。挂在对外公开的演示账号上，
-// 持有者被禁止签发 API Key 与调用 MCP（业务登录演示不受影响）。
+// DemoRoleCode 演示账号标记角色。挂在对外公开的演示账号上，现仅作标识：
+// 2026-12-16 用户拍板演示机制退役，持签 API Key 与调 MCP 的禁令已全部解除。
 const DemoRoleCode = "demo"
 
 // 数据权限范围。

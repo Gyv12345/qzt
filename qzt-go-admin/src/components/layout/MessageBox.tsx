@@ -1,7 +1,9 @@
+import { formatDateTime } from '../../utils/datetime'
 import { BellOutlined, CheckOutlined, ReloadOutlined } from '@ant-design/icons'
 import { Badge, Button, Empty, List, Popover, Space, Spin, Tag, Tooltip, Typography, theme } from 'antd'
 import { useEffect, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { getUnreadCount, listInbox, markAllMessagesRead, markMessageRead } from '../../services/oa'
 import type { OaMessage } from '../../types/oa'
 import { useNotificationStore } from '../../stores/notification'
@@ -14,6 +16,7 @@ import { useNotificationStore } from '../../stores/notification'
  */
 export default function MessageBox() {
   const { token } = theme.useToken()
+  const { t } = useTranslation('layout')
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -64,10 +67,10 @@ export default function MessageBox() {
   const content = (
     <div style={{ width: 340 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-        <Typography.Text strong>消息盒子</Typography.Text>
+        <Typography.Text strong>{t('messageBox.title')}</Typography.Text>
         <Space size={4}>
-          <Button type="link" size="small" icon={<ReloadOutlined />} onClick={loadMessages}>刷新</Button>
-          <Button type="link" size="small" icon={<CheckOutlined />} onClick={handleMarkAllRead} disabled={unreadCount === 0}>全部已读</Button>
+          <Button type="link" size="small" icon={<ReloadOutlined />} onClick={loadMessages}>{t('messageBox.refresh')}</Button>
+          <Button type="link" size="small" icon={<CheckOutlined />} onClick={handleMarkAllRead} disabled={unreadCount === 0}>{t('messageBox.markAllRead')}</Button>
         </Space>
       </div>
       <Spin spinning={loading}>
@@ -97,15 +100,15 @@ export default function MessageBox() {
                       {item.content}
                     </div>
                     <div style={{ color: token.colorTextTertiary, fontSize: 12 }}>
-                      {item.created_at?.slice(0, 16)}
+                      {formatDateTime(item.created_at)}
                     </div>
                   </div>
-                  {item.is_read === 0 && <Tag color="error">未读</Tag>}
+                  {item.is_read === 0 && <Tag color="error">{t('messageBox.unread')}</Tag>}
                 </List.Item>
               )}
             />
           ) : (
-            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无消息" />
+            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('messageBox.empty')} />
           )}
         </div>
       </Spin>
@@ -122,9 +125,9 @@ export default function MessageBox() {
       arrow={false}
       overlayInnerStyle={{ padding: 12 }}
     >
-      <Tooltip title="消息通知">
+      <Tooltip title={t('messageBox.tooltip')}>
         <Badge count={unreadCount} size="small" offset={[-5, 5]} overflowCount={99}>
-          <Button type="text" className="qzt-header-icon" icon={<BellOutlined />} aria-label="消息通知" data-guide="global:message" />
+          <Button type="text" className="qzt-header-icon" icon={<BellOutlined />} aria-label={t('messageBox.tooltip')} data-guide="global:message" />
         </Badge>
       </Tooltip>
     </Popover>

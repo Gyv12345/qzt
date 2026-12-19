@@ -88,3 +88,4 @@ docs/testing/regression/__pycache__/
 # B站演示视频工作目录（素材与成片不入库）
 bilibili-video/
 generated-videos/
+__pycache__/

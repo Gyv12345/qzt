@@ -11,6 +11,7 @@ import {
 import type { PsiStock, PsiStockTransfer, PsiWarehouse } from '../../../types/psi'
 import { STOCK_TRANSFER_STATUS } from '../../../types/psi'
 import { useInfiniteList } from '../../../hooks/useInfiniteList'
+import { formatDateOnly } from '../../../utils/datetime'
 
 interface DraftItem {
   product_id: number
@@ -128,7 +129,7 @@ export default function StockTransferList() {
                 }
                 extra={<Tag color={s.color} fill="outline">{s.text}</Tag>}
               >
-                {o.transfer_date ? o.transfer_date.slice(0, 10) : ''}
+                {o.transfer_date ? formatDateOnly(o.transfer_date) : ''}
               </List.Item>
             )
           })}

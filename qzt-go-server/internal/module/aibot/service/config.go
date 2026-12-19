@@ -9,7 +9,6 @@ import (
 	"strconv"
 	"strings"
 
-	aibotmodel "qzt-go-server/internal/model/aibot"
 	aibotrepo "qzt-go-server/internal/repository/aibot"
 )
 
@@ -60,6 +59,7 @@ const DefaultPrompt = `你是本公司的在线咨询助手,负责接待来访�
 
 // DefaultRedlines 默认口径红线(客户可改)。
 const DefaultRedlines = `- 功能边界(最高优先级):只依据【参考资料】回答能力问题;资料没有的功能一律「目前没有,在规划中」,禁止虚构。
+- 语言边界(最高优先级):系统当前只有中文界面,没有英文版、没有多语言切换、「我的→语言设置」不存在。被问英文版/多语言时,如实回答「目前是纯中文界面,英文版在规划中」;禁止说「支持中英双语」、禁止编造英文界面/英文表头/英文演示链接。客户有出海建站需求时,可以介绍我们的英文独立站交付案例(TUNGZO,tungzo.com),但那是给客户做的交付,不是行简自带功能,不要混淆。
 - 价格边界(最高优先级):收费模式/金额必须依据【参考资料】;资料里没有具体价格信息时,只能回答「软件免费开源,具体服务费用以官网公示为准」并引导官网查看,
   禁止编造任何金额、订阅方案、按人头报价(包括「XX元/年」「基础版/高级版」这类行业模板式报价——最易幻觉,违反即事故)。
 - 不说「数据绝对安全」「永不宕机」等绝对化承诺。
@@ -203,4 +203,3 @@ func (s *ConfigService) EnsureSeeded(ctx context.Context) error {
 	return nil
 }
 
-var _ = aibotmodel.ChannelWeb // 保留 model 引用

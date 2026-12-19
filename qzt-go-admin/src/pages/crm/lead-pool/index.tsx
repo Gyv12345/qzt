@@ -1,6 +1,8 @@
+import { dateTimeRender } from '../../../utils/datetime'
 import { useRef, useState } from 'react'
 import { App, Button, Popconfirm, Space, Tag } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
+import { useTranslation } from 'react-i18next'
 import { ProTable, type ActionType, type ProColumns } from '@ant-design/pro-components'
 import Auth from '../../../components/Auth'
 import PoolPickRuleModal from '../components/PoolPickRuleModal'
@@ -14,6 +16,7 @@ import { pageIndexColumn } from '../../../components/IndexTag'
 
 /** 线索公海池管理:池配置 + 领取/回收规则 + 手动回收 */
 export default function LeadPoolPage() {
+  const { t } = useTranslation('crmLead')
   const { message } = App.useApp()
   const actionRef = useRef<ActionType>(null)
   const { deptName, roleName, userName } = usePoolNameMaps()
@@ -37,44 +40,44 @@ export default function LeadPoolPage() {
 
   const handleDelete = async (record: CrmLeadPool) => {
     await deleteLeadPool(record.id)
-    message.success('线索池已删除')
+    message.success(t('leadPool.deleted'))
     reload()
   }
 
   const handleRecycle = async (record: CrmLeadPool) => {
     await recycleLeadPool(record.id)
-    message.success('已按回收规则执行回收')
+    message.success(t('shared.recycled'))
     reload()
   }
 
   const columns: ProColumns<CrmLeadPool>[] = [
     pageIndexColumn(actionRef),
     {
-      title: '名称',
+      title: t('shared.name'),
       dataIndex: 'name',
       width: 160,
       render: (_, r) => (
         <Space size={4}>
           {r.name}
-          {r.is_default === 1 ? <Tag color="blue">默认</Tag> : null}
+          {r.is_default === 1 ? <Tag color="blue">{t('shared.default')}</Tag> : null}
         </Space>
       ),
     },
     {
-      title: '适用范围',
+      title: t('shared.scope'),
       key: 'scope',
       width: 220,
       render: (_, r) => {
         const parts: string[] = []
         const deptIds = parseIdArray(r.scope_dept_ids)
         const roleIds = parseIdArray(r.scope_role_ids)
-        if (deptIds.length) parts.push(`部门 ${deptIds.map(deptName).join('、')}`)
-        if (roleIds.length) parts.push(`角色 ${roleIds.map(roleName).join('、')}`)
-        return parts.length ? parts.join(';') : '全部'
+        if (deptIds.length) parts.push(t('shared.deptPart', { names: deptIds.map(deptName).join('、') }))
+        if (roleIds.length) parts.push(t('shared.rolePart', { names: roleIds.map(roleName).join('、') }))
+        return parts.length ? parts.join(';') : t('shared.all')
       },
     },
     {
-      title: '管理员',
+      title: t('shared.admin'),
       dataIndex: 'admin_user_ids',
       width: 180,
       render: (_, r) => {
@@ -83,20 +86,20 @@ export default function LeadPoolPage() {
       },
     },
     {
-      title: '启用',
+      title: t('shared.enable'),
       dataIndex: 'enabled',
       width: 80,
-      render: (_, r) => (r.enabled === 1 ? <Tag color="green">启用</Tag> : <Tag>禁用</Tag>),
+      render: (_, r) => (r.enabled === 1 ? <Tag color="green">{t('shared.enable')}</Tag> : <Tag>{t('shared.disable')}</Tag>),
     },
     {
-      title: '自动回收',
+      title: t('shared.autoRecycle'),
       dataIndex: 'auto_recycle',
       width: 90,
-      render: (_, r) => (r.auto_recycle === 1 ? <Tag color="green">开启</Tag> : <Tag>关闭</Tag>),
+      render: (_, r) => (r.auto_recycle === 1 ? <Tag color="green">{t('shared.on')}</Tag> : <Tag>{t('shared.off')}</Tag>),
     },
-    { title: '创建时间', dataIndex: 'created_at', valueType: 'dateTime', width: 170 },
+    { title: t('shared.createdAt'), dataIndex: 'created_at', valueType: 'dateTime', render: dateTimeRender, width: 170 },
     {
-      title: '操作',
+      title: t('shared.actions'),
       valueType: 'option',
       width: 260,
       fixed: 'right',
@@ -104,7 +107,7 @@ export default function LeadPoolPage() {
         <Space size={4} wrap>
           <Auth perm="crm:lead-pool:edit">
             <Button type="link" size="small" onClick={() => openEdit(record)}>
-              编辑
+              {t('shared.edit')}
             </Button>
           </Auth>
           <Auth perm="crm:lead-pool:edit">
@@ -116,7 +119,7 @@ export default function LeadPoolPage() {
                 setPickRuleOpen(true)
               }}
             >
-              领取规则
+              {t('shared.pickRule')}
             </Button>
           </Auth>
           <Auth perm="crm:lead-pool:edit">
@@ -128,32 +131,32 @@ export default function LeadPoolPage() {
                 setRecycleRuleOpen(true)
               }}
             >
-              回收规则
+              {t('shared.recycleRule')}
             </Button>
           </Auth>
           <Auth perm="crm:lead-pool:recycle">
             <Popconfirm
-              title="立即按回收规则执行一次回收?"
-              okText="执行"
-              cancelText="取消"
+              title={t('shared.recycleNow')}
+              okText={t('shared.execute')}
+              cancelText={t('shared.cancel')}
               onConfirm={() => handleRecycle(record)}
             >
               <Button type="link" size="small">
-                手动回收
+                {t('shared.manualRecycle')}
               </Button>
             </Popconfirm>
           </Auth>
           {record.is_default !== 1 && (
             <Auth perm="crm:lead-pool:delete">
               <Popconfirm
-                title="确认删除该线索池?"
-                okText="删除"
+                title={t('leadPool.deleteConfirm')}
+                okText={t('shared.delete')}
                 okButtonProps={{ danger: true }}
-                cancelText="取消"
+                cancelText={t('shared.cancel')}
                 onConfirm={() => handleDelete(record)}
               >
                 <Button type="link" size="small" danger>
-                  删除
+                  {t('shared.delete')}
                 </Button>
               </Popconfirm>
             </Auth>
@@ -176,11 +179,11 @@ export default function LeadPoolPage() {
         toolBarRender={() => [
           <Auth perm="crm:lead-pool:add" key="add">
             <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
-              新增线索池
+              {t('leadPool.add')}
             </Button>
           </Auth>,
         ]}
-        headerTitle="线索池列表"
+        headerTitle={t('leadPool.title')}
       />
       <LeadPoolEditModal open={editOpen} editing={editing} onOpenChange={setEditOpen} onSuccess={reload} />
       {currentPool && (

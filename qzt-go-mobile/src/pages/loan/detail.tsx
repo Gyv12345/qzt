@@ -5,6 +5,7 @@ import { getLoan, submitLoanApproval, markLoanRepaid } from '../../services/oa'
 import type { OaLoan } from '../../types/oa'
 import { APPROVAL_STATUS } from '../../types/oa'
 import { money } from '../../utils/money'
+import { formatDateOnly } from '../../utils/datetime'
 
 export default function LoanDetail() {
   const { id } = useParams<{ id: string }>()
@@ -53,7 +54,7 @@ export default function LoanDetail() {
           <List.Item extra={loan.loan_no}>单号</List.Item>
           <List.Item extra={loan.loan_type}>类型</List.Item>
           <List.Item extra={money(loan.amount)}>金额</List.Item>
-          <List.Item extra={loan.expected_date?.slice(0, 10) || '-'}>预计还款</List.Item>
+          <List.Item extra={formatDateOnly(loan.expected_date)}>预计还款</List.Item>
           <List.Item extra={money(loan.repaid_amount)}>已还</List.Item>
           {loan.reason && <List.Item extra={loan.reason}>事由</List.Item>}
         </List>

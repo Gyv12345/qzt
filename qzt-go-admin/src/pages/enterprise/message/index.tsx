@@ -1,3 +1,4 @@
+import { dateTimeRender } from '../../../utils/datetime'
 import { useRef, useState, type Key } from 'react'
 import { App, Badge, Button, Col, Descriptions, Form, Modal, Popconfirm, Space, Tabs } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
@@ -159,7 +160,7 @@ export default function MessagePage() {
     {
       title: '时间',
       dataIndex: 'created_at',
-      valueType: 'dateTime',
+      valueType: 'dateTime', render: dateTimeRender,
       width: 170,
       search: false,
     },

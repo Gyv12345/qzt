@@ -132,6 +132,8 @@ export interface SysMenu {
   status: number
   apis?: SysAPI[]
   children?: SysMenu[]
+  /** 多语言名称(后端按 menu_id 填充;缺失语言回落 name) */
+  i18n?: { id: number; menu_id: number; lang: string; name: string }[]
   created_at?: string
   updated_at?: string
 }
@@ -144,8 +146,25 @@ export interface SysDictItem {
   sort: number
   status: number
   remark: string
+  /** 多语言覆盖文本(后端按 (dict_id,value) 填充;缺失语言回落 label) */
+  i18n?: SysDictItemI18n[]
   created_at?: string
   updated_at?: string
+}
+
+export interface SysDictItemI18n {
+  id?: number
+  dict_id?: number
+  value?: string
+  lang: string
+  label: string
+}
+
+export interface SysDictI18n {
+  id?: number
+  dict_id?: number
+  lang: string
+  name: string
 }
 
 export interface SysDict {
@@ -156,6 +175,8 @@ export interface SysDict {
   status: number
   remark: string
   items?: SysDictItem[]
+  /** 多语言字典名称(后端按 dict_id 填充;缺失语言回落 name) */
+  i18n?: SysDictI18n[]
   created_at: string
   updated_at: string
 }
@@ -329,6 +350,8 @@ export interface MenuPayload {
   visible: number
   status: number
   api_ids?: number[]
+  /** 多语言名称:非默认语言的覆盖名 */
+  i18n?: { lang: string; name: string }[]
 }
 
 export interface ApiPayload {
@@ -421,6 +444,8 @@ export interface PublicSettings {
   twofa_required?: boolean
   /** AI 助手全局开关(悬浮球显隐;缺省视为开启由组件 /api/ai/models 兜底) */
   ai_chat_enabled?: boolean
+  /** 服务器进程时区(IANA 名,时间字符串无偏移,前端据此换算用户时区) */
+  server_timezone?: string
 }
 
 export interface LoginLogQuery extends PageParams {
@@ -553,6 +578,10 @@ export interface SysSiteConfig {
   geo_position: string
   analytics_code: string
   faq_json: string
+  seo_site: string
+  seo_baidu_token: string
+  seo_indexnow_key: string
+  seo_daily_quota: number
   copyright: string
   mcp_url: string
   created_at: string
@@ -590,6 +619,10 @@ export interface UpdateSiteConfigRequest {
   geo_position?: string
   analytics_code?: string
   faq_json?: string
+  seo_site?: string
+  seo_baidu_token?: string
+  seo_indexnow_key?: string
+  seo_daily_quota?: number
   copyright?: string
   mcp_url?: string
 }
@@ -612,4 +645,15 @@ export interface HomepageModule {
   enabled: boolean
   sort: number
   features: HomepageFeature[]
+}
+
+export interface SysCurrency {
+  id: number
+  code: string
+  name: string
+  symbol: string
+  rate_to_base: number
+  is_base: number
+  sort: number
+  status: number
 }

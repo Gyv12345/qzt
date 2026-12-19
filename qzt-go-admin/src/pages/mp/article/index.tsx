@@ -1,3 +1,4 @@
+import { dateTimeRender } from '../../../utils/datetime'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { App, Button, Form, Popconfirm, Tag, Tooltip, Typography } from 'antd'
@@ -21,6 +22,8 @@ import {
   type MpArticlePayload,
 } from '../../../services/mp'
 import type { MpAccount, MpArticle } from '../../../types/mp'
+import { useReloadOnReturn } from '../../../hooks/useReloadOnReturn'
+import { MP_ARTICLE_STATUS_META as STATUS_META } from './shared'
 
 interface ArticleCreateValues {
   account_id: number
@@ -29,13 +32,6 @@ interface ArticleCreateValues {
   points?: string
 }
 
-/** 文章状态 → Tag 展示映射 */
-const STATUS_META: Record<MpArticle['status'], { color: string; text: string }> = {
-  draft: { color: 'default', text: '草稿' },
-  pushed: { color: 'green', text: '已推草稿箱' },
-  failed: { color: 'red', text: '推送失败' },
-  published: { color: 'blue', text: '已发布' },
-}
 
 function MpArticlePage() {
   const { message } = App.useApp()
@@ -44,6 +40,9 @@ function MpArticlePage() {
   const [form] = Form.useForm<ArticleCreateValues>()
   const [accounts, setAccounts] = useState<MpAccount[]>([])
   const [createOpen, setCreateOpen] = useState(false)
+
+  // 多标签 keep-alive:从编辑器返回 /mp 时列表不重挂载,强制刷新一次
+  useReloadOnReturn(actionRef, '/mp')
 
   // 账号下拉数据:筛选与新建表单共用
   useEffect(() => {
@@ -184,7 +183,7 @@ function MpArticlePage() {
       search: false,
       render: (_, r) => r.pushed_at || r.published_at || '-',
     },
-    { title: '创建时间', dataIndex: 'created_at', valueType: 'dateTime', search: false, width: 170 },
+    { title: '创建时间', dataIndex: 'created_at', valueType: 'dateTime', render: dateTimeRender, search: false, width: 170 },
     {
       title: '操作',
       valueType: 'option',

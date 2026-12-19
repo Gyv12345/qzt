@@ -172,14 +172,19 @@ body,
   background: rgba(255, 255, 255, 0.08);
 }
 
-/* 顶栏右侧图标按钮(通知/设置) */
-.qzt-header-right .qzt-header-icon {
+/* 顶栏右侧图标按钮(通知/设置/帮助):深色顶栏上恒为浅色。
+   重复类名提高优先级:antd Button(type=text) 的 hover/focus 规则会把图标改成深色,
+   在深色顶栏上几乎不可见。 */
+.qzt-header-right .qzt-header-icon.qzt-header-icon,
+.qzt-header-right .qzt-header-icon.qzt-header-icon:focus,
+.qzt-header-right .qzt-header-icon.qzt-header-icon:active {
   color: rgba(255, 255, 255, 0.75);
   font-size: 16px;
+  background: transparent;
 }
-.qzt-header-right .qzt-header-icon:hover {
+.qzt-header-right .qzt-header-icon.qzt-header-icon:hover {
   color: #fff;
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.12);
 }
 .qzt-header-right .ant-badge {
   color: inherit;

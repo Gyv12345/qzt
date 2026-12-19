@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { App, Button, Form, Space, Tag } from 'antd'
+import { useTranslation } from 'react-i18next'
 import { PlusOutlined } from '@ant-design/icons'
 import {
   ModalForm,
@@ -20,15 +21,17 @@ import type { HrmHoliday } from '../../../types/hrm'
 import { pageIndexColumn } from '../../../components/IndexTag'
 
 const TYPE_COLOR: Record<string, string> = { HOLIDAY: 'green', WORKDAY: 'orange' }
-const TYPE_TEXT: Record<string, string> = { HOLIDAY: '放假', WORKDAY: '补班' }
 
 /** 节假日 Tab */
 export default function HolidayPanel() {
+  const { t } = useTranslation('hrm')
   const { message, modal } = App.useApp()
   const actionRef = useRef<ActionType>(null)
   const [formRef] = Form.useForm<HolidayFormValues>()
   const [modalOpen, setModalOpen] = useState(false)
   const [editing, setEditing] = useState<HrmHoliday | null>(null)
+  // 类型文案随语言变化,组件内构造
+  const TYPE_TEXT: Record<string, string> = { HOLIDAY: t('schedule.holidayType'), WORKDAY: t('schedule.makeupType') }
 
   interface HolidayFormValues {
     holiday_date: string
@@ -51,10 +54,10 @@ export default function HolidayPanel() {
   const handleSubmit = async (values: HolidayFormValues) => {
     if (editing) {
       await updateHoliday(editing.id, { name: values.name, type: values.type })
-      message.success('已更新')
+      message.success(t('schedule.updated'))
     } else {
       await createHoliday(values)
-      message.success('节假日已创建')
+      message.success(t('schedule.holidayCreated'))
     }
     actionRef.current?.reload()
     return true
@@ -62,11 +65,11 @@ export default function HolidayPanel() {
 
   const handleDelete = (r: HrmHoliday) => {
     modal.confirm({
-      title: '删除节假日',
-      content: '确认删除该节假日配置?',
+      title: t('schedule.deleteHolidayTitle'),
+      content: t('schedule.deleteHolidayConfirm'),
       onOk: async () => {
         await deleteHoliday(r.id)
-        message.success('已删除')
+        message.success(t('schedule.deleted'))
         actionRef.current?.reload()
       },
     })
@@ -74,29 +77,29 @@ export default function HolidayPanel() {
 
   const columns: ProColumns<HrmHoliday>[] = [
     pageIndexColumn(actionRef),
-    { title: '日期', dataIndex: 'holiday_date', width: 130, search: false },
-    { title: '名称', dataIndex: 'name', width: 160, search: false },
+    { title: t('schedule.date'), dataIndex: 'holiday_date', width: 130, search: false },
+    { title: t('schedule.name'), dataIndex: 'name', width: 160, search: false },
     {
-      title: '类型',
+      title: t('schedule.type'),
       dataIndex: 'type',
       width: 90,
       search: false,
       render: (_, r) => <Tag color={TYPE_COLOR[r.type]}>{TYPE_TEXT[r.type] ?? r.type}</Tag>,
     },
     {
-      title: '操作',
+      title: t('schedule.actions'),
       valueType: 'option',
       width: 120,
       render: (_, r) => (
         <Space>
           <Auth perm="hrm:schedule:edit">
             <Button type="link" size="small" onClick={() => openEdit(r)}>
-              编辑
+              {t('schedule.edit')}
             </Button>
           </Auth>
           <Auth perm="hrm:schedule:delete">
             <Button type="link" size="small" danger onClick={() => handleDelete(r)}>
-              删除
+              {t('schedule.delete')}
             </Button>
           </Auth>
         </Space>
@@ -119,15 +122,15 @@ export default function HolidayPanel() {
         toolBarRender={() => [
           <Auth perm="hrm:schedule:add" key="add">
             <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
-              新建节假日
+              {t('schedule.addHoliday')}
             </Button>
           </Auth>,
         ]}
-        headerTitle="节假日(法定假日+调休补班)"
+        headerTitle={t('schedule.holidayTitle')}
       />
       <ModalForm<HolidayFormValues>
         form={formRef}
-        title={editing ? '编辑节假日' : '新建节假日'}
+        title={editing ? t('schedule.editHoliday') : t('schedule.addHoliday')}
         open={modalOpen}
         onOpenChange={setModalOpen}
         onFinish={handleSubmit}
@@ -136,18 +139,18 @@ export default function HolidayPanel() {
       >
         <ProFormText
           name="holiday_date"
-          label="日期(yyyy-MM-dd)"
-          rules={[{ required: true, message: '如 2026-10-01' }]}
+          label={t('schedule.dateFmt')}
+          rules={[{ required: true, message: t('schedule.dateExample') }]}
           placeholder="2026-10-01"
         />
-        <ProFormText name="name" label="名称" rules={[{ required: true, message: '如 国庆节' }]} />
+        <ProFormText name="name" label={t('schedule.name')} rules={[{ required: true, message: t('schedule.nameExample') }]} />
         <ProFormRadio.Group
           name="type"
-          label="类型"
+          label={t('schedule.type')}
           rules={[{ required: true }]}
           options={[
-            { label: '放假', value: 'HOLIDAY' },
-            { label: '调休补班', value: 'WORKDAY' },
+            { label: t('schedule.holidayType'), value: 'HOLIDAY' },
+            { label: t('schedule.makeupWorkType'), value: 'WORKDAY' },
           ]}
           initialValue="HOLIDAY"
         />

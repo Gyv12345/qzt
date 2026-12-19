@@ -5,6 +5,7 @@ import { createTask, deleteProject, deleteTask, getProject, updateProject, updat
 import type { ProjectDetail } from '../../types/project'
 import { PROJECT_STATUS, TASK_STATUS } from '../../types/project'
 import FormSheet from '../../components/FormSheet'
+import { formatDateOnly } from '../../utils/datetime'
 
 const TASK_COLUMNS = [
   { status: 1, label: '待办' },
@@ -83,8 +84,8 @@ export default function ProjectDetail() {
           <List.Item extra={p.project_no}>编号</List.Item>
           {p.customer_name && <List.Item extra={p.customer_name}>客户</List.Item>}
           <List.Item extra={`${p.progress}%`}>进度</List.Item>
-          <List.Item extra={p.start_date?.slice(0, 10) || '-'}>开始</List.Item>
-          <List.Item extra={p.end_date?.slice(0, 10) || '-'}>截止</List.Item>
+          <List.Item extra={formatDateOnly(p.start_date)}>开始</List.Item>
+          <List.Item extra={formatDateOnly(p.end_date)}>截止</List.Item>
           {p.description && <List.Item extra={p.description}>描述</List.Item>}
         </List>
       </Card>
@@ -114,7 +115,7 @@ export default function ProjectDetail() {
                 description={
                   <div style={{ marginTop: 4 }}>
                     <Tag color={ts.color} fill="outline">{ts.text}</Tag>
-                    {t.due_date && <span style={{ marginLeft: 8, fontSize: 12 }}>截止:{t.due_date.slice(0, 10)}</span>}
+                    {t.due_date && <span style={{ marginLeft: 8, fontSize: 12 }}>截止:{formatDateOnly(t.due_date)}</span>}
                     <a style={{ marginLeft: 12, color: '#ff4d4f', fontSize: 12 }} onClick={() => onDeleteTask(t.id)}>删除</a>
                   </div>
                 }

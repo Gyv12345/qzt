@@ -6,6 +6,7 @@ import { createStocktakeOrder, listEnabledWarehouses, listStocktakeOrders } from
 import type { PsiStocktake, PsiWarehouse } from '../../../types/psi'
 import { STOCKTAKE_STATUS } from '../../../types/psi'
 import { useInfiniteList } from '../../../hooks/useInfiniteList'
+import { formatDateTime } from '../../../utils/datetime'
 
 /** 库存盘点(P15 移动端):列表 + 发起(冻结快照) */
 export default function StocktakeList() {
@@ -67,7 +68,7 @@ export default function StocktakeList() {
                 onClick={() => navigate(`/psi/stocktake/${o.id}`)}
                 description={
                   <span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>
-                    {o.stocktake_no} · {o.take_date ? o.take_date.slice(0, 16) : ''}
+                    {o.stocktake_no} · {o.take_date ? formatDateTime(o.take_date) : ''}
                   </span>
                 }
                 extra={<Tag color={s.color} fill="outline">{s.text}</Tag>}

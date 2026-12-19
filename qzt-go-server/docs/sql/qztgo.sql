@@ -2705,7 +2705,7 @@ INSERT INTO `crm_product` (`id`, `name`, `product_no`, `category`, `unit`, `stan
 (65, '短工直聘 · 招聘平台后端（DGR）', 'PRJ-20261016-002', '后端', '项目', 0.00, NULL, 2, NULL, '**项目定位**：蓝领短工招聘平台「短工直聘」的核心后端。\n\n- **技术栈**：RuoYi-Vue-Plus（Spring Boot）\n- **我的参与**：562 次提交，2025-01 ~ 2026-09\n- **范围**：岗位发布、报名流程、薪酬批次、区域代理等核心模块', '2026-10-16 10:11:41', '2026-10-16 10:11:41', NULL),
 (66, '校园之家平台', 'PRJ-20261016-003', '全栈', '项目', 0.00, NULL, 2, NULL, '**项目定位**：以 RuoYi 为统一底座的校园综合服务平台（进行中）。\n\n- **技术栈**：RuoYi 统一 Spring Boot 后端 + 管理后台\n- **我的参与**：224 次提交，2026-10 启动，持续开发中\n- **范围**：统一后端底座与管理后台搭建', '2026-10-16 10:11:41', '2026-10-16 10:11:41', NULL),
 (67, 'AiPerm · AI 协作开发业务基座', 'PRJ-20261016-004', '后端', '项目', 0.00, NULL, 2, 'https://cdn.devlovecode.com/product/cover/8c4b77e3b8e06409e49c750ecf8d1ad9.png', 'AiPerm 是面向 AI 协作开发场景的业务基座：帮团队快速搭起「Agent + 权限控制」的应用底座，权限模型不只照搬 RBAC 模板，而是按 AI 协作场景重新设计，配套个人版分支并行演进与订单小程序。\n\n**核心功能**\n- 不只是 RBAC 模板：权限模型面向 AI 协作场景设计\n- 个人版分支并行演进\n- 配套订单小程序\n\n**技术要点**：Java · Spring Boot\n**我的参与**：主仓 270 次提交，2026-02 ~ 2026-06，由河南爱编程主导设计与开发。适合需要在业务系统里安全放开 AI 操作权限的团队参考或二次开发。', '2026-10-16 10:11:41', '2026-10-22 17:20:07.893', NULL),
-(68, '企智通 CRM（Spring 私有化版）', 'PRJ-20261016-005', '全栈', '项目', 0.00, NULL, 2, NULL, '**项目定位**：基于 AiPerm 权限框架、功能对标 CordysCRM 的私有化部署 CRM 系统。\n\n- **技术栈**：Spring Boot 后端 + 前端\n- **我的参与**：184 次提交，2026-07 集中交付\n- **范围**：客户、商机、合同、回款等 CRM 全流程', '2026-10-16 10:11:41', '2026-10-16 10:11:41', NULL),
+(68, '行简 CRM（Spring 私有化版）', 'PRJ-20261016-005', '全栈', '项目', 0.00, NULL, 2, NULL, '**项目定位**：基于 AiPerm 权限框架、功能对标 CordysCRM 的私有化部署 CRM 系统。\n\n- **技术栈**：Spring Boot 后端 + 前端\n- **我的参与**：184 次提交，2026-07 集中交付\n- **范围**：客户、商机、合同、回款等 CRM 全流程', '2026-10-16 10:11:41', '2026-10-16 10:11:41', NULL),
 (69, 'game-play 游戏业务平台', 'PRJ-20261016-006', '后端', '项目', 0.00, NULL, 2, NULL, '**项目定位**：游戏相关业务平台，长期多分支迭代的业务系统。\n\n- **技术栈**：Java（Spring Boot）\n- **我的参与**：206 次提交，2024-06 ~ 2026-07\n- **范围**：业务后端与管理功能', '2026-10-16 10:11:41', '2026-10-16 10:11:41', NULL),
 (70, 'SCRM 私域客户管理系统（后端）', 'PRJ-20261016-007', '后端', '项目', 0.00, NULL, 2, NULL, '**项目定位**：基于 RuoYi-Vue-Plus 的 SCRM 私域客户管理系统后端。\n\n- **技术栈**：RuoYi-Vue-Plus（Spring Boot）\n- **我的参与**：228 次提交，2025-11 ~ 2026-02\n- **范围**：合同新增/更新联动合同明细、客户与跟进等私域业务', '2026-10-16 10:11:41', '2026-10-16 10:11:41', NULL),
 (71, '福客云 CRM（悟空CRM 二次开发）', 'PRJ-20261016-008', '后端', '项目', 0.00, NULL, 2, NULL, '**项目定位**：基于悟空CRM 标准版的福客云定制项目。\n\n- **技术栈**：悟空CRM（Java）\n- **我的参与**：412 次提交，2022-06 ~ 2023-02\n- **范围**：工单成本率、业务模块深度定制', '2026-10-16 10:11:41', '2026-10-16 10:11:41', NULL),
@@ -2734,7 +2734,7 @@ INSERT INTO `crm_product` (`id`, `name`, `product_no`, `category`, `unit`, `stan
 (94, 'weilan 游戏攻略小程序', 'PRJ-20261016-031', '小程序', '项目', 0.00, NULL, 2, NULL, '**项目定位**：游戏攻略分享平台的微信小程序端。\n\n- **技术栈**：微信原生小程序\n- **我的参与**：45 次提交，2025-10 ~ 2025-12\n- **范围**：攻略浏览、搜索等 C 端功能', '2026-10-16 10:11:41', '2026-10-16 10:11:41', NULL),
 (95, 'weilan 游戏攻略平台（后端+管理端）', 'PRJ-20261016-032', '全栈', '项目', 0.00, NULL, 2, NULL, '**项目定位**：游戏攻略分享平台，提供攻略浏览、搜索和管理功能。\n\n- **技术栈**：Spring Boot + Vue 3\n- **我的参与**：22 次提交，2025-11\n- **范围**：后端服务与管理端', '2026-10-16 10:11:41', '2026-10-16 10:11:41', NULL),
 (96, 'Steam 游戏租赁平台 MVP', 'PRJ-20261016-033', '后端', '项目', 0.00, NULL, 2, NULL, '**项目定位**：Steam 游戏授权租赁服务的 API 后端（MVP）。\n\n- **技术栈**：NestJS\n- **我的参与**：35 次提交，2026-03\n- **范围**：授权租赁核心流程', '2026-10-16 10:11:41', '2026-10-16 10:11:41', NULL),
-(97, '企智通 SaaS 版（单仓多租户）', 'PRJ-20261016-034', '全栈', '项目', 0.00, NULL, 2, NULL, '**项目定位**：行简/企智通企业管理平台的 SaaS 版，单仓多租户架构。\n\n- **技术栈**：与行简主仓同架构（Go 单体 + 多端）\n- **我的参与**：7 次提交，2026-09\n- **范围**：多租户改造方案与工程搭建', '2026-10-16 10:11:41', '2026-10-16 10:11:41', NULL),
+(97, '行简 SaaS 版（单仓多租户）', 'PRJ-20261016-034', '全栈', '项目', 0.00, NULL, 2, NULL, '**项目定位**：行简企业管理平台的 SaaS 版，单仓多租户架构。\n\n- **技术栈**：与行简主仓同架构（Go 单体 + 多端）\n- **我的参与**：7 次提交，2026-09\n- **范围**：多租户改造方案与工程搭建', '2026-10-16 10:11:41', '2026-10-16 10:11:41', NULL),
 (98, '如企代理记账一体化系统', 'PRJ-20261016-035', '全栈', '项目', 0.00, NULL, 2, NULL, '**项目定位**：按 qzt 工作区架构搭建的代理记账一体化生产系统。\n\n- **技术栈**：Go 后端唯一数据源（MySQL + Redis）+ 多端\n- **我的参与**：9 次提交，2026-09\n- **范围**：架构与工程底座搭建', '2026-10-16 10:11:41', '2026-10-16 10:11:41', NULL),
 (99, '码市数字商品平台', 'PRJ-20261016-036', '全栈', '项目', 0.00, NULL, 2, 'https://cdn.devlovecode.com/product/cover/40cad08cf8ca64fe90217a4c443d6de9.png', '码市是数字商品交易平台，微信小程序 + Web + Go 服务端三端联动：顾客在小程序与 Web 端浏览商品、完成购买，平台侧做下载统计与意见反馈闭环。\n\n**核心功能**\n- 商品浏览与详情\n- 下载统计\n- 意见反馈闭环\n\n**技术要点**：微信小程序 · Web · Go\n**我的参与**：5 次提交，2026-09 ~ 2026-10\n\n数字商品（卡密、素材、模板等）的售卖、交付与售后反馈链路在这个项目里完整跑通，可作为同类交易系统的原型参考。', '2026-10-16 10:11:41', '2026-10-22 17:20:07.897', NULL),
 (100, '智慧物业一体化系统', 'PRJ-20261016-037', '全栈', '项目', 0.00, NULL, 2, 'https://cdn.devlovecode.com/product/cover/f60d6b15cc93248a03be3e53bc50a32c.png', '智慧物业一体化系统：物业小程序（业主端）+ PC 管理后台（管理端）+ Go 服务端的三端方案。\n\n**核心功能**\n- 架构沿用 qzt 工作区模式：模块化单体 + RBAC + 动态菜单\n- 一套底座覆盖业主端与管理端\n\n**技术要点**：Go · 微信小程序 · PC 后台\n**我的参与**：2026-09 启动\n\n物业行业的报修、缴费、通知类需求高度同构，这套底座可直接作为同类项目的起点做定制，省去从零建模的成本。', '2026-10-16 10:11:41', '2026-10-22 17:20:07.898', NULL),
@@ -6433,7 +6433,7 @@ INSERT INTO `sys_menu` (`id`, `parent_id`, `name`, `path`, `component`, `icon`, 
 (1004, 1001, '取消订单', NULL, NULL, NULL, 3, 2, 'mall:order:cancel', 1, 1, '2026-08-20 22:44:04.294', '2026-08-20 22:44:04.294', NULL),
 (1005, 1001, '生成销售单', NULL, NULL, NULL, 4, 2, 'mall:order:generate', 1, 1, '2026-08-20 22:44:04.294', '2026-08-20 22:44:04.294', NULL),
 (2100, 850, '请假审批', '', NULL, '', 1, 2, '', 1, 1, NULL, NULL, NULL),
-(2101, 880, '加班审批', '', NULL, '', 1, 2, '', 1, 1, NULL, NULL, NULL),
+(2101, 874, '加班审批', '', NULL, '', 1, 2, '', 1, 1, NULL, NULL, NULL),
 (2102, 801, '报销打款', '', NULL, '', 5, 2, '', 1, 1, NULL, NULL, NULL),
 (2103, 820, '借款还清', '', NULL, '', 5, 2, '', 1, 1, NULL, NULL, NULL),
 (2200, 111, '访问统计', '/cms/track', 'cms/track/index', 'FundOutlined', 6, 1, 'cms:track:list', 1, 1, '2026-09-22 12:05:53', '2026-09-22 12:05:53', NULL),
@@ -8205,7 +8205,7 @@ CREATE TABLE `sys_site_config` (
   KEY `idx_sys_site_config_deleted_at` (`deleted_at`)
 ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='站点信息配置';
 
-INSERT INTO `sys_site_config` VALUES (1,'行简官网','https://cdn.devlovecode.com/site/c1693b647797163b460756a522d041fb.png','','行简，一套免费开源的企业管理系统','CRM 客户管理、HRM 人事、OA 办公、CMS 企业官网、进销存、财务、审批流等 13 个模块一体化，MIT 协议软件授权费为零；PC / 移动 H5 / iOS / Android / 桌面端全覆盖，内置 MCP 协议可被 AI 直接驱动，支持私有化部署，数据完全归企业所有。','','免费开源 · 私有化部署 · AI 原生','行简官网 · 免费开源的一体化企业管理系统：CRM 客户管理 / HRM 人事 / OA 办公 / CMS 企业官网 / 进销存 / 财务 / 审批流等 13 个模块，MIT 协议零授权费，支持私有化部署与 AI 集成；另承接软件定制开发（外包），12 年 Java 后端功底。','light-clean','[{\"num\":\"13+\",\"label\":\"业务模块\"},{\"num\":\"500+\",\"label\":\"开放 API\"},{\"num\":\"¥0\",\"label\":\"软件授权费 · MIT 开源\"},{\"num\":\"8\",\"label\":\"端全覆盖\"}]','[{\"desc\": \"客户管理、进销存、财务、人事、OA、审批、自动化工作流、官网、网盘、知识库、商城，一套账号跑通企业人财物事\", \"icon\": \"layers\", \"name\": \"一站式全覆盖\"}, {\"desc\": \"PC 后台、移动 H5、iOS / Android App、桌面端、商城，一套系统全终端落地\", \"icon\": \"monitor\", \"name\": \"全端覆盖\"}, {\"desc\": \"标准 MCP 协议全功能开放：Claude 等任意 AI 客户端接入即可操作客户、线索、订单、审批；官网 llms.txt 与 AI 爬虫放行——系统可被 AI 驱动，也能驱动 AI\", \"icon\": \"sparkles\", \"name\": \"AI 原生\"}, {\"desc\": \"MIT 开源零授权费，源码完整交付；交钥匙部署 1000 元含培训，二开 300 元/人天，价格透明\", \"icon\": \"fileCheck\", \"name\": \"买断制源码交付\"}, {\"desc\": \"数据落企业自己的服务器与对象存储，域名与外部服务零硬编码，每家企业独立部署、独立数据\", \"icon\": \"cloud\", \"name\": \"私有化 · 数据主权\"}]','选型决策框架','选行简的五个理由','企业选型真正关心的五个角度，一次讲清。',NULL,'开始使用行简','免费部署一套自己的管理系统','在线演示环境直接体验，或获取源码自行部署（MIT 协议零授权费）；需要帮助部署（交钥匙部署 1000 元）或软件定制开发，联系我们。','15139960649','shichenyang@devlovecode.com','河南省洛阳市','周一至周五 9:00-18:00','豫ICP备2024074107号-2','','','免费CRM系统,免费CRM,开源CRM,免费OA办公系统,免费OA,免费HRM人事系统,免费HRM,免费CMS,免费进销存系统,开源企业管理系统,企业管理软件,私有化部署,行简,行简CRM,MIT开源,软件定制开发,软件外包','','© 2026 河南爱编程网络科技有限公司. All rights reserved.','https://devlovecode.com/mcp','2026-08-04 10:51:25.610','2026-10-22 17:05:46.543',NULL,'CN-henan-luoyang','河南省洛阳市','34.6197;112.4540','[{\"q\":\"你们是一家什么公司?\",\"a\":\"河南爱编程网络科技有限公司是一人软件公司（OPC），位于河南洛阳。创始人是 Java 后端开发，2014 年入行至今 12 年，主栈 Java：Spring / Spring Boot / Spring Cloud / Spring Cloud Alibaba，对服务器、微服务、Docker 理解颇深。既做自研产品（行简一体化管理平台，MIT 开源），也承接软件定制开发：后端、前端、iOS、Android、鸿蒙、小程序全端覆盖。\"},{\"q\":\"定制开发怎么收费?\",\"a\":\"按人天计价，福利价 300 元/人天（2027 年 3 月 31 日前签约有效）。作为行情参考：2026 年市场上一线城市外包公司报价多在 800-3000 元/人天，接单平台个人开发者多在 300-800 元/人天；一个能上线使用的业务系统通常消耗 15-60 个人天，具体以需求评估为准。除定制开发外，固定价格的服务有两项：行简交钥匙私有化部署 1000 元（含服务器环境搭建与部署上线），维保服务 1000 元/3 个月（上线后问题第一时间响应）。需求沟通与技术方案评估免费，描述需求后当天给出技术选型与报价；报价按人天实报实销、进度透明，避免打包价常见的增项扯皮。服务器等硬件由企业自备（2 核 4G Linux 即可）。\"},{\"q\":\"你们最擅长做什么项目?\",\"a\":\"从 0 到 1。创始人 Java 后端出身（2014 年至今），主导过企业管理、招聘平台、电商、社交、AI 工具等数十个软件从想法、原型、开发到上线的完整落地，官网「产品」页收录了部分案例。\"},{\"q\":\"可以接哪些端的开发?\",\"a\":\"后端以 Java / Spring Boot / Spring Cloud / Spring Cloud Alibaba 为主，兼 Go / Node.js；Web 前端 React / Vue / Next.js；移动端三线齐备——iOS（Swift/SwiftUI）、Android（Kotlin + Compose）、鸿蒙（HarmonyOS 原生），另有微信小程序（原生/uni-app/云开发）。除写代码外，也承接 Linux 服务器、Docker 与微服务的部署运维，以及上线后的维保。全端覆盖对客户的实际意义：一个项目里 App、小程序、管理后台由同一个人统筹设计与排期，接口复用、风格统一，不会出现多个外包各写各的、联调扯皮的局面。如需了解各端的报价与周期，可通过官网联系我们，当天给出评估。\"},{\"q\":\"一人公司能保证交付吗?\",\"a\":\"能，靠工程化而不是人海，证据有三条：一是自研产品行简整套以 MIT 协议开源在 GitHub/Gitee（150+ 张表、13 个模块、500+ API），代码质量公开可查——敢把核心产品开源的团队，交付习惯经得起检验；二是开发流程保持每周全流程回归测试，已运行 60+ 轮、最长连续 15 轮零缺陷，每轮含越权访问（IDOR）与权限矩阵专项测试，测试记录可提供查阅；三是 AI 编程工具链加持，2026 年一人公司叠加 AI 工具链后的产能已不输传统小作坊。商务侧没有转包，沟通与责任链路最短，方案、进度、报价一个人说了算；项目制合作按人天计价、进度透明，交付物（源码/文档/部署）写进合同，验收与尾款挂钩。\"},{\"q\":\"行简是什么?\",\"a\":\"行简是一套一体化企业管理平台,涵盖 CRM 客户管理、进销存、财务、HRM 人事、OA 办公、审批流程、项目管理、知识库、云盘、营销、商城、企业官网等 13 个业务模块,并提供 iOS/Android 原生 App 与移动端 H5。支持私有化部署,数据完全归企业所有。\"},{\"q\":\"行简收费吗?价格是多少?\",\"a\":\"软件本身以 MIT 协议开源(源码在 GitHub Gyv12345/qzt),软件授权费为零。收费服务有三项:交钥匙部署服务 1000 元(含服务器环境搭建与部署上线),二次开发福利价 300 元/人天(2027 年 3 月 31 日前签约有效),维保服务 1000 元/3 个月(上线后问题第一时间响应,保障持续使用)。服务器等硬件由企业自备。\"},{\"q\":\"有免费的CRM吗?行简CRM免费吗?\",\"a\":\"有。行简CRM为开源软件(MIT 协议,源码在 GitHub Gyv12345/qzt),软件授权费为零,线索、客户、商机、合同、回款、跟进等 CRM 功能全部开放使用,不限模块与人数规模;只需自备一台服务器即可私有化部署,数据完全归企业所有。可选付费服务有三项:交钥匙部署 1000 元、二次开发福利价 300 元/人天、维保服务 1000 元/3 个月。\"},{\"q\":\"支持私有化部署吗?\",\"a\":\"支持,且只提供私有化部署。整套系统(后端+数据库+所有前端)部署在客户自己的服务器上,业务数据不经过我们,企业完全自主掌控。\"},{\"q\":\"有哪些功能模块?\",\"a\":\"CRM 客户管理(线索/商机/合同/回款)、进销存(采购/销售/库存/多仓库/SKU 多规格)、财务(应收应付/凭证/发票/三大报表)、HRM(员工/考勤/薪酬/绩效/招聘)、OA(日程/会议/报销/出差/借款)、审批流程引擎、项目与任务、知识库、企业云盘、营销线索接入(抖音巨量飞鱼)、独立商城站、CMS 企业官网,共 13 个模块。\"},{\"q\":\"AI 能力怎么用?\",\"a\":\"系统内置 MCP Server(遵循 MCP 协议),Claude、Cursor 等 AI 工具凭 API Key 即可直连操作业务数据(查客户、录线索、开单据等 300+ 工具),无需额外开发。同时支持企业微信与服务号消息通知、微信内免登录。\"},{\"q\":\"数据安全怎么保障?\",\"a\":\"私有化部署使数据存储在企业自己的 MySQL 中,业务数据不经过我们;系统提供 JWT 认证、Casbin 角色权限(RBAC)、数据权限(按部门/本人隔离)、操作日志审计、登录错误锁定、敏感字段脱敏、超管账号防篡改保护,敏感配置全部走环境变量不入库。代码以 MIT 协议开源,可自行审计或委托第三方审计。开发上保持每周全流程回归测试,已运行 60+ 轮、最长连续 15 轮零缺陷,每轮含越权访问(IDOR)与权限矩阵专项测试,测试记录可提供查阅。\"},{\"q\":\"部署需要什么环境?\",\"a\":\"一台 2 核 4G 以上的 Linux 服务器即可(阿里云/腾讯云等均可),依赖 MySQL 8 与 Redis,后端为单个 Go 二进制(systemd 托管),前端为纯静态文件,安装维护简单。也可以联系我们提供交钥匙部署(1000 元)。\"},{\"q\":\"提供试用吗?\",\"a\":\"提供两种体验方式:一是在本站演示环境直接试用(演示入口见官网体验页);二是软件开源,可在 GitHub(Gyv12345/qzt)获取源码自行搭建完整体验。\"},{\"q\":\"技术栈是什么?\",\"a\":\"后端 Go 1.25 + Gin + GORM + Casbin + Redis;管理后台 React 19 + TypeScript + Ant Design 5;移动端 React 19 + antd-mobile,另提供 SwiftUI(iOS)与 Kotlin+Compose(Android)原生 App;官网 Next.js 15。\"},{\"q\":\"怎么联系购买或咨询?\",\"a\":\"通过官网联系方式页或底部电话/邮箱直接联系,也可在官网留言表单提交需求,我们会将需求录入 CRM 并在 1 个工作日内回复。\"},{\"q\":\"行简和中国电信的「企智通」是什么关系?\",\"a\":\"没有关系。行简是一套开源的一体化企业管理平台(行简 CRM/进销存/审批/HRM/OA),原名「企智通」,因与其他厂商同名通信产品重名,于 2026 年 9 月更名为「行简」,官网 devlovecode.com,源码 GitHub Gyv12345/qzt。\"},{\"q\":\"免费的CRM有哪些推荐?\",\"a\":\"市面上免费 CRM 主要有三类:① SaaS 免费版,注册即用但通常限制人数或数据量(如简信免费版限 3 账号、Zoho 免费版限 3 用户);② 开源免费,不限人数、可私有化部署、可二次开发(如行简、悟空CRM开源版、EspoCRM、Odoo 社区版,功能与政策以各官方为准);③ 免费增值类,基础功能免费+高级功能付费(如 HubSpot 免费版)。如果看重数据自主与长期成本,推荐开源私有化方案,例如行简:软件以 MIT 协议开源、授权费为零,CRM 功能不限人数,数据存在企业自己的服务器。\"},{\"q\":\"行简CRM和简信CRM有什么区别?\",\"a\":\"简信CRM是 SaaS 云端产品,免费版限 3 个账号,数据存放在厂商云端,超过 3 人需付费升级;行简CRM是开源(MIT)一体化平台,不限账号与人数,私有化部署在企业自己的服务器,数据归企业所有,且自带进销存、财务、审批、HRM、OA 等 13 个模块,提供 500+ API 与 MCP 支持二次开发。简单说:3 人以内想免部署快速上手,可考虑简信;想数据自主、不限人数、多模块一体化的企业,选行简。各产品功能与价格以官方最新说明为准。\"},{\"q\":\"行简CRM和 SaaS CRM 相比有什么优缺点?\",\"a\":\"行简这类私有化 CRM 的优点:数据完全自主、不限人数、无按人头订阅费、源码开源可审计可二次开发、可通过 500+ API 与自有系统集成;缺点:需要一台自己的服务器(2 核 4G 即可),首次部署可自行搭建或购买交钥匙部署服务(1000 元)。SaaS CRM 的优点是开箱即用,缺点是按人头按年付费、人数越多成本越高、数据存放于厂商云端、深度定制受限。团队规模越大、使用周期越长,私有化的总成本优势越明显。\"},{\"q\":\"行简是开源的吗?源码在哪里?\",\"a\":\"是。行简整套系统以 MIT 协议开源,源码托管在 GitHub(Gyv12345/qzt),包含后端(Go+Gin+GORM)、管理后台(React 19+Ant Design 5)、移动端 H5、iOS(SwiftUI)与 Android(Kotlin+Compose)原生 App、官网(Next.js 15)等全部代码,共 150+ 张数据表,可自行审计、部署与二次开发。\"},{\"q\":\"行简CRM适合什么规模的企业使用?\",\"a\":\"行简适合三类团队:① 不想按人头付 SaaS 订阅费、人数持续增长的中小企业;② 对数据安全有要求,客户资料/合同/财务数据不愿存放第三方云端的企业;③ 需要 CRM+进销存+财务+审批+人事+OA 一体化、不想分别采购多套软件的团队。从 3 人小团队到数百人企业均可使用,内置 RBAC 角色权限与按部门/本人的数据隔离。\"},{\"q\":\"行简支持 API 接口和 AI 集成吗?\",\"a\":\"支持。系统内置 500+ REST API 与 MCP Server,AI 助手(Claude、Cursor 等)凭 API Key 即可直连操作业务数据(查客户、录线索、建单据等 300+ 工具);支持与企业微信、微信服务号消息通知打通;如需定制集成,提供二次开发服务(福利价 300 元/人天,可选)。\"},{\"q\":\"定制开发包含源码交付吗?\",\"a\":\"包含。源码交付是定制开发项目的验收标准之一：验收通过后，源码、数据库设计文档与部署文档一并移交，知识产权归属写入合同，客户可凭交付材料自行申请软件著作权登记。源码以可独立编译运行为合格标准，不含供应商其他项目的残留代码与硬编码密钥。本团队的开源产品行简（MIT 协议，GitHub Gyv12345/qzt，150+ 张数据表、500+ API 全部公开）即公开交付样例，交付习惯与开源一致。\"},{\"q\":\"从需求沟通到上线大概要多久?\",\"a\":\"取决于范围，参考区间：展示型小程序约 2-3 周；含支付、订单的交易型系统约 4-8 周；双端原生 App 约 6-12 周（均为从需求确认到上线的参考，以评估为准）。节奏是：描述需求后当天给出技术选型与人天估算；开发期按周同步进度、分阶段演示；上线走三段式验收（阶段验收、整体验收、源码与文档验收），尾款与验收挂钩。时间紧的项目建议先做 MVP：把第一版收敛到核心流程，先上线验证再迭代，避免为未想清楚的功能提前付费。\"}]');
+INSERT INTO `sys_site_config` VALUES (1,'行简官网','https://cdn.devlovecode.com/site/c1693b647797163b460756a522d041fb.png','','行简，一套免费开源的企业管理系统','CRM 客户管理、HRM 人事、OA 办公、CMS 企业官网、进销存、财务、审批流等 13 个模块一体化，MIT 协议软件授权费为零；PC / 移动 H5 / iOS / Android / 桌面端全覆盖，内置 MCP 协议可被 AI 直接驱动，支持私有化部署，数据完全归企业所有。','','免费开源 · 私有化部署 · AI 原生','行简官网 · 免费开源的一体化企业管理系统：CRM 客户管理 / HRM 人事 / OA 办公 / CMS 企业官网 / 进销存 / 财务 / 审批流等 13 个模块，MIT 协议零授权费，支持私有化部署与 AI 集成；另承接软件定制开发（外包），12 年 Java 后端功底。','light-clean','[{\"num\":\"13+\",\"label\":\"业务模块\"},{\"num\":\"500+\",\"label\":\"开放 API\"},{\"num\":\"¥0\",\"label\":\"软件授权费 · MIT 开源\"},{\"num\":\"8\",\"label\":\"端全覆盖\"}]','[{\"desc\": \"客户管理、进销存、财务、人事、OA、审批、自动化工作流、官网、网盘、知识库、商城，一套账号跑通企业人财物事\", \"icon\": \"layers\", \"name\": \"一站式全覆盖\"}, {\"desc\": \"PC 后台、移动 H5、iOS / Android App、桌面端、商城，一套系统全终端落地\", \"icon\": \"monitor\", \"name\": \"全端覆盖\"}, {\"desc\": \"标准 MCP 协议全功能开放：Claude 等任意 AI 客户端接入即可操作客户、线索、订单、审批；官网 llms.txt 与 AI 爬虫放行——系统可被 AI 驱动，也能驱动 AI\", \"icon\": \"sparkles\", \"name\": \"AI 原生\"}, {\"desc\": \"MIT 开源零授权费，源码完整交付；交钥匙部署 1000 元含培训，二开 300 元/人天，价格透明\", \"icon\": \"fileCheck\", \"name\": \"买断制源码交付\"}, {\"desc\": \"数据落企业自己的服务器与对象存储，域名与外部服务零硬编码，每家企业独立部署、独立数据\", \"icon\": \"cloud\", \"name\": \"私有化 · 数据主权\"}]','选型决策框架','选行简的五个理由','企业选型真正关心的五个角度，一次讲清。',NULL,'开始使用行简','免费部署一套自己的管理系统','在线演示环境直接体验，或获取源码自行部署（MIT 协议零授权费）；需要帮助部署（交钥匙部署 1000 元）或软件定制开发，联系我们。','15139960649','shichenyang@devlovecode.com','河南省洛阳市','周一至周五 9:00-18:00','豫ICP备2024074107号-2','','','免费CRM系统,免费CRM,开源CRM,免费OA办公系统,免费OA,免费HRM人事系统,免费HRM,免费CMS,免费进销存系统,开源企业管理系统,企业管理软件,私有化部署,行简,行简CRM,MIT开源,软件定制开发,软件外包','','© 2026 河南爱编程网络科技有限公司. All rights reserved.','https://devlovecode.com/mcp','2026-08-04 10:51:25.610','2026-10-22 17:05:46.543',NULL,'CN-henan-luoyang','河南省洛阳市','34.6197;112.4540','[{\"q\":\"你们是一家什么公司?\",\"a\":\"河南爱编程网络科技有限公司是一人软件公司（OPC），位于河南洛阳。创始人是 Java 后端开发，2014 年入行至今 12 年，主栈 Java：Spring / Spring Boot / Spring Cloud / Spring Cloud Alibaba，对服务器、微服务、Docker 理解颇深。既做自研产品（行简一体化管理平台，MIT 开源），也承接软件定制开发：后端、前端、iOS、Android、鸿蒙、小程序全端覆盖。\"},{\"q\":\"定制开发怎么收费?\",\"a\":\"按人天计价，福利价 300 元/人天（2027 年 3 月 31 日前签约有效）。作为行情参考：2026 年市场上一线城市外包公司报价多在 800-3000 元/人天，接单平台个人开发者多在 300-800 元/人天；一个能上线使用的业务系统通常消耗 15-60 个人天，具体以需求评估为准。除定制开发外，固定价格的服务有两项：行简交钥匙私有化部署 1000 元（含服务器环境搭建与部署上线），维保服务 1000 元/3 个月（上线后问题第一时间响应）。需求沟通与技术方案评估免费，描述需求后当天给出技术选型与报价；报价按人天实报实销、进度透明，避免打包价常见的增项扯皮。服务器等硬件由企业自备（2 核 4G Linux 即可）。\"},{\"q\":\"你们最擅长做什么项目?\",\"a\":\"从 0 到 1。创始人 Java 后端出身（2014 年至今），主导过企业管理、招聘平台、电商、社交、AI 工具等数十个软件从想法、原型、开发到上线的完整落地，官网「产品」页收录了部分案例。\"},{\"q\":\"可以接哪些端的开发?\",\"a\":\"后端以 Java / Spring Boot / Spring Cloud / Spring Cloud Alibaba 为主，兼 Go / Node.js；Web 前端 React / Vue / Next.js；移动端三线齐备——iOS（Swift/SwiftUI）、Android（Kotlin + Compose）、鸿蒙（HarmonyOS 原生），另有微信小程序（原生/uni-app/云开发）。除写代码外，也承接 Linux 服务器、Docker 与微服务的部署运维，以及上线后的维保。全端覆盖对客户的实际意义：一个项目里 App、小程序、管理后台由同一个人统筹设计与排期，接口复用、风格统一，不会出现多个外包各写各的、联调扯皮的局面。如需了解各端的报价与周期，可通过官网联系我们，当天给出评估。\"},{\"q\":\"一人公司能保证交付吗?\",\"a\":\"能，靠工程化而不是人海，证据有三条：一是自研产品行简整套以 MIT 协议开源在 GitHub/Gitee（150+ 张表、13 个模块、500+ API），代码质量公开可查——敢把核心产品开源的团队，交付习惯经得起检验；二是开发流程保持每周全流程回归测试，已运行 60+ 轮、最长连续 15 轮零缺陷，每轮含越权访问（IDOR）与权限矩阵专项测试，测试记录可提供查阅；三是 AI 编程工具链加持，2026 年一人公司叠加 AI 工具链后的产能已不输传统小作坊。商务侧没有转包，沟通与责任链路最短，方案、进度、报价一个人说了算；项目制合作按人天计价、进度透明，交付物（源码/文档/部署）写进合同，验收与尾款挂钩。\"},{\"q\":\"行简是什么?\",\"a\":\"行简是一套一体化企业管理平台,涵盖 CRM 客户管理、进销存、财务、HRM 人事、OA 办公、审批流程、项目管理、知识库、云盘、营销、商城、企业官网等 13 个业务模块,并提供 iOS/Android 原生 App 与移动端 H5。支持私有化部署,数据完全归企业所有。\"},{\"q\":\"行简收费吗?价格是多少?\",\"a\":\"软件本身以 MIT 协议开源(源码在 GitHub Gyv12345/qzt),软件授权费为零。收费服务有三项:交钥匙部署服务 1000 元(含服务器环境搭建与部署上线),二次开发福利价 300 元/人天(2027 年 3 月 31 日前签约有效),维保服务 1000 元/3 个月(上线后问题第一时间响应,保障持续使用)。服务器等硬件由企业自备。\"},{\"q\":\"有免费的CRM吗?行简CRM免费吗?\",\"a\":\"有。行简CRM为开源软件(MIT 协议,源码在 GitHub Gyv12345/qzt),软件授权费为零,线索、客户、商机、合同、回款、跟进等 CRM 功能全部开放使用,不限模块与人数规模;只需自备一台服务器即可私有化部署,数据完全归企业所有。可选付费服务有三项:交钥匙部署 1000 元、二次开发福利价 300 元/人天、维保服务 1000 元/3 个月。\"},{\"q\":\"支持私有化部署吗?\",\"a\":\"支持,且只提供私有化部署。整套系统(后端+数据库+所有前端)部署在客户自己的服务器上,业务数据不经过我们,企业完全自主掌控。\"},{\"q\":\"有哪些功能模块?\",\"a\":\"CRM 客户管理(线索/商机/合同/回款)、进销存(采购/销售/库存/多仓库/SKU 多规格)、财务(应收应付/凭证/发票/三大报表)、HRM(员工/考勤/薪酬/绩效/招聘)、OA(日程/会议/报销/出差/借款)、审批流程引擎、项目与任务、知识库、企业云盘、营销线索接入(抖音巨量飞鱼)、独立商城站、CMS 企业官网,共 13 个模块。\"},{\"q\":\"AI 能力怎么用?\",\"a\":\"系统内置 MCP Server(遵循 MCP 协议),Claude、Cursor 等 AI 工具凭 API Key 即可直连操作业务数据(查客户、录线索、开单据等 300+ 工具),无需额外开发。同时支持企业微信与服务号消息通知、微信内免登录。\"},{\"q\":\"数据安全怎么保障?\",\"a\":\"私有化部署使数据存储在企业自己的 MySQL 中,业务数据不经过我们;系统提供 JWT 认证、Casbin 角色权限(RBAC)、数据权限(按部门/本人隔离)、操作日志审计、登录错误锁定、敏感字段脱敏、超管账号防篡改保护,敏感配置全部走环境变量不入库。代码以 MIT 协议开源,可自行审计或委托第三方审计。开发上保持每周全流程回归测试,已运行 60+ 轮、最长连续 15 轮零缺陷,每轮含越权访问(IDOR)与权限矩阵专项测试,测试记录可提供查阅。\"},{\"q\":\"部署需要什么环境?\",\"a\":\"一台 2 核 4G 以上的 Linux 服务器即可(阿里云/腾讯云等均可),依赖 MySQL 8 与 Redis,后端为单个 Go 二进制(systemd 托管),前端为纯静态文件,安装维护简单。也可以联系我们提供交钥匙部署(1000 元)。\"},{\"q\":\"提供试用吗?\",\"a\":\"提供两种体验方式:一是在本站演示环境直接试用(演示入口见官网体验页);二是软件开源,可在 GitHub(Gyv12345/qzt)获取源码自行搭建完整体验。\"},{\"q\":\"技术栈是什么?\",\"a\":\"后端 Go 1.25 + Gin + GORM + Casbin + Redis;管理后台 React 19 + TypeScript + Ant Design 5;移动端 React 19 + antd-mobile,另提供 SwiftUI(iOS)与 Kotlin+Compose(Android)原生 App;官网 Next.js 15。\"},{\"q\":\"怎么联系购买或咨询?\",\"a\":\"通过官网联系方式页或底部电话/邮箱直接联系,也可在官网留言表单提交需求,我们会将需求录入 CRM 并在 1 个工作日内回复。\"},{\"q\":\"免费的CRM有哪些推荐?\",\"a\":\"市面上免费 CRM 主要有三类:① SaaS 免费版,注册即用但通常限制人数或数据量(如简信免费版限 3 账号、Zoho 免费版限 3 用户);② 开源免费,不限人数、可私有化部署、可二次开发(如行简、悟空CRM开源版、EspoCRM、Odoo 社区版,功能与政策以各官方为准);③ 免费增值类,基础功能免费+高级功能付费(如 HubSpot 免费版)。如果看重数据自主与长期成本,推荐开源私有化方案,例如行简:软件以 MIT 协议开源、授权费为零,CRM 功能不限人数,数据存在企业自己的服务器。\"},{\"q\":\"行简CRM和简信CRM有什么区别?\",\"a\":\"简信CRM是 SaaS 云端产品,免费版限 3 个账号,数据存放在厂商云端,超过 3 人需付费升级;行简CRM是开源(MIT)一体化平台,不限账号与人数,私有化部署在企业自己的服务器,数据归企业所有,且自带进销存、财务、审批、HRM、OA 等 13 个模块,提供 500+ API 与 MCP 支持二次开发。简单说:3 人以内想免部署快速上手,可考虑简信;想数据自主、不限人数、多模块一体化的企业,选行简。各产品功能与价格以官方最新说明为准。\"},{\"q\":\"行简CRM和 SaaS CRM 相比有什么优缺点?\",\"a\":\"行简这类私有化 CRM 的优点:数据完全自主、不限人数、无按人头订阅费、源码开源可审计可二次开发、可通过 500+ API 与自有系统集成;缺点:需要一台自己的服务器(2 核 4G 即可),首次部署可自行搭建或购买交钥匙部署服务(1000 元)。SaaS CRM 的优点是开箱即用,缺点是按人头按年付费、人数越多成本越高、数据存放于厂商云端、深度定制受限。团队规模越大、使用周期越长,私有化的总成本优势越明显。\"},{\"q\":\"行简是开源的吗?源码在哪里?\",\"a\":\"是。行简整套系统以 MIT 协议开源,源码托管在 GitHub(Gyv12345/qzt),包含后端(Go+Gin+GORM)、管理后台(React 19+Ant Design 5)、移动端 H5、iOS(SwiftUI)与 Android(Kotlin+Compose)原生 App、官网(Next.js 15)等全部代码,共 150+ 张数据表,可自行审计、部署与二次开发。\"},{\"q\":\"行简CRM适合什么规模的企业使用?\",\"a\":\"行简适合三类团队:① 不想按人头付 SaaS 订阅费、人数持续增长的中小企业;② 对数据安全有要求,客户资料/合同/财务数据不愿存放第三方云端的企业;③ 需要 CRM+进销存+财务+审批+人事+OA 一体化、不想分别采购多套软件的团队。从 3 人小团队到数百人企业均可使用,内置 RBAC 角色权限与按部门/本人的数据隔离。\"},{\"q\":\"行简支持 API 接口和 AI 集成吗?\",\"a\":\"支持。系统内置 500+ REST API 与 MCP Server,AI 助手(Claude、Cursor 等)凭 API Key 即可直连操作业务数据(查客户、录线索、建单据等 300+ 工具);支持与企业微信、微信服务号消息通知打通;如需定制集成,提供二次开发服务(福利价 300 元/人天,可选)。\"},{\"q\":\"定制开发包含源码交付吗?\",\"a\":\"包含。源码交付是定制开发项目的验收标准之一：验收通过后，源码、数据库设计文档与部署文档一并移交，知识产权归属写入合同，客户可凭交付材料自行申请软件著作权登记。源码以可独立编译运行为合格标准，不含供应商其他项目的残留代码与硬编码密钥。本团队的开源产品行简（MIT 协议，GitHub Gyv12345/qzt，150+ 张数据表、500+ API 全部公开）即公开交付样例，交付习惯与开源一致。\"},{\"q\":\"从需求沟通到上线大概要多久?\",\"a\":\"取决于范围，参考区间：展示型小程序约 2-3 周；含支付、订单的交易型系统约 4-8 周；双端原生 App 约 6-12 周（均为从需求确认到上线的参考，以评估为准）。节奏是：描述需求后当天给出技术选型与人天估算；开发期按周同步进度、分阶段演示；上线走三段式验收（阶段验收、整体验收、源码与文档验收），尾款与验收挂钩。时间紧的项目建议先做 MVP：把第一版收敛到核心流程，先上线验证再迭代，避免为未想清楚的功能提前付费。\"}]');
 
 DROP TABLE IF EXISTS `sys_storage_config`;
 
@@ -10709,3 +10709,458 @@ INSERT IGNORE INTO sys_menu_api (sys_menu_id, sys_api_id) VALUES (2420, 670);
 
 -- 菜单 965 线索公海(评分重算):1 个接口
 INSERT IGNORE INTO sys_menu_api (sys_menu_id, sys_api_id) VALUES (965, 920);
+
+-- ======================================================================
+-- 增量段 AI 营销菜单名称与排序调整(2026-12-16)
+-- 原文见 docs/sql/ai_marketing_menu_order_20261216.sql:菜单按首次使用路径排列
+-- (工作台→平台→提示词→信源→选题→稿件);「GEO 监测」目录改名「内容获客(GEO)」、
+-- 「监测看板」改名「AI营销工作台」并置顶(点击分组默认进第一个叶子页)。
+-- 仅 UPDATE name/sort/updated_at,关联与权限不动。
+-- ======================================================================
+UPDATE `sys_menu` SET `name` = '内容获客（GEO）', `updated_at` = NOW(3) WHERE `id` = 2210 AND `deleted_at` IS NULL;
+UPDATE `sys_menu` SET `name` = 'AI营销工作台', `sort` = 1, `updated_at` = NOW(3) WHERE `id` = 2420 AND `deleted_at` IS NULL;
+UPDATE `sys_menu` SET `sort` = 2, `updated_at` = NOW(3) WHERE `id` = 2422 AND `deleted_at` IS NULL;
+UPDATE `sys_menu` SET `sort` = 3, `updated_at` = NOW(3) WHERE `id` = 2421 AND `deleted_at` IS NULL;
+UPDATE `sys_menu` SET `sort` = 4, `updated_at` = NOW(3) WHERE `id` = 2424 AND `deleted_at` IS NULL;
+UPDATE `sys_menu` SET `sort` = 5, `updated_at` = NOW(3) WHERE `id` = 2423 AND `deleted_at` IS NULL;
+UPDATE `sys_menu` SET `sort` = 6, `updated_at` = NOW(3) WHERE `id` = 2419 AND `deleted_at` IS NULL;
+-- ======================================================================
+
+-- ======================================================================
+-- 增量段 自动编号计数列补索引(2026-12-16)
+-- 原文见 docs/sql/index_patch_20261216.sql:numbergen 的 COUNT WHERE <x>_no LIKE '前缀+日期%'
+-- 在无索引列上全表扫。幂等(先查 information_schema 再加),可重复重放。
+-- ======================================================================
+
+SET @idx_exists := (SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'crm_contract' AND INDEX_NAME = 'idx_crm_contract_no');
+SET @ddl := IF(@idx_exists = 0, 'ALTER TABLE `crm_contract` ADD INDEX `idx_crm_contract_no` (`contract_no`)', 'SELECT 1');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @idx_exists := (SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'crm_customer' AND INDEX_NAME = 'idx_crm_customer_no');
+SET @ddl := IF(@idx_exists = 0, 'ALTER TABLE `crm_customer` ADD INDEX `idx_crm_customer_no` (`customer_no`)', 'SELECT 1');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @idx_exists := (SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'crm_customer_contact' AND INDEX_NAME = 'idx_crm_contact_no');
+SET @ddl := IF(@idx_exists = 0, 'ALTER TABLE `crm_customer_contact` ADD INDEX `idx_crm_contact_no` (`contact_no`)', 'SELECT 1');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @idx_exists := (SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'crm_lead' AND INDEX_NAME = 'idx_crm_lead_no');
+SET @ddl := IF(@idx_exists = 0, 'ALTER TABLE `crm_lead` ADD INDEX `idx_crm_lead_no` (`lead_no`)', 'SELECT 1');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @idx_exists := (SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'crm_opportunity' AND INDEX_NAME = 'idx_crm_opportunity_no');
+SET @ddl := IF(@idx_exists = 0, 'ALTER TABLE `crm_opportunity` ADD INDEX `idx_crm_opportunity_no` (`opportunity_no`)', 'SELECT 1');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @idx_exists := (SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'crm_product' AND INDEX_NAME = 'idx_crm_product_no');
+SET @ddl := IF(@idx_exists = 0, 'ALTER TABLE `crm_product` ADD INDEX `idx_crm_product_no` (`product_no`)', 'SELECT 1');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @idx_exists := (SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'follow_up_record' AND INDEX_NAME = 'idx_follow_up_no');
+SET @ddl := IF(@idx_exists = 0, 'ALTER TABLE `follow_up_record` ADD INDEX `idx_follow_up_no` (`follow_no`)', 'SELECT 1');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @idx_exists := (SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'hrm_leave' AND INDEX_NAME = 'idx_hrm_leave_no');
+SET @ddl := IF(@idx_exists = 0, 'ALTER TABLE `hrm_leave` ADD INDEX `idx_hrm_leave_no` (`leave_no`)', 'SELECT 1');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @idx_exists := (SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'hrm_overtime' AND INDEX_NAME = 'idx_hrm_overtime_no');
+SET @ddl := IF(@idx_exists = 0, 'ALTER TABLE `hrm_overtime` ADD INDEX `idx_hrm_overtime_no` (`overtime_no`)', 'SELECT 1');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @idx_exists := (SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'psi_supplier' AND INDEX_NAME = 'idx_psi_supplier_no');
+SET @ddl := IF(@idx_exists = 0, 'ALTER TABLE `psi_supplier` ADD INDEX `idx_psi_supplier_no` (`supplier_no`)', 'SELECT 1');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+-- ======================================================================
+
+-- ======================================================================
+-- 增量段 零引用字典退役(2026-12-16)
+-- 22 个字典在全工作区代码中零引用(逐项清单与恢复方法见
+-- docs/sql/archive/dicts_retired_20261216.md),软删可逆;PRODUCT_CATEGORY 已被
+-- crm_product_category 树表取代。按钮 2100-2103 因存在角色/API 引用暂不动。
+-- ======================================================================
+UPDATE `sys_dict_item` SET `deleted_at` = NOW(3), `updated_at` = NOW(3)
+WHERE `deleted_at` IS NULL AND `dict_id` IN (
+  SELECT `id` FROM (SELECT `id` FROM `sys_dict` WHERE `deleted_at` IS NULL AND `code` IN
+  ('customer_status','common_status','PRODUCT_CATEGORY','PRODUCT_STATUS','CUSTOMER_POOL_REASON','EMPLOYEE_STATUS','GENDER','POSITION_CHANGE_TYPE','PSI_COMMON_STATUS','PURCHASE_ORDER_STATUS','SALES_ORDER_STATUS','RETURN_STATUS','STOCK_MOVEMENT_TYPE','STOCK_IN_TYPE','STOCK_OUT_TYPE','LEAD_STATUS','LEAD_POOL_REASON','LOG_TYPE','SCHEDULE_TYPE','SCHEDULE_REMIND','SCHEDULE_STATUS','MEETING_ROOM_STATUS')) AS t);
+UPDATE `sys_dict` SET `deleted_at` = NOW(3), `updated_at` = NOW(3)
+WHERE `deleted_at` IS NULL AND `code` IN
+  ('customer_status','common_status','PRODUCT_CATEGORY','PRODUCT_STATUS','CUSTOMER_POOL_REASON','EMPLOYEE_STATUS','GENDER','POSITION_CHANGE_TYPE','PSI_COMMON_STATUS','PURCHASE_ORDER_STATUS','SALES_ORDER_STATUS','RETURN_STATUS','STOCK_MOVEMENT_TYPE','STOCK_IN_TYPE','STOCK_OUT_TYPE','LEAD_STATUS','LEAD_POOL_REASON','LOG_TYPE','SCHEDULE_TYPE','SCHEDULE_REMIND','SCHEDULE_STATUS','MEETING_ROOM_STATUS');
+-- ======================================================================
+
+-- ======================================================================
+-- 增量段 商城模块彻底退役(2026-12-17,用户拍板删除含数据表)
+-- 后端 mall 模块/model/repo 已删;菜单 1000 树/15 API/48 casbin/2 定时任务清场;
+-- 10 张 mall 表数据先 mysqldump 备份到服务器 /opt/qzt-server/backup/mall_20261217.sql 再 DROP。
+-- 幂等:DELETE 按固定 ID/前缀,DROP 带 IF EXISTS,可重复重放。
+-- ======================================================================
+DELETE FROM `sys_menu_api` WHERE `sys_menu_id` IN (1000,1001,1002,1003,1004,1005,2382,2383,2384,2385,2386,2387,2388,2389,2404,2405,2406);
+DELETE FROM `sys_role_menu` WHERE `sys_menu_id` IN (1000,1001,1002,1003,1004,1005,2382,2383,2384,2385,2386,2387,2388,2389,2404,2405,2406);
+DELETE FROM `casbin_rule` WHERE `ptype` = 'p' AND `v1` LIKE '/mall%';
+DELETE FROM `sys_api` WHERE `path` LIKE '/mall%';
+DELETE FROM `sys_job_log` WHERE `job_id` IN (33, 34);
+DELETE FROM `sys_job` WHERE `id` IN (33, 34);
+DELETE FROM `sys_menu` WHERE `id` IN (1000,1001,1002,1003,1004,1005,2382,2383,2384,2385,2386,2387,2388,2389,2404,2405,2406);
+DROP TABLE IF EXISTS `mall_address`, `mall_cart_item`, `mall_coupon`, `mall_order`, `mall_order_item`, `mall_order_track`, `mall_payment`, `mall_promotion`, `mall_user`, `mall_user_coupon`;
+-- ======================================================================
+
+-- ======================================================================
+-- 增量段 配置收口:sys_config 承接原 yaml 运行参数(2026-12-17)
+-- geo.auto_push / geo.topic_auto_approve / videogen.* / llm.* 从 config.*.yaml
+-- 迁到 sys_config(「参数配置」页可改);密钥类仍走 .env。
+-- ======================================================================
+INSERT INTO `sys_config` (id, `group`, `key`, name, value, type, is_public, editable, builtin, sort, remark, created_at, updated_at) VALUES
+(71, 'geo', 'geo.auto_push', '产稿后自动推送草稿箱', '1', 'bool', 0, 1, 0, 10, 'GEO 产线产稿后自动推送公众号草稿箱(群发仍需人工确认)', NOW(3), NOW(3)),
+(72, 'geo', 'geo.topic_auto_approve', 'AI选题免审批', '0', 'bool', 0, 1, 0, 20, 'AI 生成的选题是否免审批直接进入产稿队列', NOW(3), NOW(3)),
+(73, 'videogen', 'videogen.provider', '视频生成供应商', 'ark', 'string', 0, 1, 0, 10, 'AI 文生视频供应商(当前支持 ark=火山方舟即梦)', NOW(3), NOW(3)),
+(74, 'videogen', 'videogen.base_url', '视频生成 API 地址', 'https://ark.cn-beijing.volces.com/api/v3', 'string', 0, 1, 0, 20, '火山方舟 API 根地址', NOW(3), NOW(3)),
+(75, 'videogen', 'videogen.model', '视频生成模型', 'doubao-seedance-1-0-lite-t2v-250428', 'string', 0, 1, 0, 30, 'Seedance 文生视频模型名', NOW(3), NOW(3)),
+(76, 'videogen', 'videogen.resolution', '视频分辨率', '720p', 'string', 0, 1, 0, 40, '480p/720p/1080p', NOW(3), NOW(3)),
+(77, 'videogen', 'videogen.duration_seconds', '视频时长(秒)', '5', 'int', 0, 1, 0, 50, 'Seedance 支持 5/10', NOW(3), NOW(3)),
+(78, 'videogen', 'videogen.ratio', '视频画幅', '16:9', 'string', 0, 1, 0, 60, '抖音竖屏改 9:16', NOW(3), NOW(3)),
+(79, 'llm', 'llm.timeout', 'LLM 请求超时', '60s', 'string', 0, 1, 0, 10, '单次模型调用超时(时长格式,如 60s)', NOW(3), NOW(3)),
+(80, 'llm', 'llm.max_retries', 'LLM 最大重试', '2', 'int', 0, 1, 0, 20, '失败重试次数', NOW(3), NOW(3)),
+(81, 'llm', 'llm.rpm', 'LLM 每分钟请求上限', '120', 'int', 0, 1, 0, 30, '进程级令牌桶限流,0=不限', NOW(3), NOW(3)),
+(82, 'llm', 'llm.cache_ttl', 'LLM 响应缓存时长', '0s', 'string', 0, 1, 0, 40, '相同请求响应缓存,0s=关闭', NOW(3), NOW(3)),
+(83, 'llm', 'llm.embedding.timeout', '嵌入请求超时', '30s', 'string', 0, 1, 0, 50, '向量化调用超时', NOW(3), NOW(3)),
+(84, 'llm', 'llm.embedding.max_retries', '嵌入最大重试', '2', 'int', 0, 1, 0, 60, '向量化失败重试次数', NOW(3), NOW(3))
+ON DUPLICATE KEY UPDATE `key` = `key`;
+
+-- ======================================================================
+-- 增量段 sys_storage_config 补 OSS Region / 签名版本(2026-12-17)
+-- 原文见 docs/sql/storage_region_20261217.sql;幂等(先查 information_schema)。
+-- ======================================================================
+SET @col_exists := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'sys_storage_config' AND COLUMN_NAME = 'oss_region');
+SET @ddl := IF(@col_exists = 0, 'ALTER TABLE `sys_storage_config` ADD COLUMN `oss_region` varchar(64) NOT NULL DEFAULT '''' COMMENT ''OSS Region'' AFTER `oss_private_custom_domain`', 'SELECT 1');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @col_exists := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'sys_storage_config' AND COLUMN_NAME = 'oss_signature_version');
+SET @ddl := IF(@col_exists = 0, 'ALTER TABLE `sys_storage_config` ADD COLUMN `oss_signature_version` varchar(8) NOT NULL DEFAULT ''v1'' COMMENT ''OSS 签名版本(v1/v4)'' AFTER `oss_region`', 'SELECT 1');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+-- ======================================================================
+
+-- ======================================================================
+-- 增量段 sys_site_config 补 SEO 主动推送字段(2026-12-17)
+-- 原文见 docs/sql/site_config_seo_20261217.sql;幂等(先查 information_schema)。
+-- ======================================================================
+SET @col_exists := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'sys_site_config' AND COLUMN_NAME = 'seo_site');
+SET @ddl := IF(@col_exists = 0, 'ALTER TABLE `sys_site_config` ADD COLUMN `seo_site` varchar(255) NOT NULL DEFAULT '''' COMMENT ''SEO推送站点根地址(URL前缀+域名白名单)''', 'SELECT 1');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @col_exists := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'sys_site_config' AND COLUMN_NAME = 'seo_baidu_token');
+SET @ddl := IF(@col_exists = 0, 'ALTER TABLE `sys_site_config` ADD COLUMN `seo_baidu_token` varchar(255) NOT NULL DEFAULT '''' COMMENT ''百度主动推送token''', 'SELECT 1');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @col_exists := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'sys_site_config' AND COLUMN_NAME = 'seo_indexnow_key');
+SET @ddl := IF(@col_exists = 0, 'ALTER TABLE `sys_site_config` ADD COLUMN `seo_indexnow_key` varchar(255) NOT NULL DEFAULT '''' COMMENT ''IndexNow密钥''', 'SELECT 1');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @col_exists := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'sys_site_config' AND COLUMN_NAME = 'seo_daily_quota');
+SET @ddl := IF(@col_exists = 0, 'ALTER TABLE `sys_site_config` ADD COLUMN `seo_daily_quota` int NOT NULL DEFAULT 10 COMMENT ''每日百度推送上限''', 'SELECT 1');
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+-- ======================================================================
+
+-- ======================================================================
+-- 增量段 字典项多语言表 + 存量 en-US 种子(2026-12-17)
+-- 原文见 docs/sql/dict_i18n.sql;幂等(CREATE TABLE IF NOT EXISTS + ON DUPLICATE KEY)。
+-- 按 (dict_id, value, lang) 挂接:字典项编辑先删后建,ID 会变,value 才稳定;缺失语言回落中文 label。
+-- ======================================================================
+
+CREATE TABLE IF NOT EXISTS `sys_dict_item_i18n` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `dict_id` bigint unsigned NOT NULL COMMENT '所属字典ID',
+  `value` varchar(128) NOT NULL COMMENT '字典项存储值',
+  `lang` varchar(16) NOT NULL COMMENT '语言码(BCP-47)',
+  `label` varchar(128) NOT NULL COMMENT '该语言显示文本',
+  `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
+  `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
+  `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `idx_dict_item_i18n_key` (`dict_id`,`value`,`lang`),
+  KEY `idx_sys_dict_item_i18n_created_at` (`created_at`),
+  KEY `idx_sys_dict_item_i18n_deleted_at` (`deleted_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='字典项多语言文本';
+
+INSERT INTO `sys_dict_item_i18n` (`dict_id`, `value`, `lang`, `label`) VALUES (3, 'A', 'en-US', 'Key'), (3, 'B', 'en-US', 'Standard'), (3, 'C', 'en-US', 'Low Value'), (4, '1', 'en-US', 'Direct Outreach'), (4, '2', 'en-US', 'Referral'), (4, '3', 'en-US', 'Marketing Campaign'), (4, '4', 'en-US', 'Online Promotion'), (4, '5', 'en-US', 'Store'), (4, '99', 'en-US', 'Other'), (5, 'IT', 'en-US', 'IT / Internet'), (5, 'FIN', 'en-US', 'Finance'), (5, 'MFG', 'en-US', 'Manufacturing'), (5, 'EDU', 'en-US', 'Education'), (5, 'MED', 'en-US', 'Healthcare'), (5, 'RTL', 'en-US', 'Retail'), (5, 'OTHER', 'en-US', 'Other'), (6, 'PROSPECTING', 'en-US', 'Prospecting'), (6, 'ANALYSIS', 'en-US', 'Needs Analysis'), (6, 'PROPOSAL', 'en-US', 'Proposal'), (6, 'NEGOTIATION', 'en-US', 'Negotiation'), (6, 'WON', 'en-US', 'Won'), (6, 'LOST', 'en-US', 'Lost'), (7, 'DRAFT', 'en-US', 'Draft'), (7, 'APPROVAL', 'en-US', 'In Approval'), (7, 'SIGNED', 'en-US', 'Signed'), (7, 'EXECUTING', 'en-US', 'Executing'), (7, 'COMPLETED', 'en-US', 'Completed'), (7, 'TERMINATED', 'en-US', 'Terminated'), (8, 'TRANSFER', 'en-US', 'Bank Transfer'), (8, 'CASH', 'en-US', 'Cash'), (8, 'CHECK', 'en-US', 'Cheque'), (8, 'OTHER', 'en-US', 'Other'), (12, 'WECHAT', 'en-US', 'WeChat'), (12, 'PHONE', 'en-US', 'Phone'), (12, 'VISIT', 'en-US', 'Visit'), (12, 'EMAIL', 'en-US', 'Email'), (12, 'OTHER', 'en-US', 'Other'), (25, '1', 'en-US', 'Direct Outreach'), (25, '2', 'en-US', 'Referral'), (25, '3', 'en-US', 'Marketing Campaign'), (25, '4', 'en-US', 'Online Promotion'), (25, '5', 'en-US', 'Douyin Ad'), (25, '99', 'en-US', 'Other'), (26, 'A', 'en-US', 'High'), (26, 'B', 'en-US', 'Medium'), (26, 'C', 'en-US', 'Low'), (28, 'TRAVEL', 'en-US', 'Travel'), (28, 'OFFICE', 'en-US', 'Office'), (28, 'HOSPITALITY', 'en-US', 'Hospitality'), (28, 'TRANSPORT', 'en-US', 'Transport'), (28, 'COMMUNICATION', 'en-US', 'Communication'), (28, 'OTHER', 'en-US', 'Other'), (29, 'PERSONAL', 'en-US', 'Personal Leave'), (29, 'SICK', 'en-US', 'Sick Leave'), (29, 'ANNUAL', 'en-US', 'Annual Leave'), (29, 'MARRIAGE', 'en-US', 'Marriage Leave'), (29, 'MATERNITY', 'en-US', 'Maternity Leave'), (29, 'OTHER', 'en-US', 'Other'), (39, 'PRICE', 'en-US', 'Price / Budget Mismatch'), (39, 'FEATURE', 'en-US', 'Missing Features'), (39, 'BUDGET', 'en-US', 'No Budget'), (39, 'COMPETITOR', 'en-US', 'Chose Competitor'), (39, 'NO_DECISION', 'en-US', 'No Decision Maker'), (39, 'TIMING', 'en-US', 'Bad Timing'), (39, 'OTHER', 'en-US', 'Other')
+ON DUPLICATE KEY UPDATE `label` = VALUES(`label`);
+-- ======================================================================
+
+-- ======================================================================
+-- 增量段 币种与汇率表 + 种子 + 菜单/API 登记(2026-12-17,多币种 P3)
+-- 原文见 docs/sql/currency.sql;幂等(CREATE TABLE IF NOT EXISTS + ON DUPLICATE KEY)。
+-- 系统以基准币种(is_base=1,恒 CNY)记账;展示层按用户显示币种换算。
+-- ======================================================================
+
+CREATE TABLE IF NOT EXISTS `sys_currency` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `code` varchar(8) NOT NULL COMMENT '币种代码(ISO 4217)',
+  `name` varchar(64) NOT NULL COMMENT '币种名称',
+  `symbol` varchar(8) DEFAULT NULL COMMENT '符号',
+  `rate_to_base` decimal(18,8) NOT NULL DEFAULT '1.00000000' COMMENT '对基准币种换算率(1 该币 = rate 基准币)',
+  `is_base` tinyint DEFAULT '0' COMMENT '是否基准币种 1-是',
+  `sort` bigint DEFAULT '0' COMMENT '排序号',
+  `status` tinyint DEFAULT '1' COMMENT '1-启用 0-停用',
+  `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
+  `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
+  `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `idx_sys_currency_code` (`code`),
+  KEY `idx_sys_currency_deleted_at` (`deleted_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='币种与汇率';
+
+INSERT INTO `sys_currency` (`id`, `code`, `name`, `symbol`, `rate_to_base`, `is_base`, `sort`, `status`) VALUES
+(1, 'CNY', '人民币', '¥', 1.00000000, 1, 1, 1),
+(2, 'USD', '美元', '$', 7.20000000, 0, 2, 1),
+(3, 'EUR', '欧元', '€', 7.80000000, 0, 3, 1),
+(4, 'JPY', '日元', '¥', 0.04800000, 0, 4, 1),
+(5, 'HKD', '港币', 'HK$', 0.92000000, 0, 5, 1),
+(6, 'GBP', '英镑', '£', 9.10000000, 0, 6, 1)
+ON DUPLICATE KEY UPDATE `code` = VALUES(`code`);
+
+INSERT INTO `sys_api` (`path`, `method`, `group`, `description`) VALUES ('/system/currencies', 'GET', '币种与汇率', '币种列表'), ('/system/currencies/enabled', 'GET', '币种与汇率', '启用币种(换算)'), ('/system/currencies', 'POST', '币种与汇率', '新增币种'), ('/system/currencies/:id', 'PUT', '币种与汇率', '更新币种'), ('/system/currencies/:id', 'DELETE', '币种与汇率', '删除币种');
+
+INSERT INTO `sys_menu` (`id`, `parent_id`, `name`, `path`, `component`, `icon`, `sort`, `type`, `permission`, `visible`, `status`) VALUES (2150, 876, '币种与汇率', '/system/currency', 'system/currency/index', 'MoneyCollect', 7, 1, 'system:currency:list', 1, 1), (2151, 2150, '新增币种', '', '', '', 1, 2, 'system:currency:add', 1, 1), (2152, 2150, '编辑币种', '', '', '', 2, 2, 'system:currency:edit', 1, 1), (2153, 2150, '删除币种', '', '', '', 3, 2, 'system:currency:delete', 1, 1);
+
+INSERT INTO `sys_menu_api` (`sys_menu_id`, `sys_api_id`) SELECT 2150, id FROM `sys_api` WHERE `group`='币种与汇率' AND method='GET';
+INSERT INTO `sys_menu_api` (`sys_menu_id`, `sys_api_id`) SELECT 2151, id FROM `sys_api` WHERE `group`='币种与汇率' AND method='POST';
+INSERT INTO `sys_menu_api` (`sys_menu_id`, `sys_api_id`) SELECT 2152, id FROM `sys_api` WHERE `group`='币种与汇率' AND method='PUT';
+INSERT INTO `sys_menu_api` (`sys_menu_id`, `sys_api_id`) SELECT 2153, id FROM `sys_api` WHERE `group`='币种与汇率' AND method='DELETE';
+-- ======================================================================
+-- =============================================================
+-- menu_i18n.sql — 菜单名称多语言文本(sys_menu_i18n)
+-- 用途:侧栏/面包屑/Tab/菜单管理页的菜单名称界面可填多语言覆盖,
+--       按 (menu_id, lang) 挂接;缺失语言回落 sys_menu.name(中文)。
+-- 执行方式:手动执行(可重复执行,幂等);已同步进 qztgo.sql 基线尾部。
+-- ID 分配区间:自增,无固定区间。
+-- =============================================================
+
+CREATE TABLE IF NOT EXISTS `sys_menu_i18n` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `menu_id` bigint unsigned NOT NULL COMMENT '菜单ID',
+  `lang` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '语言码(BCP-47)',
+  `name` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '该语言菜单名称',
+  `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
+  `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
+  `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `idx_menu_i18n_key` (`menu_id`,`lang`),
+  KEY `idx_sys_menu_i18n_created_at` (`created_at`),
+  KEY `idx_sys_menu_i18n_deleted_at` (`deleted_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='菜单名称多语言文本';
+
+-- 存量菜单(目录+页面,type<=1)en-US 名称
+INSERT INTO `sys_menu_i18n` (`menu_id`, `lang`, `name`) VALUES
+(1, 'en-US', 'System'),
+(2, 'en-US', 'Users'),
+(3, 'en-US', 'Roles'),
+(4, 'en-US', 'Menus'),
+(5, 'en-US', 'System Config'),
+(6, 'en-US', 'Operation Logs'),
+(7, 'en-US', 'Dictionaries'),
+(73, 'en-US', 'CRM'),
+(74, 'en-US', 'Customers'),
+(81, 'en-US', 'Follow-up Plans'),
+(85, 'en-US', 'Opportunities'),
+(89, 'en-US', 'Contracts'),
+(96, 'en-US', 'Products'),
+(100, 'en-US', 'Public Pool'),
+(105, 'en-US', 'Custom Fields'),
+(109, 'en-US', 'Stage Settings'),
+(111, 'en-US', 'Website Content'),
+(112, 'en-US', 'Articles'),
+(116, 'en-US', 'Categories'),
+(120, 'en-US', 'Pages'),
+(124, 'en-US', 'Tags'),
+(128, 'en-US', 'Customers'),
+(129, 'en-US', 'Opportunities'),
+(130, 'en-US', 'Settings'),
+(131, 'en-US', 'Approvals'),
+(132, 'en-US', 'My To-dos'),
+(135, 'en-US', 'Completed'),
+(136, 'en-US', 'Submitted by Me'),
+(138, 'en-US', 'Workflows'),
+(142, 'en-US', 'Enterprise Apps'),
+(143, 'en-US', 'Messages'),
+(146, 'en-US', 'Announcements'),
+(151, 'en-US', 'Scheduled Jobs'),
+(156, 'en-US', 'Job Logs'),
+(157, 'en-US', 'HR'),
+(158, 'en-US', 'Departments'),
+(162, 'en-US', 'Positions'),
+(166, 'en-US', 'Employees'),
+(170, 'en-US', 'Inventory'),
+(171, 'en-US', 'Purchasing'),
+(172, 'en-US', 'Sales'),
+(173, 'en-US', 'Inventory'),
+(174, 'en-US', 'Settings'),
+(175, 'en-US', 'Purchase Orders'),
+(180, 'en-US', 'Purchase Returns'),
+(183, 'en-US', 'Sales Orders'),
+(188, 'en-US', 'Sales Returns'),
+(191, 'en-US', 'Stock Balance'),
+(192, 'en-US', 'Stock Movements'),
+(193, 'en-US', 'Other Stock Orders'),
+(195, 'en-US', 'Suppliers'),
+(199, 'en-US', 'Warehouses'),
+(203, 'en-US', 'Reports'),
+(204, 'en-US', 'Third-party Apps'),
+(212, 'en-US', 'Website Settings'),
+(300, 'en-US', 'Finance'),
+(310, 'en-US', 'Chart of Accounts'),
+(311, 'en-US', 'Vouchers'),
+(312, 'en-US', 'Invoices'),
+(313, 'en-US', 'Financial Reports'),
+(314, 'en-US', 'Receivables & Payables'),
+(350, 'en-US', 'Leads'),
+(351, 'en-US', 'Leads'),
+(352, 'en-US', 'Lead Pool'),
+(542, 'en-US', 'Contract Templates'),
+(600, 'en-US', 'Analytics'),
+(601, 'en-US', 'Customer Analytics'),
+(602, 'en-US', 'HR Analytics'),
+(603, 'en-US', 'Finance Analytics'),
+(604, 'en-US', 'Inventory Analytics'),
+(630, 'en-US', 'Contacts'),
+(640, 'en-US', 'Login Logs'),
+(641, 'en-US', 'Data Reset'),
+(642, 'en-US', 'Numbering'),
+(700, 'en-US', 'CRM Settings'),
+(720, 'en-US', 'Cloud Drive'),
+(721, 'en-US', 'Files'),
+(740, 'en-US', 'Knowledge Base'),
+(741, 'en-US', 'Documents'),
+(745, 'en-US', 'Categories'),
+(800, 'en-US', 'Office'),
+(801, 'en-US', 'Expenses'),
+(810, 'en-US', 'Business Trips'),
+(820, 'en-US', 'Loans'),
+(830, 'en-US', 'Work Logs'),
+(835, 'en-US', 'Schedule'),
+(840, 'en-US', 'Meeting Rooms'),
+(845, 'en-US', 'Meeting Booking'),
+(850, 'en-US', 'Leave'),
+(860, 'en-US', 'Form Templates'),
+(865, 'en-US', 'Form Submissions'),
+(870, 'en-US', 'Requests'),
+(871, 'en-US', 'Daily Office'),
+(872, 'en-US', 'Administration'),
+(873, 'en-US', 'Organization'),
+(874, 'en-US', 'Attendance & Performance'),
+(875, 'en-US', 'Access Control'),
+(876, 'en-US', 'System Settings'),
+(877, 'en-US', 'Logs & Audit'),
+(878, 'en-US', 'Operations'),
+(879, 'en-US', 'Smart Assistant'),
+(880, 'en-US', 'Attendance'),
+(881, 'en-US', 'Recruitment'),
+(900, 'en-US', 'Projects'),
+(901, 'en-US', 'Project List'),
+(920, 'en-US', 'Tickets'),
+(930, 'en-US', 'Performance'),
+(940, 'en-US', 'Fixed Assets'),
+(960, 'en-US', 'Homepage Config'),
+(964, 'en-US', 'Customer Pool'),
+(965, 'en-US', 'Lead Pool'),
+(980, 'en-US', 'AI Marketing'),
+(981, 'en-US', 'Channel Accounts'),
+(982, 'en-US', 'Sync Logs'),
+(2150, 'en-US', 'Currencies'),
+(2200, 'en-US', 'Traffic Stats'),
+(2210, 'en-US', 'Content Marketing (GEO)'),
+(2242, 'en-US', 'Stocktake'),
+(2247, 'en-US', 'Stock Transfer'),
+(2252, 'en-US', 'Shifts'),
+(2256, 'en-US', 'Payroll Settings'),
+(2280, 'en-US', 'Integrations'),
+(2281, 'en-US', 'Webhook Subscriptions'),
+(2282, 'en-US', 'Delivery Logs'),
+(2300, 'en-US', 'Vehicles'),
+(2301, 'en-US', 'Seals'),
+(2316, 'en-US', 'AI Assistant'),
+(2317, 'en-US', 'AI Chat'),
+(2320, 'en-US', 'Automation'),
+(2321, 'en-US', 'Workflow Definitions'),
+(2322, 'en-US', 'Run History'),
+(2353, 'en-US', 'File Storage'),
+(2358, 'en-US', 'Contract Stats'),
+(2359, 'en-US', 'AI Models'),
+(2369, 'en-US', 'Asset Stocktake'),
+(2381, 'en-US', 'IM'),
+(2390, 'en-US', 'WeChat MP'),
+(2391, 'en-US', 'Article Studio'),
+(2397, 'en-US', 'Menu Settings'),
+(2400, 'en-US', 'Accounts'),
+(2410, 'en-US', 'Customer Value'),
+(2411, 'en-US', 'Form Channels'),
+(2412, 'en-US', 'Lead Pool'),
+(2413, 'en-US', 'AI Assistant'),
+(2414, 'en-US', 'AI Assistant Settings'),
+(2416, 'en-US', 'WeCom Customers'),
+(2417, 'en-US', 'Security & Watermark'),
+(2419, 'en-US', 'Draft Library'),
+(2420, 'en-US', 'AI Marketing Workspace'),
+(2421, 'en-US', 'Prompt Library'),
+(2422, 'en-US', 'Platforms'),
+(2423, 'en-US', 'Topic Pool'),
+(2424, 'en-US', 'Sources')
+ON DUPLICATE KEY UPDATE `name` = VALUES(`name`);
+-- =============================================================
+-- dict_name_i18n.sql — 字典名称多语言文本(sys_dict_i18n)
+-- 用途:字典名称的界面可填多语言覆盖,按 (dict_id, lang) 挂接;
+--       缺失语言回落 sys_dict.name(中文)。字典项文本见 dict_i18n.sql。
+-- 执行方式:手动执行(可重复执行,幂等);已同步进 qztgo.sql 基线尾部。
+-- ID 分配区间:自增,无固定区间。
+-- =============================================================
+
+CREATE TABLE IF NOT EXISTS `sys_dict_i18n` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `dict_id` bigint unsigned NOT NULL COMMENT '字典ID',
+  `lang` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '语言码(BCP-47)',
+  `name` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '该语言字典名称',
+  `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
+  `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
+  `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `idx_dict_i18n_key` (`dict_id`,`lang`),
+  KEY `idx_sys_dict_i18n_created_at` (`created_at`),
+  KEY `idx_sys_dict_i18n_deleted_at` (`deleted_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='字典名称多语言文本';
+
+-- 存量字典 en-US 名称
+INSERT INTO `sys_dict_i18n` (`dict_id`, `lang`, `name`) VALUES
+(1, 'en-US', 'Customer Status'),
+(2, 'en-US', 'Common Status'),
+(3, 'en-US', 'Customer Level'),
+(4, 'en-US', 'Customer Source'),
+(5, 'en-US', 'Industry'),
+(6, 'en-US', 'Opportunity Stage'),
+(7, 'en-US', 'Contract Stage'),
+(8, 'en-US', 'Payment Method'),
+(9, 'en-US', 'Product Category'),
+(10, 'en-US', 'Product Status'),
+(12, 'en-US', 'Follow-up Type'),
+(13, 'en-US', 'Customer Pool Reason'),
+(14, 'en-US', 'Employee Status'),
+(15, 'en-US', 'Gender'),
+(16, 'en-US', 'Change Type'),
+(17, 'en-US', 'PSI Common Status'),
+(18, 'en-US', 'Purchase Order Status'),
+(19, 'en-US', 'Sales Order Status'),
+(20, 'en-US', 'Return Status'),
+(21, 'en-US', 'Stock Movement Type'),
+(22, 'en-US', 'Other Inbound Type'),
+(23, 'en-US', 'Other Outbound Type'),
+(24, 'en-US', 'Lead Status'),
+(25, 'en-US', 'Lead Source'),
+(26, 'en-US', 'Lead Level'),
+(27, 'en-US', 'Lead Pool Reason'),
+(28, 'en-US', 'Expense Type'),
+(29, 'en-US', 'Leave Type'),
+(30, 'en-US', 'Log Type'),
+(31, 'en-US', 'Schedule Type'),
+(32, 'en-US', 'Schedule Reminder'),
+(33, 'en-US', 'Schedule Status'),
+(34, 'en-US', 'Meeting Room Status'),
+(39, 'en-US', 'Opportunity Lost Reason')
+ON DUPLICATE KEY UPDATE `name` = VALUES(`name`);

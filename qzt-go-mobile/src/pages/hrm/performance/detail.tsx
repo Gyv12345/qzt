@@ -5,6 +5,7 @@ import { getPerformance, reviewPerformance, selfReviewPerformance } from '../../
 import type { HrmPerformance, HrmPerfItem } from '../../../types/hrm'
 import { PERF_STATUS } from '../../../types/hrm'
 import FormSheet from '../../../components/FormSheet'
+import { formatDateOnly } from '../../../utils/datetime'
 
 const GRADE_OPTIONS = [
   { label: 'A', value: 'A' },
@@ -57,7 +58,7 @@ export default function PerformanceDetail() {
               <div>被考核人:{perf.employee_name}</div>
               <div>周期:{perf.period || '-'}</div>
               <div>状态:<Tag color={PERF_STATUS[perf.status]?.color} fill="outline">{PERF_STATUS[perf.status]?.text}</Tag></div>
-              <div>时间:{perf.start_date?.slice(0, 10)} ~ {perf.end_date?.slice(0, 10)}</div>
+              <div>时间:{formatDateOnly(perf.start_date)} ~ {formatDateOnly(perf.end_date)}</div>
             </div>
           </Card>
 

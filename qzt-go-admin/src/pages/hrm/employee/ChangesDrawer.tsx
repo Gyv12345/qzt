@@ -1,12 +1,7 @@
 import { Drawer, Space, Spin, Tag, Timeline } from 'antd'
-import dayjs from 'dayjs'
+import { useTranslation } from 'react-i18next'
 import type { HrmEmployee, HrmEmployeeChange } from '../../../types/hrm'
-
-const changeTypeMap: Record<string, { color: string; text: string }> = {
-  HIRE: { color: 'green', text: '入职' },
-  TRANSFER: { color: 'blue', text: '调动' },
-  RESIGN: { color: 'red', text: '离职' },
-}
+import { formatDateTime } from '../../../utils/datetime'
 
 interface ChangesDrawerProps {
   open: boolean
@@ -28,9 +23,15 @@ export default function ChangesDrawer({
   positionName,
   onClose,
 }: ChangesDrawerProps) {
+  const { t } = useTranslation('hrm')
+  const changeTypeMap: Record<string, { color: string; text: string }> = {
+    HIRE: { color: 'green', text: t('employee.chHire') },
+    TRANSFER: { color: 'blue', text: t('employee.chTransfer') },
+    RESIGN: { color: 'red', text: t('employee.chResign') },
+  }
   return (
     <Drawer
-      title={employee ? `${employee.name} 的变更履历` : '变更履历'}
+      title={employee ? t('employee.changesTitleWithName', { name: employee.name }) : t('employee.changesTitle')}
       open={open}
       onClose={onClose}
       width={480}
@@ -47,27 +48,27 @@ export default function ChangesDrawer({
                     <Space size={8}>
                       <Tag color={type?.color}>{type?.text ?? c.change_type}</Tag>
                       <span style={{ color: 'var(--ant-color-text-tertiary)', fontSize: 12 }}>
-                        {dayjs(c.created_at).format('YYYY-MM-DD HH:mm')}
+                        {formatDateTime(c.created_at)}
                       </span>
                     </Space>
                     {(c.from_department_id || c.to_department_id) && (
                       <div style={{ marginTop: 4 }}>
-                        部门:{deptName(c.from_department_id)} → {deptName(c.to_department_id)}
+                        {t('employee.chDept', { from: deptName(c.from_department_id), to: deptName(c.to_department_id) })}
                       </div>
                     )}
                     {(c.from_position_id || c.to_position_id) && (
                       <div style={{ marginTop: 4 }}>
-                        岗位:{positionName(c.from_position_id)} → {positionName(c.to_position_id)}
+                        {t('employee.chPos', { from: positionName(c.from_position_id), to: positionName(c.to_position_id) })}
                       </div>
                     )}
-                    {c.reason && <div style={{ marginTop: 4 }}>原因:{c.reason}</div>}
+                    {c.reason && <div style={{ marginTop: 4 }}>{t('employee.chReason', { reason: c.reason })}</div>}
                   </div>
                 ),
               }
             })}
           />
         ) : (
-          !loading && <div style={{ color: 'var(--ant-color-text-tertiary)' }}>暂无变更履历</div>
+          !loading && <div style={{ color: 'var(--ant-color-text-tertiary)' }}>{t('employee.noChanges')}</div>
         )}
       </Spin>
     </Drawer>

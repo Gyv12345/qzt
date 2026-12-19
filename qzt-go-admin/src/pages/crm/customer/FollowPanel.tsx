@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { App, Button, Input, Modal, Select, Space, Tag, Timeline } from 'antd'
 import { EditOutlined, RobotOutlined, SendOutlined } from '@ant-design/icons'
+import { useTranslation } from 'react-i18next'
 import dayjs from 'dayjs'
 import { DictTag } from '../../../components/DictSelect'
 import { runAiFollowupExtract } from '../../../services/ai'
@@ -12,11 +13,11 @@ import FollowDraftModal from './FollowDraftModal'
 import type { CrmFollowRecord } from '../../../types/crm'
 
 const FOLLOW_TYPE_OPTIONS = [
-  { label: '微信', value: 'WECHAT' },
-  { label: '电话', value: 'PHONE' },
-  { label: '拜访', value: 'VISIT' },
-  { label: '邮件', value: 'EMAIL' },
-  { label: '其他', value: 'OTHER' },
+  { labelKey: 'customer.follow.type.wechat', value: 'WECHAT' },
+  { labelKey: 'customer.follow.type.phone', value: 'PHONE' },
+  { labelKey: 'customer.follow.type.visit', value: 'VISIT' },
+  { labelKey: 'customer.follow.type.email', value: 'EMAIL' },
+  { labelKey: 'customer.follow.type.other', value: 'OTHER' },
 ]
 
 interface FollowPanelProps {
@@ -49,9 +50,11 @@ function SignalGroup({ label, color, items }: { label: string; color: string; it
  * 「AI 解析」把粘贴的沟通原文提取成结构化信号+跟进草稿,人确认后回填表单(AI 不直接写入)。
  */
 export default function FollowPanel({ customerId, leadId, opportunityId }: FollowPanelProps) {
+  const { t } = useTranslation('crmCustomer')
   const { message } = App.useApp()
   const nickname = useUserStore((s) => s.nickname)
   const aiEnabled = useAiEnabled()
+  const followTypeOptions = FOLLOW_TYPE_OPTIONS.map((o) => ({ label: t(o.labelKey), value: o.value }))
   const [records, setRecords] = useState<CrmFollowRecord[]>([])
   const [content, setContent] = useState('')
   const [followType, setFollowType] = useState('WECHAT')
@@ -81,7 +84,7 @@ export default function FollowPanel({ customerId, leadId, opportunityId }: Follo
 
   const handleSubmit = async () => {
     if (!content.trim()) {
-      message.warning('请输入跟进内容')
+      message.warning(t('customer.follow.warningEmpty'))
       return
     }
     setSubmitting(true)
@@ -96,7 +99,7 @@ export default function FollowPanel({ customerId, leadId, opportunityId }: Follo
             ? { lead_id: leadId }
             : { customer_id: customerId }),
       })
-      message.success('跟进记录已添加')
+      message.success(t('customer.follow.added'))
       setContent('')
       load()
     } finally {
@@ -107,7 +110,7 @@ export default function FollowPanel({ customerId, leadId, opportunityId }: Follo
   // AI 解析:原文 → 结构化信号 + 跟进草稿(只生成不写入)
   const runExtract = async () => {
     if (!rawText.trim()) {
-      message.warning('请先粘贴沟通原文')
+      message.warning(t('customer.follow.warningPaste'))
       return
     }
     setAiLoading(true)
@@ -121,7 +124,7 @@ export default function FollowPanel({ customerId, leadId, opportunityId }: Follo
       const res = await runAiFollowupExtract(payload)
       setAiResult(res)
     } catch (e) {
-      const msg = (e as { msg?: string })?.msg || 'AI 解析失败,请稍后重试'
+      const msg = (e as { msg?: string })?.msg || t('customer.follow.aiFailed')
       message.error(msg)
     } finally {
       setAiLoading(false)
@@ -143,7 +146,7 @@ export default function FollowPanel({ customerId, leadId, opportunityId }: Follo
     setAiOpen(false)
     setAiResult(null)
     setRawText('')
-    message.success('已填入跟进表单,请核对后提交')
+    message.success(t('customer.follow.filled'))
   }
 
   return (
@@ -162,7 +165,7 @@ export default function FollowPanel({ customerId, leadId, opportunityId }: Follo
           <Select
             value={followType}
             onChange={setFollowType}
-            options={FOLLOW_TYPE_OPTIONS}
+            options={followTypeOptions}
             style={{ width: 110, flexShrink: 0 }}
             size="large"
           />
@@ -170,7 +173,7 @@ export default function FollowPanel({ customerId, leadId, opportunityId }: Follo
             <Input.TextArea
               value={content}
               onChange={(e) => setContent(e.target.value)}
-              placeholder="记录本次跟进要点..."
+              placeholder={t('customer.follow.placeholder')}
               autoSize={{ minRows: 3, maxRows: 6 }}
               onPressEnter={(e) => {
                 if (e.ctrlKey || e.metaKey) handleSubmit()
@@ -192,16 +195,16 @@ export default function FollowPanel({ customerId, leadId, opportunityId }: Follo
                     setAiOpen(true)
                   }}
                 >
-                  AI 解析
+                  {t('customer.follow.aiParse')}
                 </Button>
                 {(customerId || leadId) && (
                   <Button size="small" icon={<EditOutlined />} onClick={() => setDraftOpen(true)}>
-                    AI 草稿
+                    {t('customer.follow.aiDraft')}
                   </Button>
                 )}
               </>
             )}
-            <span style={{ fontSize: 12, color: 'var(--ant-color-text-tertiary)' }}>Ctrl+Enter 快捷提交</span>
+            <span style={{ fontSize: 12, color: 'var(--ant-color-text-tertiary)' }}>{t('customer.follow.shortcut')}</span>
           </Space>
           <Button
             type="primary"
@@ -211,7 +214,7 @@ export default function FollowPanel({ customerId, leadId, opportunityId }: Follo
             disabled={!content.trim()}
             size="middle"
           >
-            提交跟进
+            {t('customer.follow.submit')}
           </Button>
         </div>
       </div>
@@ -237,7 +240,7 @@ export default function FollowPanel({ customerId, leadId, opportunityId }: Follo
           }))}
         />
       ) : (
-        <div style={{ color: 'var(--ant-color-text-tertiary)', textAlign: 'center', padding: 32 }}>暂无跟进记录</div>
+        <div style={{ color: 'var(--ant-color-text-tertiary)', textAlign: 'center', padding: 32 }}>{t('customer.follow.empty')}</div>
       )}
 
       {/* AI 草稿弹窗:选模板+语气 → 生成一条发给对方的跟进消息 → 填入表单 */}
@@ -259,7 +262,7 @@ export default function FollowPanel({ customerId, leadId, opportunityId }: Follo
         title={
           <Space>
             <RobotOutlined style={{ color: '#722ed1' }} />
-            AI 解析沟通原文
+            {t('customer.follow.ai.title')}
           </Space>
         }
         open={aiOpen}
@@ -268,27 +271,27 @@ export default function FollowPanel({ customerId, leadId, opportunityId }: Follo
         footer={
           aiResult
             ? [
-                <Button key="rerun" onClick={runExtract} loading={aiLoading}>重新解析</Button>,
-                <Button key="apply" type="primary" onClick={applyResult}>填入跟进表单</Button>,
+                <Button key="rerun" onClick={runExtract} loading={aiLoading}>{t('customer.follow.ai.rerun')}</Button>,
+                <Button key="apply" type="primary" onClick={applyResult}>{t('customer.follow.ai.apply')}</Button>,
               ]
             : [
-                <Button key="cancel" onClick={() => setAiOpen(false)}>取消</Button>,
-                <Button key="run" type="primary" loading={aiLoading} onClick={runExtract}>开始解析</Button>,
+                <Button key="cancel" onClick={() => setAiOpen(false)}>{t('common.cancel')}</Button>,
+                <Button key="run" type="primary" loading={aiLoading} onClick={runExtract}>{t('customer.follow.ai.start')}</Button>,
               ]
         }
         destroyOnHidden
       >
         <div style={{ fontSize: 12, color: 'var(--ant-color-text-secondary)', marginBottom: 8 }}>
-          粘贴通话转写、微信聊天记录或会议纪要,AI 提取承诺/风险/下一步并起草跟进文本;结果由你核对修改后才填入表单,AI 不会直接写入跟进记录。
+          {t('customer.follow.ai.desc')}
         </div>
         <Input.TextArea
           value={rawText}
           onChange={(e) => setRawText(e.target.value)}
           disabled={aiLoading}
-          placeholder="粘贴沟通原文……"
+          placeholder={t('customer.follow.ai.rawPlaceholder')}
           autoSize={{ minRows: 6, maxRows: 12 }}
         />
-        {aiLoading && <div style={{ marginTop: 12, color: 'var(--ant-color-text-tertiary)', fontSize: 13 }}>AI 解析中,约需十几秒……</div>}
+        {aiLoading && <div style={{ marginTop: 12, color: 'var(--ant-color-text-tertiary)', fontSize: 13 }}>{t('customer.follow.ai.running')}</div>}
         {aiResult && !aiLoading && (
           <div
             style={{
@@ -300,12 +303,12 @@ export default function FollowPanel({ customerId, leadId, opportunityId }: Follo
             }}
           >
             <div style={{ marginBottom: 8 }}>
-              <Tag color="geekblue">建议类型:{FOLLOW_TYPE_OPTIONS.find((o) => o.value === aiResult.suggested_type)?.label ?? aiResult.suggested_type}</Tag>
+              <Tag color="geekblue">{t('customer.follow.ai.suggestedType', { type: followTypeOptions.find((o) => o.value === aiResult.suggested_type)?.label ?? aiResult.suggested_type })}</Tag>
             </div>
             <div style={{ fontSize: 13, lineHeight: 1.8, whiteSpace: 'pre-wrap', marginBottom: 8 }}>{aiResult.summary}</div>
-            <SignalGroup label="承诺" color="green" items={aiResult.signals.commitments} />
-            <SignalGroup label="风险" color="red" items={aiResult.signals.risks} />
-            <SignalGroup label="下一步" color="gold" items={aiResult.signals.next_opportunities} />
+            <SignalGroup label={t('customer.follow.ai.signal.commitment')} color="green" items={aiResult.signals.commitments} />
+            <SignalGroup label={t('customer.follow.ai.signal.risk')} color="red" items={aiResult.signals.risks} />
+            <SignalGroup label={t('customer.follow.ai.signal.next')} color="gold" items={aiResult.signals.next_opportunities} />
           </div>
         )}
       </Modal>

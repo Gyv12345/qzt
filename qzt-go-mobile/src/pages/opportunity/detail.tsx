@@ -14,6 +14,7 @@ import { useAuthStore } from '../../stores/auth'
 import OpportunityFormSheet from '../../components/OpportunityFormSheet'
 import FormSheet, { type FormField } from '../../components/FormSheet'
 import { money } from '../../utils/money'
+import { formatDateOnly, formatDateTime } from '../../utils/datetime'
 
 // 本地兜底阶段映射(stage-config 拉取失败时用)
 const STAGE_TEXT: Record<string, string> = {
@@ -33,7 +34,7 @@ const STAGE_COLOR: Record<string, string> = {
   LOST: 'danger',
 }
 
-const formatTime = (value?: string | null) => (value ? value.replace('T', ' ').slice(0, 16) : '未记录')
+const formatTime = (value?: string | null) => (value ? formatDateTime(value) : '未记录')
 
 interface DictOption {
   label: string
@@ -243,7 +244,7 @@ export default function OpportunityDetail() {
         <div style={{ display: 'flex', padding: '14px 0', borderBottom: '1px solid var(--divider)' }}>
           <span style={{ width: 90, color: 'var(--text-tertiary)', fontSize: 14, flexShrink: 0 }}>预计成交</span>
           <span style={{ flex: 1, fontSize: 14 }}>
-            {data.expected_close_date ? data.expected_close_date.slice(0, 10) : '—'}
+            {formatDateOnly(data.expected_close_date)}
           </span>
         </div>
         <div style={{ display: 'flex', padding: '14px 0', borderBottom: '1px solid var(--divider)' }}>

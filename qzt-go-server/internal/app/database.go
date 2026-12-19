@@ -6,23 +6,30 @@ import (
 	"fmt"
 	"net/url"
 	"runtime"
+	"strings"
 	"time"
 
 	mysqlDriver "github.com/go-sql-driver/mysql"
 	"gorm.io/driver/mysql"
+	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 	"gorm.io/plugin/dbresolver"
 
 	"qzt-go-server/config"
+	"qzt-go-server/internal/pkg/dialect"
 )
 
 // DB 全局 GORM 客户端，整个进程共享。repository.dbFrom(ctx) 默认从这里取。
 var DB *gorm.DB
 
-// InitDatabase 连接 MySQL 并设置连接池、SQL 日志、可选读写分离。
+// InitDatabase 连接数据库(默认 MySQL,可配置 PostgreSQL)并设置连接池、SQL 日志、可选读写分离。
 func InitDatabase() error {
 	cfg := config.Get().MySQL
+	dialect.Set(dialect.Kind(cfg.Driver)) // "" → Current() 回落 MySQL
+	if strings.EqualFold(cfg.Driver, string(dialect.Postgres)) {
+		dialect.Set(dialect.Postgres)
+	}
 
 	db, err := connectMySQL(cfg)
 	if err != nil {
@@ -30,6 +37,19 @@ func InitDatabase() error {
 	}
 	DB = db
 	return nil
+}
+
+// isPostgres 配置是否 PostgreSQL 方言。
+func isPostgres(cfg config.MysqlConfig) bool {
+	return strings.EqualFold(cfg.Driver, string(dialect.Postgres))
+}
+
+// newDialector 按方言创建 GORM 连接器:MySQL 走 DSN 超时补全,PostgreSQL 原样使用 DSN。
+func newDialector(cfg config.MysqlConfig, dsn string) gorm.Dialector {
+	if isPostgres(cfg) {
+		return postgres.Open(dsn)
+	}
+	return mysql.Open(ensureTimeout(dsn))
 }
 
 // connectMySQL 根据 config.MysqlConfig 建立 GORM 连接。
@@ -47,10 +67,10 @@ func connectMySQL(cfg config.MysqlConfig) (*gorm.DB, error) {
 		Logger:         newGormLogger(gormLogLevel(cfg), cfg.SlowSqlThresholdTime),
 	}
 
-	dsn := ensureTimeout(cfg.DSN)
-	db, err := gorm.Open(mysql.Open(dsn), gormCfg)
+	dsn := cfg.DSN
+	db, err := gorm.Open(newDialector(cfg, dsn), gormCfg)
 	if err != nil {
-		return nil, fmt.Errorf("connect mysql failed: %w", err)
+		return nil, fmt.Errorf("connect database failed: %w", err)
 	}
 
 	sqlDB, err := db.DB()
@@ -74,10 +94,10 @@ func connectMySQL(cfg config.MysqlConfig) (*gorm.DB, error) {
 	}
 	var sources, replicas []gorm.Dialector
 	for _, uri := range cfg.MainsDSN {
-		sources = append(sources, mysql.Open(ensureTimeout(uri)))
+		sources = append(sources, newDialector(cfg, uri))
 	}
 	for _, uri := range cfg.SlavesDSN {
-		replicas = append(replicas, mysql.Open(ensureTimeout(uri)))
+		replicas = append(replicas, newDialector(cfg, uri))
 	}
 	if err := db.Use(dbresolver.Register(dbresolver.Config{
 		Sources:  sources,
@@ -158,9 +178,12 @@ func CheckDBAlive(ctx context.Context) error {
 	return sqlDB.PingContext(ctx)
 }
 
-// IsDuplicateKeyErr 判断是否为 MySQL 唯一索引冲突（Error 1062），
-// 用于事务内并发竞争的兜底判断。
+// IsDuplicateKeyErr 判断唯一索引冲突。GORM 开启 TranslateError 后双方言都归一为
+// gorm.ErrDuplicatedKey;保留 MySQL 1062 兜底(未翻译路径/旧调用)。
 func IsDuplicateKeyErr(err error) bool {
+	if errors.Is(err, gorm.ErrDuplicatedKey) {
+		return true
+	}
 	var mysqlErr *mysqlDriver.MySQLError
 	if errors.As(err, &mysqlErr) {
 		return mysqlErr.Number == 1062

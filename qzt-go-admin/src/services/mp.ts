@@ -18,8 +18,8 @@ export interface MpAccountPayload {
   enabled?: number
 }
 
-export const listAccounts = (): Promise<MpAccount[]> =>
-  request.get<unknown, { list: MpAccount[] }>('/mp/accounts').then((res) => res.list ?? [])
+export const listAccounts = (options?: { silent?: boolean }): Promise<MpAccount[]> =>
+  request.get<unknown, { list: MpAccount[] }>('/mp/accounts', { silent: options?.silent }).then((res) => res.list ?? [])
 
 export const createAccount = (data: MpAccountPayload) =>
   request.post<unknown, MpAccount>('/mp/accounts', data)

@@ -7,6 +7,7 @@ import { useInfiniteList } from '../../hooks/useInfiniteList'
 import { AddOutline } from 'antd-mobile-icons'
 import OpportunityFormSheet from '../../components/OpportunityFormSheet'
 import { money } from '../../utils/money'
+import { formatDateOnly } from '../../utils/datetime'
 
 // 商机阶段映射
 const STAGE_TEXT: Record<string, string> = {
@@ -57,7 +58,7 @@ export default function OpportunityList() {
               description={
                 <span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>
                   {o.opportunity_no}
-                  {o.expected_close_date ? ` · 预计 ${o.expected_close_date.slice(0, 10)}` : ''}
+                  {o.expected_close_date ? ` · 预计 ${formatDateOnly(o.expected_close_date)}` : ''}
                 </span>
               }
               extra={

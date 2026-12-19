@@ -7,7 +7,7 @@
  * 进入视口(useInView once)后开始; `to` 变化时从当前值平滑滚动到新值。
  * 依赖: motion。
  */
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useInView, useMotionValue, useSpring, useMotionValueEvent } from 'motion/react';
 
 interface CountUpProps {
@@ -47,6 +47,32 @@ export default function CountUp({
   const stiffness = 100 * (1 / duration);
   const springValue = useSpring(motionValue, { damping, stiffness });
   const isInView = useInView(ref, { once: true, margin: '0px' });
+  // rAF 节流兜底:后台标签页/内嵌浏览器里 rAF 不派发,spring 永不推进,textContent 停在 0
+  // (R81-D3 实测 document.hidden=false 也会冻结)。挂载后探测 700ms 内 rAF 是否出帧,
+  // 没出帧则判定冻结、放弃动画直接渲染终值;`to` 变化时同样直写终值。
+  const [rafDead, setRafDead] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    let arrived = false;
+    const raf1 = requestAnimationFrame(() => {
+      arrived = true;
+    });
+    const timer = window.setTimeout(() => {
+      if (!cancelled && !arrived) setRafDead(true);
+    }, 700);
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(raf1);
+      window.clearTimeout(timer);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (rafDead && ref.current) {
+      ref.current.textContent = formatNumber(to, decimals, separator);
+    }
+  }, [rafDead, to, decimals, separator]);
 
   useEffect(() => {
     if (ref.current) {

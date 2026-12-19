@@ -1,7 +1,8 @@
 import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios'
-import { message } from 'antd'
 import type { ApiResponse, LoginResult } from '../types'
 import { useAuthStore } from '../stores/auth'
+import { getMessage } from './feedback'
+import { errorText } from './errorCode'
 
 /** 静默模式:失败不弹全局提示,由调用方自行降级(如首页无权限图表区块整体隐藏) */
 declare module 'axios' {
@@ -70,8 +71,9 @@ request.interceptors.response.use(
     if (body && typeof body.code === 'number') {
       if (body.code === 0) return body.data
       const silent = (response.config as RetriedConfig).silent
-      if (!silent) message.error(body.msg || '请求失败')
-      return Promise.reject(new Error(body.msg || '请求失败'))
+      const text = errorText(body.code, body.msg)
+      if (!silent) getMessage().error(text)
+      return Promise.reject(new Error(text))
     }
     return response.data
   },
@@ -92,20 +94,20 @@ request.interceptors.response.use(
         retried.headers.Authorization = `Bearer ${accessToken}`
         return request(retried)
       }
-      message.warning('登录已过期,请重新登录')
+      getMessage().warning(errorText(10105))
       toLogin()
       return Promise.reject(error)
     }
 
     if (response?.status === 401) {
-      message.warning('登录已过期,请重新登录')
+      getMessage().warning(errorText(10105))
       toLogin()
     } else if (silent) {
       // 静默模式:不弹全局提示
     } else if (response?.status === 403) {
-      message.error(response.data?.msg || '没有操作权限')
+      getMessage().error(errorText(403, response.data?.msg))
     } else {
-      message.error(response?.data?.msg || `请求失败(${response?.status ?? '网络错误'})`)
+      getMessage().error(errorText(response?.status, response?.data?.msg))
     }
     return Promise.reject(error)
   },

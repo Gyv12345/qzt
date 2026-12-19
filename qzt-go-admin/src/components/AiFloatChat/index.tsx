@@ -369,11 +369,13 @@ export default function AiFloatChat() {
       .catch(() => {})
   }
 
-  // 挂载即请求一次能力开关:决定悬浮球是否渲染(静默,失败不弹提示)
+  // 挂载后空闲时请求一次能力开关:不占首屏关键路径(静默,失败不弹提示)
   useEffect(() => {
-    loadModels()
+    const idle = window.requestIdleCallback ?? ((fn: () => void) => window.setTimeout(fn, 800))
+    const handle = idle(() => loadModels())
     return () => {
       if (closeTimerRef.current) window.clearTimeout(closeTimerRef.current)
+      if (window.cancelIdleCallback) window.cancelIdleCallback(handle as number)
     }
   }, [])
 
@@ -388,6 +390,22 @@ export default function AiFloatChat() {
   const profile = useAuthStore((s) => s.profile)
   const isDemoVisitor = !!profile?.roles?.some((r) => r.code === 'demo')
   const greetTextRef = useRef('')
+
+  /** 自动弹开:注入话术气泡(带留资卡)并打开面板;每会话只发生一次 */
+  const autoOpenLead = () => {
+    if (sessionStorage.getItem('ai_float_autoopen')) return
+    sessionStorage.setItem('ai_float_autoopen', '1')
+    if (leadDone) return
+    setClosing(false)
+    setOpen(true)
+    if (!bubbles.length) {
+      setBubbles([
+        { role: 'assistant', content: greetTextRef.current, leadCard: true },
+      ])
+    } else {
+      setBubbles((prev) => [...prev, { role: 'assistant', content: greetTextRef.current, leadCard: true }])
+    }
+  }
 
   useEffect(() => {
     if (!isDemoVisitor || !models?.enabled) return
@@ -411,22 +429,6 @@ export default function AiFloatChat() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isDemoVisitor, models?.enabled])
-
-  /** 自动弹开:注入话术气泡(带留资卡)并打开面板;每会话只发生一次 */
-  const autoOpenLead = () => {
-    if (sessionStorage.getItem('ai_float_autoopen')) return
-    sessionStorage.setItem('ai_float_autoopen', '1')
-    if (leadDone) return
-    setClosing(false)
-    setOpen(true)
-    if (!bubbles.length) {
-      setBubbles([
-        { role: 'assistant', content: greetTextRef.current, leadCard: true },
-      ])
-    } else {
-      setBubbles((prev) => [...prev, { role: 'assistant', content: greetTextRef.current, leadCard: true }])
-    }
-  }
 
   /** 留资卡提交 */
   const submitLead = async (phone: string, name: string) => {

@@ -1,0 +1,615 @@
+{
+  "oauth": {
+    "platform": {
+      "wecom": {
+        "name": "企业微信",
+        "desc": "扫码登录 · SCRM · 消息通知",
+        "title": "企业微信凭证配置",
+        "letter": "企"
+      },
+      "dingtalk": {
+        "name": "钉钉",
+        "desc": "扫码登录 · 通讯录同步",
+        "title": "钉钉配置(扫码登录 + 通讯录同步)",
+        "letter": "钉"
+      },
+      "feishu": {
+        "name": "飞书",
+        "desc": "扫码登录 · 通讯录同步",
+        "title": "飞书配置(扫码登录 + 通讯录同步)",
+        "letter": "飞"
+      },
+      "wechat": {
+        "name": "微信服务号",
+        "desc": "微信内免登录 · 模板消息",
+        "title": "微信服务号配置(通知推送 + 微信内免登录)",
+        "letter": "微"
+      },
+      "tianyancha": {
+        "name": "天眼查",
+        "desc": "CRM 企业工商信息查询",
+        "title": "天眼查 MCP 配置(企业工商信息查询)",
+        "letter": "天"
+      }
+    },
+    "notify": {
+      "name": "消息通知",
+      "desc": "站外推送通道 · 通知事件说明",
+      "title": "功能与消息通知说明",
+      "letter": "通"
+    },
+    "channel": {
+      "wecom": "企业微信应用消息",
+      "dingtalk": "钉钉应用消息",
+      "feishu": "飞书应用消息",
+      "none": "不推送(仅站内信)"
+    },
+    "status": {
+      "on": "已启用",
+      "off": "已停用",
+      "unset": "未配置",
+      "configured": "已配置"
+    },
+    "tip": {
+      "scanLogin": "① 扫码登录",
+      "contactSync": "② 通讯录同步"
+    },
+    "saveConfig": "保存配置",
+    "saveChannel": "保存通道",
+    "sync": {
+      "button": "立即同步通讯录",
+      "lastSuccess": "上次同步成功",
+      "running": "同步进行中",
+      "lastFailed": "上次同步失败",
+      "lastSyncAt": "最近同步:{{time}}",
+      "never": "尚未同步",
+      "started": "同步任务已开始,结果以最后一次同步状态为准"
+    },
+    "saved": {
+      "tianyancha": "天眼查配置已保存",
+      "wecom": "企业微信配置已保存",
+      "wechat": "微信服务号配置已保存",
+      "dingtalk": "钉钉配置已保存",
+      "feishu": "飞书配置已保存",
+      "channel": "站外推送通道已保存"
+    },
+    "field": {
+      "enabled": "启用",
+      "disabled": "停用",
+      "name": "配置名称",
+      "namePlaceholder": "如 企业微信",
+      "remark": "备注",
+      "remarkPlaceholder": "备注信息",
+      "leaveBlank": "留空表示不修改"
+    },
+    "wecom": {
+      "enabledTooltip": "开启后,扫码登录 / SCRM / 消息通知 均依赖此凭证",
+      "corpId": "CorpID(企业ID)",
+      "corpIdPlaceholder": "企业微信 → 我的企业 → 企业信息 → 企业ID",
+      "corpIdRequired": "请输入 CorpID",
+      "secret": "Secret(应用密钥)",
+      "secretPlaceholder": "自建应用 → Secret",
+      "agentId": "AgentID(应用ID)",
+      "agentIdPlaceholder": "自建应用 → AgentId",
+      "redirect": "扫码登录回调地址",
+      "redirectExtra": "企业微信授权后带 code 跳到此地址,需与可信域名一致",
+      "extra": "扩展配置",
+      "extraTooltip": "JSON 格式,二开时存放额外参数;客户联系未授权给自建应用时,可将独立 secret 填在 external_secret 字段",
+      "tip1Title": "① 扫码登录",
+      "tip1Pre": "：员工用企业微信扫码登录后台(admin)与移动端(m),回调地址见上方表单。企业微信后台「网页授权及 JS-SDK → 可信域名」需填写 ",
+      "tip1Post": "(仅域名)。",
+      "tip2Title": "② SCRM 客户同步",
+      "tip2Pre": "：客户联系功能授权给本自建应用后,直接用此 Secret 调外部联系人 API(企微客户页每日同步+手机号自动绑定);个别企业用客户联系独立 secret 时,可将其填在扩展配置的 ",
+      "tip2Post": " 字段。"
+    },
+    "dingtalk": {
+      "enabledTooltip": "开启后,钉钉扫码登录与通讯录同步生效",
+      "appKey": "AppKey",
+      "appKeyPlaceholder": "钉钉开放平台 → 应用信息 → AppKey",
+      "appKeyRequired": "请输入 AppKey",
+      "appSecret": "AppSecret(应用密钥)",
+      "appSecretPlaceholder": "钉钉开放平台 → 应用凭证 → AppSecret",
+      "agentId": "AgentId(应用AgentId)",
+      "agentIdPlaceholder": "钉钉开放平台 → 应用信息 → AgentId",
+      "agentIdTooltip": "通讯录同步与消息推送使用",
+      "tip1Body": "：员工用钉钉扫码登录后台,回调后自动登入(需在钉钉开放平台配置登录回调域名)。",
+      "tip2Body": "：按钉钉通讯录拉取部门与员工,自动创建系统账号(与现有企微同步同口径)。"
+    },
+    "feishu": {
+      "enabledTooltip": "开启后,飞书扫码登录与通讯录同步生效",
+      "appId": "App ID",
+      "appIdPlaceholder": "飞书开放平台 → 凭证与基础信息 → App ID",
+      "appIdRequired": "请输入 App ID",
+      "appSecret": "App Secret(应用密钥)",
+      "appSecretPlaceholder": "飞书开放平台 → 凭证与基础信息 → App Secret",
+      "tip1Body": "：员工用飞书扫码登录后台,回调后自动登入(需在飞书开放平台配置重定向 URL)。",
+      "tip2Body": "：按飞书通讯录拉取部门与员工,自动创建系统账号(与现有企微同步同口径)。"
+    },
+    "wechat": {
+      "enabledTooltip": "开启后,微信免登录与模板消息通知生效",
+      "appId": "AppID(应用ID)",
+      "appIdPlaceholder": "公众平台 → 设置与开发 → 基本配置 → AppID",
+      "appIdRequired": "请输入 AppID",
+      "appSecret": "AppSecret(应用密钥)",
+      "appSecretPlaceholder": "基本配置 → AppSecret",
+      "redirect": "网页授权回调地址",
+      "redirectExtra": "需在公众平台「网页授权域名」配置 m.devlovecode.com,并把服务器 IP 加入 IP 白名单",
+      "templateId": "通知模板 ID",
+      "templateIdTooltip": "公众平台 → 功能 → 模板消息 → 添加「待办/审核提醒」类模板后复制 ID;留空则只启用免登录,不推通知",
+      "templateIdPlaceholder": "留空 = 不推送模板消息",
+      "tip1Title": "① 微信内免登录",
+      "tip1Body": "：员工在微信中打开移动端可一键登录(需已绑定);绑定入口在移动端「我的 → 消息通知」。",
+      "tip2Title": "② 模板消息通知",
+      "tip2Pre": "：需",
+      "tip2Bold": "已认证服务号",
+      "tip2Post": "并配置模板 ID;审批待办、跟进提醒等会推送到员工微信,点击直达处理。"
+    },
+    "tianyancha": {
+      "currentEndpoint": "当前端点:{{endpoint}}",
+      "todayUsage": "今日已用 {{used}}/{{limit}} 次",
+      "endpoint": "MCP 端点 URL",
+      "endpointRequired": "请输入天眼查 MCP 端点 URL",
+      "endpointExtra": "天眼查 MCP 服务地址;已配置时为脱敏尾段,修改请输入完整 URL",
+      "apiKey": "API Key",
+      "apiKeyConfiguredPlaceholder": "已配置(****尾4),留空表示不修改",
+      "apiKeyPlaceholder": "请输入天眼查 API Key",
+      "dailyLimit": "每日查询上限",
+      "dailyLimitPlaceholder": "留空使用默认值",
+      "tipTitle": "用途",
+      "tipBody": ":CRM 客户详情「天眼查查询」按钮调用天眼查 MCP 获取企业工商信息(法人 / 注册资本 / 成立日期 / 经营状态 / 统一社会信用代码 / 参保人数 / 注册地址),可一键写入跟进记录留痕。",
+      "tipNote": "注:API Key 保存后脱敏回显(仅显示尾 4 位);每位用户每日查询次数受「每日查询上限」控制,超限时提示「今日查询已达上限」。"
+    },
+    "notifyTab": {
+      "channelLabel": "站外推送通道:",
+      "channelNote": "审批待办/审批结果/跟进提醒/客户留言等系统事件按此通道推送;选择钉钉/飞书需先配置并启用对应平台凭证",
+      "tipTitle": "③ 消息通知",
+      "tipBody": "：启用后,以下系统事件会自动推送到员工的企业微信(需员工已绑定企业微信):",
+      "itemApprovalTodo": "审批待办 —— 有新审批任务分配给员工时",
+      "itemApprovalResult": "审批结果 —— 员工提交的审批有结果时",
+      "itemFollowUp": "跟进提醒 —— 负责的客户/线索/商机超期未跟进(每日 09:00 扫描)",
+      "itemCustomerMsg": "客户留言 —— 官网联系表单提交时(通知管理员)",
+      "tipNote": "注:站内信(SSE 实时弹窗)始终推送;企业微信推送需上方凭证启用且员工已在移动端「我的」绑定企业微信。"
+    }
+  },
+  "storage": {
+    "driver": {
+      "local": "本地磁盘",
+      "oss": "阿里云 OSS",
+      "s3": "S3 兼容"
+    },
+    "driverOption": {
+      "local": "本地磁盘(local)",
+      "oss": "阿里云 OSS",
+      "s3": "S3 兼容(MinIO/七牛/腾讯COS 等)"
+    },
+    "bucketLoadFailed": "查询失败",
+    "activateSuccess": "已启用「{{name}}」,新上传立即走新存储",
+    "testSuccess": "「{{name}}」连接测试通过",
+    "deleted": "配置已删除",
+    "secretExtra": "已保存(尾4位 {{tail}}),留空或保持 **** 开头则不修改",
+    "columns": {
+      "name": "名称",
+      "driver": "驱动",
+      "summary": "关键参数",
+      "maxUpload": "单文件上限",
+      "isActive": "是否生效",
+      "actions": "操作",
+      "active": "生效中",
+      "inactive": "未生效",
+      "edit": "编辑",
+      "test": "测试连接",
+      "activate": "启用",
+      "delete": "删除",
+      "activateConfirm": "确认启用该配置?",
+      "activateDesc": "切换后新上传立即走新存储,存量文件地址不受影响,无需重启",
+      "deleteDisabled": "生效中的配置不可删除",
+      "deleteConfirm": "确认删除该配置?",
+      "deleteDesc": "删除后不可恢复;不影响已上传的存量文件"
+    },
+    "alert": {
+      "title": "存储配置说明",
+      "description": "同一时刻仅一个配置生效;切换仅影响新上传,存量文件地址不受影响、无需重启。 S3 兼容协议可接七牛 / MinIO / RustFS / 腾讯 COS / 阿里云 OSS(S3 端点) 等对象存储。"
+    },
+    "table": {
+      "title": "存储配置",
+      "create": "新建配置",
+      "refresh": "刷新"
+    },
+    "bucket": {
+      "title": "Bucket 概览",
+      "subtitle": "当前生效存储的桶详情(对象数/用量;OSS 官方统计为前一日口径)",
+      "detailTitle": "桶详情",
+      "unavailable": "桶概览不可用:{{reason}}",
+      "storageType": "存储类型",
+      "publicBucket": "公共桶",
+      "privateBucket": "私有桶",
+      "enabled": "已启用",
+      "notEnabled": "未启用",
+      "extranetEndpoint": "外网 Endpoint",
+      "intranetEndpoint": "内网 Endpoint",
+      "region": "地域",
+      "createdAt": "创建时间",
+      "objectCount": "对象数",
+      "storageUsage": "存储用量",
+      "statNote": "（{{date}} 统计）",
+      "noteLabel": "说明"
+    },
+    "form": {
+      "editTitle": "编辑配置:{{name}}",
+      "createTitle": "新建存储配置",
+      "updated": "配置已更新",
+      "created": "配置已创建",
+      "name": "配置名称",
+      "namePlaceholder": "如 生产-OSS / 本地开发盘",
+      "nameRequired": "请输入配置名称",
+      "maxUpload": "单文件上限(MB)",
+      "maxUploadRequired": "请输入单文件上限",
+      "driver": "存储驱动",
+      "leaveBlank": "留空表示不修改",
+      "localPath": "公共目录",
+      "localPathTooltip": "公共文件存储根目录,由 nginx 静态 serve",
+      "privatePath": "私有目录",
+      "privatePathTooltip": "私有文件存储根目录,由后端代理鉴权访问",
+      "resourceDomain": "资源域名",
+      "resourceDomainTooltip": "公共文件的访问域名,留空则走后端下载接口",
+      "downloadPrefix": "下载前缀",
+      "downloadPrefixTooltip": "私有文件代理下载 URL 前缀",
+      "endpointRequired": "请输入 Endpoint",
+      "publicBucket": "公共桶",
+      "publicBucketPlaceholder": "public-read 桶名",
+      "publicBucketRequired": "请输入公共桶名",
+      "accessKeyIdPlaceholder": "阿里云 AccessKey ID",
+      "accessKeyIdRequired": "请输入 AccessKeyID",
+      "accessKeySecretPlaceholder": "阿里云 AccessKey Secret",
+      "accessKeySecretRequired": "请输入 AccessKeySecret",
+      "publicCdn": "公共桶 CDN 域名",
+      "publicCdnTooltip": "配置后保存即生效:公共文件直链自动改走该 CDN 域名;留空则直链 OSS 桶默认域名(外网 Endpoint)",
+      "publicCdnExtra": "走 CDN:边缘缓存命中不回源,CDN 流量按量约 0.24 元/GB 起(0-10TB 中国内地,流量包更低),回源仅 OSS 侧 0.15 元/GB;缓存时长在 CDN 控制台「缓存配置」设规则,默认遵循源站 Cache-Control,最长可设 3 年,图片类建议 ≥30 天。不走 CDN:每次下载都计 OSS 外网流出流量(忙时 0.50 元/GB/闲时 0.25),无缓存加速。价格以阿里云定价页实时为准。",
+      "privateBucket": "私有桶",
+      "privateBucketPlaceholder": "private 桶名",
+      "privateBucketTooltip": "留空则禁用私有附件",
+      "privateDomain": "私有桶域名",
+      "privateDomainPlaceholder": "一般留空",
+      "privateDomainTooltip": "私有桶自定义域名,一般留空",
+      "regionTooltip": "OSS 地域;签名版本 v4 时必填(V4 签名参与计算)",
+      "regionPlaceholder": "如 cn-guangzhou",
+      "signatureVersion": "签名版本",
+      "sigV1": "v1(兼容默认)",
+      "sigV4": "v4(新账号必须)",
+      "sigTooltip": "阿里云 2025 年后新开通账号默认禁用 V1 签名,须选 v4 并填 Region",
+      "remark": "备注",
+      "remarkPlaceholder": "备注信息",
+      "endpointLabel": "Endpoint",
+      "region": "Region",
+      "accessKeyId": "AccessKeyID",
+      "accessKeySecret": "AccessKeySecret",
+      "accessKey": "AccessKey",
+      "secretKey": "SecretKey"
+    },
+    "s3": {
+      "regionPlaceholder": "如 us-east-1 / ap-guangzhou",
+      "domainPublicTooltip": "留空则用 endpoint/bucket 拼 URL",
+      "accessKeyRequired": "请输入 AccessKey",
+      "secretKeyRequired": "请输入 SecretKey",
+      "privateDomainTooltip": "私有桶自定义域名(签名 URL 用),一般留空",
+      "pathStyle": "PathStyle 路径风格",
+      "pathStyleTooltip": "MinIO/RustFS/七牛等自建 S3 需开启",
+      "accessKeyPlaceholder": "S3 AccessKey",
+      "secretKeyPlaceholder": "S3 SecretKey"
+    }
+  },
+  "security": {
+    "action": {
+      "upload": "上传",
+      "download": "下载",
+      "screenshot": "截图"
+    },
+    "columns": {
+      "time": "时间",
+      "type": "类型",
+      "operator": "操作人",
+      "anonymous": "免登录",
+      "detail": "详情"
+    },
+    "tabs": {
+      "watermark": "页面水印",
+      "captcha": "登录验证码",
+      "aiApproval": "AI 审批节点",
+      "aiChat": "AI 助手",
+      "twofa": "双重验证",
+      "audit": "行为审计"
+    },
+    "cards": {
+      "watermark": "页面水印",
+      "captcha": "登录验证码",
+      "aiApproval": "AI 审批节点",
+      "aiChat": "AI 助手(悬浮球)",
+      "twofa": "双重验证(2FA)",
+      "audit": "行为审计"
+    },
+    "state": {
+      "on": "已开启",
+      "off": "已关闭"
+    },
+    "twofa": {
+      "forceAll": "强制要求所有用户绑定",
+      "confirmTitle": "强制开启双重验证?",
+      "confirmContent": "开启后所有未绑定 2FA 的用户(包括管理员)登录后将被要求完成绑定,绑定前无法使用系统。请确认管理员已完成绑定——若管理员均未绑定,开启后只能通过数据库将 system.2fa.required 置 0 并重启服务解锁。",
+      "confirmOk": "我已确认,开启",
+      "on": "强制双重验证已开启:未绑定 2FA 的用户登录后将被要求完成绑定",
+      "off": "强制双重验证已关闭:绑定与否由用户自愿",
+      "tip1Pre": "开关",
+      "tip1Bold1": "关闭",
+      "tip1Mid": "(默认):绑定与否由用户自愿,每个用户可在",
+      "tip1Bold2": "个人中心 → 双重验证",
+      "tip1Post": " 绑定验证器 App(Google Authenticator / 企微令牌等),绑定后登录需输入 6 位动态码; 二次验证时可勾选「这台设备 30 天内不再验证」,同设备免重复输入。",
+      "tip2Pre": "开关",
+      "tip2Bold": "开启",
+      "tip2Post": ":强制要求所有用户绑定——未绑定用户登录后立即被引导至绑定页(后端拦截非绑定相关接口), 完成绑定前无法使用系统;注意开启后请确保用户能收到绑定指引。",
+      "tip3Pre": "用户丢失验证器时,管理员在",
+      "tip3Bold": "用户管理",
+      "tip3Post": "对其执行「重置双重验证」(仅已开启用户可见),清除绑定并使全部会话与信任设备失效。"
+    },
+    "watermark": {
+      "on": "页面水印已开启,全用户生效",
+      "off": "页面水印已关闭",
+      "opacitySaved": "水印透明度已保存,全用户生效",
+      "opacity": "透明度",
+      "save": "保存",
+      "tip1Pre": "开启后 admin 内容区平铺水印,内容为",
+      "tip1Bold": "当前登录用户",
+      "tip1Post": "(昵称(用户名)),页面被截屏外传时可溯源。",
+      "tip2Pre": "「行为审计」Tab 会记录",
+      "tip2Bold": "截图 / 下载 / 上传",
+      "tip2Post": "三类行为的操作人与 IP: 上传(通用上传 / 网盘登记 / 知识库)与下载(私有文件取链 / 网盘分享下载)由后端自动记录; 截图依赖浏览器按键监听(PrintScreen 键),系统级截图工具无法感知,属尽力而为。"
+    },
+    "captcha": {
+      "on": "登录验证码已开启,登录页将要求输入验证码",
+      "off": "登录验证码已关闭",
+      "tipPre": "开启后,后台与移动端登录页需输入图形验证码(4 位数字,一次性有效),防账号密码暴力破解;默认关闭。",
+      "tipBold": "注意",
+      "tipPost": ":开启后自动化工具将无法登录;若误把自己锁在登录页之外,可由管理员将配置 `system.login.captcha.enabled` 置 0 并重启服务恢复。"
+    },
+    "aiApproval": {
+      "on": "AI 审批节点已开启,命中规则的审批将由 AI 自动办理",
+      "off": "AI 审批节点已关闭,流程中的 AI 节点一律降级转人工",
+      "tipPre": "开启后,审批流中配置的 ",
+      "tipBold": "AI 审批节点",
+      "tipPost": "按节点规则自动办理(置信度不足自动按降级策略处理);关闭时 AI 节点一律降级转人工,改动即时生效。",
+      "tip2Pre": "节点配置入口:",
+      "tip2Bold": "审批中心 → 流程设计",
+      "tip2Post": ",在连线 ⊕ 菜单插入「AI 审批节点」,配置审批规则、置信度阈值与降级策略。"
+    },
+    "aiChat": {
+      "on": "AI 助手已开启:全员右下角悬浮球与 AI 场景可用(需先在 AI 模型页配置聊天模型)",
+      "off": "AI 助手已关闭:悬浮球与 AI 场景对全员隐藏",
+      "tipPre": "开启后,所有登录用户右下角显示 ",
+      "tipBold": "AI 悬浮球",
+      "tipPost": "(对话+查业务数据+写操作提案人审),工作台洞察/日报、跟进 AI 解析/草稿/画像等 AI 场景同步可用;关闭则全员隐藏。默认关闭控成本。",
+      "tip2Pre": "模型配置集中在",
+      "tip2Bold": "系统管理 → AI 模型",
+      "tip2Post": "(聊天/嵌入/决策三型分开,各消费方自动取用); aibot 客服(营销→AI助手)独立配置,不受本开关影响。"
+    },
+    "audit": {
+      "allTypes": "全部类型",
+      "operatorPlaceholder": "操作人用户名",
+      "keywordPlaceholder": "详情关键词",
+      "query": "查询",
+      "refresh": "刷新"
+    }
+  },
+  "config": {
+    "messages": {
+      "updated": "配置已更新",
+      "created": "配置已创建",
+      "deleted": "配置已删除",
+      "nothingToSave": "没有待保存的修改",
+      "saved": "修改已保存",
+      "cacheRefreshed": "缓存已刷新"
+    },
+    "columns": {
+      "name": "配置名称",
+      "key": "键",
+      "value": "值",
+      "type": "类型",
+      "group": "分组",
+      "public": "公开",
+      "private": "私有",
+      "builtin": "内置",
+      "yes": "是",
+      "no": "否",
+      "sort": "排序",
+      "remark": "备注",
+      "actions": "操作",
+      "edit": "编辑",
+      "delete": "删除",
+      "deleteConfirm": "确认删除该配置?",
+      "okDelete": "删除",
+      "cancel": "取消"
+    },
+    "toolbar": {
+      "allGroups": "全部分组",
+      "add": "新增配置",
+      "save": "保存修改",
+      "refresh": "刷新缓存",
+      "title": "系统配置"
+    },
+    "modal": {
+      "edit": "编辑配置",
+      "create": "新增配置"
+    },
+    "form": {
+      "name": "配置名称",
+      "nameRequired": "请输入配置名称",
+      "key": "键",
+      "keyRequired": "请输入配置键",
+      "keyPlaceholder": "如 site.name",
+      "type": "类型",
+      "typePlaceholder": "值类型",
+      "group": "分组",
+      "groupPlaceholder": "如 system",
+      "value": "值",
+      "valuePlaceholder": "配置值",
+      "options": "选项",
+      "optionsPlaceholder": "选项定义(可选)",
+      "public": "公开",
+      "private": "私有",
+      "sort": "排序",
+      "remark": "备注"
+    }
+  },
+  "currency": {
+    "messages": {
+      "updated": "币种已更新",
+      "created": "币种已创建",
+      "deleted": "币种已删除"
+    },
+    "columns": {
+      "code": "代码",
+      "name": "名称",
+      "symbol": "符号",
+      "rate": "对基准换算率",
+      "baseRate": "基准币种(恒 1)",
+      "base": "基准",
+      "baseYes": "是",
+      "status": "状态",
+      "enabled": "启用",
+      "disabled": "停用",
+      "sort": "排序",
+      "actions": "操作",
+      "edit": "编辑",
+      "delete": "删除",
+      "deleteConfirm": "确认删除该币种?",
+      "okDelete": "删除",
+      "cancel": "取消"
+    },
+    "toolbar": {
+      "add": "新增币种",
+      "title": "币种与汇率"
+    },
+    "modal": {
+      "edit": "编辑币种:{{code}}",
+      "create": "新增币种"
+    },
+    "form": {
+      "code": "代码",
+      "codeRequired": "请输入 ISO 4217 代码",
+      "codePlaceholder": "如 USD",
+      "name": "名称",
+      "nameRequired": "请输入币种名称",
+      "namePlaceholder": "如 美元",
+      "symbol": "符号",
+      "symbolPlaceholder": "如 $",
+      "rate": "对基准换算率",
+      "rateRequired": "请输入换算率(1 该币 = N 基准币)",
+      "rateExtra": "1 该币种 = N 基准币(CNY);系统以基准币种记账,展示按此换算",
+      "sort": "排序",
+      "status": "启用"
+    }
+  },
+  "reset": {
+    "card": {
+      "title": "数据重置"
+    },
+    "items": {
+      "irreversible": "我已知晓此操作不可逆,清理后数据无法恢复",
+      "oss": "我已知晓业务附件文件将从 OSS/本地存储永久删除(含文章图片、简历)",
+      "scope": "我已确认清理范围(知识库/云盘/资产保留,其余业务数据全部清空)"
+    },
+    "step1": "第一步:逐项确认知悉以下后果",
+    "step2Pre": "第二步:在下方输入框中输入 ",
+    "step2Post": " 以激活清理按钮:",
+    "step3": "第三步:点击按钮并再次确认",
+    "inputPlaceholder": "请输入 RESET",
+    "button": "一键清理业务数据",
+    "dangerAlert": {
+      "title": "危险操作 —— 仅超级管理员可执行",
+      "desc1": "此操作将清空所有业务数据(CRM 客户/线索/商机/合同/跟进/工单、项目任务、审批实例、员工/考勤/薪酬/绩效/候选人、凭证/发票/应收、进销存单据、官网文章/页面、报销/差旅/借款/日程/工作日志/表单数据/会议室预订/消息/公告),并从 OSS/本地存储永久删除业务附件文件(含文章图片、简历),同时清空附件与操作日志。",
+      "desc2": "系统配置(用户/角色/菜单/字典/审批流程定义/部门/岗位/供应商/仓库/产品/财务账户)与知识库、云盘、资产不受影响。",
+      "desc3": "此操作不可逆!删除的数据与文件无法恢复!"
+    },
+    "noPerm": {
+      "title": "无权执行",
+      "desc": "数据重置仅超级管理员可执行,当前账号不具备超管身份。"
+    },
+    "confirmModal": {
+      "title": "确认永久清理所有业务数据?",
+      "listTitle": "所有业务数据及其附件文件将被永久删除,包括:",
+      "itemCrm": "· CRM(客户/线索/商机/合同/跟进/工单)与项目任务",
+      "itemHrm": "· 员工/考勤/薪酬/绩效/候选人、审批实例",
+      "itemFinance": "· 凭证/发票/应收、进销存单据",
+      "itemCms": "· 官网文章/页面、报销/差旅/借款/日程/消息/公告",
+      "itemFiles": "· 全部业务附件文件(OSS 永久删除)与操作日志",
+      "irreversible": "此操作不可逆,删除的文件无法找回!",
+      "okText": "仍要清理 (5s)",
+      "okCountdown": "仍要清理 ({{s}}s)",
+      "okFinal": "确认永久清理",
+      "cancel": "取消"
+    },
+    "success": {
+      "message": "业务数据已清理",
+      "title": "业务数据已清理",
+      "content": "请刷新页面以重新加载业务数据。"
+    }
+  },
+  "dict": {
+    "messages": {
+      "updated": "字典已更新",
+      "created": "字典已创建",
+      "deleted": "字典已删除"
+    },
+    "columns": {
+      "keyword": "字典名称",
+      "name": "名称",
+      "code": "编码",
+      "items": "字典项",
+      "itemsCount": "{{n}} 项",
+      "status": "状态",
+      "normal": "正常",
+      "disabled": "停用",
+      "sort": "排序",
+      "remark": "备注",
+      "createdAt": "创建时间",
+      "actions": "操作",
+      "edit": "编辑",
+      "delete": "删除",
+      "deleteConfirm": "确认删除该字典?",
+      "okDelete": "删除",
+      "cancel": "取消"
+    },
+    "toolbar": {
+      "add": "新增字典",
+      "title": "字典列表"
+    },
+    "modal": {
+      "edit": "编辑字典",
+      "create": "新增字典"
+    },
+    "form": {
+      "name": "名称",
+      "nameRequired": "请输入字典名称",
+      "namePlaceholder": "字典名称",
+      "nameI18nPlaceholder": "字典名称({{lang}})",
+      "code": "编码",
+      "codeRequired": "请输入字典编码",
+      "codePlaceholder": "字典编码",
+      "sort": "排序",
+      "status": "状态",
+      "normal": "正常",
+      "disabled": "停用",
+      "remark": "备注",
+      "remarkPlaceholder": "备注",
+      "items": "字典项"
+    },
+    "item": {
+      "displayRequired": "请输入显示名",
+      "displayPlaceholder": "显示名",
+      "i18nPlaceholder": "{{lang}} 显示名",
+      "valueRequired": "请输入值",
+      "valuePlaceholder": "值",
+      "sortPlaceholder": "排序",
+      "remarkPlaceholder": "备注",
+      "add": "添加字典项"
+    }
+  }
+}

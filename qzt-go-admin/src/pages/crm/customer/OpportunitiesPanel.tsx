@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Button, Empty, Spin, Table } from 'antd'
+import { useTranslation } from 'react-i18next'
 import type { ColumnsType } from 'antd/es/table'
 import { DictTag } from '../../../components/DictSelect'
 import { listOpportunities } from '../../../services/crm'
@@ -10,6 +11,7 @@ import OpportunityDetailDrawer from '../opportunity/DetailDrawer'
 
 /** 客户详情 - 商机面板:点击商机名可打开商机详情抽屉(嵌套一层) */
 export default function OpportunitiesPanel({ customerId }: { customerId: number }) {
+  const { t } = useTranslation('crmCustomer')
   const nickname = useUserStore((s) => s.nickname)
   const [list, setList] = useState<CrmOpportunity[]>([])
   const [loading, setLoading] = useState(false)
@@ -25,7 +27,7 @@ export default function OpportunitiesPanel({ customerId }: { customerId: number 
 
   const columns: ColumnsType<CrmOpportunity> = [
     {
-      title: '商机名称',
+      title: t('customer.opportunityPanel.col.name'),
       dataIndex: 'name',
       ellipsis: true,
       render: (v: string, r) => (
@@ -35,26 +37,26 @@ export default function OpportunitiesPanel({ customerId }: { customerId: number 
       ),
     },
     {
-      title: '阶段',
+      title: t('customer.opportunityPanel.col.stage'),
       dataIndex: 'stage',
       width: 100,
       render: (v: string) => <DictTag code="OPPORTUNITY_STAGE" value={v} />,
     },
     {
-      title: '预计金额',
+      title: t('customer.opportunityPanel.col.expectedAmount'),
       dataIndex: 'expected_amount',
       width: 120,
       align: 'right',
       render: (v: string) => (Number(v) > 0 ? formatMoney(v) : '-'),
     },
     {
-      title: '预计成交',
+      title: t('customer.opportunityPanel.col.expectedClose'),
       dataIndex: 'expected_close_date',
       width: 120,
       render: (v: string | null) => v || '-',
     },
     {
-      title: '负责人',
+      title: t('customer.opportunityPanel.col.owner'),
       dataIndex: 'owner_id',
       width: 100,
       render: (v: number | null) => (v ? nickname(v) : '-'),
@@ -69,7 +71,7 @@ export default function OpportunitiesPanel({ customerId }: { customerId: number 
         columns={columns}
         dataSource={list}
         pagination={list.length > 10 ? { pageSize: 10, size: 'small' } : false}
-        locale={{ emptyText: <Empty description="暂无商机" image={Empty.PRESENTED_IMAGE_SIMPLE} /> }}
+        locale={{ emptyText: <Empty description={t('customer.opportunityPanel.empty')} image={Empty.PRESENTED_IMAGE_SIMPLE} /> }}
       />
       {/* 商机详情子抽屉(嵌套一层,内部不再下钻) */}
       <OpportunityDetailDrawer

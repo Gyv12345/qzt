@@ -2,6 +2,7 @@ package kb
 
 import (
 	"context"
+	"sync/atomic"
 
 	kbmodel "qzt-go-server/internal/model/kb"
 	"qzt-go-server/internal/repository"
@@ -15,16 +16,26 @@ type ChunkRepo struct {
 
 func NewChunkRepo() *ChunkRepo { return &ChunkRepo{} }
 
+// chunkDataVersion 切片数据版本号:任何写入/删除后递增,检索侧的内存向量缓存据此失效。
+var chunkDataVersion atomic.Uint64
+
+// ChunkDataVersion 当前切片数据版本(向量缓存的失效判据)。
+func ChunkDataVersion() uint64 { return chunkDataVersion.Load() }
+
 // DeleteByDoc 硬删某文档的全部切片（reindex / 文档删除时调用）。
 func (r *ChunkRepo) DeleteByDoc(ctx context.Context, docID uint) error {
-	return repository.DBFrom(ctx).Unscoped().
+	if err := repository.DBFrom(ctx).Unscoped().
 		Where("document_id = ?", docID).
-		Delete(&kbmodel.KbChunk{}).Error
+		Delete(&kbmodel.KbChunk{}).Error; err != nil {
+		return err
+	}
+	chunkDataVersion.Add(1)
+	return nil
 }
 
 // ReplaceDocChunks 事务内替换某文档切片：硬删旧 + 批量插入新。
 func (r *ChunkRepo) ReplaceDocChunks(ctx context.Context, docID uint, chunks []kbmodel.KbChunk) error {
-	return repository.Transaction(ctx, func(tx context.Context) error {
+	err := repository.Transaction(ctx, func(tx context.Context) error {
 		if err := r.DeleteByDoc(tx, docID); err != nil {
 			return err
 		}
@@ -33,6 +44,11 @@ func (r *ChunkRepo) ReplaceDocChunks(ctx context.Context, docID uint, chunks []k
 		}
 		return repository.DBFrom(tx).Create(&chunks).Error
 	})
+	if err != nil {
+		return err
+	}
+	chunkDataVersion.Add(1)
+	return nil
 }
 
 // ListByDoc 按文档取切片（含 failed，供详情展示切片数/失败状态）。
@@ -44,14 +60,31 @@ func (r *ChunkRepo) ListByDoc(ctx context.Context, docID uint) ([]kbmodel.KbChun
 	return list, err
 }
 
-// ListReady 取全部已向量化切片（暴力余弦检索的数据源）。
+// ListReadyMeta 取全部已向量化切片的检索元数据(不含正文,正文命中后再按 id 取)。
 // 剔除 embedding 为空/NULL 与 status != ready，防脏数据混入检索。
-func (r *ChunkRepo) ListReady(ctx context.Context) ([]kbmodel.KbChunk, error) {
+func (r *ChunkRepo) ListReadyMeta(ctx context.Context) ([]kbmodel.KbChunk, error) {
 	var list []kbmodel.KbChunk
 	err := repository.DBFrom(ctx).
+		Select("id", "document_id", "seq", "embedding").
 		Where("status = ? AND embedding IS NOT NULL AND embedding != ''", "ready").
 		Find(&list).Error
 	return list, err
+}
+
+// ContentByIDs 按切片 id 批量取正文(检索 top-K 命中后才取,避免全量表读取)。
+func (r *ChunkRepo) ContentByIDs(ctx context.Context, ids []uint) (map[uint]string, error) {
+	out := make(map[uint]string, len(ids))
+	if len(ids) == 0 {
+		return out, nil
+	}
+	var rows []kbmodel.KbChunk
+	if err := repository.DBFrom(ctx).Select("id", "content").Where("id IN ?", ids).Find(&rows).Error; err != nil {
+		return nil, err
+	}
+	for _, row := range rows {
+		out[row.ID] = row.Content
+	}
+	return out, nil
 }
 
 // CountByDoc 文档切片数（admin 列表展示）。

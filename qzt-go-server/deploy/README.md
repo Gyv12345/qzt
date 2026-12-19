@@ -105,8 +105,8 @@ cd /opt/qzt-server
 ### 4. 配置 Nginx
 
 ```bash
-# 修改配置中的 YOUR_DOMAIN
-sed -i 's/YOUR_DOMAIN/example.com/g' deploy/nginx/qzt.conf
+# 修改配置中的 yourdomain.com(与 qzt.conf 内占位符一致,注意是域名不是 YOUR_DOMAIN)
+sed -i 's/yourdomain\.com/example.com/g' deploy/nginx/qzt.conf
 
 # 拷贝到 Nginx 配置目录
 cp deploy/nginx/qzt.conf /etc/nginx/conf.d/

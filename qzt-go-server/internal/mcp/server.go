@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -331,7 +330,7 @@ func wireChatToolsBridge() {
 // CallChatTool 以指定用户身份进程内调用一个 MCP 工具。
 // 返回工具结果的文本内容（CallToolResult 的 TextContent 拼接）；工具返回错误
 // 文本（isError=true）或 MCP 层 JSON-RPC 错误时 error 非 nil。
-// demo 角色在入口直接拒绝（同 MCP HTTP 口径）。
+// 2026-12-16 用户拍板:演示机制退役,不再按 demo 角色拦截(与 mcpAuthMiddleware 同口径)。
 func CallChatTool(ctx context.Context, userID uint, name, argsJSON string) (string, error) {
 	user, err := repository.NewUserRepo().GetByID(ctx, userID)
 	if err != nil || user == nil || user.Status != 1 {
@@ -340,10 +339,6 @@ func CallChatTool(ctx context.Context, userID uint, name, argsJSON string) (stri
 	roleCodes := make([]string, 0, len(user.Roles))
 	for _, r := range user.Roles {
 		roleCodes = append(roleCodes, r.Code)
-	}
-	// 演示账号禁止走 MCP 工具（与 mcpAuthMiddleware 同口径）
-	if slices.Contains(roleCodes, model.DemoRoleCode) {
-		return "", errors.New("演示账号不支持工具调用，请使用正式账号")
 	}
 
 	// 数据权限注入：与 mcpAuthMiddleware→InjectDataScope 同款（部分工具经

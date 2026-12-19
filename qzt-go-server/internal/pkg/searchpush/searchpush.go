@@ -39,7 +39,7 @@ var (
 	indexNowAPIEndpoint = "https://api.indexnow.org/indexnow"
 )
 
-// Config 推送配置(来自 config.Get().SEO)。
+// Config 推送配置(来自官网设置 sys_site_config 的 SEO 字段)。
 type Config struct {
 	// Site 站点根地址,如 https://devlovecode.com(结尾斜杠可带可不带)。
 	Site string

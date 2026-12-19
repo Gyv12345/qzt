@@ -1,4 +1,6 @@
+import { dateTimeRender } from '../../../utils/datetime'
 import { useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { App, Button, Form, Popconfirm, Space } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import {
@@ -35,6 +37,7 @@ interface SupplierFormValues {
 }
 
 export default function SupplierPage() {
+  const { t } = useTranslation('psi')
   const { message } = App.useApp()
   const actionRef = useRef<ActionType>(null)
   const [form] = Form.useForm<SupplierFormValues>()
@@ -80,10 +83,10 @@ export default function SupplierPage() {
     }
     if (editing) {
       await updateSupplier(editing.id, payload)
-      message.success('供应商已更新')
+      message.success(t('supplier.updated'))
     } else {
       await createSupplier(payload)
-      message.success('供应商已创建')
+      message.success(t('supplier.created'))
     }
     actionRef.current?.reload()
     return true
@@ -91,41 +94,41 @@ export default function SupplierPage() {
 
   const handleDelete = async (record: PsiSupplier) => {
     await deleteSupplier(record.id)
-    message.success('供应商已删除')
+    message.success(t('supplier.deleted'))
     actionRef.current?.reload()
   }
 
   const columns: ProColumns<PsiSupplier>[] = [
     pageIndexColumn(actionRef),
-    { title: '名称', dataIndex: 'name', width: 180, search: false },
-    { title: '编号', dataIndex: 'supplier_no', width: 140, search: false },
-    { title: '联系人', dataIndex: 'contact_person', width: 110, search: false },
-    { title: '电话', dataIndex: 'phone', width: 140, search: false },
-    { title: '邮箱', dataIndex: 'email', width: 180, search: false },
+    { title: t('common.name'), dataIndex: 'name', width: 180, search: false },
+    { title: t('supplier.col.no'), dataIndex: 'supplier_no', width: 140, search: false },
+    { title: t('supplier.col.contact'), dataIndex: 'contact_person', width: 110, search: false },
+    { title: t('common.phone'), dataIndex: 'phone', width: 140, search: false },
+    { title: t('common.email'), dataIndex: 'email', width: 180, search: false },
     {
-      title: '状态',
+      title: t('common.status'),
       dataIndex: 'status',
       width: 90,
       valueEnum: {
-        1: { text: '启用', status: 'Success' },
-        0: { text: '停用', status: 'Default' },
+        1: { text: t('common.enabled'), status: 'Success' },
+        0: { text: t('common.disabled'), status: 'Default' },
       },
     },
     {
-      title: '创建时间',
+      title: t('common.createdAt'),
       dataIndex: 'created_at',
-      valueType: 'dateTime',
+      valueType: 'dateTime', render: dateTimeRender,
       width: 170,
       search: false,
     },
     {
-      title: '关键词',
+      title: t('common.keyword'),
       dataIndex: 'keyword',
       hideInTable: true,
-      fieldProps: { placeholder: '名称/编号/联系人' },
+      fieldProps: { placeholder: t('supplier.keywordPlaceholder') },
     },
     {
-      title: '操作',
+      title: t('common.actions'),
       valueType: 'option',
       width: 140,
       fixed: 'right',
@@ -133,19 +136,19 @@ export default function SupplierPage() {
         <Space>
           <Auth perm="psi:supplier:edit">
             <Button type="link" size="small" onClick={() => openEdit(record)}>
-              编辑
+              {t('common.edit')}
             </Button>
           </Auth>
           <Auth perm="psi:supplier:delete">
             <Popconfirm
-              title="确认删除该供应商?"
-              okText="删除"
+              title={t('supplier.deleteConfirm')}
+              okText={t('common.delete')}
               okButtonProps={{ danger: true }}
-              cancelText="取消"
+              cancelText={t('common.cancel')}
               onConfirm={() => handleDelete(record)}
             >
               <Button type="link" size="small" danger>
-                删除
+                {t('common.delete')}
               </Button>
             </Popconfirm>
           </Auth>
@@ -169,12 +172,12 @@ export default function SupplierPage() {
         toolBarRender={() => [
           <Auth perm="psi:supplier:add" key="add">
             <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
-              新增供应商
+              {t('supplier.add')}
             </Button>
           </Auth>,
           <ExportButtons
             key="export"
-            fileName="供应商列表"
+            fileName={t('supplier.exportFileName')}
             columns={columns}
             fetchAll={async () => {
               const res = await listSuppliers({ page: 1, page_size: 1000 })
@@ -182,10 +185,10 @@ export default function SupplierPage() {
             }}
           />,
         ]}
-        headerTitle="供应商列表"
+        headerTitle={t('supplier.listTitle')}
       />
       <ModalForm<SupplierFormValues>
-        title={editing ? '编辑供应商' : '新增供应商'}
+        title={editing ? t('supplier.editTitle') : t('supplier.add')}
         form={form}
         open={modalOpen}
         onOpenChange={setModalOpen}
@@ -196,34 +199,34 @@ export default function SupplierPage() {
       >
         <ProFormText
           name="name"
-          label="名称"
-          rules={[{ required: true, message: '请输入供应商名称' }]}
-          placeholder="供应商名称"
+          label={t('common.name')}
+          rules={[{ required: true, message: t('supplier.form.nameMessage') }]}
+          placeholder={t('supplier.form.namePlaceholder')}
           colProps={{ span: 12 }}
         />
         <ProFormText
           name="supplier_no"
-          label="编号"
-          placeholder="供应商编号,留空自动生成"
+          label={t('supplier.col.no')}
+          placeholder={t('supplier.form.noPlaceholder')}
           colProps={{ span: 12 }}
         />
-        <ProFormText name="contact_person" label="联系人" colProps={{ span: 12 }} />
-        <ProFormText name="phone" label="电话" colProps={{ span: 12 }} />
-        <ProFormText name="email" label="邮箱" colProps={{ span: 12 }} />
-        <ProFormText name="address" label="地址" colProps={{ span: 12 }} />
-        <ProFormText name="bank_name" label="开户行" colProps={{ span: 12 }} />
-        <ProFormText name="bank_account" label="银行账号" colProps={{ span: 12 }} />
+        <ProFormText name="contact_person" label={t('supplier.col.contact')} colProps={{ span: 12 }} />
+        <ProFormText name="phone" label={t('common.phone')} colProps={{ span: 12 }} />
+        <ProFormText name="email" label={t('common.email')} colProps={{ span: 12 }} />
+        <ProFormText name="address" label={t('common.address')} colProps={{ span: 12 }} />
+        <ProFormText name="bank_name" label={t('supplier.form.bankName')} colProps={{ span: 12 }} />
+        <ProFormText name="bank_account" label={t('supplier.form.bankAccount')} colProps={{ span: 12 }} />
         <ProFormRadio.Group
           name="status"
-          label="状态"
-          rules={[{ required: true, message: '请选择状态' }]}
+          label={t('common.status')}
+          rules={[{ required: true, message: t('common.selectStatus') }]}
           options={[
-            { label: '启用', value: 1 },
-            { label: '停用', value: 0 },
+            { label: t('common.enabled'), value: 1 },
+            { label: t('common.disabled'), value: 0 },
           ]}
           colProps={{ span: 12 }}
         />
-        <ProFormTextArea name="remark" label="备注" colProps={{ span: 12 }} />
+        <ProFormTextArea name="remark" label={t('common.remark')} colProps={{ span: 12 }} />
       </ModalForm>
     </>
   )

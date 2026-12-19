@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { App, Button, Descriptions, Drawer, Popconfirm, Space, Tabs, Tag } from 'antd'
 import { PrinterOutlined } from '@ant-design/icons'
+import { useTranslation } from 'react-i18next'
 import AttachmentsPanel from '../../../components/AttachmentsPanel'
 import Auth from '../../../components/Auth'
 import { DictTag } from '../../../components/DictSelect'
@@ -15,6 +16,7 @@ import {
 } from '../../../services/crm'
 import { useUserStore } from '../../../stores/users'
 import { useMoney } from '../../../utils/format'
+import { formatDateTime } from '../../../utils/datetime'
 import type {
   CrmContract,
   CrmContractItem,
@@ -58,6 +60,7 @@ export default function ContractDetailDrawer({
   onConvertSalesOrder,
 }: DetailDrawerProps) {
   const { message } = App.useApp()
+  const { t } = useTranslation('crmDeal')
   const money = useMoney()
   const nickname = useUserStore((s) => s.nickname)
 
@@ -80,10 +83,10 @@ export default function ContractDetailDrawer({
         setApprovalId(inst.id)
         setApprovalOpen(true)
       } else {
-        message.warning('该合同暂无审批记录')
+        message.warning(t('contract.detail.noApprovalRecord'))
       }
     } catch {
-      message.warning('该合同暂无审批记录')
+      message.warning(t('contract.detail.noApprovalRecord'))
     } finally {
       setApprovalOpening(false)
     }
@@ -155,10 +158,10 @@ export default function ContractDetailDrawer({
     try {
       if (record.archived_at) {
         await unarchiveContract(record.id)
-        message.success('已取消归档')
+        message.success(t('contract.detail.unarchiveSuccess'))
       } else {
         await archiveContract(record.id)
-        message.success('已归档')
+        message.success(t('contract.detail.archiveSuccess'))
       }
       await refreshAfterChange()
     } finally {
@@ -176,46 +179,46 @@ export default function ContractDetailDrawer({
         width={860}
         open={open}
         onClose={() => onOpenChange(false)}
-        title={detail ? `合同详情:${detail.name}` : '合同详情'}
+        title={detail ? t('contract.detail.title', { name: detail.name }) : t('contract.detail.titlePlain')}
         extra={
           detail && (
             <Space size={8}>
               {/* 转销售单:进销存创建关联合同的销售单(客户/合同/明细预填) */}
               <Auth perm="psi:sales-order:add">
                 <Button style={{ color: '#52c41a' }} onClick={() => onConvertSalesOrder?.(detail)}>
-                  转销售单
+                  {t('contract.toSalesOrder')}
                 </Button>
               </Auth>
               {/* 归档:仅 COMPLETED/TERMINATED 可归档;已归档的合同任何状态都可取消归档 */}
               {canArchive && !detail.archived_at && (
                 <Auth perm="crm:contract:edit">
                   <Popconfirm
-                    title="归档该合同?"
-                    description="归档后默认从合同列表隐藏,可在归档状态筛选中查看"
-                    okText="归档"
-                    cancelText="取消"
+                    title={t('contract.detail.archiveConfirm')}
+                    description={t('contract.detail.archiveDesc')}
+                    okText={t('contract.detail.archive')}
+                    cancelText={t('common.cancel')}
                     onConfirm={() => handleToggleArchive(detail)}
                   >
-                    <Button loading={archiving}>归档</Button>
+                    <Button loading={archiving}>{t('contract.detail.archive')}</Button>
                   </Popconfirm>
                 </Auth>
               )}
               {!!detail.archived_at && (
                 <Auth perm="crm:contract:edit">
                   <Popconfirm
-                    title="取消归档?"
-                    description="取消后合同恢复为未归档状态"
-                    okText="确认"
-                    cancelText="不取消"
+                    title={t('contract.detail.unarchiveConfirm')}
+                    description={t('contract.detail.unarchiveDesc')}
+                    okText={t('contract.detail.confirm')}
+                    cancelText={t('contract.detail.dontCancel')}
                     onConfirm={() => handleToggleArchive(detail)}
                   >
-                    <Button loading={archiving}>取消归档</Button>
+                    <Button loading={archiving}>{t('contract.detail.unarchive')}</Button>
                   </Popconfirm>
                 </Auth>
               )}
               <Auth perm="crm:contractTemplate:list">
                 <Button icon={<PrinterOutlined />} onClick={() => setPrintOpen(true)}>
-                  打印文档
+                  {t('contract.detail.printDoc')}
                 </Button>
               </Auth>
             </Space>
@@ -227,18 +230,18 @@ export default function ContractDetailDrawer({
             items={[
               {
                 key: 'info',
-                label: '基本信息',
+                label: t('common.basicInfo'),
                 children: (
                   <Descriptions
                     bordered
                     column={2}
                     size="small"
                     items={[
-                      { key: 'contract_no', label: '合同编号', children: detail.contract_no || '-' },
-                      { key: 'name', label: '合同名称', children: detail.name },
+                      { key: 'contract_no', label: t('common.contractNo'), children: detail.contract_no || '-' },
+                      { key: 'name', label: t('common.contractName'), children: detail.name },
                       {
                         key: 'customer',
-                        label: '客户',
+                        label: t('common.customer'),
                         children: (
                           <Button
                             type="link"
@@ -257,7 +260,7 @@ export default function ContractDetailDrawer({
                       },
                       {
                         key: 'opportunity_id',
-                        label: '关联商机',
+                        label: t('contract.detail.oppLabel'),
                         children: detail.opportunity_id ? (
                           <Button
                             type="link"
@@ -273,76 +276,76 @@ export default function ContractDetailDrawer({
                       },
                       {
                         key: 'total_amount',
-                        label: '合同金额',
+                        label: t('common.contractAmount'),
                         children: money(detail.total_amount),
                       },
                       {
                         key: 'received_amount',
-                        label: '已回款',
+                        label: t('common.receivedAmount'),
                         children: (
                           <span style={{ color: '#52c41a' }}>{money(detail.received_amount)}</span>
                         ),
                       },
                       {
                         key: 'stage',
-                        label: '阶段',
+                        label: t('common.stage'),
                         children: <DictTag code="CONTRACT_STAGE" value={detail.stage} />,
                       },
                       {
                         key: 'approval_status',
-                        label: '审批状态',
+                        label: t('contract.list.approvalStatus'),
                         children: (
                           <Tag
                             color={(APPROVAL_STATUS[detail.approval_status] ?? APPROVAL_STATUS.NONE).color}
                             style={detail.approval_status === 'APPROVING' ? { cursor: 'pointer' } : undefined}
                             onClick={() => detail.approval_status === 'APPROVING' && openApprovalDetail()}
                           >
-                            {(APPROVAL_STATUS[detail.approval_status] ?? APPROVAL_STATUS.NONE).text}
+                            {t((APPROVAL_STATUS[detail.approval_status] ?? APPROVAL_STATUS.NONE).text)}
                             {detail.approval_status === 'APPROVING' && ' ›'}
                           </Tag>
                         ),
                       },
                       {
                         key: 'owner',
-                        label: '负责人',
+                        label: t('common.owner'),
                         children: nickname(detail.owner_id),
                       },
-                      { key: 'signed_date', label: '签订日期', children: detail.signed_date ?? '-' },
-                      { key: 'start_date', label: '开始日期', children: detail.start_date ?? '-' },
-                      { key: 'end_date', label: '结束日期', children: detail.end_date ?? '-' },
-                      { key: 'title_id', label: '标题ID', children: detail.title_id ?? '-' },
-                      { key: 'category', label: '分类', children: detail.category || '-' },
+                      { key: 'signed_date', label: t('common.signedDate'), children: detail.signed_date ?? '-' },
+                      { key: 'start_date', label: t('common.startDate'), children: detail.start_date ?? '-' },
+                      { key: 'end_date', label: t('common.endDate'), children: detail.end_date ?? '-' },
+                      { key: 'title_id', label: t('contract.detail.titleId'), children: detail.title_id ?? '-' },
+                      { key: 'category', label: t('common.category'), children: detail.category || '-' },
                       {
                         key: 'archived',
-                        label: '归档状态',
+                        label: t('common.archiveStatus'),
                         span: 2,
                         children: detail.archived_at ? (
                           <Space size={8}>
-                            <Tag color="default">已归档</Tag>
+                            <Tag color="default">{t('common.archived')}</Tag>
                             <span>
-                              {detail.archived_at.slice(0, 16).replace('T', ' ')}
+                              {formatDateTime(detail.archived_at)}
                               {detail.archived_by_name ? ` · ${detail.archived_by_name}` : ''}
                             </span>
                           </Space>
                         ) : (
-                          <Tag color="processing">未归档</Tag>
+                          <Tag color="processing">{t('common.unarchived')}</Tag>
                         ),
                       },
                       {
                         key: 'content',
-                        label: '合同内容',
+                        label: t('contract.edit.content'),
                         span: 2,
                         children: detail.content || '-',
                       },
-                      { key: 'created_at', label: '创建时间', children: detail.created_at },
-                      { key: 'updated_at', label: '更新时间', children: detail.updated_at },
+                      { key: 'created_at', label: t('common.createdAt'), children: detail.created_at },
+                      { key: 'updated_at', label: t('common.updatedAt'), children: detail.updated_at },
                     ]}
                   />
                 ),
               },
               {
                 key: 'payment',
-                label: '回款管理',
+                label: t('contract.detail.paymentTab'),
                 children: (
                   <PaymentPanel
                     key={detail.id}
@@ -356,7 +359,7 @@ export default function ContractDetailDrawer({
               },
               {
                 key: 'items',
-                label: '产品明细',
+                label: t('contract.detail.itemsTab'),
                 children: (
                   <ItemsPanel
                     key={detail.id}
@@ -369,14 +372,14 @@ export default function ContractDetailDrawer({
               },
               {
                 key: 'changes',
-                label: '变更记录',
+                label: t('contract.detail.changesTab'),
                 children: (
                   <ChangesPanel key={detail.id} contract={detail} onChanged={refreshAfterChange} />
                 ),
               },
               {
                 key: 'attachments',
-                label: '附件',
+                label: t('common.attachments'),
                 children: (
                   <AttachmentsPanel
                     bizType="CONTRACT"

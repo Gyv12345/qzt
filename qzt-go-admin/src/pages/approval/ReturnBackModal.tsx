@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { App, Form, Input, Modal, Select } from 'antd'
 import { returnBackTask } from '../../services/approval'
 import type { ApprovalTask, ReturnableNode } from '../../types/approval'
@@ -27,6 +28,7 @@ export default function ReturnBackModal({
   onClose,
   onSuccess,
 }: ReturnBackModalProps) {
+  const { t } = useTranslation('approval')
   const { message } = App.useApp()
   const [form] = Form.useForm<FormValues>()
 
@@ -43,42 +45,42 @@ export default function ReturnBackModal({
       return_to_node_id: values.return_to_node_id,
       comment: values.comment.trim(),
     })
-    message.success('已退回')
+    message.success(t('instance.return.success'))
     onSuccess()
   }
 
   return (
     <Modal
-      title="退回"
+      title={t('instance.return.title')}
       open={open}
       onOk={handleOk}
       onCancel={onClose}
       destroyOnHidden
       width={480}
-      okText="确认退回"
-      cancelText="取消"
+      okText={t('instance.return.okText')}
+      cancelText={t('shared.actions.cancel')}
     >
       <Form<FormValues> form={form} layout="vertical">
         <Form.Item
           name="return_to_node_id"
-          label="退回到节点"
-          rules={[{ required: true, message: '请选择退回节点' }]}
+          label={t('instance.return.nodeLabel')}
+          rules={[{ required: true, message: t('instance.return.nodeRequired') }]}
         >
           <Select
-            placeholder={nodes.length > 0 ? '选择退回节点' : '无可退回节点'}
+            placeholder={nodes.length > 0 ? t('instance.return.nodePlaceholder') : t('instance.return.nodeEmpty')}
             disabled={nodes.length === 0}
             options={nodes.map((n) => ({ label: n.name, value: n.id }))}
           />
         </Form.Item>
         <Form.Item
           name="comment"
-          label="退回意见"
+          label={t('instance.return.commentLabel')}
           rules={[
-            { required: true, message: '请填写退回意见' },
-            { whitespace: true, message: '退回意见不能为空白' },
+            { required: true, message: t('instance.return.commentRequired') },
+            { whitespace: true, message: t('instance.return.commentBlank') },
           ]}
         >
-          <Input.TextArea rows={3} placeholder="请填写退回意见" />
+          <Input.TextArea rows={3} placeholder={t('instance.return.commentRequired')} />
         </Form.Item>
       </Form>
     </Modal>

@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { App } from 'antd'
 import { ModalForm, ProForm, ProFormDatePicker, ProFormDigit, ProFormSelect, ProFormText, ProFormTextArea } from '@ant-design/pro-components'
 import { createTrip, getTrip, updateTrip } from '../../../services/oa'
@@ -22,14 +23,15 @@ interface FormValues {
 }
 
 const TRANSPORT_OPTIONS = [
-  { label: '飞机', value: '飞机' },
-  { label: '高铁', value: '高铁' },
-  { label: '火车', value: '火车' },
-  { label: '自驾', value: '自驾' },
-  { label: '其他', value: '其他' },
+  { labelKey: 'trip.transport.plane', value: '飞机' },
+  { labelKey: 'trip.transport.highSpeed', value: '高铁' },
+  { labelKey: 'trip.transport.train', value: '火车' },
+  { labelKey: 'trip.transport.selfDrive', value: '自驾' },
+  { labelKey: 'trip.transport.other', value: '其他' },
 ]
 
 export default function TripEditModal({ open, editingId, onOpenChange, onSuccess }: EditModalProps) {
+  const { t } = useTranslation('oa')
   const { message } = App.useApp()
   const [form] = ProForm.useForm<FormValues>()
 
@@ -66,10 +68,10 @@ export default function TripEditModal({ open, editingId, onOpenChange, onSuccess
     }
     if (editingId) {
       await updateTrip(editingId, payload)
-      message.success('已更新')
+      message.success(t('common.updated'))
     } else {
       await createTrip(payload)
-      message.success('已创建')
+      message.success(t('common.created'))
     }
     onSuccess()
     return true
@@ -77,7 +79,7 @@ export default function TripEditModal({ open, editingId, onOpenChange, onSuccess
 
   return (
     <ModalForm<FormValues>
-      title={editingId ? '编辑出差申请' : '新增出差申请'}
+      title={editingId ? t('trip.editTitle') : t('trip.addTitle')}
       form={form}
       open={open}
       onOpenChange={onOpenChange}
@@ -86,14 +88,14 @@ export default function TripEditModal({ open, editingId, onOpenChange, onSuccess
       width={640}
       grid
     >
-      <ProFormText name="title" label="出差标题" rules={[{ required: true, message: '请输入' }]} colProps={{ span: 24 }} />
-      <ProFormText name="destination" label="目的地" rules={[{ required: true, message: '请输入' }]} colProps={{ span: 12 }} />
-      <ProFormSelect name="transport" label="交通方式" options={TRANSPORT_OPTIONS} colProps={{ span: 12 }} />
-      <ProFormDatePicker name="start_date" label="出发日期" rules={[{ required: true, message: '请选择' }]} colProps={{ span: 12 }} />
-      <ProFormDatePicker name="end_date" label="返回日期" rules={[{ required: true, message: '请选择' }]} colProps={{ span: 12 }} />
-      <ProFormDigit name="budget_amount" label="预算金额" min={0} precision={2} fieldProps={{ addonBefore: '¥' }} colProps={{ span: 12 }} />
-      <ProFormTextArea name="purpose" label="出差目的" colProps={{ span: 24 }} />
-      <ProFormTextArea name="description" label="备注说明" colProps={{ span: 24 }} />
+      <ProFormText name="title" label={t('trip.titleLabel')} rules={[{ required: true, message: t('common.required') }]} colProps={{ span: 24 }} />
+      <ProFormText name="destination" label={t('trip.colDestination')} rules={[{ required: true, message: t('common.required') }]} colProps={{ span: 12 }} />
+      <ProFormSelect name="transport" label={t('trip.transportLabel')} options={TRANSPORT_OPTIONS.map((o) => ({ label: t(o.labelKey), value: o.value }))} colProps={{ span: 12 }} />
+      <ProFormDatePicker name="start_date" label={t('trip.departDate')} rules={[{ required: true, message: t('common.requiredSelect') }]} colProps={{ span: 12 }} />
+      <ProFormDatePicker name="end_date" label={t('trip.returnDate')} rules={[{ required: true, message: t('common.requiredSelect') }]} colProps={{ span: 12 }} />
+      <ProFormDigit name="budget_amount" label={t('trip.budget')} min={0} precision={2} fieldProps={{ addonBefore: '¥' }} colProps={{ span: 12 }} />
+      <ProFormTextArea name="purpose" label={t('trip.purpose')} colProps={{ span: 24 }} />
+      <ProFormTextArea name="description" label={t('trip.description')} colProps={{ span: 24 }} />
     </ModalForm>
   )
 }

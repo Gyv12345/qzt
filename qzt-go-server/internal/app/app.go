@@ -77,14 +77,26 @@ func InitConfig(cfgPath string) error {
 }
 
 // InitTimezone 设置进程级时区，保证日志 / JWT / GORM / MySQL loc=Local 一致。
+// 时区来自 application.timezone(默认 Asia/Shanghai)。
 func InitTimezone() error {
-	// 默认 Asia/Shanghai；如需配置化可在 Config 增加 timezone 字段
-	loc, err := time.LoadLocation("Asia/Shanghai")
+	name := config.Get().Application.Timezone
+	if name == "" {
+		name = "Asia/Shanghai"
+	}
+	loc, err := time.LoadLocation(name)
 	if err != nil {
-		return fmt.Errorf("load timezone failed: %w", err)
+		return fmt.Errorf("load timezone %q failed: %w", name, err)
 	}
 	time.Local = loc
 	return nil
+}
+
+// ServerTimezone 当前进程时区的 IANA 名(下发给前端做时间换算)。
+func ServerTimezone() string {
+	if time.Local != nil {
+		return time.Local.String()
+	}
+	return "Asia/Shanghai"
 }
 
 // validateConfig 必填项快速校验，启动即失败，避免运行期才暴露配置缺失。

@@ -6,11 +6,13 @@ import {
   ProFormDependency,
   ProFormDigit,
   ProFormRadio,
+  ProFormSelect,
   ProFormSwitch,
   ProFormText,
   ProFormTextArea,
   ProTable,
 } from '@ant-design/pro-components'
+import { useTranslation } from 'react-i18next'
 import { pageIndexColumn } from '../../../components/IndexTag'
 import {
   activateStorageConfig,
@@ -23,17 +25,17 @@ import {
 } from '../../../services/system'
 import type { BucketInfo, StorageConfig, StorageConfigPayload, StorageDriver } from '../../../types/storage'
 
-/** 驱动展示元信息 */
-const DRIVER_META: Record<StorageDriver, { label: string; color: string }> = {
-  local: { label: '本地磁盘', color: 'blue' },
-  oss: { label: '阿里云 OSS', color: 'orange' },
-  s3: { label: 'S3 兼容', color: 'purple' },
+/** 驱动展示颜色(文案走 storage.driver.* 词条) */
+const DRIVER_META: Record<StorageDriver, { color: string }> = {
+  local: { color: 'blue' },
+  oss: { color: 'orange' },
+  s3: { color: 'purple' },
 }
 
-const DRIVER_OPTIONS: { label: string; value: StorageDriver }[] = [
-  { label: '本地磁盘(local)', value: 'local' },
-  { label: '阿里云 OSS', value: 'oss' },
-  { label: 'S3 兼容(MinIO/七牛/腾讯COS 等)', value: 's3' },
+const DRIVER_OPTIONS: { labelKey: string; value: StorageDriver }[] = [
+  { labelKey: 'storage.driverOption.local', value: 'local' },
+  { labelKey: 'storage.driverOption.oss', value: 'oss' },
+  { labelKey: 'storage.driverOption.s3', value: 's3' },
 ]
 
 /** 列表「关键参数」列:按驱动取最能识别该配置的参数 */
@@ -65,6 +67,8 @@ interface StorageFormValues {
   oss_custom_domain?: string
   oss_private_bucket_name?: string
   oss_private_custom_domain?: string
+  oss_region?: string
+  oss_signature_version?: string
   s3_endpoint?: string
   s3_region?: string
   s3_bucket_public?: string
@@ -78,6 +82,7 @@ interface StorageFormValues {
 
 /** Tab1 存储配置:多套存储统一管理,同一时刻仅一条生效 */
 export default function ConfigTab() {
+  const { t } = useTranslation('sysPlatform')
   const { message } = App.useApp()
   const actionRef = useRef<ActionType>(null)
   const [list, setList] = useState<StorageConfig[]>([])
@@ -105,7 +110,7 @@ export default function ConfigTab() {
       setBucket(await getBucketInfo())
     } catch (e) {
       setBucket(null)
-      setBucketErr(e instanceof Error ? e.message : '查询失败')
+      setBucketErr(e instanceof Error ? e.message : t('storage.bucketLoadFailed'))
     } finally {
       setBucketLoading(false)
     }
@@ -119,7 +124,7 @@ export default function ConfigTab() {
   const handleActivate = async (record: StorageConfig) => {
     try {
       await activateStorageConfig(record.id)
-      message.success(`已启用「${record.name}」,新上传立即走新存储`)
+      message.success(t('storage.activateSuccess', { name: record.name }))
       await load()
     } catch {
       /* 失败提示已由请求层统一弹出 */
@@ -129,7 +134,7 @@ export default function ConfigTab() {
   const handleTest = async (record: StorageConfig) => {
     try {
       await testStorageConfig(record.id)
-      message.success(`「${record.name}」连接测试通过`)
+      message.success(t('storage.testSuccess', { name: record.name }))
     } catch {
       /* 失败提示已由请求层统一弹出 */
     }
@@ -138,7 +143,7 @@ export default function ConfigTab() {
   const handleDelete = async (record: StorageConfig) => {
     try {
       await deleteStorageConfig(record.id)
-      message.success('配置已删除')
+      message.success(t('storage.deleted'))
       await load()
     } catch {
       /* 生效中配置后端会拒绝,提示已由请求层统一弹出 */
@@ -148,7 +153,7 @@ export default function ConfigTab() {
   /** 编辑时密钥字段的 extra 提示(展示已保存脱敏值的尾 4 位) */
   const secretExtra = (masked?: string) => {
     if (!editing || !masked || !masked.startsWith('****')) return undefined
-    return `已保存(尾4位 ${masked.slice(-4)}),留空或保持 **** 开头则不修改`
+    return t('storage.secretExtra', { tail: masked.slice(-4) })
   }
 
   const openEdit = (record: StorageConfig) => {
@@ -158,37 +163,37 @@ export default function ConfigTab() {
 
   const columns: ProColumns<StorageConfig>[] = [
     pageIndexColumn<StorageConfig>(actionRef, { width: 70 }),
-    { title: '名称', dataIndex: 'name', width: 160, ellipsis: true },
+    { title: t('storage.columns.name'), dataIndex: 'name', width: 160, ellipsis: true },
     {
-      title: '驱动',
+      title: t('storage.columns.driver'),
       dataIndex: 'driver',
       width: 120,
       render: (_, r) => {
         const meta = DRIVER_META[r.driver]
-        return <Tag color={meta?.color ?? 'default'}>{meta?.label ?? r.driver}</Tag>
+        return <Tag color={meta?.color ?? 'default'}>{DRIVER_META[r.driver] ? t(`storage.driver.${r.driver}`) : r.driver}</Tag>
       },
     },
     {
-      title: '关键参数',
+      title: t('storage.columns.summary'),
       dataIndex: 'summary',
       width: 280,
       ellipsis: true,
       render: (_, r) => summaryText(r),
     },
     {
-      title: '单文件上限',
+      title: t('storage.columns.maxUpload'),
       dataIndex: 'max_upload_mb',
       width: 110,
       render: (_, r) => `${r.max_upload_mb ?? '-'} MB`,
     },
     {
-      title: '是否生效',
+      title: t('storage.columns.isActive'),
       dataIndex: 'is_active',
       width: 100,
-      render: (_, r) => (!!r.is_active ? <Tag color="green">生效中</Tag> : <Tag>未生效</Tag>),
+      render: (_, r) => (r.is_active ? <Tag color="green">{t('storage.columns.active')}</Tag> : <Tag>{t('storage.columns.inactive')}</Tag>),
     },
     {
-      title: '操作',
+      title: t('storage.columns.actions'),
       valueType: 'option',
       width: 230,
       fixed: 'right',
@@ -196,31 +201,31 @@ export default function ConfigTab() {
         const active = !!record.is_active
         return [
           <Button key="edit" type="link" size="small" onClick={() => openEdit(record)}>
-            编辑
+            {t('storage.columns.edit')}
           </Button>,
           <Button key="test" type="link" size="small" onClick={() => handleTest(record)}>
-            测试连接
+            {t('storage.columns.test')}
           </Button>,
           <Popconfirm
             key="activate"
-            title="确认启用该配置?"
-            description="切换后新上传立即走新存储,存量文件地址不受影响,无需重启"
+            title={t('storage.columns.activateConfirm')}
+            description={t('storage.columns.activateDesc')}
             onConfirm={() => handleActivate(record)}
             disabled={active}
           >
             <Button type="link" size="small" disabled={active}>
-              启用
+              {t('storage.columns.activate')}
             </Button>
           </Popconfirm>,
-          <Tooltip key="delete" title={active ? '生效中的配置不可删除' : undefined}>
+          <Tooltip key="delete" title={active ? t('storage.columns.deleteDisabled') : undefined}>
             <Popconfirm
-              title="确认删除该配置?"
-              description="删除后不可恢复;不影响已上传的存量文件"
+              title={t('storage.columns.deleteConfirm')}
+              description={t('storage.columns.deleteDesc')}
               onConfirm={() => handleDelete(record)}
               disabled={active}
             >
               <Button type="link" size="small" danger disabled={active}>
-                删除
+                {t('storage.columns.delete')}
               </Button>
             </Popconfirm>
           </Tooltip>,
@@ -235,17 +240,16 @@ export default function ConfigTab() {
         type="info"
         showIcon
         style={{ marginBottom: 16 }}
-        message="存储配置说明"
+        message={t('storage.alert.title')}
         description={
           <div style={{ fontSize: 13, lineHeight: 1.8 }}>
-            同一时刻仅一个配置生效;切换仅影响新上传,存量文件地址不受影响、无需重启。
-            S3 兼容协议可接七牛 / MinIO / RustFS / 腾讯 COS / 阿里云 OSS(S3 端点) 等对象存储。
+            {t('storage.alert.description')}
           </div>
         }
       />
 
       <ProTable<StorageConfig>
-        headerTitle="存储配置"
+        headerTitle={t('storage.table.title')}
         actionRef={actionRef}
         rowKey="id"
         columns={columns}
@@ -264,7 +268,7 @@ export default function ConfigTab() {
               setModalOpen(true)
             }}
           >
-            新建配置
+            {t('storage.table.create')}
           </Button>,
         ]}
       />
@@ -272,9 +276,9 @@ export default function ConfigTab() {
       <ProTable<BucketInfo>
         headerTitle={
           <span>
-            Bucket 概览
+            {t('storage.bucket.title')}
             <span style={{ marginLeft: 8, fontSize: 12, fontWeight: 400, color: '#999' }}>
-              当前生效存储的桶详情(对象数/用量;OSS 官方统计为前一日口径)
+              {t('storage.bucket.subtitle')}
             </span>
           </span>
         }
@@ -286,36 +290,36 @@ export default function ConfigTab() {
         style={{ marginTop: 16 }}
         columns={[
           {
-            title: '桶详情',
+            title: t('storage.bucket.detailTitle'),
             dataIndex: 'bucket_name',
             render: (_, b) => {
               if (bucketErr && !b) {
-                return <Alert type="warning" showIcon message={`桶概览不可用:${bucketErr}`} />
+                return <Alert type="warning" showIcon message={t('storage.bucket.unavailable', { reason: bucketErr })} />
               }
               const gb = b.storage_bytes / 1024 ** 3
               const sizeText = gb >= 1 ? `${gb.toFixed(2)} GB` : `${(b.storage_bytes / 1024 ** 2).toFixed(2)} MB`
               return (
                 <Descriptions size="small" column={3} style={{ paddingBlock: 4 }}>
-                  <Descriptions.Item label="存储类型">
-                    {DRIVER_META[b.driver as StorageDriver]?.label ?? b.driver}
+                  <Descriptions.Item label={t('storage.bucket.storageType')}>
+                    {DRIVER_META[b.driver as StorageDriver] ? t(`storage.driver.${b.driver}`) : b.driver}
                   </Descriptions.Item>
-                  <Descriptions.Item label="公共桶">{b.bucket_name}</Descriptions.Item>
-                  <Descriptions.Item label="私有桶">
-                    {b.private_enabled ? <Tag color="green">已启用</Tag> : <Tag>未启用</Tag>}
+                  <Descriptions.Item label={t('storage.bucket.publicBucket')}>{b.bucket_name}</Descriptions.Item>
+                  <Descriptions.Item label={t('storage.bucket.privateBucket')}>
+                    {b.private_enabled ? <Tag color="green">{t('storage.bucket.enabled')}</Tag> : <Tag>{t('storage.bucket.notEnabled')}</Tag>}
                   </Descriptions.Item>
                   <Descriptions.Item label="Endpoint">{b.endpoint || '-'}</Descriptions.Item>
-                  <Descriptions.Item label="外网 Endpoint">{b.extranet_endpoint || '-'}</Descriptions.Item>
-                  <Descriptions.Item label="内网 Endpoint">{b.intranet_endpoint || '-'}</Descriptions.Item>
-                  <Descriptions.Item label="地域">{b.location || '-'}</Descriptions.Item>
-                  <Descriptions.Item label="创建时间">
+                  <Descriptions.Item label={t('storage.bucket.extranetEndpoint')}>{b.extranet_endpoint || '-'}</Descriptions.Item>
+                  <Descriptions.Item label={t('storage.bucket.intranetEndpoint')}>{b.intranet_endpoint || '-'}</Descriptions.Item>
+                  <Descriptions.Item label={t('storage.bucket.region')}>{b.location || '-'}</Descriptions.Item>
+                  <Descriptions.Item label={t('storage.bucket.createdAt')}>
                     {b.creation_date ? new Date(b.creation_date).toLocaleString() : '-'}
                   </Descriptions.Item>
-                  <Descriptions.Item label="对象数">{b.object_count.toLocaleString()}</Descriptions.Item>
-                  <Descriptions.Item label="存储用量">
+                  <Descriptions.Item label={t('storage.bucket.objectCount')}>{b.object_count.toLocaleString()}</Descriptions.Item>
+                  <Descriptions.Item label={t('storage.bucket.storageUsage')}>
                     {sizeText}
-                    {b.stat_date ? <span style={{ color: '#999' }}>（{b.stat_date} 统计）</span> : null}
+                    {b.stat_date ? <span style={{ color: '#999' }}>{t('storage.bucket.statNote', { date: b.stat_date })}</span> : null}
                   </Descriptions.Item>
-                  <Descriptions.Item label="说明" span={2}>
+                  <Descriptions.Item label={t('storage.bucket.noteLabel')} span={2}>
                     {b.note || '-'}
                   </Descriptions.Item>
                 </Descriptions>
@@ -325,14 +329,14 @@ export default function ConfigTab() {
         ]}
         toolBarRender={() => [
           <Button key="refresh" onClick={loadBucket} loading={bucketLoading}>
-            刷新
+            {t('storage.table.refresh')}
           </Button>,
         ]}
       />
 
       <ModalForm<StorageFormValues>
         key={editing?.id ?? 'create'}
-        title={editing ? `编辑配置:${editing.name}` : '新建存储配置'}
+        title={editing ? t('storage.form.editTitle', { name: editing.name }) : t('storage.form.createTitle')}
         open={modalOpen}
         onOpenChange={(open) => {
           setModalOpen(open)
@@ -356,6 +360,8 @@ export default function ConfigTab() {
           oss_custom_domain: editing?.oss_custom_domain,
           oss_private_bucket_name: editing?.oss_private_bucket_name,
           oss_private_custom_domain: editing?.oss_private_custom_domain,
+          oss_region: editing?.oss_region,
+          oss_signature_version: editing?.oss_signature_version || 'v1',
           s3_endpoint: editing?.s3_endpoint,
           s3_region: editing?.s3_region,
           s3_bucket_public: editing?.s3_bucket_public,
@@ -384,6 +390,8 @@ export default function ConfigTab() {
             oss_custom_domain: values.oss_custom_domain,
             oss_private_bucket_name: values.oss_private_bucket_name,
             oss_private_custom_domain: values.oss_private_custom_domain,
+            oss_region: values.oss_region,
+            oss_signature_version: values.oss_signature_version,
             s3_endpoint: values.s3_endpoint,
             s3_region: values.s3_region,
             s3_bucket_public: values.s3_bucket_public,
@@ -396,10 +404,10 @@ export default function ConfigTab() {
           }
           if (editing) {
             await updateStorageConfig(editing.id, payload)
-            message.success('配置已更新')
+            message.success(t('storage.form.updated'))
           } else {
             await createStorageConfig(payload)
-            message.success('配置已创建')
+            message.success(t('storage.form.created'))
           }
           setModalOpen(false)
           await load()
@@ -408,20 +416,20 @@ export default function ConfigTab() {
       >
         <ProFormText
           name="name"
-          label="配置名称"
-          placeholder="如 生产-OSS / 本地开发盘"
-          rules={[{ required: true, message: '请输入配置名称' }]}
+          label={t('storage.form.name')}
+          placeholder={t('storage.form.namePlaceholder')}
+          rules={[{ required: true, message: t('storage.form.nameRequired') }]}
           colProps={{ span: 12 }}
         />
         <ProFormDigit
           name="max_upload_mb"
-          label="单文件上限(MB)"
+          label={t('storage.form.maxUpload')}
           min={1}
           fieldProps={{ precision: 0 }}
-          rules={[{ required: true, message: '请输入单文件上限' }]}
+          rules={[{ required: true, message: t('storage.form.maxUploadRequired') }]}
           colProps={{ span: 12 }}
         />
-        <ProFormRadio.Group name="driver" label="存储驱动" options={DRIVER_OPTIONS} colProps={{ span: 24 }} />
+        <ProFormRadio.Group name="driver" label={t('storage.form.driver')} options={DRIVER_OPTIONS.map((o) => ({ label: t(o.labelKey), value: o.value }))} colProps={{ span: 24 }} />
 
         <ProFormDependency name={['driver']}>
           {({ driver }: { driver?: StorageDriver }) => (
@@ -430,30 +438,30 @@ export default function ConfigTab() {
                 <>
                   <ProFormText
                     name="local_path"
-                    label="公共目录"
+                    label={t('storage.form.localPath')}
                     placeholder="./storage/public"
-                    tooltip="公共文件存储根目录,由 nginx 静态 serve"
+                    tooltip={t('storage.form.localPathTooltip')}
                     colProps={{ span: 12 }}
                   />
                   <ProFormText
                     name="private_path"
-                    label="私有目录"
+                    label={t('storage.form.privatePath')}
                     placeholder="./storage/private"
-                    tooltip="私有文件存储根目录,由后端代理鉴权访问"
+                    tooltip={t('storage.form.privatePathTooltip')}
                     colProps={{ span: 12 }}
                   />
                   <ProFormText
                     name="resource_domain"
-                    label="资源域名"
+                    label={t('storage.form.resourceDomain')}
                     placeholder="https://cdn.example.com"
-                    tooltip="公共文件的访问域名,留空则走后端下载接口"
+                    tooltip={t('storage.form.resourceDomainTooltip')}
                     colProps={{ span: 12 }}
                   />
                   <ProFormText
                     name="download_prefix"
-                    label="下载前缀"
+                    label={t('storage.form.downloadPrefix')}
                     placeholder="/prod-api/api/file/dl"
-                    tooltip="私有文件代理下载 URL 前缀"
+                    tooltip={t('storage.form.downloadPrefixTooltip')}
                     colProps={{ span: 12 }}
                   />
                 </>
@@ -463,54 +471,71 @@ export default function ConfigTab() {
                 <>
                   <ProFormText
                     name="oss_endpoint"
-                    label="Endpoint"
+                    label={t('storage.form.endpointLabel')}
                     placeholder="oss-cn-hangzhou.aliyuncs.com"
-                    rules={[{ required: true, message: '请输入 Endpoint' }]}
+                    rules={[{ required: true, message: t('storage.form.endpointRequired') }]}
                     colProps={{ span: 12 }}
                   />
                   <ProFormText
                     name="oss_bucket_name"
-                    label="公共桶"
-                    placeholder="public-read 桶名"
-                    rules={[{ required: true, message: '请输入公共桶名' }]}
+                    label={t('storage.form.publicBucket')}
+                    placeholder={t('storage.form.publicBucketPlaceholder')}
+                    rules={[{ required: true, message: t('storage.form.publicBucketRequired') }]}
                     colProps={{ span: 12 }}
                   />
                   <ProFormText
                     name="oss_access_key_id"
-                    label="AccessKeyID"
-                    placeholder={editing ? '留空表示不修改' : '阿里云 AccessKey ID'}
+                    label={t('storage.form.accessKeyId')}
+                    placeholder={editing ? t('storage.form.leaveBlank') : t('storage.form.accessKeyIdPlaceholder')}
                     extra={secretExtra(editing?.oss_access_key_id)}
-                    rules={editing ? [] : [{ required: true, message: '请输入 AccessKeyID' }]}
+                    rules={editing ? [] : [{ required: true, message: t('storage.form.accessKeyIdRequired') }]}
                     colProps={{ span: 12 }}
                   />
                   <ProFormText.Password
                     name="oss_access_key_secret"
-                    label="AccessKeySecret"
-                    placeholder={editing ? '留空表示不修改' : '阿里云 AccessKey Secret'}
+                    label={t('storage.form.accessKeySecret')}
+                    placeholder={editing ? t('storage.form.leaveBlank') : t('storage.form.accessKeySecretPlaceholder')}
                     extra={secretExtra(editing?.oss_access_key_secret)}
-                    rules={editing ? [] : [{ required: true, message: '请输入 AccessKeySecret' }]}
+                    rules={editing ? [] : [{ required: true, message: t('storage.form.accessKeySecretRequired') }]}
                     colProps={{ span: 12 }}
                   />
                   <ProFormText
                     name="oss_custom_domain"
-                    label="公共桶 CDN 域名"
+                    label={t('storage.form.publicCdn')}
                     placeholder="https://cdn.example.com"
-                    tooltip="配置后保存即生效:公共文件直链自动改走该 CDN 域名;留空则直链 OSS 桶默认域名(外网 Endpoint)"
-                    extra="走 CDN:边缘缓存命中不回源,CDN 流量按量约 0.24 元/GB 起(0-10TB 中国内地,流量包更低),回源仅 OSS 侧 0.15 元/GB;缓存时长在 CDN 控制台「缓存配置」设规则,默认遵循源站 Cache-Control,最长可设 3 年,图片类建议 ≥30 天。不走 CDN:每次下载都计 OSS 外网流出流量(忙时 0.50 元/GB/闲时 0.25),无缓存加速。价格以阿里云定价页实时为准。"
+                    tooltip={t('storage.form.publicCdnTooltip')}
+                    extra={t('storage.form.publicCdnExtra')}
                     colProps={{ span: 12 }}
                   />
                   <ProFormText
                     name="oss_private_bucket_name"
-                    label="私有桶"
-                    placeholder="private 桶名"
-                    tooltip="留空则禁用私有附件"
+                    label={t('storage.form.privateBucket')}
+                    placeholder={t('storage.form.privateBucketPlaceholder')}
+                    tooltip={t('storage.form.privateBucketTooltip')}
                     colProps={{ span: 12 }}
                   />
                   <ProFormText
                     name="oss_private_custom_domain"
-                    label="私有桶域名"
-                    placeholder="一般留空"
-                    tooltip="私有桶自定义域名,一般留空"
+                    label={t('storage.form.privateDomain')}
+                    placeholder={t('storage.form.privateDomainPlaceholder')}
+                    tooltip={t('storage.form.privateDomainTooltip')}
+                    colProps={{ span: 12 }}
+                  />
+                  <ProFormText
+                    name="oss_region"
+                    label={t('storage.form.region')}
+                    placeholder={t('storage.form.regionPlaceholder')}
+                    tooltip={t('storage.form.regionTooltip')}
+                    colProps={{ span: 12 }}
+                  />
+                  <ProFormSelect
+                    name="oss_signature_version"
+                    label={t('storage.form.signatureVersion')}
+                    options={[
+                      { label: t('storage.form.sigV1'), value: 'v1' },
+                      { label: t('storage.form.sigV4'), value: 'v4' },
+                    ]}
+                    tooltip={t('storage.form.sigTooltip')}
                     colProps={{ span: 12 }}
                   />
                 </>
@@ -520,65 +545,65 @@ export default function ConfigTab() {
                 <>
                   <ProFormText
                     name="s3_endpoint"
-                    label="Endpoint"
+                    label={t('storage.form.endpointLabel')}
                     placeholder="https://s3.example.com 或 https://cos.ap-guangzhou.myqcloud.com"
-                    rules={[{ required: true, message: '请输入 Endpoint' }]}
+                    rules={[{ required: true, message: t('storage.form.endpointRequired') }]}
                     colProps={{ span: 12 }}
                   />
                   <ProFormText
                     name="s3_region"
-                    label="Region"
-                    placeholder="如 us-east-1 / ap-guangzhou"
+                    label={t('storage.form.region')}
+                    placeholder={t('storage.s3.regionPlaceholder')}
                     colProps={{ span: 12 }}
                   />
                   <ProFormText
                     name="s3_bucket_public"
-                    label="公共桶"
-                    placeholder="public-read 桶名"
-                    rules={[{ required: true, message: '请输入公共桶名' }]}
+                    label={t('storage.form.publicBucket')}
+                    placeholder={t('storage.form.publicBucketPlaceholder')}
+                    rules={[{ required: true, message: t('storage.form.publicBucketRequired') }]}
                     colProps={{ span: 12 }}
                   />
                   <ProFormText
                     name="s3_domain_public"
-                    label="公共桶 CDN 域名"
+                    label={t('storage.form.publicCdn')}
                     placeholder="https://cdn.example.com"
-                    tooltip="留空则用 endpoint/bucket 拼 URL"
+                    tooltip={t('storage.s3.domainPublicTooltip')}
                     colProps={{ span: 12 }}
                   />
                   <ProFormText
                     name="s3_access_key"
-                    label="AccessKey"
-                    placeholder={editing ? '留空表示不修改' : 'S3 AccessKey'}
+                    label={t('storage.form.accessKey')}
+                    placeholder={editing ? t('storage.form.leaveBlank') : t('storage.s3.accessKeyPlaceholder')}
                     extra={secretExtra(editing?.s3_access_key)}
-                    rules={editing ? [] : [{ required: true, message: '请输入 AccessKey' }]}
+                    rules={editing ? [] : [{ required: true, message: t('storage.s3.accessKeyRequired') }]}
                     colProps={{ span: 12 }}
                   />
                   <ProFormText.Password
                     name="s3_secret_key"
-                    label="SecretKey"
-                    placeholder={editing ? '留空表示不修改' : 'S3 SecretKey'}
+                    label={t('storage.form.secretKey')}
+                    placeholder={editing ? t('storage.form.leaveBlank') : t('storage.s3.secretKeyPlaceholder')}
                     extra={secretExtra(editing?.s3_secret_key)}
-                    rules={editing ? [] : [{ required: true, message: '请输入 SecretKey' }]}
+                    rules={editing ? [] : [{ required: true, message: t('storage.s3.secretKeyRequired') }]}
                     colProps={{ span: 12 }}
                   />
                   <ProFormText
                     name="s3_bucket_private"
-                    label="私有桶"
-                    placeholder="private 桶名"
-                    tooltip="留空则禁用私有附件"
+                    label={t('storage.form.privateBucket')}
+                    placeholder={t('storage.form.privateBucketPlaceholder')}
+                    tooltip={t('storage.form.privateBucketTooltip')}
                     colProps={{ span: 12 }}
                   />
                   <ProFormText
                     name="s3_domain_private"
-                    label="私有桶域名"
-                    placeholder="一般留空"
-                    tooltip="私有桶自定义域名(签名 URL 用),一般留空"
+                    label={t('storage.form.privateDomain')}
+                    placeholder={t('storage.form.privateDomainPlaceholder')}
+                    tooltip={t('storage.s3.privateDomainTooltip')}
                     colProps={{ span: 12 }}
                   />
                   <ProFormSwitch
                     name="s3_path_style"
-                    label="PathStyle 路径风格"
-                    tooltip="MinIO/RustFS/七牛等自建 S3 需开启"
+                    label={t('storage.s3.pathStyle')}
+                    tooltip={t('storage.s3.pathStyleTooltip')}
                     colProps={{ span: 12 }}
                   />
                 </>
@@ -587,7 +612,7 @@ export default function ConfigTab() {
           )}
         </ProFormDependency>
 
-        <ProFormTextArea name="remark" label="备注" placeholder="备注信息" colProps={{ span: 24 }} />
+        <ProFormTextArea name="remark" label={t('storage.form.remark')} placeholder={t('storage.form.remarkPlaceholder')} colProps={{ span: 24 }} />
       </ModalForm>
     </div>
   )

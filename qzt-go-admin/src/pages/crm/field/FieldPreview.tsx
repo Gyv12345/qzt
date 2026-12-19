@@ -1,8 +1,9 @@
 import { Button, Col, Empty, Popconfirm, Row, Tag } from 'antd'
+import { useTranslation } from 'react-i18next'
 import { ArrowDownOutlined, ArrowUpOutlined, DeleteOutlined } from '@ant-design/icons'
 import Auth from '../../../components/Auth'
 import type { CrmCustomField } from '../../../types/crm'
-import CustomFieldItem from '../customer/CustomFields'
+import CustomFieldItem, { fieldName } from '../customer/CustomFields'
 import { FIELD_META } from './fieldMeta'
 
 interface FieldPreviewProps {
@@ -16,6 +17,7 @@ interface FieldPreviewProps {
 
 /** 中栏:表单预览(点击选中,悬浮上移/下移/删除) */
 export default function FieldPreview({ fields, label, selectedId, onSelect, onMove, onDelete }: FieldPreviewProps) {
+  const { t } = useTranslation('crmCustomer')
   return (
     <div
       style={{
@@ -28,10 +30,10 @@ export default function FieldPreview({ fields, label, selectedId, onSelect, onMo
       }}
     >
       <strong style={{ display: 'block', marginBottom: 12 }}>
-        {label}表单预览
+        {t('field.preview.title', { form: label })}
       </strong>
       {fields.length === 0 ? (
-        <Empty description="点击左侧字段类型添加字段" style={{ marginTop: 100 }} />
+        <Empty description={t('field.preview.empty')} style={{ marginTop: 100 }} />
       ) : (
         <Row gutter={[12, 12]}>
           {fields.map((f, idx) => {
@@ -79,10 +81,10 @@ export default function FieldPreview({ fields, label, selectedId, onSelect, onMo
                     />
                     <Auth perm="crm:field:delete">
                       <Popconfirm
-                        title="删除后已录入的该字段数据将不可见,确认删除?"
-                        okText="删除"
+                        title={t('field.preview.deleteConfirm')}
+                        okText={t('common.delete')}
                         okButtonProps={{ danger: true }}
-                        cancelText="取消"
+                        cancelText={t('common.cancel')}
                         onConfirm={() => onDelete(f.id)}
                       >
                         <Button size="small" danger icon={<DeleteOutlined />} />
@@ -91,7 +93,7 @@ export default function FieldPreview({ fields, label, selectedId, onSelect, onMo
                   </div>
                   {/* 字段名 + 类型 */}
                   <div style={{ marginBottom: 6 }}>
-                    <span style={{ fontSize: 13, fontWeight: 500 }}>{f.name}</span>
+                    <span style={{ fontSize: 13, fontWeight: 500 }}>{fieldName(f)}</span>
                     <Tag style={{ marginLeft: 8, fontSize: 12 }}>
                       {FIELD_META[f.type]?.label || f.type}
                     </Tag>

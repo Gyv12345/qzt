@@ -16,8 +16,8 @@ export function deptToTreeData(depts: HrmDepartment[]): TreeSelectProps['treeDat
   }))
 }
 
-/** 部门树 → antd Tree DataNode(左侧面板用),含「全部」「未分配」虚拟节点 */
-export function deptToTreeNodes(depts: HrmDepartment[]): DataNode[] {
+/** 部门树 → antd Tree DataNode(左侧面板用),含「全部」「未分配」虚拟节点;虚拟节点标题由调用方传入(文案走 i18n) */
+export function deptToTreeNodes(depts: HrmDepartment[], virtualLabels: { all: string; none: string }): DataNode[] {
   const build = (list: HrmDepartment[]): DataNode[] =>
     list.map((d) => ({
       title: d.name,
@@ -25,8 +25,8 @@ export function deptToTreeNodes(depts: HrmDepartment[]): DataNode[] {
       children: d.children?.length ? build(d.children) : undefined,
     }))
   return [
-    { title: '全部部门', key: ALL_DEPT_KEY, children: build(depts) },
-    { title: '未分配部门', key: NONE_DEPT_KEY },
+    { title: virtualLabels.all, key: ALL_DEPT_KEY, children: build(depts) },
+    { title: virtualLabels.none, key: NONE_DEPT_KEY },
   ]
 }
 

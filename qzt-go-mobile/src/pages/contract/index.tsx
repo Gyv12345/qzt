@@ -7,6 +7,7 @@ import { useInfiniteList } from '../../hooks/useInfiniteList'
 import { AddOutline } from 'antd-mobile-icons'
 import ContractFormSheet from '../../components/ContractFormSheet'
 import { money } from '../../utils/money'
+import { formatDateOnly } from '../../utils/datetime'
 
 const STAGE_TEXT: Record<string, string> = {
   DRAFT: '草稿',
@@ -58,7 +59,7 @@ export default function ContractList() {
                 description={
                   <span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>
                     {c.contract_no}
-                    {c.signed_date ? ` · 签订 ${c.signed_date.slice(0, 10)}` : ''}
+                    {c.signed_date ? ` · 签订 ${formatDateOnly(c.signed_date)}` : ''}
                   </span>
                 }
                 extra={

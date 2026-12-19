@@ -11,6 +11,7 @@ import {
   type ProColumns,
 } from '@ant-design/pro-components'
 import { Form } from 'antd'
+import { useTranslation } from 'react-i18next'
 import Auth from '../../../components/Auth'
 import {
   createShift,
@@ -31,6 +32,7 @@ interface ShiftFormValues {
 
 /** 班次设置 Tab */
 export default function ShiftPanel() {
+  const { t } = useTranslation('hrm')
   const { message, modal } = App.useApp()
   const actionRef = useRef<ActionType>(null)
   const [formRef] = Form.useForm<ShiftFormValues>()
@@ -65,10 +67,10 @@ export default function ShiftPanel() {
     }
     if (editing) {
       await updateShift(editing.id, payload)
-      message.success('班次已更新')
+      message.success(t('schedule.shiftUpdated'))
     } else {
       await createShift(payload)
-      message.success('班次已创建')
+      message.success(t('schedule.shiftCreated'))
     }
     actionRef.current?.reload()
     return true
@@ -76,11 +78,11 @@ export default function ShiftPanel() {
 
   const handleDelete = (r: HrmShift) => {
     modal.confirm({
-      title: '删除班次',
-      content: '确认删除该班次?',
+      title: t('schedule.deleteShiftTitle'),
+      content: t('schedule.deleteShiftConfirm'),
       onOk: async () => {
         await deleteShift(r.id)
-        message.success('已删除')
+        message.success(t('schedule.deleted'))
         actionRef.current?.reload()
       },
     })
@@ -88,25 +90,25 @@ export default function ShiftPanel() {
 
   const columns: ProColumns<HrmShift>[] = [
     pageIndexColumn(actionRef),
-    { title: '名称', dataIndex: 'name', width: 140, search: false },
-    { title: '上班时间', dataIndex: 'start_time', width: 110, search: false },
-    { title: '下班时间', dataIndex: 'end_time', width: 110, search: false },
-    { title: '弹性(分钟)', dataIndex: 'flex_minutes', width: 100, search: false },
-    { title: '跨天', dataIndex: 'cross_day', width: 70, search: false, render: (v) => (v ? '是' : '否') },
+    { title: t('schedule.name'), dataIndex: 'name', width: 140, search: false },
+    { title: t('schedule.startTime'), dataIndex: 'start_time', width: 110, search: false },
+    { title: t('schedule.endTime'), dataIndex: 'end_time', width: 110, search: false },
+    { title: t('schedule.flexMinutes'), dataIndex: 'flex_minutes', width: 100, search: false },
+    { title: t('schedule.crossDay'), dataIndex: 'cross_day', width: 70, search: false, render: (v) => (v ? t('schedule.yes') : t('schedule.no')) },
     {
-      title: '操作',
+      title: t('schedule.actions'),
       valueType: 'option',
       width: 120,
       render: (_, r) => (
         <Space>
           <Auth perm="hrm:schedule:edit">
             <Button type="link" size="small" onClick={() => openEdit(r)}>
-              编辑
+              {t('schedule.edit')}
             </Button>
           </Auth>
           <Auth perm="hrm:schedule:delete">
             <Button type="link" size="small" danger onClick={() => handleDelete(r)}>
-              删除
+              {t('schedule.delete')}
             </Button>
           </Auth>
         </Space>
@@ -129,15 +131,15 @@ export default function ShiftPanel() {
         toolBarRender={() => [
           <Auth perm="hrm:schedule:add" key="add">
             <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
-              新建班次
+              {t('schedule.addShift')}
             </Button>
           </Auth>,
         ]}
-        headerTitle="班次设置"
+        headerTitle={t('schedule.shifts')}
       />
       <ModalForm<ShiftFormValues>
         form={formRef}
-        title={editing ? '编辑班次' : '新建班次'}
+        title={editing ? t('schedule.editShift') : t('schedule.addShift')}
         open={modalOpen}
         onOpenChange={setModalOpen}
         onFinish={handleSubmit}
@@ -146,28 +148,28 @@ export default function ShiftPanel() {
       >
         <ProFormText
           name="name"
-          label="班次名称"
-          rules={[{ required: true, message: '请输入班次名称' }]}
+          label={t('schedule.shiftName')}
+          rules={[{ required: true, message: t('schedule.shiftNameRequired') }]}
         />
         <ProFormText
           name="start_time"
-          label="上班时间(HH:mm:ss)"
-          rules={[{ required: true, message: '如 09:00:00' }]}
+          label={t('schedule.startTimeFmt')}
+          rules={[{ required: true, message: t('schedule.startTimeExample') }]}
           placeholder="09:00:00"
         />
         <ProFormText
           name="end_time"
-          label="下班时间(HH:mm:ss)"
-          rules={[{ required: true, message: '如 18:00:00' }]}
+          label={t('schedule.endTimeFmt')}
+          rules={[{ required: true, message: t('schedule.endTimeExample') }]}
           placeholder="18:00:00"
         />
-        <ProFormDigit name="flex_minutes" label="弹性分钟数" min={0} fieldProps={{ precision: 0 }} />
+        <ProFormDigit name="flex_minutes" label={t('schedule.flexMinutesField')} min={0} fieldProps={{ precision: 0 }} />
         <ProFormRadio.Group
           name="cross_day"
-          label="跨天班次"
+          label={t('schedule.crossDayShift')}
           options={[
-            { label: '否', value: 0 },
-            { label: '是', value: 1 },
+            { label: t('schedule.no'), value: 0 },
+            { label: t('schedule.yes'), value: 1 },
           ]}
           initialValue={0}
         />

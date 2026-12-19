@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react'
 import { App, Button, Modal, Radio, Select, Space, Tag, Typography } from 'antd'
 import { RobotOutlined, ThunderboltOutlined } from '@ant-design/icons'
+import { useTranslation } from 'react-i18next'
 import { listAiFollowupTemplates, runAiFollowupDraft } from '../../../services/ai'
 import type { AiFollowupDraftResult, AiFollowupTemplate } from '../../../types/ai'
 import { sceneErrMsg } from '../../../components/ai/sceneError'
 
 const TONE_OPTIONS = [
-  { label: '温和', value: 'gentle' },
-  { label: '简洁', value: 'concise' },
-  { label: '正式', value: 'formal' },
+  { labelKey: 'customer.followDraft.tone.gentle', value: 'gentle' },
+  { labelKey: 'customer.followDraft.tone.concise', value: 'concise' },
+  { labelKey: 'customer.followDraft.tone.formal', value: 'formal' },
 ]
 
 interface FollowDraftModalProps {
@@ -27,7 +28,9 @@ interface FollowDraftModalProps {
  * 系统只产出文本,不发送、不落库。
  */
 export default function FollowDraftModal({ open, onClose, customerId, leadId, onApply }: FollowDraftModalProps) {
+  const { t } = useTranslation('crmCustomer')
   const { message } = App.useApp()
+  const toneOptions = TONE_OPTIONS.map((o) => ({ label: t(o.labelKey), value: o.value }))
   const [templates, setTemplates] = useState<AiFollowupTemplate[]>([])
   const [tplKey, setTplKey] = useState<string>()
   const [tone, setTone] = useState<string>()
@@ -56,7 +59,7 @@ export default function FollowDraftModal({ open, onClose, customerId, leadId, on
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
 
-  const current = templates.find((t) => t.key === tplKey)
+  const current = templates.find((tpl) => tpl.key === tplKey)
 
   const run = async () => {
     if (!tplKey) return
@@ -79,7 +82,7 @@ export default function FollowDraftModal({ open, onClose, customerId, leadId, on
   const apply = () => {
     if (!result || !current) return
     onApply(result.output, current.follow_type)
-    message.success('草稿已填入跟进表单,请核对后提交')
+    message.success(t('customer.followDraft.filled'))
     onClose()
     setResult(null)
   }
@@ -89,7 +92,7 @@ export default function FollowDraftModal({ open, onClose, customerId, leadId, on
       title={
         <Space>
           <RobotOutlined style={{ color: '#722ed1' }} />
-          AI 跟进草稿
+          {t('customer.followDraft.title')}
         </Space>
       }
       open={open}
@@ -99,22 +102,22 @@ export default function FollowDraftModal({ open, onClose, customerId, leadId, on
       footer={
         result
           ? [
-              <Button key="rerun" onClick={run} loading={loading}>重新生成</Button>,
-              <Button key="apply" type="primary" onClick={apply}>填入跟进表单</Button>,
+              <Button key="rerun" onClick={run} loading={loading}>{t('customer.followDraft.rerun')}</Button>,
+              <Button key="apply" type="primary" onClick={apply}>{t('customer.followDraft.apply')}</Button>,
             ]
           : [
-              <Button key="cancel" onClick={onClose}>取消</Button>,
+              <Button key="cancel" onClick={onClose}>{t('common.cancel')}</Button>,
               <Button key="run" type="primary" loading={loading} disabled={!tplKey} onClick={run}>
-                <ThunderboltOutlined /> 生成草稿
+                <ThunderboltOutlined /> {t('customer.followDraft.generate')}
               </Button>,
             ]
       }
     >
       <div style={{ fontSize: 12, color: 'var(--ant-color-text-secondary)', marginBottom: 12 }}>
-        选一个跟进场景,AI 按客户资料与最近跟进历史起草一条发给对方的消息;资料里没有的价格/型号/交期一律写【待补充】,发送前请逐项核对。草稿只是文本,不会自动发送或写入。
+        {t('customer.followDraft.desc')}
       </div>
 
-      {tplLoading && <div style={{ color: 'var(--ant-color-text-tertiary)', fontSize: 13 }}>模板加载中……</div>}
+      {tplLoading && <div style={{ color: 'var(--ant-color-text-tertiary)', fontSize: 13 }}>{t('customer.followDraft.tplLoading')}</div>}
       {!tplLoading && error && <Typography.Paragraph type="danger">{error}</Typography.Paragraph>}
 
       {!tplLoading && templates.length > 0 && (
@@ -125,13 +128,13 @@ export default function FollowDraftModal({ open, onClose, customerId, leadId, on
             onChange={(v) => {
               setTplKey(v)
               setResult(null)
-              const t = templates.find((x) => x.key === v)
-              if (t) setTone(t.default_tone)
+              const tpl = templates.find((x) => x.key === v)
+              if (tpl) setTone(tpl.default_tone)
             }}
-            options={templates.map((t) => ({ label: `${t.label} — ${t.desc}`, value: t.key }))}
+            options={templates.map((tpl) => ({ label: `${tpl.label} — ${tpl.desc}`, value: tpl.key }))}
           />
           <Radio.Group
-            options={TONE_OPTIONS}
+            options={toneOptions}
             value={tone}
             onChange={(e) => setTone(e.target.value as string)}
             optionType="button"
@@ -140,13 +143,13 @@ export default function FollowDraftModal({ open, onClose, customerId, leadId, on
           />
           {current?.follow_type && (
             <div style={{ marginBottom: 12 }}>
-              <Tag color="geekblue">建议跟进类型:{current.follow_type}(填入时自动带上)</Tag>
+              <Tag color="geekblue">{t('customer.followDraft.suggestedType', { type: current.follow_type })}</Tag>
             </div>
           )}
         </>
       )}
 
-      {loading && <div style={{ color: 'var(--ant-color-text-tertiary)', fontSize: 13 }}>草稿生成中,约需十几秒……</div>}
+      {loading && <div style={{ color: 'var(--ant-color-text-tertiary)', fontSize: 13 }}>{t('customer.followDraft.running')}</div>}
       {result && !loading && (
         <div
           style={{

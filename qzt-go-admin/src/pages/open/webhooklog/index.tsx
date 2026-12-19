@@ -1,3 +1,4 @@
+import { dateTimeRender } from '../../../utils/datetime'
 import { useEffect, useRef, useState } from 'react'
 import { App, Button, Drawer, Descriptions, Popconfirm, Space, Tag } from 'antd'
 import {
@@ -71,7 +72,7 @@ export default function WebhookLogPage() {
       render: (_, r) => (r.last_http_status ? String(r.last_http_status) : '-'),
     },
     { title: '最近错误', dataIndex: 'last_error', width: 200, ellipsis: true, render: (_, r) => r.last_error || '-' },
-    { title: '创建时间', dataIndex: 'created_at', valueType: 'dateTime', width: 170 },
+    { title: '创建时间', dataIndex: 'created_at', valueType: 'dateTime', render: dateTimeRender, width: 170 },
     {
       title: '操作',
       valueType: 'option',

@@ -1,0 +1,71 @@
+{
+  "quickLinks": {
+    "profile": "Profile",
+    "viewAll": "View All"
+  },
+  "profile": {
+    "wecomBound": "WeCom Linked",
+    "wecomUnbound": "WeCom Not Linked",
+    "noRoleTip": "No role assigned yet, please contact the administrator to grant permissions"
+  },
+  "calendar": {
+    "title": "Calendar"
+  },
+  "stats": {
+    "customerTotal": "Total Customers",
+    "opportunityTotal": "Total Opportunities",
+    "contractAmount": "Contract Amount",
+    "receivedAmount": "Received Payments",
+    "publicCustomers": "Public Pool Customers",
+    "wonOpportunities": "Won Opportunities",
+    "contractTotal": "Total Contracts",
+    "pendingApproval": "Pending Approvals",
+    "stockWarning": "Stock Alerts",
+    "unreadMessages": "Unread Messages"
+  },
+  "activity": {
+    "customerRef": "Customer #{{id}}",
+    "leadRef": "Lead #{{id}}",
+    "noCustomer": "No Linked Customer"
+  },
+  "followup": {
+    "title": "Today's Follow-ups",
+    "leadPool": "Lead Pool {{count}}",
+    "dueToday": "Due Today",
+    "overdue": "Overdue",
+    "upcoming": "Upcoming",
+    "tagOverdue": "Overdue",
+    "tagToday": "Today",
+    "empty": "No follow-ups due today"
+  },
+  "approval": {
+    "title": "My Approval Todos",
+    "defaultType": "Approval"
+  },
+  "notice": {
+    "title": "Announcements",
+    "unread": "Unread Messages",
+    "type1": "Notice",
+    "type2": "Announcement"
+  },
+  "chart": {
+    "trendTitle": "Received Payments Trend (Last {{days}} Days)",
+    "trend": "Received Payments Trend",
+    "receivedAmount": "Received Payments",
+    "funnel": "Opportunity Funnel",
+    "distributionByLevel": "Customer Distribution (By Level)",
+    "distribution": "Customer Distribution"
+  },
+  "finance": {
+    "title": "Finance Overview",
+    "purchaseAmount": "Purchase Amount",
+    "salesAmount": "Sales Amount",
+    "receivedAmount": "Received Payments",
+    "stockValue": "Inventory Value"
+  },
+  "common": {
+    "loadFailed": "Failed to load, please try again later",
+    "noData": "No Data",
+    "unknown": "Unknown"
+  }
+}

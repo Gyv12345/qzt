@@ -24,6 +24,7 @@ import {
 import { ModalForm, ProFormCheckbox, ProFormText } from '@ant-design/pro-components'
 import { useEffect, useState } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
+import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../../stores/auth'
 import ImageUpload from '../ImageUpload'
@@ -56,6 +57,7 @@ interface ProfileCenterProps {
 
 /** 基本信息 */
 export function BasicInfoTab() {
+  const { t } = useTranslation('layout')
   const profile = useAuthStore((s) => s.profile)
   const [form] = Form.useForm<UpdateProfileRequest>()
   const [saving, setSaving] = useState(false)
@@ -76,7 +78,7 @@ export function BasicInfoTab() {
     try {
       await updateProfile(values)
       await fetchUserInfo()
-      message.success('个人信息已更新')
+      message.success(t('profileCenter.basicInfo.updated'))
     } catch {
       // 错误已由拦截器提示
     } finally {
@@ -92,20 +94,20 @@ export function BasicInfoTab() {
         </Avatar>
       </div>
       <Form form={form} layout="vertical" onFinish={onFinish}>
-        <Form.Item name="nickname" label="昵称">
-          <Input placeholder="请输入昵称" maxLength={32} />
+        <Form.Item name="nickname" label={t('profileCenter.basicInfo.nickname')}>
+          <Input placeholder={t('profileCenter.basicInfo.nicknamePlaceholder')} maxLength={32} />
         </Form.Item>
-        <Form.Item name="email" label="邮箱" rules={[{ type: 'email', message: '邮箱格式不正确' }]}>
-          <Input placeholder="请输入邮箱" />
+        <Form.Item name="email" label={t('profileCenter.basicInfo.email')} rules={[{ type: 'email', message: t('profileCenter.basicInfo.emailInvalid') }]}>
+          <Input placeholder={t('profileCenter.basicInfo.emailPlaceholder')} />
         </Form.Item>
-        <Form.Item name="phone" label="手机">
-          <Input placeholder="请输入手机号" maxLength={20} />
+        <Form.Item name="phone" label={t('profileCenter.basicInfo.phone')}>
+          <Input placeholder={t('profileCenter.basicInfo.phonePlaceholder')} maxLength={20} />
         </Form.Item>
-        <Form.Item name="avatar" label="头像">
+        <Form.Item name="avatar" label={t('profileCenter.basicInfo.avatar')}>
           <ImageUpload folder="avatars" />
         </Form.Item>
         <Button type="primary" htmlType="submit" loading={saving} block>
-          保存
+          {t('profileCenter.basicInfo.save')}
         </Button>
       </Form>
     </div>
@@ -114,6 +116,7 @@ export function BasicInfoTab() {
 
 /** 修改密码(成功后全部会话失效,强制重新登录) */
 export function PasswordTab({ onClose }: { onClose?: () => void }) {
+  const { t } = useTranslation('layout')
   const navigate = useNavigate()
   const [form] = Form.useForm<{ old_password: string; new_password: string; confirm: string }>()
   const [saving, setSaving] = useState(false)
@@ -122,7 +125,7 @@ export function PasswordTab({ onClose }: { onClose?: () => void }) {
     setSaving(true)
     try {
       await changePassword({ old_password: values.old_password, new_password: values.new_password })
-      message.success('密码已修改,请重新登录')
+      message.success(t('profileCenter.password.resetSuccess'))
       onClose?.()
       await logout()
       navigate('/login', { replace: true })
@@ -137,39 +140,39 @@ export function PasswordTab({ onClose }: { onClose?: () => void }) {
     <Form form={form} layout="vertical" onFinish={onFinish}>
       <Form.Item
         name="old_password"
-        label="旧密码"
-        rules={[{ required: true, message: '请输入旧密码' }]}
+        label={t('profileCenter.password.oldPassword')}
+        rules={[{ required: true, message: t('profileCenter.password.oldPasswordRequired') }]}
       >
-        <Input.Password placeholder="请输入旧密码" />
+        <Input.Password placeholder={t('profileCenter.password.oldPasswordPlaceholder')} />
       </Form.Item>
       <Form.Item
         name="new_password"
-        label="新密码"
+        label={t('profileCenter.password.newPassword')}
         rules={[
-          { required: true, message: '请输入新密码' },
-          { min: 6, message: '新密码至少 6 位' },
+          { required: true, message: t('profileCenter.password.newPasswordRequired') },
+          { min: 6, message: t('profileCenter.password.newPasswordMin') },
         ]}
       >
-        <Input.Password placeholder="至少 6 位" />
+        <Input.Password placeholder={t('profileCenter.password.newPasswordPlaceholder')} />
       </Form.Item>
       <Form.Item
         name="confirm"
-        label="确认新密码"
+        label={t('profileCenter.password.confirmPassword')}
         dependencies={['new_password']}
         rules={[
-          { required: true, message: '请再次输入新密码' },
+          { required: true, message: t('profileCenter.password.confirmRequired') },
           ({ getFieldValue }) => ({
             validator: (_, value) =>
               !value || value === getFieldValue('new_password')
                 ? Promise.resolve()
-                : Promise.reject(new Error('两次输入的密码不一致')),
+                : Promise.reject(new Error(t('profileCenter.password.confirmMismatch'))),
           }),
         ]}
       >
-        <Input.Password placeholder="请再次输入新密码" />
+        <Input.Password placeholder={t('profileCenter.password.confirmPlaceholder')} />
       </Form.Item>
       <Button type="primary" htmlType="submit" loading={saving} block>
-        修改密码
+        {t('profileCenter.password.submit')}
       </Button>
     </Form>
   )
@@ -178,6 +181,7 @@ export function PasswordTab({ onClose }: { onClose?: () => void }) {
 /** 双重验证(2FA/TOTP)自助管理:绑定验证器 → 扫码 → 输码开启;解绑需密码确认 */
 export function TwoFactorTab() {
   const { message } = App.useApp()
+  const { t } = useTranslation('layout')
   const navigate = useNavigate()
   const profile = useAuthStore((s) => s.profile)
   const enabled = profile?.totp_enabled === 1
@@ -190,20 +194,20 @@ export function TwoFactorTab() {
     setLoading(true)
     setup2FA()
       .then(setSetup)
-      .catch((e) => message.error(e instanceof Error ? e.message : '生成绑定密钥失败'))
+      .catch((e) => message.error(e instanceof Error ? e.message : t('profileCenter.twoFactor.genSecretFailed')))
       .finally(() => setLoading(false))
   }
 
   const onEnable = async () => {
     if (!setup) return
     if (!/^\d{6}$/.test(code.trim())) {
-      message.warning('请输入 6 位动态码')
+      message.warning(t('profileCenter.twoFactor.enterCode'))
       return
     }
     setLoading(true)
     try {
       await enable2FA(setup.secret, code.trim())
-      message.success('双重验证已开启,请重新登录')
+      message.success(t('profileCenter.twoFactor.enabledMsg'))
       await logout()
       navigate('/login', { replace: true })
     } catch {
@@ -215,13 +219,13 @@ export function TwoFactorTab() {
 
   const onDisable = async () => {
     if (!password) {
-      message.warning('请输入密码确认')
+      message.warning(t('profileCenter.twoFactor.enterPasswordConfirm'))
       return
     }
     setLoading(true)
     try {
       await disable2FA(password)
-      message.success('双重验证已关闭,请重新登录')
+      message.success(t('profileCenter.twoFactor.disabledMsg'))
       await logout()
       navigate('/login', { replace: true })
     } catch {
@@ -234,15 +238,15 @@ export function TwoFactorTab() {
   if (enabled) {
     return (
       <div>
-        <Alert type="success" showIcon style={{ marginBottom: 16 }} message="双重验证已开启" description="登录时除账号密码外,还需输入验证器 App 中的 6 位动态码。" />
+        <Alert type="success" showIcon style={{ marginBottom: 16 }} message={t('profileCenter.twoFactor.enabledTitle')} description={t('profileCenter.twoFactor.enabledDesc')} />
         <Input.Password
-          placeholder="输入登录密码以关闭双重验证"
+          placeholder={t('profileCenter.twoFactor.disablePasswordPlaceholder')}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           style={{ marginBottom: 12 }}
         />
         <Button danger block loading={loading} onClick={onDisable}>
-          关闭双重验证
+          {t('profileCenter.twoFactor.disableBtn')}
         </Button>
       </div>
     )
@@ -253,34 +257,34 @@ export function TwoFactorTab() {
         type="info"
         showIcon
         style={{ marginBottom: 16 }}
-        message="未开启双重验证"
-        description="开启后,登录时除账号密码外还需输入验证器 App 中的 6 位动态码,防止密码泄露导致的账号盗用。使用任意验证器 App(如 Google Authenticator、企微令牌)扫码绑定。"
+        message={t('profileCenter.twoFactor.notEnabledTitle')}
+        description={t('profileCenter.twoFactor.notEnabledDesc')}
       />
       {setup ? (
         <>
           <div style={{ textAlign: 'center', margin: '8px 0' }}>
             <QRCodeSVG value={setup.otpauth_url} size={180} />
             <div style={{ fontSize: 12, color: 'var(--ant-color-text-tertiary)', margin: '8px 0' }}>
-              无法扫码时,可在验证器中手动输入密钥:
+              {t('profileCenter.twoFactor.manualSecretTip')}
             </div>
             <Typography.Text code copyable style={{ wordBreak: 'break-all' }}>
               {setup.secret}
             </Typography.Text>
           </div>
           <Input
-            placeholder="输入验证器中的 6 位动态码"
+            placeholder={t('profileCenter.twoFactor.codePlaceholder')}
             maxLength={6}
             value={code}
             onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
             style={{ marginBottom: 12, textAlign: 'center', letterSpacing: 6 }}
           />
           <Button type="primary" block loading={loading} onClick={onEnable}>
-            确认开启
+            {t('profileCenter.twoFactor.confirmEnable')}
           </Button>
         </>
       ) : (
         <Button type="primary" block loading={loading} onClick={startSetup}>
-          开始绑定
+          {t('profileCenter.twoFactor.startBind')}
         </Button>
       )}
     </div>
@@ -289,6 +293,7 @@ export function TwoFactorTab() {
 
 /** 企业微信绑定 */
 export function WecomTab() {
+  const { t } = useTranslation('layout')
   const profile = useAuthStore((s) => s.profile)
   const [qrUrl, setQrUrl] = useState('')
   const [qrError, setQrError] = useState('')
@@ -314,7 +319,7 @@ export function WecomTab() {
         if (active && res.bound) {
           clearInterval(timer)
           await fetchUserInfo()
-          message.success('企业微信绑定成功')
+          message.success(t('profileCenter.wecom.bindSuccess'))
         }
       } catch {
         // 忽略轮询错误
@@ -335,7 +340,7 @@ export function WecomTab() {
     } catch (e) {
       // 拦截器已 message.error,这里展示空态说明
       setQrUrl('')
-      setQrError(e instanceof Error ? e.message : '获取绑定二维码失败')
+      setQrError(e instanceof Error ? e.message : t('profileCenter.wecom.getQrcodeFailed'))
     } finally {
       setLoading(false)
     }
@@ -345,7 +350,7 @@ export function WecomTab() {
     setRefreshing(true)
     try {
       await fetchUserInfo()
-      message.success('绑定状态已刷新')
+      message.success(t('profileCenter.wecom.statusRefreshed'))
     } catch {
       // 忽略
     } finally {
@@ -356,18 +361,18 @@ export function WecomTab() {
   const onUnbind = async () => {
     await unbindWecom()
     await fetchUserInfo()
-    message.success('已解绑企业微信')
+    message.success(t('profileCenter.wecom.unbound'))
   }
 
   if (bound) {
     return (
       <div>
-        <Alert type="success" showIcon message="已绑定企业微信" style={{ marginBottom: 16 }} />
+        <Alert type="success" showIcon message={t('profileCenter.wecom.boundTitle')} style={{ marginBottom: 16 }} />
         <Typography.Paragraph>
-          企业微信 UserID:<Typography.Text copyable>{profile?.wecom_user_id}</Typography.Text>
+          {t('profileCenter.wecom.userIdLabel')}<Typography.Text copyable>{profile?.wecom_user_id}</Typography.Text>
         </Typography.Paragraph>
-        <Popconfirm title="确认解绑企业微信?" onConfirm={onUnbind}>
-          <Button danger>解绑</Button>
+        <Popconfirm title={t('profileCenter.wecom.unbindConfirm')} onConfirm={onUnbind}>
+          <Button danger>{t('profileCenter.wecom.unbindBtn')}</Button>
         </Popconfirm>
       </div>
     )
@@ -379,21 +384,21 @@ export function WecomTab() {
         <>
           <QRCodeSVG value={qrUrl} size={180} />
           <Typography.Paragraph type="secondary" style={{ marginTop: 16 }}>
-            使用企业微信扫码,扫码确认后自动完成绑定
+            {t('profileCenter.wecom.scanTip')}
           </Typography.Paragraph>
         </>
       ) : qrError ? (
         <Alert
           type="warning"
           showIcon
-          message="无法生成绑定二维码"
+          message={t('profileCenter.wecom.qrcodeFailedTitle')}
           description={qrError}
           style={{ marginBottom: 16, textAlign: 'left' }}
         />
       ) : (
         <Empty
           image={Empty.PRESENTED_IMAGE_SIMPLE}
-          description="点击下方按钮生成绑定二维码"
+          description={t('profileCenter.wecom.emptyTip')}
           style={{ marginBottom: 16 }}
         />
       )}
@@ -404,10 +409,10 @@ export function WecomTab() {
           loading={loading}
           onClick={loadQrcode}
         >
-          {qrUrl ? '重新生成二维码' : '生成绑定二维码'}
+          {qrUrl ? t('profileCenter.wecom.regenerateQrcode') : t('profileCenter.wecom.generateQrcode')}
         </Button>
         <Button icon={<ReloadOutlined />} loading={refreshing} onClick={refreshBindStatus}>
-          刷新绑定状态
+          {t('profileCenter.wecom.refreshStatus')}
         </Button>
       </Space>
     </div>
@@ -419,12 +424,12 @@ export function WecomTab() {
  * @param apiKey 明文 API Key(qzt_ 前缀);已有 Key 的用户传占位符
  * @param mcpUrl MCP 服务端点(站点配置下发,留空兜底 origin+/mcp)
  */
-function buildMcpConfigs(apiKey: string, mcpUrl: string) {
+function buildMcpConfigs(apiKey: string, mcpUrl: string, t: (key: string) => string) {
   return [
     {
       key: 'claude',
       label: 'Claude Code / Claude Desktop',
-      filename: '.mcp.json(项目根目录)或 ~/.claude.json',
+      filename: t('profileCenter.apiKey.mcpFileClaude'),
       language: 'json',
       content: JSON.stringify(
         {
@@ -450,7 +455,7 @@ function buildMcpConfigs(apiKey: string, mcpUrl: string) {
     {
       key: 'cursor',
       label: 'Cursor',
-      filename: '.cursor/mcp.json(项目根目录)',
+      filename: t('profileCenter.apiKey.mcpFileCursor'),
       language: 'json',
       content: JSON.stringify(
         {
@@ -485,7 +490,7 @@ function buildMcpConfigs(apiKey: string, mcpUrl: string) {
     {
       key: 'workbuddy',
       label: 'WorkBuddy',
-      filename: '~/.workbuddy/mcp.json(可由技能包脚本自动写入)',
+      filename: t('profileCenter.apiKey.mcpFileWorkbuddy'),
       language: 'json',
       content: JSON.stringify(
         {
@@ -503,8 +508,8 @@ function buildMcpConfigs(apiKey: string, mcpUrl: string) {
     },
     {
       key: 'wecom',
-      label: '企业微信(MCP 连接器)',
-      filename: '「通过 JSON 导入」弹窗直接粘贴',
+      label: t('profileCenter.apiKey.mcpLabelWecom'),
+      filename: t('profileCenter.apiKey.mcpFileWecom'),
       language: 'json',
       // 企微连接器「通过 JSON 导入」口径:每次仅支持 1 个连接器,type 固定 streamableHttp
       content: JSON.stringify(
@@ -526,8 +531,9 @@ function buildMcpConfigs(apiKey: string, mcpUrl: string) {
 
 /** MCP 配置展示区:Collapse 折叠,每个客户端一个面板,代码块可一键复制 */
 function McpConfigSection({ apiKey, mcpUrl }: { apiKey: string; mcpUrl: string }) {
+  const { t } = useTranslation('layout')
   const { token } = theme.useToken()
-  const configs = buildMcpConfigs(apiKey, mcpUrl)
+  const configs = buildMcpConfigs(apiKey, mcpUrl, t)
   return (
     <Collapse
       ghost
@@ -576,13 +582,14 @@ function ToolsetCheckboxGroup({
 }) {
   const form = Form.useFormInstance<{ name: string; toolsets?: string[] }>()
   const selected = Form.useWatch('toolsets', form) ?? []
+  const { t } = useTranslation('layout')
   const allSelected = options.length > 0 && selected.length >= options.length
   return (
     <ProFormCheckbox.Group
       name="toolsets"
       label={
         <span>
-          可用模块(MCP 工具集)
+          {t('profileCenter.apiKey.toolsetGroupLabel')}
           <Typography.Link
             style={{ marginLeft: 8 }}
             onClick={(e) => {
@@ -590,7 +597,7 @@ function ToolsetCheckboxGroup({
               form.setFieldsValue({ toolsets: allSelected ? [] : options.map((o) => o.value) })
             }}
           >
-            {allSelected ? '清空' : '全选'}
+            {allSelected ? t('profileCenter.apiKey.clearAll') : t('profileCenter.apiKey.selectAll')}
           </Typography.Link>
         </span>
       }
@@ -609,6 +616,7 @@ function ToolsetCheckboxGroup({
 
 /** API Key 管理 */
 export function ApiKeyTab() {
+  const { t } = useTranslation('layout')
   const { token } = theme.useToken()
   const [keys, setKeys] = useState<SysApiKey[]>([])
   const [catalog, setCatalog] = useState<McpToolset[]>([])
@@ -644,13 +652,13 @@ export function ApiKeyTab() {
 
   const onDisable = async (id: number) => {
     await disableApiKey(id)
-    message.success('已禁用')
+    message.success(t('profileCenter.apiKey.disabled'))
     load()
   }
 
   const onDelete = async (id: number) => {
     await deleteApiKey(id)
-    message.success('已删除')
+    message.success(t('profileCenter.apiKey.deleted'))
     load()
   }
 
@@ -669,11 +677,11 @@ export function ApiKeyTab() {
 
   // 工具集展示:空 = 不限制(全部);否则显示数量,hover 看明细
   const renderToolsets = (toolsets?: string[]) => {
-    if (!toolsets || toolsets.length === 0) return <Tag color="geekblue">全部工具</Tag>
-    const names = toolsets.map((k) => catalog.find((t) => t.key === k)?.name || k)
+    if (!toolsets || toolsets.length === 0) return <Tag color="geekblue">{t('profileCenter.apiKey.allTools')}</Tag>
+    const names = toolsets.map((k) => catalog.find((item) => item.key === k)?.name || k)
     return (
-      <Tooltip title={names.join('、')}>
-        <Tag color="cyan">{toolsets.length} 个模块</Tag>
+      <Tooltip title={names.join(t('profileCenter.apiKey.toolsetJoiner'))}>
+        <Tag color="cyan">{t('profileCenter.apiKey.moduleCount', { n: toolsets.length })}</Tag>
       </Tooltip>
     )
   }
@@ -704,7 +712,7 @@ export function ApiKeyTab() {
       <div style={{ marginBottom: 16 }}>
         <Space>
           <ModalForm<{ name: string; toolsets?: string[] }>
-            title={createInitialName ? '创建 API Key(企业微信接入)' : '创建 API Key'}
+            title={createInitialName ? t('profileCenter.apiKey.createTitleWecom') : t('profileCenter.apiKey.createTitle')}
             open={createOpen}
             onOpenChange={setCreateOpen}
             modalProps={{ destroyOnHidden: true }}
@@ -718,13 +726,13 @@ export function ApiKeyTab() {
           >
             <ProFormText
               name="name"
-              label="名称"
-              placeholder="给这个 Key 起个名字,便于识别用途"
-              rules={[{ required: true, message: '请输入名称' }]}
+              label={t('profileCenter.apiKey.nameLabel')}
+              placeholder={t('profileCenter.apiKey.namePlaceholder')}
+              rules={[{ required: true, message: t('profileCenter.apiKey.nameRequired') }]}
             />
             <ToolsetCheckboxGroup
               options={toolsetOptions}
-              extra="勾选后该 Key 只能使用所选模块的 MCP 工具;不勾选 = 不限制(暴露全部工具,会显著增加 AI 的上下文占用)"
+              extra={t('profileCenter.apiKey.toolsetExtraCreate')}
             />
           </ModalForm>
           <Button
@@ -734,7 +742,7 @@ export function ApiKeyTab() {
               setCreateOpen(true)
             }}
           >
-            创建 Key
+            {t('profileCenter.apiKey.createBtn')}
           </Button>
           <Button
             type="primary"
@@ -745,10 +753,10 @@ export function ApiKeyTab() {
               setCreateOpen(true)
             }}
           >
-            企业微信接入
+            {t('profileCenter.apiKey.wecomEntry')}
           </Button>
           <Button icon={<DownloadOutlined />} onClick={() => setWbOpen(true)}>
-            WorkBuddy 接入
+            {t('profileCenter.apiKey.workbuddyEntry')}
           </Button>
         </Space>
       </div>
@@ -759,44 +767,44 @@ export function ApiKeyTab() {
         dataSource={keys}
         pagination={false}
         columns={[
-          { title: '名称', dataIndex: 'name' },
-          { title: '前缀', dataIndex: 'key_prefix', width: 100 },
+          { title: t('profileCenter.apiKey.colName'), dataIndex: 'name' },
+          { title: t('profileCenter.apiKey.colPrefix'), dataIndex: 'key_prefix', width: 100 },
           {
-            title: '可用模块',
+            title: t('profileCenter.apiKey.colToolsets'),
             dataIndex: 'toolsets',
             width: 110,
             render: (v: string[]) => renderToolsets(v),
           },
           {
-            title: '最后使用',
+            title: t('profileCenter.apiKey.colLastUsed'),
             dataIndex: 'last_used_at',
             width: 150,
-            render: (v: string | null) => v || '从未使用',
+            render: (v: string | null) => v || t('profileCenter.apiKey.neverUsed'),
           },
           {
-            title: '过期时间',
+            title: t('profileCenter.apiKey.colExpiresAt'),
             dataIndex: 'expires_at',
             width: 150,
-            render: (v: string | null) => v || '永不过期',
+            render: (v: string | null) => v || t('profileCenter.apiKey.neverExpires'),
           },
           {
-            title: '状态',
+            title: t('profileCenter.apiKey.colStatus'),
             dataIndex: 'status',
             width: 70,
             render: (v: number) =>
-              v === 1 ? <Tag color="green">启用</Tag> : <Tag>禁用</Tag>,
+              v === 1 ? <Tag color="green">{t('profileCenter.apiKey.statusEnabled')}</Tag> : <Tag>{t('profileCenter.apiKey.statusDisabled')}</Tag>,
           },
           {
-            title: '操作',
+            title: t('profileCenter.apiKey.colAction'),
             key: 'action',
             width: 140,
             render: (_, record) => (
               <Space size={4}>
                 <ModalForm<{ name: string; toolsets?: string[] }>
-                  title="编辑 API Key"
+                  title={t('profileCenter.apiKey.editTitle')}
                   trigger={
                     <Button type="link" size="small" icon={<EditOutlined />}>
-                      编辑
+                      {t('profileCenter.apiKey.editBtn')}
                     </Button>
                   }
                   modalProps={{ destroyOnHidden: true }}
@@ -806,31 +814,31 @@ export function ApiKeyTab() {
                       name: values.name,
                       toolsets: values.toolsets ?? [],
                     })
-                    message.success('已更新')
+                    message.success(t('profileCenter.apiKey.updated'))
                     load()
                     return true
                   }}
                 >
                   <ProFormText
                     name="name"
-                    label="名称"
-                    rules={[{ required: true, message: '请输入名称' }]}
+                    label={t('profileCenter.apiKey.nameLabel')}
+                    rules={[{ required: true, message: t('profileCenter.apiKey.nameRequired') }]}
                   />
                   <ToolsetCheckboxGroup
                     options={toolsetOptions}
-                    extra="不勾选任何模块 = 不限制(暴露全部工具)"
+                    extra={t('profileCenter.apiKey.toolsetExtraEdit')}
                   />
                 </ModalForm>
                 {record.status === 1 && (
-                  <Popconfirm title="确认禁用该 Key?" onConfirm={() => onDisable(record.id)}>
+                  <Popconfirm title={t('profileCenter.apiKey.disableConfirm')} onConfirm={() => onDisable(record.id)}>
                     <Button type="link" size="small">
-                      禁用
+                      {t('profileCenter.apiKey.disableBtn')}
                     </Button>
                   </Popconfirm>
                 )}
-                <Popconfirm title="确认删除该 Key?" onConfirm={() => onDelete(record.id)}>
+                <Popconfirm title={t('profileCenter.apiKey.deleteConfirm')} onConfirm={() => onDelete(record.id)}>
                   <Button type="link" size="small" danger>
-                    删除
+                    {t('profileCenter.apiKey.deleteBtn')}
                   </Button>
                 </Popconfirm>
               </Space>
@@ -846,22 +854,22 @@ export function ApiKeyTab() {
             key: 'mcp',
             label: (
               <span>
-                🔗 MCP 配置说明
+                {t('profileCenter.apiKey.mcpSectionTitle')}
                 <Typography.Text type="secondary" style={{ fontSize: 12, marginLeft: 8 }}>
-                  Claude Code / Codex / Cursor / WorkBuddy 等
+                  {t('profileCenter.apiKey.mcpClients')}
                 </Typography.Text>
               </span>
             ),
             children: (
               <>
                 <Typography.Paragraph type="secondary" style={{ fontSize: 12 }}>
-                  行简 ERP 的 MCP 端点为
+                  {t('profileCenter.apiKey.mcpIntroBefore')}
                   <Typography.Text code copyable>
                     {mcpUrl}
                   </Typography.Text>
-                  ,使用 API Key 认证。将下方配置中的
+                  {t('profileCenter.apiKey.mcpIntroMid')}
                   <Typography.Text code>YOUR_API_KEY</Typography.Text>
-                  替换为你的 Key 即可。
+                  {t('profileCenter.apiKey.mcpIntroAfter')}
                 </Typography.Paragraph>
                 <McpConfigSection apiKey="YOUR_API_KEY" mcpUrl={mcpUrl} />
               </>
@@ -870,12 +878,12 @@ export function ApiKeyTab() {
         ]}
       />
       <Modal
-        title="API Key 创建成功"
+        title={t('profileCenter.apiKey.createdTitle')}
         open={!!created}
         width={560}
         footer={
           <Button type="primary" onClick={() => setCreated(null)}>
-            我已保存
+            {t('profileCenter.apiKey.savedConfirmBtn')}
           </Button>
         }
         onCancel={() => setCreated(null)}
@@ -883,7 +891,7 @@ export function ApiKeyTab() {
         <Alert
           type="warning"
           showIcon
-          message="明文密钥仅此一次展示,请妥善保存"
+          message={t('profileCenter.apiKey.plaintextWarning')}
           style={{ marginBottom: 16 }}
         />
         <Typography.Paragraph style={{ wordBreak: 'break-all' }}>
@@ -893,44 +901,42 @@ export function ApiKeyTab() {
         </Typography.Paragraph>
         <Divider style={{ margin: '16px 0' }} />
         <Typography.Title level={5} style={{ marginTop: 0 }}>
-          🔗 MCP 客户端配置
+          {t('profileCenter.apiKey.mcpClientConfigTitle')}
         </Typography.Title>
         <Typography.Paragraph type="secondary" style={{ fontSize: 12, marginTop: 4 }}>
-          将以下配置写入对应客户端,即可在你的 IDE / AI 助手里直接操作行简 ERP。
-          下方已自动填入本次生成的 Key。
+          {t('profileCenter.apiKey.mcpClientConfigDesc')}
         </Typography.Paragraph>
         {created?.api_key && <McpConfigSection apiKey={created.api_key} mcpUrl={mcpUrl} />}
       </Modal>
       <Modal
-        title="WorkBuddy 接入"
+        title={t('profileCenter.apiKey.workbuddyEntry')}
         open={wbOpen}
         width={560}
         footer={
           <Button type="primary" onClick={closeWbModal}>
-            完成
+            {t('profileCenter.apiKey.finishBtn')}
           </Button>
         }
         onCancel={closeWbModal}
       >
         <Typography.Paragraph type="secondary" style={{ fontSize: 12 }}>
-          WorkBuddy 是支持 MCP 与技能(Skill)的 AI 助手。通过「技能包 + 连接授权码」三步完成接入,
-          无需手动创建或搬运 API Key;已登录本系统即可一键授权。
+          {t('profileCenter.apiKey.wbIntro')}
         </Typography.Paragraph>
         <ol style={{ paddingLeft: 20, fontSize: 13, lineHeight: 2, margin: '8px 0 12px' }}>
-          <li>下载技能包并安装到 WorkBuddy(解压到其技能目录,或按其技能导入方式安装)</li>
-          <li>点击「生成授权码」,复制激活命令</li>
+          <li>{t('profileCenter.apiKey.wbStep1')}</li>
+          <li>{t('profileCenter.apiKey.wbStep2')}</li>
           <li>
-            在 WorkBuddy 中执行该命令:自动兑换并创建名为 WorkBuddy 的
-            <b>全量 API Key</b>、保存配置并验证;重启 WorkBuddy 即自动加载,
-            直接对话使用
+            {t('profileCenter.apiKey.wbStep3Before')}
+            <b>{t('profileCenter.apiKey.wbStep3FullKey')}</b>
+            {t('profileCenter.apiKey.wbStep3After')}
           </li>
         </ol>
         <Space style={{ marginBottom: 12 }}>
           <Button icon={<DownloadOutlined />} href="/xingjian-connect.zip" download>
-            下载技能包 (xingjian-connect.zip)
+            {t('profileCenter.apiKey.wbDownloadBtn')}
           </Button>
           <Button type="primary" icon={<KeyOutlined />} loading={wbGenerating} onClick={onGenerateConnectCode}>
-            生成授权码
+            {t('profileCenter.apiKey.wbGenCodeBtn')}
           </Button>
         </Space>
         {wbCode && (
@@ -939,14 +945,14 @@ export function ApiKeyTab() {
             <Alert
               type="info"
               showIcon
-              message="授权码 10 分钟内有效,且仅可使用一次"
+              message={t('profileCenter.apiKey.wbCodeValid')}
               style={{ marginBottom: 12 }}
             />
             <Typography.Paragraph style={{ marginBottom: 4 }}>
-              授权码:<Typography.Text copyable code>{wbCode.code}</Typography.Text>
+              {t('profileCenter.apiKey.wbCodeLabel')}<Typography.Text copyable code>{wbCode.code}</Typography.Text>
             </Typography.Paragraph>
             <Typography.Paragraph type="secondary" style={{ fontSize: 12, marginBottom: 4 }}>
-              激活命令(在 WorkBuddy 技能包目录下执行):
+              {t('profileCenter.apiKey.wbActivateCmdLabel')}
             </Typography.Paragraph>
             <pre
               style={{
@@ -968,8 +974,7 @@ export function ApiKeyTab() {
           </>
         )}
         <Typography.Paragraph type="secondary" style={{ fontSize: 12, marginTop: 12, marginBottom: 0 }}>
-          演示环境同样开放该接入方式,所有登录用户均可生成授权码试用。
-          也可走手动路径:上方「创建 Key」后按各客户端配置接入。
+          {t('profileCenter.apiKey.wbFooterNote')}
         </Typography.Paragraph>
       </Modal>
     </div>
@@ -978,14 +983,15 @@ export function ApiKeyTab() {
 
 /** 个人中心抽屉,受控组件,可在布局与页面中复用 */
 export default function ProfileCenter({ open, onClose }: ProfileCenterProps) {
+  const { t } = useTranslation('layout')
   return (
-    <Drawer title="个人中心" width={520} open={open} onClose={onClose} destroyOnHidden>
+    <Drawer title={t('profileCenter.title')} width={520} open={open} onClose={onClose} destroyOnHidden>
       <Tabs
         items={[
-          { key: 'basic', label: '基本信息', children: <BasicInfoTab /> },
-          { key: 'password', label: '修改密码', children: <PasswordTab onClose={onClose} /> },
-          { key: 'twofa', label: '双重验证', children: <TwoFactorTab /> },
-          { key: 'wecom', label: '企业微信', children: <WecomTab /> },
+          { key: 'basic', label: t('profileCenter.tabBasic'), children: <BasicInfoTab /> },
+          { key: 'password', label: t('profileCenter.tabPassword'), children: <PasswordTab onClose={onClose} /> },
+          { key: 'twofa', label: t('profileCenter.tabTwoFactor'), children: <TwoFactorTab /> },
+          { key: 'wecom', label: t('profileCenter.tabWecom'), children: <WecomTab /> },
           { key: 'apikey', label: 'API Key', children: <ApiKeyTab /> },
         ]}
       />

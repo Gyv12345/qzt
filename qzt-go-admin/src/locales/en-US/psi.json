@@ -1,0 +1,437 @@
+{
+  "common": {
+    "name": "Name",
+    "phone": "Phone",
+    "email": "Email",
+    "address": "Address",
+    "status": "Status",
+    "enabled": "Enabled",
+    "disabled": "Disabled",
+    "yes": "Yes",
+    "no": "No",
+    "remark": "Remark",
+    "items": "Items",
+    "addItem": "Add Item",
+    "product": "Product",
+    "spec": "Spec",
+    "defaultSpec": "Default Spec",
+    "quantity": "Quantity",
+    "unitPrice": "Unit Price",
+    "unitCost": "Unit Cost",
+    "amount": "Amount",
+    "totalQuantity": "Total Quantity",
+    "orderNo": "Order No.",
+    "date": "Date",
+    "createdAt": "Created At",
+    "keyword": "Keyword",
+    "warehouse": "Warehouse",
+    "selectWarehouse": "Please select a warehouse",
+    "warehousePlaceholder": "Select warehouse",
+    "bizType": "Business Type",
+    "selectBizType": "Select business type",
+    "selectStatus": "Please select a status",
+    "statusPlaceholder": "Select status",
+    "selectProduct": "Please select a product",
+    "productPlaceholder": "Select product",
+    "selectSpec": "Please select a spec",
+    "specPlaceholder": "Select spec",
+    "inputQuantity": "Please enter the quantity",
+    "actions": "Actions",
+    "detail": "Details",
+    "edit": "Edit",
+    "delete": "Delete",
+    "execute": "Execute",
+    "confirm": "Confirm",
+    "cancel": "Cancel",
+    "deleted": "Deleted",
+    "voided": "Voided",
+    "updated": "Updated",
+    "created": "Created"
+  },
+  "comp": {
+    "party": {
+      "supplier": "Supplier",
+      "customer": "Customer"
+    },
+    "approval": {
+      "NONE": "No approval needed",
+      "PENDING": "In Approval",
+      "APPROVED": "Approved",
+      "REJECTED": "Rejected"
+    },
+    "approvalStatus": "Approval Status",
+    "expectedDate": "Expected Arrival",
+    "totalAmount": "Total Amount",
+    "discount": "Discount",
+    "discountAmount": "Discount Amount",
+    "receivedQty": "Received Qty",
+    "shippedQty": "Shipped Qty",
+    "deleteConfirm": "Delete this {{name}}?",
+    "updated": "{{name}} updated",
+    "created": "{{name}} created",
+    "deleted": "{{name}} deleted",
+    "editTitle": "Edit {{name}}",
+    "addTitle": "New {{name}}",
+    "detailTitle": "{{name}} Details",
+    "selectSupplier": "Please select a supplier",
+    "supplierPlaceholder": "Select supplier",
+    "selectCustomer": "Please select a customer",
+    "contractLabel": "Linked Contract",
+    "contractPlaceholder": "Select a contract of this customer (optional)",
+    "contractDisabledPlaceholder": "Select a customer first",
+    "contractNoImportable": "This contract has no product items to import (items are not linked to products)",
+    "contractImportedSkipped": "Imported {{count}} contract item lines; {{skipped}} lines without a linked product were skipped",
+    "contractImported": "Imported {{count}} contract item lines; you can adjust them",
+    "itemsAtLeastOne": "Please add at least one item line"
+  },
+  "purchaseOrder": {
+    "name": "Purchase Order",
+    "listTitle": "Purchase Orders",
+    "add": "New Purchase Order",
+    "dateLabel": "Order Date",
+    "itemsLabel": "Order Items",
+    "status": {
+      "pendingIn": "Pending Inbound",
+      "inbound": "Inbound",
+      "closed": "Closed"
+    },
+    "stockLabel": "Stock In",
+    "stockConfirm": "Execute purchase stock-in? Stock will increase by the item quantities",
+    "stockSuccess": "Purchase stock-in executed"
+  },
+  "salesOrder": {
+    "name": "Sales Order",
+    "listTitle": "Sales Orders",
+    "add": "New Sales Order",
+    "dateLabel": "Order Date",
+    "itemsLabel": "Order Items",
+    "status": {
+      "pendingOut": "Pending Outbound",
+      "outbound": "Outbound",
+      "closed": "Closed"
+    },
+    "stockLabel": "Stock Out",
+    "stockConfirm": "Execute sales stock-out? Stock will decrease by the item quantities",
+    "stockSuccess": "Sales stock-out executed"
+  },
+  "returns": {
+    "purchase": {
+      "name": "Purchase Return",
+      "listTitle": "Purchase Returns",
+      "add": "New Purchase Return",
+      "dateLabel": "Return Date",
+      "itemsLabel": "Return Items",
+      "status": {
+        "pendingOut": "Pending Outbound",
+        "finished": "Completed"
+      },
+      "created": "Purchase return created",
+      "stockLabel": "Stock Out",
+      "stockConfirm": "Execute return stock-out? Stock will decrease by the item quantities",
+      "stockSuccess": "Return stock-out executed"
+    },
+    "sales": {
+      "name": "Sales Return",
+      "listTitle": "Sales Returns",
+      "add": "New Sales Return",
+      "dateLabel": "Return Date",
+      "itemsLabel": "Return Items",
+      "status": {
+        "pendingIn": "Pending Inbound",
+        "finished": "Completed"
+      },
+      "created": "Sales return created",
+      "stockLabel": "Stock In",
+      "stockConfirm": "Execute return stock-in? Stock will increase by the item quantities",
+      "stockSuccess": "Return stock-in executed"
+    }
+  },
+  "asset": {
+    "listTitle": "Fixed Assets",
+    "add": "New Asset",
+    "editTitle": "Edit Asset",
+    "deleteConfirm": "Delete this asset?",
+    "depreciate": "Run Depreciation",
+    "depreciateDesc": "Straight-line depreciation for the current month on active assets; repeated runs are idempotent. Continue?",
+    "depreciateOk": "Run",
+    "depreciateDone": "Depreciation done: {{count}} assets processed, {{amount}} in total",
+    "col": {
+      "assetNo": "Asset No.",
+      "category": "Category",
+      "sn": "SN",
+      "purchasePrice": "Purchase Price",
+      "netValue": "Net Value",
+      "location": "Location"
+    },
+    "depRecord": "Depreciation",
+    "depRecordTitle": "Depreciation: {{no}} {{name}}",
+    "depCol": {
+      "period": "Period",
+      "current": "Current",
+      "startAccum": "Opening Accum.",
+      "endAccum": "Closing Accum.",
+      "time": "Recorded At"
+    },
+    "desc": {
+      "assetNo": "Asset No.",
+      "assetName": "Asset Name",
+      "owner": "Owner",
+      "totalDep": "Accumulated Depreciation",
+      "usefulLife": "Useful Life"
+    },
+    "usefulLifeMonths": "{{months}} months",
+    "depEmpty": "No depreciation records yet (run it from the toolbar)",
+    "status": {
+      "inUse": "In Use",
+      "idle": "Idle",
+      "repairing": "Under Repair",
+      "scrapped": "Scrapped",
+      "lost": "Lost"
+    },
+    "category": {
+      "computer": "Computer",
+      "equipment": "Equipment",
+      "furniture": "Furniture",
+      "vehicle": "Vehicle",
+      "other": "Other"
+    },
+    "edit": {
+      "name": "Asset Name",
+      "nameRequired": "Please enter it",
+      "specModel": "Spec / Model",
+      "serialNo": "SN / Serial No.",
+      "purchaseDate": "Purchase Date",
+      "purchasePrice": "Purchase Price",
+      "usefulLife": "Useful Life (months)",
+      "location": "Location"
+    }
+  },
+  "stockOrder": {
+    "tabIn": "Inbound Orders",
+    "tabOut": "Outbound Orders",
+    "direction": {
+      "in": "Inbound",
+      "out": "Outbound"
+    },
+    "listTitle": "Other {{direction}} Orders",
+    "add": "New {{direction}}",
+    "addTitle": "New {{direction}} Order",
+    "created": "{{direction}} order created",
+    "detailTitle": "{{direction}} Order Details: {{no}}",
+    "detailTitlePlain": "{{direction}} Order Details",
+    "bizType": {
+      "INIT": "Initialization",
+      "PROFIT": "Surplus",
+      "GIFT": "Gift",
+      "OTHER": "Other",
+      "LOSS": "Shortage",
+      "SCRAP": "Scrap",
+      "USE": "Requisition"
+    }
+  },
+  "transfer": {
+    "listTitle": "Stock Transfers",
+    "add": "New Transfer",
+    "addModalTitle": "New Transfer (in transit after creation; stock moves on execution)",
+    "created": "Transfer created (in transit); stock moves only after execution",
+    "status": {
+      "inTransit": "In Transit",
+      "completed": "Completed",
+      "cancelled": "Voided"
+    },
+    "executeTitle": "Execute Transfer",
+    "executeDesc": "The outbound and inbound will complete in one transaction; failures roll the whole order back. Continue?",
+    "executed": "Transfer executed; stock updated",
+    "cancelTitle": "Void Transfer",
+    "cancelDesc": "Voiding makes no stock change; a voided order can be deleted. Continue?",
+    "deleteTitle": "Delete Transfer",
+    "deleteDesc": "Only voided orders can be deleted. Continue?",
+    "col": {
+      "transferNo": "Transfer No.",
+      "fromWarehouse": "From Warehouse",
+      "toWarehouse": "To Warehouse",
+      "transferDate": "Transfer Date",
+      "executeTime": "Executed At"
+    },
+    "fromPlaceholder": "From warehouse",
+    "toPlaceholder": "To warehouse",
+    "selectFromWarehouse": "Please select the source warehouse",
+    "selectToWarehouse": "Please select the destination warehouse",
+    "detailTitle": "Transfer Details: {{no}}",
+    "detailTitlePlain": "Transfer Details"
+  },
+  "stocktake": {
+    "listTitle": "Stocktake",
+    "launch": "Start Stocktake",
+    "addModalTitle": "Start Stocktake (freezes the book snapshot on creation)",
+    "created": "Stocktake created; book snapshot frozen",
+    "status": {
+      "counting": "Counting",
+      "confirmed": "Confirmed",
+      "cancelled": "Voided"
+    },
+    "confirmTitle": "Confirm Stocktake",
+    "confirmDesc": "Surplus/shortage stock movements will be derived from the differences; this cannot be undone. Continue?",
+    "confirmed": "Stocktake confirmed",
+    "cancelTitle": "Void Stocktake",
+    "cancelDesc": "Voiding makes no stock change; a voided order can be deleted. Continue?",
+    "deleteTitle": "Delete Stocktake",
+    "deleteDesc": "Only voided orders can be deleted. Continue?",
+    "warehouseLabel": "Warehouse",
+    "warehousePlaceholder": "Select warehouse (only one counting order per warehouse)",
+    "col": {
+      "stocktakeNo": "Stocktake No.",
+      "takeDate": "Stocktake Date",
+      "confirmTime": "Confirmed At",
+      "expectedQty": "Book Qty",
+      "actualQty": "Counted Qty",
+      "diff": "Difference"
+    },
+    "unchecked": "Not counted",
+    "actualRequired": "Please enter at least one counted quantity",
+    "actualSaved": "Counted quantities saved",
+    "saveActual": "Save Counted Quantities",
+    "detailTitle": "Stocktake Details: {{no}}",
+    "detailTitlePlain": "Stocktake Details"
+  },
+  "assetStocktake": {
+    "listTitle": "Asset Stocktake",
+    "add": "New Stocktake",
+    "addModalTitle": "New Stocktake (freezes the asset list within scope on creation)",
+    "created": "Stocktake created; asset list frozen by scope",
+    "scope": {
+      "all": "All Assets",
+      "category": "By Category",
+      "dept": "By Department"
+    },
+    "scopeLabel": "Scope",
+    "selectScope": "Please select the scope",
+    "categoryLabel": "Asset Category",
+    "selectCategory": "Please select a category",
+    "deptLabel": "Department",
+    "selectDept": "Please select a department",
+    "col": {
+      "stocktakeNo": "Stocktake No.",
+      "scope": "Scope",
+      "progress": "Progress",
+      "stocktakeAt": "Stocktake At",
+      "finishedAt": "Finished At"
+    },
+    "status": {
+      "ongoing": "Ongoing",
+      "finished": "Finished"
+    },
+    "result": {
+      "inStock": "In Stock",
+      "missing": "Missing",
+      "damaged": "Damaged"
+    },
+    "resultLabel": "Result",
+    "expectedStatusLabel": "Status at Stocktake",
+    "colAssetNo": "Asset No.",
+    "colAssetName": "Asset Name",
+    "recorder": "Recorded By",
+    "recordTime": "Recorded At",
+    "remarkPlaceholder": "Remark (optional)",
+    "recorded": "Recorded: {{no}}",
+    "unchecked": "Not counted",
+    "progressFormat": "{{checked}}/{{total}} items",
+    "finishTitle": "Stocktake Finished",
+    "finishTotal": "Total",
+    "finishOk": "Got It",
+    "finishConfirmTitle": "Finish the stocktake?",
+    "finishConfirmUnfinished": "{{count}} items are still uncounted and will not be included in the difference statistics. Finish anyway?",
+    "finishConfirmDesc": "Finishing generates the difference statistics and syncs asset status. Finish?",
+    "finish": "Finish Stocktake",
+    "detailTitle": "Stocktake Details: {{no}}",
+    "detailTitlePlain": "Stocktake Details",
+    "noData": "No data"
+  },
+  "warehouse": {
+    "listTitle": "Warehouses",
+    "exportFileName": "Warehouses",
+    "add": "New Warehouse",
+    "editTitle": "Edit Warehouse",
+    "created": "Warehouse created",
+    "updated": "Warehouse updated",
+    "deleted": "Warehouse deleted",
+    "col": {
+      "code": "Code",
+      "manager": "Manager",
+      "sort": "Sort",
+      "isDefault": "Default"
+    },
+    "keywordPlaceholder": "Code / Name",
+    "deleteConfirm": "Delete this warehouse?",
+    "form": {
+      "codeMessage": "Please enter the warehouse code",
+      "codePlaceholder": "e.g. WH001",
+      "nameMessage": "Please enter the warehouse name",
+      "namePlaceholder": "Warehouse name",
+      "managerPlaceholder": "Select manager",
+      "defaultMessage": "Please choose whether it is the default warehouse"
+    }
+  },
+  "supplier": {
+    "listTitle": "Suppliers",
+    "exportFileName": "Suppliers",
+    "add": "New Supplier",
+    "editTitle": "Edit Supplier",
+    "created": "Supplier created",
+    "updated": "Supplier updated",
+    "deleted": "Supplier deleted",
+    "col": {
+      "no": "No.",
+      "contact": "Contact"
+    },
+    "keywordPlaceholder": "Name / No. / Contact",
+    "deleteConfirm": "Delete this supplier?",
+    "form": {
+      "nameMessage": "Please enter the supplier name",
+      "namePlaceholder": "Supplier name",
+      "noPlaceholder": "Supplier No.; auto-generated if empty",
+      "bankName": "Bank",
+      "bankAccount": "Bank Account"
+    }
+  },
+  "movement": {
+    "listTitle": "Stock Movements",
+    "bizType": {
+      "PURCHASE_IN": "Purchase In",
+      "SALES_OUT": "Sales Out",
+      "PURCHASE_RETURN_OUT": "Purchase Return Out",
+      "SALES_RETURN_IN": "Sales Return In",
+      "STOCK_IN": "Other In / Surplus",
+      "STOCK_OUT": "Other Out / Shortage",
+      "INIT": "Opening"
+    },
+    "col": {
+      "in": "In",
+      "out": "Out",
+      "balance": "Balance",
+      "time": "Time"
+    }
+  },
+  "report": {
+    "purchaseSummary": "Purchase Summary",
+    "salesRanking": "Product Sales Ranking",
+    "query": "Search",
+    "colCount": "Orders",
+    "colRank": "Rank",
+    "total": "Total",
+    "allWarehouses": "All Warehouses",
+    "emptyPurchase": "No purchase data",
+    "emptySales": "No sales data"
+  },
+  "stock": {
+    "listTitle": "Stock Balance",
+    "col": {
+      "productNo": "Product No.",
+      "category": "Category",
+      "unit": "Unit",
+      "safetyStock": "Safety Stock"
+    },
+    "lowStockOnly": "Low stock only",
+    "keywordPlaceholder": "Product name / No."
+  }
+}

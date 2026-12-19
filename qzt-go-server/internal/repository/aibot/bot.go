@@ -9,6 +9,7 @@ import (
 	"qzt-go-server/internal/repository"
 
 	"gorm.io/gorm"
+	"qzt-go-server/internal/pkg/dialect"
 )
 
 // bot.go AI 获客助手 repository。直接用 repository.DBFrom(ctx) 取事务感知句柄。
@@ -26,7 +27,7 @@ func NewConfigRepo() *ConfigRepo { return &ConfigRepo{} }
 // Get 读配置值(不存在返回空串)。
 func (r *ConfigRepo) Get(ctx context.Context, key string) string {
 	var row aibotmodel.BotConfig
-	err := repoDB(ctx).Where("`key` = ?", key).First(&row).Error
+	err := repoDB(ctx).Where(dialect.Quote("key")+" = ?", key).First(&row).Error
 	if err != nil {
 		return ""
 	}
@@ -35,7 +36,7 @@ func (r *ConfigRepo) Get(ctx context.Context, key string) string {
 
 // Set upsert 配置(不存在插入,存在更新)。
 func (r *ConfigRepo) Set(ctx context.Context, key, value string) error {
-	return repoDB(ctx).Where("`key` = ?", key).
+	return repoDB(ctx).Where(dialect.Quote("key")+" = ?", key).
 		Assign(map[string]any{"value": value}).
 		FirstOrCreate(&aibotmodel.BotConfig{Key: key, Value: value}).Error
 }
@@ -163,7 +164,7 @@ func (r *DedupRepo) SeenBefore(ctx context.Context, msgID string) (bool, error) 
 	if msgID == "" {
 		return false, nil
 	}
-	res := repoDB(ctx).Exec(`INSERT IGNORE INTO aibot_dedup (msg_id, seen_at) VALUES (?, ?)`, msgID, time.Now().Unix())
+	res := repoDB(ctx).Exec(dialect.InsertIgnore(`INTO aibot_dedup (msg_id, seen_at) VALUES (?, ?)`), msgID, time.Now().Unix())
 	if res.Error != nil {
 		return false, res.Error
 	}

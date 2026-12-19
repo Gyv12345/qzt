@@ -10,6 +10,7 @@ import {
 } from '../../../services/psi'
 import type { PsiStocktakeDetail } from '../../../types/psi'
 import { STOCKTAKE_STATUS } from '../../../types/psi'
+import { formatDateTime } from '../../../utils/datetime'
 
 /** 盘点详情(移动端 P15):明细录实盘 + 确认/作废/删除 */
 export default function StocktakeDetailPage() {
@@ -95,7 +96,7 @@ export default function StocktakeDetailPage() {
       <Card title="基本信息" style={{ margin: 8 }}>
         <List>
           <List.Item extra={detail.warehouse_name || `#${detail.warehouse_id}`}>仓库</List.Item>
-          <List.Item extra={detail.take_date ? detail.take_date.slice(0, 16) : '-'}>盘点时间</List.Item>
+          <List.Item extra={formatDateTime(detail.take_date)}>盘点时间</List.Item>
           {detail.remark && <List.Item extra={detail.remark}>说明</List.Item>}
         </List>
       </Card>

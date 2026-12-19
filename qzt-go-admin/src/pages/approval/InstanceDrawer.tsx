@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   App,
   Button,
@@ -21,6 +22,7 @@ import {
   getInstanceResource,
   removeSignTask,
 } from '../../services/approval'
+import { formatDateTime } from '../../utils/datetime'
 import { useAuthStore } from '../../stores/auth'
 import { useDictStore } from '../../stores/dict'
 import { useUserStore } from '../../stores/users'
@@ -49,37 +51,37 @@ interface InstanceDrawerProps {
   onClose: () => void
 }
 
-const STATUS_TAG: Record<string, { color: string; text: string }> = {
-  PENDING: { color: 'processing', text: '审批中' },
-  APPROVING: { color: 'processing', text: '审批中' },
-  APPROVED: { color: 'success', text: '已通过' },
-  REJECTED: { color: 'error', text: '已驳回' },
-  UNAPPROVED: { color: 'error', text: '已驳回' },
-  REVOKED: { color: 'default', text: '已撤回' },
+const STATUS_TAG: Record<string, { color: string; textKey: string }> = {
+  PENDING: { color: 'processing', textKey: 'shared.status.inApproval' },
+  APPROVING: { color: 'processing', textKey: 'shared.status.inApproval' },
+  APPROVED: { color: 'success', textKey: 'shared.status.approved' },
+  REJECTED: { color: 'error', textKey: 'shared.status.rejected' },
+  UNAPPROVED: { color: 'error', textKey: 'shared.status.rejected' },
+  REVOKED: { color: 'default', textKey: 'shared.status.revoked' },
 }
 
-const RESULT_TAG: Record<string, { color: string; text: string }> = {
-  APPROVE: { color: 'success', text: '通过' },
-  REJECT: { color: 'error', text: '已驳回' },
-  AUTO_PASS: { color: 'default', text: '自动通过' },
-  AI_PASS: { color: 'geekblue', text: 'AI 通过' },
-  AI_REJECT: { color: 'volcano', text: 'AI 拒绝' },
-  AI_FALLBACK: { color: 'orange', text: 'AI 降级转人工' },
-  TRANSFER: { color: 'gold', text: '转办' },
-  DELEGATE: { color: 'purple', text: '委托' },
+const RESULT_TAG: Record<string, { color: string; textKey: string }> = {
+  APPROVE: { color: 'success', textKey: 'shared.result.approve' },
+  REJECT: { color: 'error', textKey: 'shared.result.reject' },
+  AUTO_PASS: { color: 'default', textKey: 'shared.result.autoPass' },
+  AI_PASS: { color: 'geekblue', textKey: 'shared.result.aiPass' },
+  AI_REJECT: { color: 'volcano', textKey: 'shared.result.aiReject' },
+  AI_FALLBACK: { color: 'orange', textKey: 'shared.result.aiFallback' },
+  TRANSFER: { color: 'gold', textKey: 'shared.result.transfer' },
+  DELEGATE: { color: 'purple', textKey: 'shared.result.delegate' },
 }
 
-const TASK_STATUS_TAG: Record<string, { color: string; text: string }> = {
-  PENDING: { color: 'processing', text: '待审批' },
-  APPROVING: { color: 'processing', text: '审批中' },
-  APPROVED: { color: 'success', text: '已通过' },
-  UNAPPROVED: { color: 'error', text: '已驳回' },
-  REVOKED: { color: 'default', text: '已撤销' },
+const TASK_STATUS_TAG: Record<string, { color: string; textKey: string }> = {
+  PENDING: { color: 'processing', textKey: 'shared.taskStatus.pending' },
+  APPROVING: { color: 'processing', textKey: 'shared.taskStatus.inApproval' },
+  APPROVED: { color: 'success', textKey: 'shared.taskStatus.approved' },
+  UNAPPROVED: { color: 'error', textKey: 'shared.taskStatus.rejected' },
+  REVOKED: { color: 'default', textKey: 'shared.taskStatus.revoked' },
 }
 
-const ADD_SIGN_TAG: Record<string, { color: string; text: string }> = {
-  before: { color: 'purple', text: '前加签' },
-  after: { color: 'gold', text: '后加签' },
+const ADD_SIGN_TAG: Record<string, { color: string; textKey: string }> = {
+  before: { color: 'purple', textKey: 'shared.addSignTag.before' },
+  after: { color: 'gold', textKey: 'shared.addSignTag.after' },
 }
 
 /** 字典值 → 中文(dict store 已在应用启动时预载) */
@@ -90,21 +92,22 @@ function dictLabel(code?: string, value?: string) {
 
 /** 原单摘要:字段键值 + 可选明细表 */
 function ResourceSummarySection({ summary }: { summary: ResourceSummary | null }) {
+  const { t } = useTranslation('approval')
   if (!summary) return null
   if (!summary.found) {
     return (
       <>
         <Typography.Title level={5} style={{ marginTop: 24 }}>
-          原单内容
+          {t('instance.resourceTitle')}
         </Typography.Title>
-        <Typography.Text type="secondary">原单不存在或已删除</Typography.Text>
+        <Typography.Text type="secondary">{t('instance.resourceMissing')}</Typography.Text>
       </>
     )
   }
   return (
     <>
       <Typography.Title level={5} style={{ marginTop: 24 }}>
-        原单内容
+        {t('instance.resourceTitle')}
       </Typography.Title>
       <Descriptions column={1} bordered size="small">
         {summary.fields.map((f) => (
@@ -137,6 +140,7 @@ export default function InstanceDrawer({
   onClose,
   onChanged,
 }: InstanceDrawerProps) {
+  const { t } = useTranslation('approval')
   const { message } = App.useApp()
   const [loading, setLoading] = useState(false)
   const [detail, setDetail] = useState<ApprovalInstanceDetail | null>(null)
@@ -186,7 +190,7 @@ export default function InstanceDrawer({
 
   const handleRemoveSign = async (task: ApprovalTask) => {
     await removeSignTask(task.id)
-    message.success('已减签')
+    message.success(t('instance.removed'))
     refreshDetail()
   }
 
@@ -224,8 +228,8 @@ export default function InstanceDrawer({
       color: 'blue',
       children: (
         <>
-          <div>提交审批</div>
-          <Typography.Text type="secondary">{detail.submit_time}</Typography.Text>
+          <div>{t('instance.submitApproval')}</div>
+          <Typography.Text type="secondary">{formatDateTime(detail.submit_time)}</Typography.Text>
         </>
       ),
     })
@@ -237,30 +241,30 @@ export default function InstanceDrawer({
       children: (
         <>
           <div>
-            第 {r.node_round} 轮审批{' '}
-            {tag ? <Tag color={tag.color}>{tag.text}</Tag> : <Tag>{r.result}</Tag>}
+            {t('instance.roundApproval', { num: r.node_round })}{' '}
+            {tag ? <Tag color={tag.color}>{t(tag.textKey)}</Tag> : <Tag>{r.result}</Tag>}
           </div>
-          {r.comment ? <div>意见:{r.comment}</div> : null}
-          <Typography.Text type="secondary">{r.created_at}</Typography.Text>
+          {r.comment ? <div>{t('instance.commentPrefix', { comment: r.comment })}</div> : null}
+          <Typography.Text type="secondary">{formatDateTime(r.created_at)}</Typography.Text>
         </>
       ),
     })
   })
 
   return (
-    <Drawer title="审批详情" width={520} open={open} onClose={onClose} destroyOnHidden>
+    <Drawer title={t('instance.detailTitle')} width={520} open={open} onClose={onClose} destroyOnHidden>
       <Spin spinning={loading}>
         {detail ? (
           <>
             <Descriptions column={1} bordered size="small">
-              <Descriptions.Item label="类型">{detail.form_type_label || detail.type || '-'}</Descriptions.Item>
-              <Descriptions.Item label="标题">{detail.resource_title || '-'}</Descriptions.Item>
-              <Descriptions.Item label="状态">
-                {statusTag ? <Tag color={statusTag.color}>{statusTag.text}</Tag> : status || '-'}
+              <Descriptions.Item label={t('shared.columns.type')}>{detail.form_type_label || detail.type || '-'}</Descriptions.Item>
+              <Descriptions.Item label={t('shared.columns.title')}>{detail.resource_title || '-'}</Descriptions.Item>
+              <Descriptions.Item label={t('shared.columns.status')}>
+                {statusTag ? <Tag color={statusTag.color}>{t(statusTag.textKey)}</Tag> : status || '-'}
               </Descriptions.Item>
-              <Descriptions.Item label="提交时间">{detail.submit_time || '-'}</Descriptions.Item>
-              <Descriptions.Item label="完成时间">{detail.approval_time || '-'}</Descriptions.Item>
-              <Descriptions.Item label="备注">{detail.comment || '-'}</Descriptions.Item>
+              <Descriptions.Item label={t('shared.columns.submitTime')}>{formatDateTime(detail.submit_time)}</Descriptions.Item>
+              <Descriptions.Item label={t('instance.fields.finishTime')}>{formatDateTime(detail.approval_time)}</Descriptions.Item>
+              <Descriptions.Item label={t('instance.fields.remark')}>{detail.comment || '-'}</Descriptions.Item>
             </Descriptions>
             {myPendingTask && (
               <Space style={{ marginTop: 12 }} wrap>
@@ -271,9 +275,9 @@ export default function InstanceDrawer({
                     setAddSignOpen(true)
                   }}
                 >
-                  加签
+                  {t('shared.actions.addSign')}
                 </Button>
-                <Tooltip title={returnableNodes.length === 0 ? '当前无可退回节点' : undefined}>
+                <Tooltip title={returnableNodes.length === 0 ? t('instance.noReturnable') : undefined}>
                   <Button
                     size="small"
                     danger
@@ -283,7 +287,7 @@ export default function InstanceDrawer({
                       setReturnOpen(true)
                     }}
                   >
-                    退回
+                    {t('shared.actions.return')}
                   </Button>
                 </Tooltip>
               </Space>
@@ -296,7 +300,7 @@ export default function InstanceDrawer({
                 items={[
                   {
                     key: 'graph',
-                    label: '流程轨迹图',
+                    label: t('instance.graphTitle'),
                     children: <InstanceGraph graph={graph} />,
                   },
                 ]}
@@ -306,14 +310,14 @@ export default function InstanceDrawer({
             {tasks.length > 0 && (
               <>
                 <Typography.Title level={5} style={{ marginTop: 24 }}>
-                  审批任务
+                  {t('instance.tasksTitle')}
                 </Typography.Title>
-                {tasks.map((t) => {
-                  const taskStatus = t.status ? TASK_STATUS_TAG[t.status] : undefined
-                  const addSign = t.add_sign_mode ? ADD_SIGN_TAG[t.add_sign_mode] : undefined
+                {tasks.map((task) => {
+                  const taskStatus = task.status ? TASK_STATUS_TAG[task.status] : undefined
+                  const addSign = task.add_sign_mode ? ADD_SIGN_TAG[task.add_sign_mode] : undefined
                   return (
                     <div
-                      key={t.id}
+                      key={task.id}
                       style={{
                         display: 'flex',
                         alignItems: 'center',
@@ -322,35 +326,37 @@ export default function InstanceDrawer({
                         padding: '4px 0',
                       }}
                     >
-                      <Typography.Text>{nickname(t.approver_id)}</Typography.Text>
+                      <Typography.Text>{nickname(task.approver_id)}</Typography.Text>
                       {taskStatus ? (
-                        <Tag color={taskStatus.color}>{taskStatus.text}</Tag>
+                        <Tag color={taskStatus.color}>{t(taskStatus.textKey)}</Tag>
                       ) : (
-                        <Tag>{t.status || '-'}</Tag>
+                        <Tag>{task.status || '-'}</Tag>
                       )}
-                      <Typography.Text type="secondary">第 {t.node_round} 轮</Typography.Text>
+                      <Typography.Text type="secondary">
+                        {t('shared.round', { num: task.node_round })}
+                      </Typography.Text>
                       {addSign && (
                         <Tag color={addSign.color}>
-                          {addSign.text}
-                          {t.add_sign_by_name ? ` · 来自 ${t.add_sign_by_name}` : ''}
+                          {t(addSign.textKey)}
+                          {task.add_sign_by_name ? t('instance.from', { name: task.add_sign_by_name }) : ''}
                         </Tag>
                       )}
-                      {canRemoveSign(t) && (
+                      {canRemoveSign(task) && (
                         <Popconfirm
-                          title="确认减签该加签任务?"
-                          okText="减签"
-                          cancelText="取消"
-                          onConfirm={() => handleRemoveSign(t)}
+                          title={t('instance.removeSignConfirm')}
+                          okText={t('shared.actions.removeSign')}
+                          cancelText={t('shared.actions.cancel')}
+                          onConfirm={() => handleRemoveSign(task)}
                         >
                           <Tooltip
                             title={
-                              t.add_sign_by === undefined || t.add_sign_by === null
-                                ? '仅加签发起人可减签,以后端校验为准'
+                              task.add_sign_by === undefined || task.add_sign_by === null
+                                ? t('instance.removeSignTooltip')
                                 : undefined
                             }
                           >
                             <Button type="link" size="small" danger>
-                              减签
+                              {t('shared.actions.removeSign')}
                             </Button>
                           </Tooltip>
                         </Popconfirm>
@@ -361,12 +367,12 @@ export default function InstanceDrawer({
               </>
             )}
             <Typography.Title level={5} style={{ marginTop: 24 }}>
-              审批记录
+              {t('instance.recordsTitle')}
             </Typography.Title>
             {recordItems.length > 0 ? (
               <Timeline items={recordItems} />
             ) : (
-              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无审批记录" />
+              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('instance.noRecords')} />
             )}
           </>
         ) : null}

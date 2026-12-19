@@ -41,6 +41,10 @@ export interface StorageConfig {
   oss_private_bucket_name?: string
   /** 私有桶自定义域名(一般留空) */
   oss_private_custom_domain?: string
+  /** OSS 地域(如 cn-guangzhou;签名 v4 时必填) */
+  oss_region?: string
+  /** OSS 签名版本 v1/v4 */
+  oss_signature_version?: string
 
   // ---- driver=s3(七牛/MinIO/RustFS/腾讯COS/OSS-S3端点等,双桶) ----
   s3_endpoint?: string
@@ -82,6 +86,10 @@ export interface StorageConfigPayload {
   oss_custom_domain?: string
   oss_private_bucket_name?: string
   oss_private_custom_domain?: string
+  /** OSS 地域(如 cn-guangzhou;签名 v4 时必填) */
+  oss_region?: string
+  /** OSS 签名版本 v1/v4(新账号默认禁 v1) */
+  oss_signature_version?: string
   s3_endpoint?: string
   s3_region?: string
   s3_bucket_public?: string

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Button, Descriptions, Drawer, Spin, Table, Tabs, Tag, type TableProps } from 'antd'
+import { useTranslation } from 'react-i18next'
 import Auth from '../../../components/Auth'
 import AttachmentsPanel from '../../../components/AttachmentsPanel'
 import { DictTag } from '../../../components/DictSelect'
@@ -25,6 +26,7 @@ interface DetailDrawerProps {
  * 客户→商机是抽屉内单向下钻,商机→客户走整页,拓扑保持 DAG)。
  */
 export default function DetailDrawer({ opportunityId, customerName, open, onClose }: DetailDrawerProps) {
+  const { t } = useTranslation('crmDeal')
   const nickname = useUserStore((s) => s.nickname)
   const [detail, setDetail] = useState<CrmOpportunity | null>(null)
   const [loading, setLoading] = useState(false)
@@ -55,32 +57,32 @@ export default function DetailDrawer({ opportunityId, customerName, open, onClos
 
   const historyColumns: TableProps<CrmStageRecord>['columns'] = [
     {
-      title: '原阶段',
+      title: t('opp.history.fromStage'),
       dataIndex: 'from_stage',
       width: 110,
-      render: (v: string) => (v ? <DictTag code="OPPORTUNITY_STAGE" value={v} /> : '新建'),
+      render: (v: string) => (v ? <DictTag code="OPPORTUNITY_STAGE" value={v} /> : t('opp.history.new')),
     },
     {
-      title: '新阶段',
+      title: t('opp.history.toStage'),
       dataIndex: 'to_stage',
       width: 110,
       render: (v: string) => <DictTag code="OPPORTUNITY_STAGE" value={v} />,
     },
     {
-      title: '操作人',
+      title: t('opp.history.operator'),
       dataIndex: 'operator_id',
       width: 100,
       render: (v: number) => nickname(v),
     },
-    { title: '原因', dataIndex: 'reason', width: 160, render: (v: string) => v || '-' },
+    { title: t('opp.history.reason'), dataIndex: 'reason', width: 160, render: (v: string) => v || '-' },
     {
-      title: '输单原因',
+      title: t('opp.history.lostReason'),
       dataIndex: 'lost_reason',
       width: 130,
       render: (v: string) => <DictTag code="OPPORTUNITY_LOST_REASON" value={v} />,
     },
     {
-      title: '流转时间',
+      title: t('opp.history.changeTime'),
       dataIndex: 'created_at',
       width: 170,
       render: (v: string | null) => v || '-',
@@ -89,7 +91,7 @@ export default function DetailDrawer({ opportunityId, customerName, open, onClos
 
   return (
     <Drawer
-      title={o ? `商机详情:${o.name}` : '商机详情'}
+      title={o ? t('opp.detail.title', { name: o.name }) : t('opp.detail.titlePlain')}
       width={640}
       open={open}
       onClose={onClose}
@@ -112,7 +114,7 @@ export default function DetailDrawer({ opportunityId, customerName, open, onClos
                 })
               }
             >
-              转合同
+              {t('opp.list.toContract')}
             </Button>
           </Auth>
         ) : undefined
@@ -124,18 +126,18 @@ export default function DetailDrawer({ opportunityId, customerName, open, onClos
             items={[
               {
                 key: 'info',
-                label: '基本信息',
+                label: t('common.basicInfo'),
                 children: (
                   <Descriptions
                     bordered
                     size="small"
                     column={2}
                     items={[
-                      { key: 'no', label: '商机编号', children: o.opportunity_no || '-' },
-                      { key: 'name', label: '商机名称', children: o.name },
+                      { key: 'no', label: t('opp.fields.oppNo'), children: o.opportunity_no || '-' },
+                      { key: 'name', label: t('opp.fields.oppName'), children: o.name },
                       {
                         key: 'customer',
-                        label: '客户',
+                        label: t('common.customer'),
                         children: (
                           <Button
                             type="link"
@@ -151,30 +153,30 @@ export default function DetailDrawer({ opportunityId, customerName, open, onClos
                       },
                       {
                         key: 'amount',
-                        label: '预期金额',
+                        label: t('opp.fields.expectedAmount'),
                         children: o.expected_amount ? formatMoney(o.expected_amount) : '-',
                       },
                       {
                         key: 'stage',
-                        label: '阶段',
+                        label: t('common.stage'),
                         children: <DictTag code="OPPORTUNITY_STAGE" value={o.stage} />,
                       },
                       {
                         key: 'days_in_stage',
-                        label: '停留天数',
+                        label: t('opp.fields.daysInStage'),
                         children:
                           o.days_in_stage === null || o.days_in_stage === undefined
-                            ? '未记录'
-                            : `${o.days_in_stage} 天`,
+                            ? t('opp.notRecorded')
+                            : t('opp.daysUnit', { days: o.days_in_stage }),
                       },
                       {
                         key: 'is_stagnant',
-                        label: '阶段状态',
-                        children: o.is_stagnant ? <Tag color="warning">停滞</Tag> : '-',
+                        label: t('opp.fields.stageStatus'),
+                        children: o.is_stagnant ? <Tag color="warning">{t('opp.stagnant')}</Tag> : '-',
                       },
                       {
                         key: 'probability',
-                        label: '成交概率',
+                        label: t('opp.fields.probability'),
                         children:
                           o.probability !== null && o.probability !== undefined
                             ? `${o.probability}%`
@@ -182,30 +184,30 @@ export default function DetailDrawer({ opportunityId, customerName, open, onClos
                       },
                       {
                         key: 'close_date',
-                        label: '预计成交日',
+                        label: t('opp.fields.expectedCloseDate'),
                         children: o.expected_close_date ?? '-',
                       },
-                      { key: 'owner', label: '负责人', children: nickname(o.owner_id) },
+                      { key: 'owner', label: t('common.owner'), children: nickname(o.owner_id) },
                       {
                         key: 'description',
-                        label: '描述',
+                        label: t('common.description'),
                         span: 2,
                         children: o.description || '-',
                       },
-                      { key: 'created_at', label: '创建时间', children: o.created_at },
-                      { key: 'updated_at', label: '更新时间', children: o.updated_at },
+                      { key: 'created_at', label: t('common.createdAt'), children: o.created_at },
+                      { key: 'updated_at', label: t('common.updatedAt'), children: o.updated_at },
                     ]}
                   />
                 ),
               },
               {
                 key: 'follow',
-                label: '跟进',
+                label: t('opp.detail.follow'),
                 children: <FollowPanel opportunityId={o.id} customerId={o.customer_id} />,
               },
               {
                 key: 'history',
-                label: '阶段历史',
+                label: t('opp.list.stageHistory'),
                 children: (
                   <Table<CrmStageRecord>
                     rowKey="id"
@@ -220,7 +222,7 @@ export default function DetailDrawer({ opportunityId, customerName, open, onClos
               },
               {
                 key: 'attachments',
-                label: '附件',
+                label: t('common.attachments'),
                 children: (
                   <AttachmentsPanel
                     bizType="OPPORTUNITY"

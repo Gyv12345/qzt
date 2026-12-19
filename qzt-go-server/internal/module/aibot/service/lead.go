@@ -13,6 +13,7 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"strings"
 
 	aibotmodel "qzt-go-server/internal/model/aibot"
 	crmmodel "qzt-go-server/internal/model/crm"
@@ -57,6 +58,9 @@ func pushLeadToPool(ctx context.Context, v *aibotmodel.Visitor, p aibotmodel.Pro
 	leadNo, _ := numbergen.Generate(ctx, "lead")
 	name := v.Name
 	if name == "" {
+		name = leadTopicName(p)
+	}
+	if name == "" {
 		name = p.Role
 	}
 	if name == "" {
@@ -97,6 +101,85 @@ func pushLeadToPool(ctx context.Context, v *aibotmodel.Visitor, p aibotmodel.Pro
 	}(lead)
 
 	notifyAIBotLead(ctx, lead, level)
+}
+
+// ensurePhoneLead 手机号兜底建线索:访客只要在对话里留过手机号就建 CRM 线索入默认公海,
+// 不再要求 A/B 定级(口径:有手机号即可反向联系,宁可有联系线索不漏);需求未明/低意向/红旗
+// 访客同样建,级别写进备注供人工判断。同手机号已有未删除线索则跳过(A/B 主路径已建或已入 CRM)。
+// 命名:「咨询+主题」(画像 topic;兜底取需求描述),如「咨询华为云部署OA」。
+func ensurePhoneLead(ctx context.Context, v *aibotmodel.Visitor, p aibotmodel.Profile, level string) {
+	phone := phoneRe.FindString(v.Contact)
+	if phone == "" {
+		return
+	}
+	var exist int64
+	if err := repository.DBFrom(ctx).Model(&crmmodel.CrmLead{}).
+		Where("phone = ? AND deleted_at IS NULL", phone).Count(&exist).Error; err != nil {
+		log.Printf("[aibot] ensurePhoneLead dup check: %v", err)
+		return
+	}
+	if exist > 0 {
+		return
+	}
+
+	leadNo, _ := numbergen.Generate(ctx, "lead")
+	name := leadTopicName(p)
+	if name == "" {
+		name = fmt.Sprintf("AI助手访客#%d", v.ID)
+	}
+
+	var poolID *uint
+	var defaultPool crmmodel.CrmLeadPool
+	if err := repository.DBFrom(ctx).
+		Where("is_default = 1 AND enabled = 1 AND deleted_at IS NULL").
+		First(&defaultPool).Error; err == nil {
+		poolID = &defaultPool.ID
+	}
+
+	levelLabel := level
+	if levelLabel == "" {
+		levelLabel = "未定级"
+	}
+	lead := &crmmodel.CrmLead{
+		Name:    name,
+		LeadNo:  leadNo,
+		Phone:   phone,
+		Source:  aibotLeadSource,
+		PoolID:  poolID,
+		Status:  crmmodel.LeadStatusNew,
+		Company: truncateRunes(v.Company, 255),
+		Remark: fmt.Sprintf("【AI助手 手机号兜底·%s】对话留资;画像: %s",
+			levelLabel, truncateRunes(buildSummary(p), 500)),
+		OwnerID: nil, // 入公海,无负责人
+	}
+	if err := repository.DBFrom(ctx).Create(lead).Error; err != nil {
+		log.Printf("[aibot] ensurePhoneLead create crm lead: %v", err)
+		return
+	}
+
+	// 评分定级 → 自动分配(异步,与主路径同顺序)
+	go func(l *crmmodel.CrmLead) {
+		bg := context.Background()
+		_ = crmsvc.NewLeadScoreService().RefreshOne(bg, l.ID)
+		crmsvc.NewAutoAssignService().AssignNewPoolLead(bg, l)
+	}(lead)
+
+	notifyAIBotLead(ctx, lead, levelLabel)
+}
+
+// leadTopicName 线索主题名:咨询+画像 topic(≤8字);topic 缺失退需求描述/需求类型,再缺返回空串。
+func leadTopicName(p aibotmodel.Profile) string {
+	topic := strings.TrimSpace(p.Topic)
+	if topic == "" {
+		topic = strings.TrimSpace(truncateRunes(p.NeedDesc, 10))
+	}
+	if topic == "" {
+		topic = strings.TrimSpace(truncateRunes(p.NeedType, 10))
+	}
+	if topic == "" {
+		return ""
+	}
+	return "咨询" + topic
 }
 
 // notifyAIBotLead 通知超管有新 AI 线索入公海(标题带「官网线索」白名单关键词)。

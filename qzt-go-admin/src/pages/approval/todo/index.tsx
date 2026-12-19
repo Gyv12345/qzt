@@ -1,4 +1,6 @@
+import { dateTimeRender } from '../../../utils/datetime'
 import { useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { App, Button, Form, Space, Typography } from 'antd'
 import { ThunderboltOutlined } from '@ant-design/icons'
 import {
@@ -22,6 +24,7 @@ interface CommentFormValues {
 }
 
 export default function ApprovalTodoPage() {
+  const { t } = useTranslation('approval')
   const { message } = App.useApp()
   const actionRef = useRef<ActionType>(null)
   const [form] = Form.useForm<CommentFormValues>()
@@ -59,7 +62,7 @@ export default function ApprovalTodoPage() {
   const handleApprove = async (values: CommentFormValues) => {
     if (!current) return false
     await approveTask(current.id, values.comment || undefined)
-    message.success('已通过')
+    message.success(t('shared.status.approved'))
     actionRef.current?.reload()
     return true
   }
@@ -67,7 +70,7 @@ export default function ApprovalTodoPage() {
   const handleReject = async (values: CommentFormValues) => {
     if (!current) return false
     await rejectTask(current.id, values.comment || '')
-    message.success('已驳回')
+    message.success(t('shared.status.rejected'))
     actionRef.current?.reload()
     return true
   }
@@ -75,13 +78,13 @@ export default function ApprovalTodoPage() {
   const columns: ProColumns<ApprovalTask>[] = [
     pageIndexColumn(actionRef),
     {
-      title: '类型',
+      title: t('shared.columns.type'),
       width: 100,
       search: false,
       render: (_, record) => record.instance?.form_type_label || record.instance?.type || '-',
     },
     {
-      title: '标题',
+      title: t('shared.columns.title'),
       width: 240,
       search: false,
       ellipsis: true,
@@ -94,16 +97,16 @@ export default function ApprovalTodoPage() {
         )
       },
     },
-    { title: '轮次', dataIndex: 'node_round', width: 70, search: false },
+    { title: t('shared.columns.round'), dataIndex: 'node_round', width: 70, search: false },
     {
-      title: '到达时间',
+      title: t('todo.arrivalTime'),
       dataIndex: 'created_at',
-      valueType: 'dateTime',
+      valueType: 'dateTime', render: dateTimeRender,
       width: 170,
       search: false,
     },
     {
-      title: '操作',
+      title: t('shared.columns.actions'),
       valueType: 'option',
       width: 220,
       fixed: 'right',
@@ -111,21 +114,21 @@ export default function ApprovalTodoPage() {
         <Space>
           <Auth perm="approval:todo:approve">
             <Button type="link" size="small" onClick={() => openApprove(record)}>
-              通过
+              {t('shared.actions.approve')}
             </Button>
           </Auth>
           <Auth perm="approval:todo:reject">
             <Button type="link" size="small" danger onClick={() => openReject(record)}>
-              驳回
+              {t('shared.actions.reject')}
             </Button>
           </Auth>
           <Auth perm="approval:todo:transfer">
             <Button type="link" size="small" onClick={() => openTransfer(record)}>
-              转办
+              {t('shared.actions.transfer')}
             </Button>
           </Auth>
           <Button type="link" size="small" onClick={() => openDetail(record)}>
-            详情
+            {t('shared.actions.detail')}
           </Button>
         </Space>
       ),
@@ -135,6 +138,8 @@ export default function ApprovalTodoPage() {
   return (
     <>
       <ProTable<ApprovalTask>
+        // 搜索条件快速变化时合并请求,减少无效后端压力
+        debounceTime={300}
         rowKey="id"
         actionRef={actionRef}
         columns={columns}
@@ -144,19 +149,19 @@ export default function ApprovalTodoPage() {
           return { data: res.list, total: res.total, success: true }
         }}
         pagination={{ defaultPageSize: 10, showSizeChanger: true }}
-        headerTitle="我的待办"
+        headerTitle={t('todo.title')}
         toolBarRender={() =>
           aiEnabled
             ? [
                 <Button key="ai" icon={<ThunderboltOutlined />} onClick={() => setAiOpen(true)}>
-                  AI 摘要
+                  {t('todo.aiSummary')}
                 </Button>,
               ]
             : []
         }
       />
       <ModalForm<CommentFormValues>
-        title="通过审批"
+        title={t('todo.approveTitle')}
         form={form}
         open={approveOpen}
         onOpenChange={setApproveOpen}
@@ -166,13 +171,13 @@ export default function ApprovalTodoPage() {
       >
         <ProFormTextArea
           name="comment"
-          label="备注"
-          placeholder="备注(可选)"
+          label={t('todo.commentLabel')}
+          placeholder={t('todo.commentPlaceholder')}
           fieldProps={{ rows: 3 }}
         />
       </ModalForm>
       <ModalForm<CommentFormValues>
-        title="驳回审批"
+        title={t('todo.rejectTitle')}
         form={form}
         open={rejectOpen}
         onOpenChange={setRejectOpen}
@@ -182,9 +187,9 @@ export default function ApprovalTodoPage() {
       >
         <ProFormTextArea
           name="comment"
-          label="驳回原因"
-          placeholder="请填写驳回原因"
-          rules={[{ required: true, message: '请填写驳回原因' }]}
+          label={t('todo.rejectReasonLabel')}
+          placeholder={t('todo.rejectReason')}
+          rules={[{ required: true, message: t('todo.rejectReason') }]}
           fieldProps={{ rows: 3 }}
         />
       </ModalForm>
@@ -207,8 +212,8 @@ export default function ApprovalTodoPage() {
         open={aiOpen}
         onClose={() => setAiOpen(false)}
         scenario="approval-summary"
-        title="AI 审批摘要"
-        description="汇总你当前的待审批任务,给出待办概览、建议处理优先级与积压风险提示。"
+        title={t('todo.aiModalTitle')}
+        description={t('todo.aiModalDesc')}
       />
     </>
   )

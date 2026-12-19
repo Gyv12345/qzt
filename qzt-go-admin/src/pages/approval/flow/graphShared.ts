@@ -1,14 +1,15 @@
 import type { Node, Edge } from '@xyflow/react'
 import dagre from 'dagre'
+import i18n from '../../../i18n'
 
 // ── 节点类型样式 ──
-export const NODE_STYLE: Record<string, { bg: string; color: string; label: string }> = {
-  START: { bg: '#52c41a', color: '#fff', label: '开始' },
-  APPROVER: { bg: '#1890ff', color: '#fff', label: '审批' },
-  CONDITION: { bg: '#faad14', color: '#fff', label: '条件' },
-  DEFAULT: { bg: '#8c8c8c', color: '#fff', label: '默认' },
-  AI_APPROVER: { bg: '#722ed1', color: '#fff', label: 'AI 审批' },
-  END: { bg: '#ff4d4f', color: '#fff', label: '结束' },
+export const NODE_STYLE: Record<string, { bg: string; color: string; labelKey: string }> = {
+  START: { bg: '#52c41a', color: '#fff', labelKey: 'shared.nodeType.start' },
+  APPROVER: { bg: '#1890ff', color: '#fff', labelKey: 'shared.nodeType.approver' },
+  CONDITION: { bg: '#faad14', color: '#fff', labelKey: 'shared.nodeType.condition' },
+  DEFAULT: { bg: '#8c8c8c', color: '#fff', labelKey: 'shared.nodeType.default' },
+  AI_APPROVER: { bg: '#722ed1', color: '#fff', labelKey: 'shared.nodeType.aiApprover' },
+  END: { bg: '#ff4d4f', color: '#fff', labelKey: 'shared.nodeType.end' },
 }
 
 /** 节点 data 类型 */
@@ -52,16 +53,16 @@ export function genNumber(prefix: string): string {
 // 规则:恰好 1 个开始/≥1 个结束;结束无出边;条件节点必须配满规则且恰好 1 条出边;
 // 分叉(出边≥2)必须由条件节点驱动,非条件目标至多 1 条(兜底分支)。
 export function validateDesignGraph(nodes: Node[], edges: Edge[]): string | null {
-  if (nodes.length === 0) return '流程设计为空'
+  if (nodes.length === 0) return i18n.t('flow.validate.empty', { ns: 'approval' })
   const starts = nodes.filter((n) => (n.data as ApprovalNodeData).nodeType === 'START')
-  if (starts.length !== 1) return `流程必须恰好有 1 个开始节点,当前 ${starts.length} 个`
-  if (!nodes.some((n) => (n.data as ApprovalNodeData).nodeType === 'END')) return '流程缺少结束节点'
+  if (starts.length !== 1) return i18n.t('flow.validate.startCount', { ns: 'approval', num: starts.length })
+  if (!nodes.some((n) => (n.data as ApprovalNodeData).nodeType === 'END')) return i18n.t('flow.validate.missingEnd', { ns: 'approval' })
 
   const byId = new Map(nodes.map((n) => [n.id, n]))
   const outs = new Map<string, Edge[]>()
   for (const e of edges) {
-    if (!byId.has(e.source)) return `连线引用了不存在的节点:${e.source}`
-    if (!byId.has(e.target)) return `连线引用了不存在的节点:${e.target}`
+    if (!byId.has(e.source)) return i18n.t('flow.validate.edgeBadRef', { ns: 'approval', id: e.source })
+    if (!byId.has(e.target)) return i18n.t('flow.validate.edgeBadRef', { ns: 'approval', id: e.target })
     const list = outs.get(e.source) ?? []
     list.push(e)
     outs.set(e.source, list)
@@ -71,40 +72,40 @@ export function validateDesignGraph(nodes: Node[], edges: Edge[]): string | null
     const d = n.data as ApprovalNodeData
     const nodeOuts = outs.get(n.id) ?? []
 
-    if (d.nodeType === 'END' && nodeOuts.length > 0) return `结束节点「${d.name}」不允许有出边`
+    if (d.nodeType === 'END' && nodeOuts.length > 0) return i18n.t('flow.validate.endHasOut', { ns: 'approval', name: d.name })
 
     if (d.nodeType === 'CONDITION') {
       if (nodeOuts.length !== 1)
-        return `条件节点「${d.name}」必须恰好连出 1 条线(一个条件只指向一个分支),当前 ${nodeOuts.length} 条`
+        return i18n.t('flow.validate.condOutCount', { ns: 'approval', name: d.name, num: nodeOuts.length })
       let rules: { field?: string; op?: string; value?: string }[] = []
       try {
         const cfg = d.conditionConfig ? JSON.parse(d.conditionConfig) : null
         rules = cfg?.conditions ?? []
       } catch {
-        return `条件节点「${d.name}」的规则配置无法解析,请重新配置`
+        return i18n.t('flow.validate.condCfgBroken', { ns: 'approval', name: d.name })
       }
-      if (rules.length === 0) return `条件节点「${d.name}」未配置任何条件规则,请选中节点在右侧添加`
+      if (rules.length === 0) return i18n.t('flow.validate.condNoRules', { ns: 'approval', name: d.name })
       for (let i = 0; i < rules.length; i++) {
         const r = rules[i]
-        if (!r.field) return `条件节点「${d.name}」第 ${i + 1} 条规则未选择字段`
-        if (!r.op) return `条件节点「${d.name}」第 ${i + 1} 条规则未选择比较方式`
+        if (!r.field) return i18n.t('flow.validate.condRuleNoField', { ns: 'approval', name: d.name, index: i + 1 })
+        if (!r.op) return i18n.t('flow.validate.condRuleNoOp', { ns: 'approval', name: d.name, index: i + 1 })
         if (r.value === undefined || r.value === null || String(r.value).trim() === '')
-          return `条件节点「${d.name}」第 ${i + 1} 条规则未填写比较值`
+          return i18n.t('flow.validate.condRuleNoValue', { ns: 'approval', name: d.name, index: i + 1 })
       }
     }
 
     // AI 审批节点:出边恰好 1 条 + 审批规则必填(与后端 validateAINodeRules 同规则)
     if (d.nodeType === 'AI_APPROVER') {
       if (nodeOuts.length !== 1)
-        return `AI 审批节点「${d.name}」必须恰好连出 1 条线,当前 ${nodeOuts.length} 条`
+        return i18n.t('flow.validate.aiOutCount', { ns: 'approval', name: d.name, num: nodeOuts.length })
       let rules = ''
       try {
         const cfg = d.aiConfig ? JSON.parse(d.aiConfig) : null
         rules = String(cfg?.rules ?? '')
       } catch {
-        return `AI 审批节点「${d.name}」的配置无法解析,请重新配置`
+        return i18n.t('flow.validate.aiCfgBroken', { ns: 'approval', name: d.name })
       }
-      if (!rules.trim()) return `AI 审批节点「${d.name}」未填写审批规则,请描述通过/拒绝的评判标准`
+      if (!rules.trim()) return i18n.t('flow.validate.aiNoRules', { ns: 'approval', name: d.name })
     }
 
     if (nodeOuts.length >= 2 && d.nodeType !== 'CONDITION') {
@@ -115,9 +116,9 @@ export function validateDesignGraph(nodes: Node[], edges: Edge[]): string | null
         else plainTargets++
       }
       if (condTargets === 0)
-        return `节点「${d.name}」分出 ${nodeOuts.length} 条线但没有条件分支——普通节点分叉必须由条件节点决定走向,请把分支改为条件节点`
+        return i18n.t('flow.validate.forkNoCondition', { ns: 'approval', name: d.name, num: nodeOuts.length })
       if (plainTargets > 1)
-        return `节点「${d.name}」的分叉中非条件分支有 ${plainTargets} 条,至多 1 条(作为兜底),否则无法判断走哪条`
+        return i18n.t('flow.validate.forkTooManyPlain', { ns: 'approval', name: d.name, num: plainTargets })
     }
   }
   return null

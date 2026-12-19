@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { App, Button, Card, Col, Descriptions, Drawer, Input, Popconfirm, Row, Select, Spin, Tabs, Tag } from 'antd'
 import { PlusOutlined, DeleteOutlined } from '@ant-design/icons'
 import {
@@ -24,15 +25,16 @@ interface DetailDrawerProps {
 }
 
 const TASK_COLUMNS = [
-  { status: 1, title: '待办', color: '#d9d9d9' },
-  { status: 2, title: '进行中', color: '#1677ff' },
-  { status: 3, title: '已完成', color: '#52c41a' },
+  { status: 1, titleKey: 'detail.toDo', color: '#d9d9d9' },
+  { status: 2, titleKey: 'detail.inProgress', color: '#1677ff' },
+  { status: 3, titleKey: 'detail.done', color: '#52c41a' },
 ]
 
 /** 稳定空数组引用,避免甘特图 effect 因新数组身份反复重建 */
 const EMPTY_TASKS: ProjTask[] = []
 
 export default function ProjectDetailDrawer({ open, projectId, onOpenChange }: DetailDrawerProps) {
+  const { t } = useTranslation('project')
   const { message } = App.useApp()
   const [detail, setDetail] = useState<ProjectDetail | null>(null)
   const [loading, setLoading] = useState(false)
@@ -64,7 +66,7 @@ export default function ProjectDetailDrawer({ open, projectId, onOpenChange }: D
   const handleAddTask = async () => {
     if (!newTaskTitle.trim() || !projectId) return
     await createTask({ project_id: projectId, title: newTaskTitle.trim() })
-    message.success('任务已添加')
+    message.success(t('detail.taskAdded'))
     setNewTaskTitle('')
     load()
   }
@@ -86,7 +88,7 @@ export default function ProjectDetailDrawer({ open, projectId, onOpenChange }: D
 
   const handleDeleteTask = async (taskId: number) => {
     await deleteTask(taskId)
-    message.success('已删除')
+    message.success(t('detail.deleted'))
     load()
   }
 
@@ -99,14 +101,14 @@ export default function ProjectDetailDrawer({ open, projectId, onOpenChange }: D
       {/* 添加任务 */}
       <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
         <Input
-          placeholder="输入任务标题,回车快速添加到待办"
+          placeholder={t('detail.quickAddPlaceholder')}
           value={newTaskTitle}
           onChange={(e) => setNewTaskTitle(e.target.value)}
           onPressEnter={handleAddTask}
           style={{ flex: 1 }}
         />
-        <Button type="primary" icon={<PlusOutlined />} onClick={handleAddTask}>快速添加</Button>
-        <Button onClick={openTaskCreate}>新建任务</Button>
+        <Button type="primary" icon={<PlusOutlined />} onClick={handleAddTask}>{t('detail.quickAdd')}</Button>
+        <Button onClick={openTaskCreate}>{t('detail.newTask')}</Button>
       </div>
 
       {/* 任务看板 */}
@@ -117,7 +119,7 @@ export default function ProjectDetailDrawer({ open, projectId, onOpenChange }: D
             <Col span={8} key={col.status}>
               <Card
                 size="small"
-                title={<span style={{ color: col.color }}>● {col.title} ({colTasks.length})</span>}
+                title={<span style={{ color: col.color }}>● {t(col.titleKey)} ({colTasks.length})</span>}
                 bodyStyle={{ padding: 8, minHeight: 200 }}
               >
                 {colTasks.map((task) => (
@@ -134,9 +136,9 @@ export default function ProjectDetailDrawer({ open, projectId, onOpenChange }: D
                         value={task.status}
                         onChange={(v) => handleStatusChange(task.id, v)}
                         style={{ width: '100%' }}
-                        options={Object.entries(TASK_STATUS).map(([k, v]) => ({ label: v.text, value: Number(k) }))}
+                        options={Object.entries(TASK_STATUS).map(([k, v]) => ({ label: t(v.textKey), value: Number(k) }))}
                       />,
-                      <Popconfirm key="del" title="删除任务?" onConfirm={() => handleDeleteTask(task.id)}>
+                      <Popconfirm key="del" title={t('detail.deleteTaskConfirm')} onConfirm={() => handleDeleteTask(task.id)}>
                         <DeleteOutlined style={{ color: 'var(--ant-color-text-tertiary)' }} />
                       </Popconfirm>,
                     ]}
@@ -163,12 +165,12 @@ export default function ProjectDetailDrawer({ open, projectId, onOpenChange }: D
                     <div style={{ fontSize: 12, color: 'var(--ant-color-text-tertiary)', marginTop: 4, display: 'flex', gap: 8 }}>
                       {task.start_date && <span>{task.start_date.slice(0, 10)} →</span>}
                       {task.due_date && <span>{task.due_date.slice(0, 10)}</span>}
-                      {task.is_milestone === 1 && <Tag style={{ marginRight: 0 }} color="gold">里程碑</Tag>}
+                      {task.is_milestone === 1 && <Tag style={{ marginRight: 0 }} color="gold">{t('detail.milestone')}</Tag>}
                     </div>
                   </Card>
                 ))}
                 {colTasks.length === 0 && (
-                  <div style={{ textAlign: 'center', color: '#ccc', padding: 20 }}>暂无</div>
+                  <div style={{ textAlign: 'center', color: '#ccc', padding: 20 }}>{t('detail.empty')}</div>
                 )}
               </Card>
             </Col>
@@ -180,7 +182,7 @@ export default function ProjectDetailDrawer({ open, projectId, onOpenChange }: D
 
   return (
     <Drawer
-      title="项目详情"
+      title={t('detail.title')}
       open={open}
       onClose={() => onOpenChange(false)}
       width={1020}
@@ -192,24 +194,24 @@ export default function ProjectDetailDrawer({ open, projectId, onOpenChange }: D
         <>
           {/* 项目信息 */}
           <Descriptions column={3} bordered size="small" style={{ marginBottom: 16 }}>
-            <Descriptions.Item label="编号">{p.project_no}</Descriptions.Item>
-            <Descriptions.Item label="状态"><Tag color={statusInfo.color}>{statusInfo.text}</Tag></Descriptions.Item>
-            <Descriptions.Item label="优先级"><Tag color={(PRIORITY_MAP[p.priority] || PRIORITY_MAP[2]).color}>{(PRIORITY_MAP[p.priority] || PRIORITY_MAP[2]).text}</Tag></Descriptions.Item>
-            <Descriptions.Item label="项目名称" span={3}>{p.name}</Descriptions.Item>
-            {p.customer_name && <Descriptions.Item label="客户">{p.customer_name}</Descriptions.Item>}
-            <Descriptions.Item label="开始">{p.start_date?.slice(0, 10) || '-'}</Descriptions.Item>
-            <Descriptions.Item label="截止">{p.end_date?.slice(0, 10) || '-'}</Descriptions.Item>
-            {p.description && <Descriptions.Item label="描述" span={3}>{p.description}</Descriptions.Item>}
+            <Descriptions.Item label={t('detail.projectNo')}>{p.project_no}</Descriptions.Item>
+            <Descriptions.Item label={t('detail.status')}><Tag color={statusInfo.color}>{t(statusInfo.textKey, { defaultValue: statusInfo.text })}</Tag></Descriptions.Item>
+            <Descriptions.Item label={t('detail.priority')}><Tag color={(PRIORITY_MAP[p.priority] || PRIORITY_MAP[2]).color}>{t((PRIORITY_MAP[p.priority] || PRIORITY_MAP[2]).textKey)}</Tag></Descriptions.Item>
+            <Descriptions.Item label={t('detail.projectName')} span={3}>{p.name}</Descriptions.Item>
+            {p.customer_name && <Descriptions.Item label={t('detail.customer')}>{p.customer_name}</Descriptions.Item>}
+            <Descriptions.Item label={t('detail.start')}>{p.start_date?.slice(0, 10) || '-'}</Descriptions.Item>
+            <Descriptions.Item label={t('detail.end')}>{p.end_date?.slice(0, 10) || '-'}</Descriptions.Item>
+            {p.description && <Descriptions.Item label={t('detail.description')} span={3}>{p.description}</Descriptions.Item>}
           </Descriptions>
 
           {/* 任务看板 / 甘特图 */}
           <Tabs
             defaultActiveKey="kanban"
             items={[
-              { key: 'kanban', label: '任务看板', children: kanban },
+              { key: 'kanban', label: t('detail.kanban'), children: kanban },
               {
                 key: 'gantt',
-                label: '甘特图',
+                label: t('detail.gantt'),
                 children: (
                   <GanttChart tasks={tasks} loading={!ganttTasks && loading} onSelectTask={openTaskEdit} />
                 ),
@@ -218,7 +220,7 @@ export default function ProjectDetailDrawer({ open, projectId, onOpenChange }: D
           />
         </>
       ) : (
-        <div style={{ textAlign: 'center', paddingTop: 80, color: 'var(--ant-color-text-tertiary)' }}>无数据</div>
+        <div style={{ textAlign: 'center', paddingTop: 80, color: 'var(--ant-color-text-tertiary)' }}>{t('detail.noData')}</div>
       )}
 
       {/* 任务新增/编辑弹窗(看板与甘特图共用) */}

@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { App, Form, Input, Modal, Radio, Typography } from 'antd'
 import UserSelect from '../../components/UserSelect'
 import { useAuthStore } from '../../stores/auth'
@@ -22,6 +23,7 @@ interface AddSignModalProps {
 }
 
 export default function AddSignModal({ open, task, onClose, onSuccess }: AddSignModalProps) {
+  const { t } = useTranslation('approval')
   const { message } = App.useApp()
   const [form] = Form.useForm<FormValues>()
 
@@ -38,52 +40,52 @@ export default function AddSignModal({ open, task, onClose, onSuccess }: AddSign
       user_ids: values.user_ids,
       mode: values.mode,
     })
-    message.success('加签成功')
+    message.success(t('instance.addSign.success'))
     onSuccess()
   }
 
   return (
     <Modal
-      title="加签"
+      title={t('instance.addSign.title')}
       open={open}
       onOk={handleOk}
       onCancel={onClose}
       destroyOnHidden
       width={480}
-      okText="确认加签"
-      cancelText="取消"
+      okText={t('instance.addSign.okText')}
+      cancelText={t('shared.actions.cancel')}
     >
       <Form<FormValues> form={form} layout="vertical" initialValues={{ mode: 'before' }}>
-        <Form.Item name="mode" label="加签方式" rules={[{ required: true }]}>
+        <Form.Item name="mode" label={t('instance.addSign.modeLabel')} rules={[{ required: true }]}>
           <Radio.Group>
-            <Radio value="before">前加签(被加签人先审,通过后回到我)</Radio>
-            <Radio value="after">后加签(我审完后顺延给被加签人)</Radio>
+            <Radio value="before">{t('instance.addSign.modeBefore')}</Radio>
+            <Radio value="after">{t('instance.addSign.modeAfter')}</Radio>
           </Radio.Group>
         </Form.Item>
         <Form.Item
           name="user_ids"
-          label="被加签人(可多选)"
+          label={t('instance.addSign.userLabel')}
           rules={[
-            { required: true, message: '请选择被加签人' },
+            { required: true, message: t('instance.addSign.userRequired') },
             {
               validator: (_, value?: number[]) => {
                 const myId = useAuthStore.getState().profile?.id
                 if (value && myId !== undefined && value.includes(myId)) {
-                  return Promise.reject(new Error('不能加签给自己'))
+                  return Promise.reject(new Error(t('instance.addSign.selfForbidden')))
                 }
                 return Promise.resolve()
               },
             },
           ]}
         >
-          <UserSelect mode="multiple" placeholder="选择被加签人" />
+          <UserSelect mode="multiple" placeholder={t('instance.addSign.userPlaceholder')} />
         </Form.Item>
-        <Form.Item name="comment" label="说明(可选)">
-          <Input.TextArea rows={3} placeholder="加签原因" />
+        <Form.Item name="comment" label={t('instance.addSign.commentLabel')}>
+          <Input.TextArea rows={3} placeholder={t('instance.addSign.commentPlaceholder')} />
         </Form.Item>
       </Form>
       <Typography.Text type="secondary">
-        前加签:新加签人先审批,通过后任务回到我继续处理;后加签:我审批通过后任务顺延给新加签人。
+        {t('instance.addSign.footer')}
       </Typography.Text>
     </Modal>
   )

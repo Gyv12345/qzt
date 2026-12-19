@@ -179,8 +179,14 @@ func (s *OpportunityService) Update(ctx context.Context, id uint, req *UpdateOpp
 	if req.ExpectedCloseDate != nil {
 		opp.ExpectedCloseDate = *req.ExpectedCloseDate
 	}
-	opp.Probability = req.Probability
-	opp.OwnerID = req.OwnerID
+	// OwnerID/Probability 未传时保留原值:商机负责人是数据权限过滤的依据,
+	// 编辑表单两字段均可留空,不能把 nil 覆盖进库清掉负责人(与上方指针字段守卫风格一致)。
+	if req.Probability != nil {
+		opp.Probability = req.Probability
+	}
+	if req.OwnerID != nil {
+		opp.OwnerID = req.OwnerID
+	}
 	if req.Description != nil {
 		opp.Description = *req.Description
 	}

@@ -1,51 +1,47 @@
 import type { PageGuide } from './types'
 
-/** CRM 客户管理页引导 */
+/** CRM 客户管理页引导(title/description/帮助项为 layout ns 的 i18n key,渲染处翻译) */
 export const customerGuide: PageGuide = {
   key: 'crm.customer',
-  title: '客户管理',
+  title: 'guides.crm.title',
   tour: [
     {
       selector: '[data-guide="add"]',
-      title: '新增客户',
-      description: '录入客户基础信息;负责人留空则客户自动进入公海,可稍后再分配领取。',
+      title: 'guides.crm.tour.add.title',
+      description: 'guides.crm.tour.add.desc',
     },
     {
       selector: '.ant-pro-table-search',
-      title: '搜索与筛选',
-      description: '按客户名称/等级/来源/负责人等条件筛选,列表实时刷新。',
+      title: 'guides.crm.tour.search.title',
+      description: 'guides.crm.tour.search.desc',
     },
     {
       selector: '[data-guide="import"]',
-      title: '批量导入',
-      description: '下载模板后按列填写,可批量导入客户;导入完成自动刷新列表。',
+      title: 'guides.crm.tour.import.title',
+      description: 'guides.crm.tour.import.desc',
     },
     {
       selector: '[data-guide="action-column"]',
-      title: '行内操作',
-      description: '每行可编辑、查看跟进记录、转入公海或删除;转入公海后可到「客户公海」重新领取。',
+      title: 'guides.crm.tour.rowActions.title',
+      description: 'guides.crm.tour.rowActions.desc',
     },
   ],
   help: [
     {
-      title: '常用操作',
-      body: (
-        <ul style={{ paddingLeft: 18, margin: 0 }}>
-          <li>新增客户:点右上「新增客户」,填写基础信息;负责人留空则进公海。</li>
-          <li>筛选:表格上方搜索区按等级/来源/负责人等条件过滤。</li>
-          <li>导入导出:右上「导入/导出」支持 Excel 批量处理。</li>
-          <li>释放到公海:行内「更多 → 释放」把客户退回公海池。</li>
-        </ul>
-      ),
+      title: 'guides.crm.help.operations.title',
+      items: [
+        'guides.crm.help.operations.add',
+        'guides.crm.help.operations.filter',
+        'guides.crm.help.operations.importExport',
+        'guides.crm.help.operations.releaseToPool',
+      ],
     },
     {
-      title: '相关概念',
-      body: (
-        <ul style={{ paddingLeft: 18, margin: 0 }}>
-          <li>私海客户:已分配负责人的客户,仅本人及上级可见(受数据权限控制)。</li>
-          <li>公海客户:未分配负责人的客户,可在「客户公海」领取。</li>
-        </ul>
-      ),
+      title: 'guides.crm.help.concepts.title',
+      items: [
+        'guides.crm.help.concepts.privateSea',
+        'guides.crm.help.concepts.publicSea',
+      ],
     },
   ],
 }

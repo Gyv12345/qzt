@@ -12,7 +12,7 @@ interface ApprovalPageResult<T> {
   total: number
 }
 
-export interface TodoQuery extends PageParams {}
+export type TodoQuery = PageParams
 
 /** 待办列表 */
 export const listTodos = (params: TodoQuery) =>

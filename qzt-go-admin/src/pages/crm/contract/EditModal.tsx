@@ -7,6 +7,7 @@ import {
   ProFormText,
   ProFormTextArea,
 } from '@ant-design/pro-components'
+import { useTranslation } from 'react-i18next'
 import dayjs, { type Dayjs } from 'dayjs'
 import CustomerSelect from '../../../components/CustomerSelect'
 import DictSelect from '../../../components/DictSelect'
@@ -70,6 +71,7 @@ interface EditModalProps {
 
 export default function ContractEditModal({ open, editing, onOpenChange, onSuccess, preset }: EditModalProps) {
   const { message } = App.useApp()
+  const { t } = useTranslation('crmDeal')
   const money = useMoney()
   const [form] = Form.useForm<ContractFormValues>()
   // 表单内已选客户(联动商机下拉过滤)
@@ -160,10 +162,10 @@ export default function ContractEditModal({ open, editing, onOpenChange, onSucce
     }
     if (editing) {
       await updateContract(editing.id, payload)
-      message.success('合同已更新')
+      message.success(t('contract.edit.updated'))
     } else {
       await createContract(payload)
-      message.success('合同已创建')
+      message.success(t('contract.edit.created'))
     }
     onSuccess()
     return true
@@ -171,7 +173,7 @@ export default function ContractEditModal({ open, editing, onOpenChange, onSucce
 
   return (
     <ModalForm<ContractFormValues>
-      title={editing ? '编辑合同' : '新增合同'}
+      title={editing ? t('contract.edit.editTitle') : t('contract.edit.addTitle')}
       form={form}
       open={open}
       onOpenChange={onOpenChange}
@@ -186,29 +188,29 @@ export default function ContractEditModal({ open, editing, onOpenChange, onSucce
     >
       <ProFormText
         name="name"
-        label="合同名称"
-        rules={[{ required: true, message: '请输入合同名称' }]}
-        placeholder="合同名称"
+        label={t('common.contractName')}
+        rules={[{ required: true, message: t('contract.edit.nameRequired') }]}
+        placeholder={t('common.contractName')}
         colProps={{ span: 12 }}
       />
       <ProFormText
         name="contract_no"
-        label="合同编号"
-        placeholder="留空则自动生成"
+        label={t('common.contractNo')}
+        placeholder={t('contract.edit.autoGenPlaceholder')}
         colProps={{ span: 12 }}
       />
       <Col span={12}>
         <ProForm.Item
           name="customer_id"
-          label="客户"
-          extra="或直接选下方商机,客户自动带入"
+          label={t('common.customer')}
+          extra={t('contract.edit.customerExtra')}
           dependencies={['opportunity_id']}
           rules={[
             ({ getFieldValue }: { getFieldValue: (name: string) => unknown }) => ({
               validator: (_: unknown, value?: number) =>
                 value || getFieldValue('opportunity_id')
                   ? Promise.resolve()
-                  : Promise.reject(new Error('请选择客户(或直接选商机自动带入)')),
+                  : Promise.reject(new Error(t('contract.edit.customerRequired'))),
             }),
           ]}
         >
@@ -220,55 +222,55 @@ export default function ContractEditModal({ open, editing, onOpenChange, onSucce
       <Col span={12}>
         <ProForm.Item
           name="opportunity_id"
-          label="关联商机"
-          tooltip="推荐顺序:先选客户再选该客户的商机;也可只选商机,客户将自动带入"
-          extra={!selectedCustomerId && !editing ? '未选客户时商机列表不可选,请先选客户' : undefined}
+          label={t('contract.edit.oppLabel')}
+          tooltip={t('contract.edit.oppTooltip')}
+          extra={!selectedCustomerId && !editing ? t('contract.edit.oppExtra') : undefined}
         >
           <OpportunitySelect
             customerId={selectedCustomerId}
             disabled={!selectedCustomerId}
-            placeholder={selectedCustomerId ? '选择该客户的商机' : '请先选择客户'}
-            extraOptions={preset?.opportunity_id && preset.customer_name ? [{ label: preset.customer_name ? `${preset.name ?? '商机'}` : '商机', value: preset.opportunity_id }] : undefined}
+            placeholder={selectedCustomerId ? t('contract.edit.oppPlaceholder') : t('contract.edit.customerFirstPlaceholder')}
+            extraOptions={preset?.opportunity_id && preset.customer_name ? [{ label: preset.customer_name ? `${preset.name ?? t('contract.edit.oppFallback')}` : t('contract.edit.oppFallback'), value: preset.opportunity_id }] : undefined}
           />
         </ProForm.Item>
       </Col>
       <Col span={12}>
         <ProForm.Item
           name="total_amount"
-          label="合同金额"
-          extra={inlineItems.some((it) => it.product_name.trim()) ? '已按产品明细成交小计自动汇总(明细驱动)' : '未填明细时手动输入'}
+          label={t('common.contractAmount')}
+          extra={inlineItems.some((it) => it.product_name.trim()) ? t('contract.edit.amountAutoExtra') : t('contract.edit.amountManualExtra')}
         >
           <InputNumber
             min={0}
             precision={2}
             style={{ width: '100%' }}
-            placeholder="合同金额"
+            placeholder={t('common.contractAmount')}
             disabled={inlineItems.some((it) => it.product_name.trim())}
           />
         </ProForm.Item>
       </Col>
       <Col span={12}>
-        <ProForm.Item name="signed_date" label="签订日期">
-          <DatePicker style={{ width: '100%' }} placeholder="选择日期" />
+        <ProForm.Item name="signed_date" label={t('common.signedDate')}>
+          <DatePicker style={{ width: '100%' }} placeholder={t('contract.edit.selectDate')} />
         </ProForm.Item>
       </Col>
       <Col span={12}>
-        <ProForm.Item name="start_date" label="开始日期">
-          <DatePicker style={{ width: '100%' }} placeholder="选择日期" />
+        <ProForm.Item name="start_date" label={t('common.startDate')}>
+          <DatePicker style={{ width: '100%' }} placeholder={t('contract.edit.selectDate')} />
         </ProForm.Item>
       </Col>
       <Col span={12}>
-        <ProForm.Item name="end_date" label="结束日期">
-          <DatePicker style={{ width: '100%' }} placeholder="选择日期" />
+        <ProForm.Item name="end_date" label={t('common.endDate')}>
+          <DatePicker style={{ width: '100%' }} placeholder={t('contract.edit.selectDate')} />
         </ProForm.Item>
       </Col>
       <Col span={12}>
-        <ProForm.Item name="stage" label="阶段">
-          <DictSelect code="CONTRACT_STAGE" placeholder="选择阶段" />
+        <ProForm.Item name="stage" label={t('common.stage')}>
+          <DictSelect code="CONTRACT_STAGE" placeholder={t('common.selectStage')} />
         </ProForm.Item>
       </Col>
       <Col span={12}>
-        <ProForm.Item name="owner_id" label="负责人">
+        <ProForm.Item name="owner_id" label={t('common.owner')}>
           <UserSelect
             extraOptions={preset?.owner_id && preset.owner_name ? [{ label: preset.owner_name, value: preset.owner_id }] : undefined}
           />
@@ -276,8 +278,8 @@ export default function ContractEditModal({ open, editing, onOpenChange, onSucce
       </Col>
       <ProFormTextArea
         name="content"
-        label="合同内容"
-        placeholder="合同内容"
+        label={t('contract.edit.content')}
+        placeholder={t('contract.edit.content')}
         colProps={{ span: 24 }}
       />
 
@@ -285,10 +287,11 @@ export default function ContractEditModal({ open, editing, onOpenChange, onSucce
       <Col span={24}>
         <div style={{ marginBottom: 8, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <span style={{ fontSize: 13, color: 'var(--ant-color-text-secondary)' }}>
-            产品明细{inlineItems.length ? `(成交合计 ${money(itemTotal)})` : '(可选;填写后合同金额自动按明细汇总)'}
+            {t('contract.edit.itemsTitle')}
+            {inlineItems.length ? t('contract.edit.itemsTotal', { amount: money(itemTotal) }) : t('contract.edit.itemsOptional')}
           </span>
           <Button size="small" icon={<PlusOutlined />} onClick={addItem}>
-            添加产品
+            {t('contract.edit.addProduct')}
           </Button>
         </div>
         {inlineItems.length > 0 && (
@@ -301,18 +304,18 @@ export default function ContractEditModal({ open, editing, onOpenChange, onSucce
             locale={{ emptyText: ' ' }}
             columns={[
               {
-                title: '产品',
+                title: t('common.productName'),
                 width: 280,
                 render: (_: unknown, it: InlineItem) => (
                   <Select
                     showSearch
                     optionFilterProp="label"
-                    placeholder="从产品库选择或下方手填"
+                    placeholder={t('contract.edit.selectFromLibrary')}
                     style={{ width: '100%' }}
                     value={it.product_id}
                     loading={productLoading}
                     options={products.map((p) => ({
-                      label: `${p.name}(${money(p.standard_price)}/${p.unit || '件'})`,
+                      label: `${p.name}(${money(p.standard_price)}/${p.unit || t('common.unitPiece')})`,
                       value: p.id,
                     }))}
                     onChange={(value?: number) => {
@@ -321,7 +324,7 @@ export default function ContractEditModal({ open, editing, onOpenChange, onSucce
                         updateItem(it.key, {
                           product_id: p.id,
                           product_name: p.name,
-                          unit: p.unit || '件',
+                          unit: p.unit || t('common.unitPiece'),
                           unit_price: Number(p.standard_price) || 0,
                         })
                       }
@@ -332,19 +335,19 @@ export default function ContractEditModal({ open, editing, onOpenChange, onSucce
                 ),
               },
               {
-                title: '产品名称',
+                title: t('common.productName'),
                 width: 170,
                 render: (_: unknown, it: InlineItem) => (
                   <input
                     value={it.product_name}
                     onChange={(e) => updateItem(it.key, { product_name: e.target.value, product_id: undefined })}
-                    placeholder="产品名称"
+                    placeholder={t('common.productName')}
                     style={{ width: '100%', border: '1px solid var(--ant-color-border)', borderRadius: 6, padding: '4px 8px' }}
                   />
                 ),
               },
               {
-                title: '数量',
+                title: t('common.quantity'),
                 width: 85,
                 render: (_: unknown, it: InlineItem) => (
                   <InputNumber
@@ -357,19 +360,19 @@ export default function ContractEditModal({ open, editing, onOpenChange, onSucce
                 ),
               },
               {
-                title: '单位',
+                title: t('common.unit'),
                 width: 75,
                 render: (_: unknown, it: InlineItem) => (
                   <input
                     value={it.unit}
                     onChange={(e) => updateItem(it.key, { unit: e.target.value })}
-                    placeholder="套"
+                    placeholder={t('contract.edit.unitPlaceholder')}
                     style={{ width: '100%', border: '1px solid var(--ant-color-border)', borderRadius: 6, padding: '4px 8px' }}
                   />
                 ),
               },
               {
-                title: '单价',
+                title: t('common.unitPrice'),
                 width: 100,
                 render: (_: unknown, it: InlineItem) => (
                   <InputNumber
@@ -382,7 +385,7 @@ export default function ContractEditModal({ open, editing, onOpenChange, onSucce
                 ),
               },
               {
-                title: '折扣',
+                title: t('common.discount'),
                 width: 80,
                 render: (_: unknown, it: InlineItem) => (
                   <InputNumber
@@ -397,7 +400,7 @@ export default function ContractEditModal({ open, editing, onOpenChange, onSucce
                 ),
               },
               {
-                title: '成交小计',
+                title: t('common.subtotal'),
                 width: 110,
                 align: 'right' as const,
                 render: (_: unknown, it: InlineItem) => (
@@ -408,7 +411,7 @@ export default function ContractEditModal({ open, editing, onOpenChange, onSucce
                 title: '',
                 width: 45,
                 render: (_: unknown, it: InlineItem) => (
-                  <Popconfirm title="删除该明细?" onConfirm={() => removeItem(it.key)}>
+                  <Popconfirm title={t('contract.edit.deleteItemConfirm')} onConfirm={() => removeItem(it.key)}>
                     <Button type="text" size="small" danger icon={<DeleteOutlined />} />
                   </Popconfirm>
                 ),

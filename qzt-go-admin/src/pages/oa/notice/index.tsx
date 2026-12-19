@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { App, Button, Form, Modal, Popconfirm, Space } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import {
@@ -21,6 +22,7 @@ import {
 } from '../../../services/oa'
 import type { OaNotice } from '../../../types/oa'
 import { pageIndexColumn } from '../../../components/IndexTag'
+import { formatDateTime } from '../../../utils/datetime'
 
 interface NoticeFormValues {
   title: string
@@ -29,6 +31,7 @@ interface NoticeFormValues {
 }
 
 export default function NoticePage() {
+  const { t } = useTranslation('oa')
   const { message } = App.useApp()
   const actionRef = useRef<ActionType>(null)
   const [form] = Form.useForm<NoticeFormValues>()
@@ -61,10 +64,10 @@ export default function NoticePage() {
     }
     if (editing) {
       await updateNotice(editing.id, payload)
-      message.success('公告已更新')
+      message.success(t('notice.updated'))
     } else {
       await createNotice(payload)
-      message.success('公告已创建')
+      message.success(t('notice.created'))
     }
     actionRef.current?.reload()
     return true
@@ -72,78 +75,78 @@ export default function NoticePage() {
 
   const handlePublish = async (record: OaNotice) => {
     await publishNotice(record.id)
-    message.success('公告已发布')
+    message.success(t('notice.published'))
     actionRef.current?.reload()
   }
 
   const handleWithdraw = async (record: OaNotice) => {
     await withdrawNotice(record.id)
-    message.success('公告已撤回')
+    message.success(t('notice.withdrawn'))
     actionRef.current?.reload()
   }
 
   const handleDelete = async (record: OaNotice) => {
     await deleteNotice(record.id)
-    message.success('公告已删除')
+    message.success(t('notice.deleted'))
     actionRef.current?.reload()
   }
 
   const columns: ProColumns<OaNotice>[] = [
     pageIndexColumn(actionRef),
-    { title: '标题', dataIndex: 'title', width: 240, ellipsis: true },
+    { title: t('common.title'), dataIndex: 'title', width: 240, ellipsis: true },
     {
-      title: '类型',
+      title: t('common.type'),
       dataIndex: 'type',
       width: 100,
       valueType: 'select',
       valueEnum: {
-        1: { text: '通知' },
-        2: { text: '公告' },
+        1: { text: t('notice.type.notice') },
+        2: { text: t('notice.type.announcement') },
       },
     },
     {
-      title: '状态',
+      title: t('common.status'),
       dataIndex: 'status',
       width: 90,
       search: false,
       valueEnum: {
-        0: { text: '草稿', status: 'Default' },
-        1: { text: '发布', status: 'Success' },
+        0: { text: t('notice.status.draft'), status: 'Default' },
+        1: { text: t('notice.status.published'), status: 'Success' },
       },
     },
     {
-      title: '发布时间',
+      title: t('notice.colPublishTime'),
       dataIndex: 'publish_time',
       valueType: 'dateTime',
       width: 170,
       search: false,
-      render: (_, record) => record.publish_time ?? '-',
+      render: (_, record) => formatDateTime(record.publish_time),
     },
     {
-      title: '操作',
+      title: t('common.actions'),
       valueType: 'option',
       width: 240,
       fixed: 'right',
       render: (_, record) => (
         <Space>
           <Button type="link" size="small" onClick={() => setPreviewing(record)}>
-            预览
+            {t('notice.preview')}
           </Button>
           <Auth perm="oa:notice:edit">
             <Button type="link" size="small" onClick={() => openEdit(record)}>
-              编辑
+              {t('common.edit')}
             </Button>
           </Auth>
           {record.status === 0 && (
             <Auth perm="oa:notice:publish">
               <Popconfirm
-                title="确认发布该公告?"
-                okText="发布"
-                cancelText="取消"
+                title={t('notice.publishConfirm')}
+                okText={t('notice.publish')}
+                cancelText={t('common.cancel')}
                 onConfirm={() => handlePublish(record)}
               >
                 <Button type="link" size="small">
-                  发布
+                  {t('notice.publish')}
                 </Button>
               </Popconfirm>
             </Auth>
@@ -151,27 +154,27 @@ export default function NoticePage() {
           {record.status === 1 && (
             <Auth perm="oa:notice:publish">
               <Popconfirm
-                title="确认撤回该公告?"
-                okText="撤回"
-                cancelText="取消"
+                title={t('notice.withdrawConfirm')}
+                okText={t('notice.withdraw')}
+                cancelText={t('common.cancel')}
                 onConfirm={() => handleWithdraw(record)}
               >
                 <Button type="link" size="small">
-                  撤回
+                  {t('notice.withdraw')}
                 </Button>
               </Popconfirm>
             </Auth>
           )}
           <Auth perm="oa:notice:delete">
             <Popconfirm
-              title="确认删除该公告?"
-              okText="删除"
+              title={t('notice.deleteConfirm')}
+              okText={t('common.delete')}
               okButtonProps={{ danger: true }}
-              cancelText="取消"
+              cancelText={t('common.cancel')}
               onConfirm={() => handleDelete(record)}
             >
               <Button type="link" size="small" danger>
-                删除
+                {t('common.delete')}
               </Button>
             </Popconfirm>
           </Auth>
@@ -195,14 +198,14 @@ export default function NoticePage() {
         toolBarRender={() => [
           <Auth perm="oa:notice:add" key="add">
             <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
-              新增公告
+              {t('notice.add')}
             </Button>
           </Auth>,
         ]}
-        headerTitle="公告管理"
+        headerTitle={t('notice.listTitle')}
       />
       <ModalForm<NoticeFormValues>
-        title={editing ? '编辑公告' : '新增公告'}
+        title={editing ? t('notice.editTitle') : t('notice.addTitle')}
         form={form}
         open={modalOpen}
         onOpenChange={setModalOpen}
@@ -213,31 +216,31 @@ export default function NoticePage() {
       >
         <ProFormText
           name="title"
-          label="标题"
-          rules={[{ required: true, message: '请输入标题' }]}
-          placeholder="公告标题"
+          label={t('common.title')}
+          rules={[{ required: true, message: t('notice.titleRequired') }]}
+          placeholder={t('notice.titlePlaceholder')}
           colProps={{ span: 12 }}
         />
         <ProFormRadio.Group
           name="type"
-          label="类型"
-          rules={[{ required: true, message: '请选择类型' }]}
+          label={t('common.type')}
+          rules={[{ required: true, message: t('notice.typeRequired') }]}
           options={[
-            { label: '通知', value: 1 },
-            { label: '公告', value: 2 },
+            { label: t('notice.type.notice'), value: 1 },
+            { label: t('notice.type.announcement'), value: 2 },
           ]}
           colProps={{ span: 12 }}
         />
         <ProFormTextArea
           name="content"
-          label="内容"
-          placeholder="公告内容"
+          label={t('notice.content')}
+          placeholder={t('notice.contentPlaceholder')}
           fieldProps={{ rows: 6 }}
           colProps={{ span: 24 }}
         />
       </ModalForm>
       <Modal
-        title="公告预览"
+        title={t('notice.previewTitle')}
         open={!!previewing}
         onCancel={() => setPreviewing(null)}
         footer={null}

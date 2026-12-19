@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import OrderDocPage, { type OrderDocFormValues } from '../components/OrderDocPage'
 import {
   createPurchaseReturn,
@@ -18,16 +19,17 @@ const toPayload = (v: OrderDocFormValues): PsiPurchaseOrderPayload => ({
 
 /** 采购退货单:仅新增 + 退货出库(无编辑/删除/审批) */
 export default function PurchaseReturnPage() {
+  const { t } = useTranslation('psi')
   return (
     <OrderDocPage<PsiReturnOrder>
-      docName="采购退货"
-      listTitle="采购退货列表"
-      addLabel="新增采购退货"
-      dateLabel="退货日期"
-      itemsLabel="退货明细"
+      docName={t('returns.purchase.name')}
+      listTitle={t('returns.purchase.listTitle')}
+      addLabel={t('returns.purchase.add')}
+      dateLabel={t('returns.purchase.dateLabel')}
+      itemsLabel={t('returns.purchase.itemsLabel')}
       party="supplier"
-      statusLabels={{ 1: '待出库', 2: '已完成' }}
-      createMessage="采购退货单已创建"
+      statusLabels={{ 1: t('returns.purchase.status.pendingOut'), 2: t('returns.purchase.status.finished') }}
+      createMessage={t('returns.purchase.created')}
       drawerWidth={720}
       detailFields={[
         { key: 'no' },
@@ -46,9 +48,9 @@ export default function PurchaseReturnPage() {
         create: (v) => createPurchaseReturn(toPayload(v)),
         stock: {
           perm: 'psi:purchase-return:stock-out',
-          label: '执行出库',
-          confirmTitle: '确认执行退货出库?将按明细数量减少库存',
-          success: '退货出库已执行',
+          label: t('returns.purchase.stockLabel'),
+          confirmTitle: t('returns.purchase.stockConfirm'),
+          success: t('returns.purchase.stockSuccess'),
           run: (id) => stockOutPurchaseReturn(id),
         },
       }}

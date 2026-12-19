@@ -64,7 +64,8 @@ type CreateKeyResult struct {
 	Toolsets  []string `json:"toolsets"`
 }
 
-// Create 为用户创建 API Key。演示模式/演示账号禁止签发。
+// Create 为用户创建 API Key。demo.mode 演示模式下冻结管理(demo.mode 现恒 0)。
+// 2026-12-16 用户拍板:演示机制退役,不再按 demo 角色禁签(WorkBuddy 授权码路径本就开放)。
 func (s *ApiKeyService) Create(ctx context.Context, userID uint, req *CreateKeyRequest) (*CreateKeyResult, error) {
 	// 演示模式护栏:公开演示期间冻结 API Key 管理,防访客以超管身份签发
 	// MCP Key 批量读写生产数据。已签发 Key 的 /mcp 调用能力不受影响。
@@ -73,14 +74,8 @@ func (s *ApiKeyService) Create(ctx context.Context, userID uint, req *CreateKeyR
 	if demoguard.Enabled(ctx) {
 		return nil, errors.New("演示模式不可管理 API Key")
 	}
-	user, err := repository.NewUserRepo().GetByID(ctx, userID)
-	if err != nil {
+	if _, err := repository.NewUserRepo().GetByID(ctx, userID); err != nil {
 		return nil, errors.New("用户不存在")
-	}
-	for _, r := range user.Roles {
-		if r.Code == model.DemoRoleCode {
-			return nil, errors.New("演示账号不支持创建 API Key，请使用正式账号")
-		}
 	}
 	return s.CreateInternal(ctx, userID, req)
 }

@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Background, Controls, Handle, Position, ReactFlow } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import type { Edge, Node, NodeProps } from '@xyflow/react'
@@ -31,6 +32,7 @@ const STATE_STYLE: Record<NodeState, { border: string; boxShadow: string }> = {
 
 /** 只读节点(按轨迹状态描边,审批中节点带呼吸动画) */
 function InstanceNode({ data }: NodeProps<Node<GraphNodeData>>) {
+  const { t } = useTranslation('approval')
   const style = NODE_STYLE[data.nodeType] ?? NODE_STYLE.DEFAULT
   const s = STATE_STYLE[data.state]
   return (
@@ -51,7 +53,7 @@ function InstanceNode({ data }: NodeProps<Node<GraphNodeData>>) {
       }}
     >
       <Handle type="target" position={Position.Top} style={{ background: 'var(--ant-color-bg-container)' }} />
-      <div style={{ fontSize: 10, opacity: 0.85 }}>{style.label}</div>
+      <div style={{ fontSize: 10, opacity: 0.85 }}>{t(style.labelKey)}</div>
       <div>{data.name}</div>
       {data.approverText && (
         <div style={{ fontSize: 10, fontWeight: 400, opacity: 0.9, marginTop: 2 }}>
@@ -67,6 +69,7 @@ const nodeTypes = { instance: InstanceNode }
 
 /** 只读轨迹图 */
 export default function InstanceGraph({ graph }: { graph: ApprovalInstanceGraph }) {
+  const { t } = useTranslation('approval')
   const { nodes, edges } = useMemo(() => {
     const visited = new Set(graph.visited_node_ids ?? [])
     const currentId = graph.current_node_id != null ? String(graph.current_node_id) : null
@@ -97,7 +100,7 @@ export default function InstanceGraph({ graph }: { graph: ApprovalInstanceGraph 
   }, [graph])
 
   if (!graph.nodes?.length) {
-    return <Typography.Text type="secondary">该实例暂无流程图数据(可能为旧版本流程)</Typography.Text>
+    return <Typography.Text type="secondary">{t('instance.graph.noData')}</Typography.Text>
   }
 
   return (
@@ -125,9 +128,9 @@ export default function InstanceGraph({ graph }: { graph: ApprovalInstanceGraph 
         </ReactFlow>
       </div>
       <div style={{ marginTop: 8, display: 'flex', gap: 8 }}>
-        <Tag color="green">已走节点</Tag>
-        <Tag color="blue">当前节点</Tag>
-        <Tag>未走节点</Tag>
+        <Tag color="green">{t('instance.graph.visited')}</Tag>
+        <Tag color="blue">{t('instance.graph.current')}</Tag>
+        <Tag>{t('instance.graph.future')}</Tag>
       </div>
     </>
   )

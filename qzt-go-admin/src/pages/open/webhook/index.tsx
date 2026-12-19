@@ -1,3 +1,4 @@
+import { dateTimeRender } from '../../../utils/datetime'
 import { useRef, useState } from 'react'
 import { App, Button, Col, Form, Popconfirm, Select, Space, Tag, Switch } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
@@ -131,7 +132,7 @@ export default function WebhookPage() {
       ),
     },
     { title: '备注', dataIndex: 'remark', width: 180, ellipsis: true, render: (_, r) => r.remark || '-' },
-    { title: '创建时间', dataIndex: 'created_at', valueType: 'dateTime', width: 170 },
+    { title: '创建时间', dataIndex: 'created_at', valueType: 'dateTime', render: dateTimeRender, width: 170 },
     {
       title: '操作',
       valueType: 'option',

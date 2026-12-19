@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { App } from 'antd'
 import { ModalForm, ProForm, ProFormSelect, ProFormText, ProFormTextArea, ProFormDateTimePicker } from '@ant-design/pro-components'
 import { createSchedule, getSchedule, updateSchedule } from '../../../services/oa'
@@ -30,6 +31,7 @@ const today = (offsetHours = 0) => {
 }
 
 export default function ScheduleEditModal({ open, editingId, onOpenChange, onSuccess }: EditModalProps) {
+  const { t } = useTranslation('oa')
   const { message } = App.useApp()
   const [form] = ProForm.useForm<FormValues>()
 
@@ -73,10 +75,10 @@ export default function ScheduleEditModal({ open, editingId, onOpenChange, onSuc
     }
     if (editingId) {
       await updateSchedule(editingId, payload)
-      message.success('已更新')
+      message.success(t('common.updated'))
     } else {
       await createSchedule(payload)
-      message.success('已创建')
+      message.success(t('common.created'))
     }
     onSuccess()
     return true
@@ -84,7 +86,7 @@ export default function ScheduleEditModal({ open, editingId, onOpenChange, onSuc
 
   return (
     <ModalForm<FormValues>
-      title={editingId ? '编辑日程' : '新增日程'}
+      title={editingId ? t('schedule.editTitle') : t('schedule.addTitle')}
       form={form}
       open={open}
       onOpenChange={onOpenChange}
@@ -93,14 +95,14 @@ export default function ScheduleEditModal({ open, editingId, onOpenChange, onSuc
       width={640}
       grid
     >
-      <ProFormText name="title" label="标题" rules={[{ required: true, message: '请输入' }]} colProps={{ span: 24 }} />
-      <ProFormSelect name="event_type" label="类型" options={SCHEDULE_TYPE_OPTIONS} colProps={{ span: 8 }} />
-      <ProFormSelect name="remind_type" label="提醒" options={REMIND_TYPE_OPTIONS} colProps={{ span: 8 }} />
-      <ProFormSelect name="status" label="状态" options={SCHEDULE_STATUS_OPTIONS} colProps={{ span: 8 }} />
-      <ProFormDateTimePicker name="start_time" label="开始时间" rules={[{ required: true, message: '请选择' }]} colProps={{ span: 12 }} fieldProps={{ style: { width: '100%' }, format: 'YYYY-MM-DD HH:mm:ss' }} />
-      <ProFormDateTimePicker name="end_time" label="结束时间" rules={[{ required: true, message: '请选择' }]} colProps={{ span: 12 }} fieldProps={{ style: { width: '100%' }, format: 'YYYY-MM-DD HH:mm:ss' }} />
-      <ProFormText name="location" label="地点" colProps={{ span: 24 }} />
-      <ProFormTextArea name="content" label="内容" colProps={{ span: 24 }} fieldProps={{ autoSize: { minRows: 2 } }} />
+      <ProFormText name="title" label={t('common.title')} rules={[{ required: true, message: t('common.required') }]} colProps={{ span: 24 }} />
+      <ProFormSelect name="event_type" label={t('common.type')} options={SCHEDULE_TYPE_OPTIONS.map((o) => ({ label: t(o.labelKey), value: o.value }))} colProps={{ span: 8 }} />
+      <ProFormSelect name="remind_type" label={t('schedule.remindLabel')} options={REMIND_TYPE_OPTIONS.map((o) => ({ label: t(o.labelKey), value: o.value }))} colProps={{ span: 8 }} />
+      <ProFormSelect name="status" label={t('common.status')} options={SCHEDULE_STATUS_OPTIONS.map((o) => ({ label: t(o.labelKey), value: o.value }))} colProps={{ span: 8 }} />
+      <ProFormDateTimePicker name="start_time" label={t('schedule.colStart')} rules={[{ required: true, message: t('common.requiredSelect') }]} colProps={{ span: 12 }} fieldProps={{ style: { width: '100%' }, format: 'YYYY-MM-DD HH:mm:ss' }} />
+      <ProFormDateTimePicker name="end_time" label={t('schedule.colEnd')} rules={[{ required: true, message: t('common.requiredSelect') }]} colProps={{ span: 12 }} fieldProps={{ style: { width: '100%' }, format: 'YYYY-MM-DD HH:mm:ss' }} />
+      <ProFormText name="location" label={t('schedule.colLocation')} colProps={{ span: 24 }} />
+      <ProFormTextArea name="content" label={t('common.content')} colProps={{ span: 24 }} fieldProps={{ autoSize: { minRows: 2 } }} />
     </ModalForm>
   )
 }

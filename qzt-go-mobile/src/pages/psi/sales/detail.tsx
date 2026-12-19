@@ -5,6 +5,7 @@ import { deleteSalesOrder, getSalesOrder, stockOutSalesOrder } from '../../../se
 import type { PsiSalesOrder } from '../../../types/psi'
 import SalesOrderSheet from '../../../components/SalesOrderSheet'
 import { money } from '../../../utils/money'
+import { formatDateTime } from '../../../utils/datetime'
 
 const SALES_STATUS: Record<number, { text: string; color: string }> = {
   1: { text: '待出库', color: 'warning' },
@@ -77,7 +78,7 @@ export default function SalesDetail() {
           </div>
           <div style={{ color: 'var(--text-secondary)', fontSize: 14 }}>
             <div>客户: {data.customer_name || '-'}</div>
-            <div>创建时间: {data.created_at?.slice(0, 16)}</div>
+            <div>创建时间: {formatDateTime(data.created_at)}</div>
             {(data as any).remark && <div>备注: {(data as any).remark}</div>}
           </div>
         </Card>

@@ -1,3 +1,4 @@
+import { dateTimeRender } from '../../../utils/datetime'
 import { useRef, useState } from 'react'
 import { App, Button, Col, Form, Input, Popconfirm, Select, Space, Tag } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
@@ -9,6 +10,7 @@ import {
   type ActionType,
   type ProColumns,
 } from '@ant-design/pro-components'
+import { useTranslation } from 'react-i18next'
 import Auth from '../../../components/Auth'
 import { createApi, deleteApi, listApis, updateApi } from '../../../services/system'
 import type { SysAPI } from '../../../types'
@@ -35,6 +37,7 @@ const methodOptions = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'].map((m) => ({
 }))
 
 export default function ApiPage() {
+  const { t } = useTranslation('sysCore')
   const { message } = App.useApp()
   const actionRef = useRef<ActionType>(null)
   const [form] = Form.useForm<ApiFormValues>()
@@ -67,10 +70,10 @@ export default function ApiPage() {
     }
     if (editing) {
       await updateApi(editing.id, payload)
-      message.success('接口已更新')
+      message.success(t('api.updated'))
     } else {
       await createApi(payload)
-      message.success('接口已创建')
+      message.success(t('api.created'))
     }
     actionRef.current?.reload()
     return true
@@ -78,35 +81,35 @@ export default function ApiPage() {
 
   const handleDelete = async (record: SysAPI) => {
     await deleteApi(record.id)
-    message.success('接口已删除')
+    message.success(t('api.deleted'))
     actionRef.current?.reload()
   }
 
   const columns: ProColumns<SysAPI>[] = [
     pageIndexColumn(actionRef),
     {
-      title: '请求方式',
+      title: t('api.method'),
       dataIndex: 'method',
       width: 90,
       render: (_, r) => <Tag color={methodColors[r.method] ?? 'default'}>{r.method}</Tag>,
     },
-    { title: '接口路径', dataIndex: 'path', width: 280 },
+    { title: t('api.path'), dataIndex: 'path', width: 280 },
     {
-      title: '分组',
+      title: t('api.group'),
       dataIndex: 'group',
       width: 120,
       render: (_, r) => <Tag>{r.group}</Tag>,
     },
     {
-      title: '描述',
+      title: t('api.description'),
       dataIndex: 'description',
       width: 220,
       ellipsis: true,
       render: (_, r) => r.description || '-',
     },
-    { title: '创建时间', dataIndex: 'created_at', valueType: 'dateTime', width: 170 },
+    { title: t('common.createdAt'), dataIndex: 'created_at', valueType: 'dateTime', render: dateTimeRender, width: 170 },
     {
-      title: '操作',
+      title: t('common.actions'),
       valueType: 'option',
       width: 140,
       fixed: 'right',
@@ -114,19 +117,19 @@ export default function ApiPage() {
         <Space>
           <Auth perm="system:api:edit">
             <Button type="link" size="small" onClick={() => openEdit(record)}>
-              编辑
+              {t('common.edit')}
             </Button>
           </Auth>
           <Auth perm="system:api:delete">
             <Popconfirm
-              title="确认删除该接口?"
-              okText="删除"
+              title={t('api.deleteConfirm')}
+              okText={t('common.delete')}
               okButtonProps={{ danger: true }}
-              cancelText="取消"
+              cancelText={t('common.cancel')}
               onConfirm={() => handleDelete(record)}
             >
               <Button type="link" size="small" danger>
-                删除
+                {t('common.delete')}
               </Button>
             </Popconfirm>
           </Auth>
@@ -138,6 +141,8 @@ export default function ApiPage() {
   return (
     <>
       <ProTable<SysAPI>
+        // 搜索条件快速变化时合并请求,减少无效后端压力
+        debounceTime={300}
         rowKey="id"
         actionRef={actionRef}
         columns={columns}
@@ -151,14 +156,14 @@ export default function ApiPage() {
         toolBarRender={() => [
           <Auth perm="system:api:add" key="add">
             <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
-              新增接口
+              {t('api.add')}
             </Button>
           </Auth>,
         ]}
-        headerTitle="接口列表"
+        headerTitle={t('api.listTitle')}
       />
       <ModalForm<ApiFormValues>
-        title={editing ? '编辑接口' : '新增接口'}
+        title={editing ? t('api.editTitle') : t('api.addTitle')}
         form={form}
         open={modalOpen}
         onOpenChange={setModalOpen}
@@ -169,30 +174,30 @@ export default function ApiPage() {
       >
         <ProFormText
           name="path"
-          label="接口路径"
-          rules={[{ required: true, message: '请输入接口路径' }]}
-          placeholder="如 /system/users"
+          label={t('api.path')}
+          rules={[{ required: true, message: t('api.pathRequired') }]}
+          placeholder={t('api.pathPlaceholder')}
           colProps={{ span: 12 }}
         />
         <Col span={12}>
           <ProForm.Item
             name="method"
-            label="请求方式"
-            rules={[{ required: true, message: '请选择请求方式' }]}
+            label={t('api.method')}
+            rules={[{ required: true, message: t('api.methodRequired') }]}
           >
-            <Select placeholder="选择请求方式" options={methodOptions} />
+            <Select placeholder={t('api.methodPlaceholder')} options={methodOptions} />
           </ProForm.Item>
         </Col>
         <ProFormText
           name="group"
-          label="分组"
-          rules={[{ required: true, message: '请输入分组' }]}
-          placeholder="如 用户管理"
+          label={t('api.group')}
+          rules={[{ required: true, message: t('api.groupRequired') }]}
+          placeholder={t('api.groupPlaceholder')}
           colProps={{ span: 12 }}
         />
         <Col span={24}>
-          <ProForm.Item name="description" label="描述">
-            <Input.TextArea rows={3} placeholder="接口描述(选填)" />
+          <ProForm.Item name="description" label={t('api.description')}>
+            <Input.TextArea rows={3} placeholder={t('api.descriptionPlaceholder')} />
           </ProForm.Item>
         </Col>
       </ModalForm>

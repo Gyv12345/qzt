@@ -16,6 +16,7 @@ import {
   Tabs,
 } from 'antd'
 import { MinusCircleOutlined, PlusOutlined } from '@ant-design/icons'
+import { useTranslation } from 'react-i18next'
 import Auth from '../../../components/Auth'
 import { getStageConfig, updateStageConfig } from '../../../services/crm'
 import { OPPORTUNITY_REQUIRED_FIELD_OPTIONS, type StageDef } from '../../../types/crm'
@@ -46,6 +47,7 @@ const COLOR_DOT: Record<string, string> = {
 }
 
 function StageEditor({ bizType }: { bizType: BizType }) {
+  const { t } = useTranslation('crmLead')
   const { message } = App.useApp()
   const [form] = Form.useForm<StageFormValues>()
   const [loading, setLoading] = useState(false)
@@ -93,7 +95,7 @@ function StageEditor({ bizType }: { bizType: BizType }) {
         return base
       })
       await updateStageConfig(bizType, payload)
-      message.success('阶段配置已保存')
+      message.success(t('stage.saved'))
       await load()
     } finally {
       setSaving(false)
@@ -106,7 +108,7 @@ function StageEditor({ bizType }: { bizType: BizType }) {
         type="info"
         showIcon
         style={{ marginBottom: 16 }}
-        message="阶段 key 一旦使用不建议修改;已成交/已丢失类收尾阶段请保留。"
+        message={t('stage.tip')}
       />
       <Form form={form} autoComplete="off" layout="vertical">
         <Form.List name="stages">
@@ -118,14 +120,14 @@ function StageEditor({ bizType }: { bizType: BizType }) {
                   <Card
                     key={field.key}
                     size="small"
-                    title={`阶段 ${field.name + 1}`}
+                    title={t('stage.stageN', { index: field.name + 1 })}
                     extra={
                       <Button
                         type="text"
                         danger
                         icon={<MinusCircleOutlined />}
                         onClick={() => remove(field.name)}
-                        aria-label="删除阶段"
+                        aria-label={t('stage.deleteStage')}
                       />
                     }
                     style={{ marginBottom: 16 }}
@@ -137,26 +139,26 @@ function StageEditor({ bizType }: { bizType: BizType }) {
                       <Col xs={24} md={12} xl={6}>
                         <Form.Item
                           name={[field.name, 'key']}
-                          label="阶段 KEY"
-                          rules={[{ required: true, message: '请输入阶段KEY' }]}
+                          label={t('stage.keyLabel')}
+                          rules={[{ required: true, message: t('stage.keyRequired') }]}
                         >
-                          <Input placeholder="阶段KEY如 PROSPECTING" disabled={existing} />
+                          <Input placeholder={t('stage.keyPlaceholder')} disabled={existing} />
                         </Form.Item>
                       </Col>
                       <Col xs={24} md={12} xl={6}>
                         <Form.Item
                           name={[field.name, 'label']}
-                          label="显示名"
-                          rules={[{ required: true, message: '请输入显示名' }]}
+                          label={t('stage.displayName')}
+                          rules={[{ required: true, message: t('stage.displayNameRequired') }]}
                         >
-                          <Input placeholder="显示名" />
+                          <Input placeholder={t('stage.displayNamePlaceholder')} />
                         </Form.Item>
                       </Col>
                       <Col xs={12} md={6} xl={4}>
-                        <Form.Item name={[field.name, 'color']} label="颜色">
+                        <Form.Item name={[field.name, 'color']} label={t('stage.color')}>
                           <Select
                             allowClear
-                            placeholder="颜色"
+                            placeholder={t('stage.colorPlaceholder')}
                             options={COLOR_OPTIONS.map((c) => ({ label: c, value: c }))}
                             optionRender={(option) => (
                               <Space size={8}>
@@ -176,34 +178,34 @@ function StageEditor({ bizType }: { bizType: BizType }) {
                         </Form.Item>
                       </Col>
                       <Col xs={12} md={6} xl={4}>
-                        <Form.Item name={[field.name, 'sort']} label="排序">
-                          <InputNumber placeholder="排序" style={{ width: '100%' }} />
+                        <Form.Item name={[field.name, 'sort']} label={t('stage.sort')}>
+                          <InputNumber placeholder={t('stage.sortPlaceholder')} style={{ width: '100%' }} />
                         </Form.Item>
                       </Col>
                       <Col xs={24} md={12} xl={6}>
-                        <Form.Item name={[field.name, 'probability']} label="成交概率(%)">
-                          <InputNumber min={0} max={100} placeholder="概率%" style={{ width: '100%' }} />
+                        <Form.Item name={[field.name, 'probability']} label={t('stage.probability')}>
+                          <InputNumber min={0} max={100} placeholder={t('stage.probabilityPlaceholder')} style={{ width: '100%' }} />
                         </Form.Item>
                       </Col>
                     </Row>
                     {bizType === 'OPPORTUNITY' && (
                       <Row gutter={[16, 8]}>
                         <Col span={24}>
-                          <Form.Item name={[field.name, 'guidance']} label="阶段说明">
+                          <Form.Item name={[field.name, 'guidance']} label={t('stage.guidance')}>
                             <Input.TextArea
                               rows={2}
-                              placeholder="说明该阶段的目标、推进要点与注意事项"
+                              placeholder={t('stage.guidancePlaceholder')}
                               maxLength={1000}
                               showCount
                             />
                           </Form.Item>
                         </Col>
                         <Col xs={24} lg={12}>
-                          <Form.Item name={[field.name, 'required_fields']} label="资料要求">
+                          <Form.Item name={[field.name, 'required_fields']} label={t('stage.requiredFields')}>
                             <Select
                               mode="multiple"
                               allowClear
-                              placeholder="选择流转到该阶段时要求补充的资料"
+                              placeholder={t('stage.requiredFieldsPlaceholder')}
                               options={OPPORTUNITY_REQUIRED_FIELD_OPTIONS.map((item) => ({ ...item }))}
                             />
                           </Form.Item>
@@ -211,19 +213,19 @@ function StageEditor({ bizType }: { bizType: BizType }) {
                         <Col xs={12} lg={6}>
                           <Form.Item
                             name={[field.name, 'require_followup']}
-                            label="要求跟进记录"
+                            label={t('stage.requireFollowup')}
                             valuePropName="checked"
                           >
-                            <Switch checkedChildren="是" unCheckedChildren="否" />
+                            <Switch checkedChildren={t('stage.yes')} unCheckedChildren={t('stage.no')} />
                           </Form.Item>
                         </Col>
                         <Col xs={12} lg={6}>
                           <Form.Item
                             name={[field.name, 'stagnant_days']}
-                            label="停滞预警天数"
-                            tooltip="填 0 表示不启用停滞预警"
+                            label={t('stage.stagnantDays')}
+                            tooltip={t('stage.stagnantDaysTip')}
                           >
-                            <InputNumber min={0} precision={0} placeholder="天数" style={{ width: '100%' }} />
+                            <InputNumber min={0} precision={0} placeholder={t('stage.daysPlaceholder')} style={{ width: '100%' }} />
                           </Form.Item>
                         </Col>
                       </Row>
@@ -245,7 +247,7 @@ function StageEditor({ bizType }: { bizType: BizType }) {
                     })
                   }
                 >
-                  添加阶段
+                  {t('stage.addStage')}
                 </Button>
               </Form.Item>
             </>
@@ -255,11 +257,11 @@ function StageEditor({ bizType }: { bizType: BizType }) {
       <Space style={{ marginTop: 8 }}>
         <Auth perm="crm:stage:edit">
           <Button type="primary" loading={saving} onClick={handleSave}>
-            保存
+            {t('stage.save')}
           </Button>
         </Auth>
         <Button onClick={load} disabled={loading || saving}>
-          重置
+          {t('stage.reset')}
         </Button>
       </Space>
     </Spin>
@@ -267,6 +269,7 @@ function StageEditor({ bizType }: { bizType: BizType }) {
 }
 
 export default function StagePage() {
+  const { t } = useTranslation('crmLead')
   return (
     <Card>
       <Tabs
@@ -274,12 +277,12 @@ export default function StagePage() {
         items={[
           {
             key: 'OPPORTUNITY',
-            label: '商机阶段',
+            label: t('stage.tabOpportunity'),
             children: <StageEditor bizType="OPPORTUNITY" />,
           },
           {
             key: 'CONTRACT',
-            label: '合同阶段',
+            label: t('stage.tabContract'),
             children: <StageEditor bizType="CONTRACT" />,
           },
         ]}

@@ -8,6 +8,7 @@ import {
   type PsiStockMovement,
 } from '../../../types/psi'
 import { useInfiniteList } from '../../../hooks/useInfiniteList'
+import { formatDateTime } from '../../../utils/datetime'
 
 export default function StockMovementList() {
   const navigate = useNavigate()
@@ -46,7 +47,7 @@ export default function StockMovementList() {
                 key={m.id}
                 description={
                   <span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>
-                    {m.created_at?.slice(0, 16)} · {whName(m)}
+                    {formatDateTime(m.created_at)} · {whName(m)}
                     {m.biz_order_no ? ` · ${m.biz_order_no}` : ''}
                   </span>
                 }

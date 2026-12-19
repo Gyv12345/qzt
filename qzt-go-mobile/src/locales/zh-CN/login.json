@@ -1,0 +1,45 @@
+{
+  "hero": {
+    "tagline": "客户 · 商机 · 合同,尽在掌握"
+  },
+  "field": {
+    "username": "用户名",
+    "usernamePlaceholder": "请输入用户名",
+    "password": "密码",
+    "passwordPlaceholder": "请输入密码",
+    "captcha": "验证码",
+    "captchaPlaceholder": "请输入验证码",
+    "captchaAlt": "验证码",
+    "totpCode": "动态码",
+    "totpPlaceholder": "6 位动态码"
+  },
+  "totp": {
+    "enabledNotice": "账号 <b>{{username}}</b> 已开启双重验证,请输入验证器 App 中的 6 位动态码"
+  },
+  "action": {
+    "login": "登 录",
+    "loggingIn": "登录中…",
+    "verify": "验证并登录",
+    "verifying": "验证中…",
+    "backToLogin": "返回账号登录"
+  },
+  "other": {
+    "title": "其他登录方式",
+    "wecom": "企业微信登录",
+    "wecomJumping": "跳转中…",
+    "wechat": "微信一键登录",
+    "wechatJumping": "跳转中…"
+  },
+  "required": {
+    "username": "请输入用户名",
+    "password": "请输入密码",
+    "captcha": "请输入验证码",
+    "totp": "请输入 6 位动态码"
+  },
+  "error": {
+    "totpForced": "系统已强制开启双重验证,请先在电脑端(admin.devlovecode.com)登录完成验证器绑定后,再来移动端登录。",
+    "loginFailed": "登录失败",
+    "totpFailed": "二次验证失败",
+    "linkFailed": "获取登录链接失败"
+  }
+}

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react'
 import { Dialog, Toast } from 'antd-mobile'
 import { useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { useAuthStore } from '../../stores/auth'
 import { fetchPublicConfigs, fetchUserInfo, getCaptcha, getWechatLoginURL, getWecomLoginQrcode, listEnabledOauth, login, login2FA } from '../../services/auth'
 import GradientText from '../../components/reactbits/GradientText'
@@ -18,6 +19,7 @@ function isInWeChatBrowser(): boolean {
 
 export default function Login() {
   const navigate = useNavigate()
+  const { t } = useTranslation(['login', 'common'])
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
@@ -55,15 +57,15 @@ export default function Login() {
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault()
     if (!username.trim()) {
-      Toast.show({ content: '请输入用户名' })
+      Toast.show({ content: t('login:required.username') })
       return
     }
     if (!password) {
-      Toast.show({ content: '请输入密码' })
+      Toast.show({ content: t('login:required.password') })
       return
     }
     if (captchaEnabled && !captchaCode.trim()) {
-      Toast.show({ content: '请输入验证码' })
+      Toast.show({ content: t('login:required.captcha') })
       return
     }
     setLoading(true)
@@ -82,8 +84,8 @@ export default function Login() {
         // 强制双重验证:移动端无绑定页,引导去电脑端完成
         useAuthStore.getState().clearAuth()
         Dialog.alert({
-          confirmText: '知道了',
-          content: '系统已强制开启双重验证,请先在电脑端(admin.devlovecode.com)登录完成验证器绑定后,再来移动端登录。',
+          confirmText: t('common:action.ok'),
+          content: t('login:error.totpForced'),
         })
         return
       }
@@ -91,8 +93,8 @@ export default function Login() {
       navigate('/', { replace: true })
     } catch (err) {
       Dialog.alert({
-        confirmText: '知道了',
-        content: err instanceof Error ? err.message : '登录失败',
+        confirmText: t('common:action.ok'),
+        content: err instanceof Error ? err.message : t('login:error.loginFailed'),
       })
       if (captchaEnabled) {
         // 验证码一次性消费:失败后换新图
@@ -108,7 +110,7 @@ export default function Login() {
   const onTwofaSubmit = async () => {
     if (!twofa) return
     if (!/^\d{6}$/.test(twofaCode.trim())) {
-      Toast.show({ content: '请输入 6 位动态码' })
+      Toast.show({ content: t('login:required.totp') })
       return
     }
     setLoading(true)
@@ -118,8 +120,8 @@ export default function Login() {
       navigate('/', { replace: true })
     } catch (err) {
       Dialog.alert({
-        confirmText: '知道了',
-        content: err instanceof Error ? err.message : '二次验证失败',
+        confirmText: t('common:action.ok'),
+        content: err instanceof Error ? err.message : t('login:error.totpFailed'),
       })
       setTwofa(null) // 票据一次性消费,失败重新走账密
       setTwofaCode('')
@@ -136,8 +138,8 @@ export default function Login() {
       window.location.href = url
     } catch (err) {
       Dialog.alert({
-        confirmText: '知道了',
-        content: err instanceof Error ? err.message : '获取登录链接失败',
+        confirmText: t('common:action.ok'),
+        content: err instanceof Error ? err.message : t('login:error.linkFailed'),
       })
       setWecomLoading(false)
     }
@@ -151,8 +153,8 @@ export default function Login() {
       window.location.href = url
     } catch (err) {
       Dialog.alert({
-        confirmText: '知道了',
-        content: err instanceof Error ? err.message : '获取登录链接失败',
+        confirmText: t('common:action.ok'),
+        content: err instanceof Error ? err.message : t('login:error.linkFailed'),
       })
       setWechatLoading(false)
     }
@@ -171,19 +173,19 @@ export default function Login() {
         {/* 品牌区 */}
         <div className="qz-brand fade-in-up">
           <span className="qz-brand-mark">行</span>
-          <span className="qz-brand-name">企业级业务管理平台</span>
+          <span className="qz-brand-name">{t('common:app.platform')}</span>
         </div>
 
         <span className="qz-badge fade-in-up delay-100">
-          <ShinyText text="行简 · 移动端" speed={3} delay={2} color="var(--brand-600)" shineColor="var(--brand-300)" />
+          <ShinyText text={t('common:app.brand')} speed={3} delay={2} color="var(--brand-600)" shineColor="var(--brand-300)" />
         </span>
         <h1 className="qz-title fade-in-up delay-200">
           <GradientText as="span" colors={['#0f4c81', '#357cbf', '#8ec0e6']} animationSpeed={8}>
-            业务管理平台
+            {t('common:app.platform')}
           </GradientText>
         </h1>
         <BlurText
-          text="客户 · 商机 · 合同,尽在掌握"
+          text={t('login:hero.tagline')}
           animateBy="characters"
           delay={25}
           className="qz-subtitle"
@@ -193,33 +195,33 @@ export default function Login() {
         {/* 登录卡片 */}
         <form className="qz-card fade-in-up delay-400" onSubmit={onSubmit}>
           <label className="qz-field">
-            <span className="qz-field-label">用户名</span>
+            <span className="qz-field-label">{t('login:field.username')}</span>
             <input
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              placeholder="请输入用户名"
+              placeholder={t('login:field.usernamePlaceholder')}
               autoComplete="username"
               autoCapitalize="off"
             />
           </label>
           <label className="qz-field">
-            <span className="qz-field-label">密码</span>
+            <span className="qz-field-label">{t('login:field.password')}</span>
             <input
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="请输入密码"
+              placeholder={t('login:field.passwordPlaceholder')}
               autoComplete="current-password"
             />
           </label>
           {captchaEnabled && (
             <label className="qz-field">
-              <span className="qz-field-label">验证码</span>
+              <span className="qz-field-label">{t('login:field.captcha')}</span>
               <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                 <input
                   value={captchaCode}
                   onChange={(e) => setCaptchaCode(e.target.value.replace(/\D/g, ''))}
-                  placeholder="请输入验证码"
+                  placeholder={t('login:field.captchaPlaceholder')}
                   maxLength={4}
                   inputMode="numeric"
                   style={{ flex: 1 }}
@@ -227,7 +229,7 @@ export default function Login() {
                 {captcha ? (
                   <img
                     src={captcha.image}
-                    alt="验证码"
+                    alt={t('login:field.captchaAlt')}
                     style={{ height: 36, borderRadius: 6, flexShrink: 0 }}
                     onClick={() => getCaptcha().then(setCaptcha).catch(() => {})}
                   />
@@ -238,21 +240,21 @@ export default function Login() {
           {twofa ? (
             <>
               <div style={{ textAlign: 'center', fontSize: 13, padding: '4px 0 10px', color: '#666' }}>
-                账号 <b>{twofa.username}</b> 已开启双重验证,请输入验证器 App 中的 6 位动态码
+                <span dangerouslySetInnerHTML={{ __html: t('login:totp.enabledNotice', { username: twofa.username }) }} />
               </div>
               <label className="qz-field">
-                <span className="qz-field-label">动态码</span>
+                <span className="qz-field-label">{t('login:field.totpCode')}</span>
                 <input
                   value={twofaCode}
                   onChange={(e) => setTwofaCode(e.target.value.replace(/\D/g, ''))}
-                  placeholder="6 位动态码"
+                  placeholder={t('login:field.totpPlaceholder')}
                   maxLength={6}
                   inputMode="numeric"
                   style={{ textAlign: 'center', letterSpacing: 6 }}
                 />
               </label>
               <button type="button" className="qz-submit" disabled={loading} onClick={onTwofaSubmit}>
-                {loading ? '验证中…' : '验证并登录'}
+                {loading ? t('login:action.verifying') : t('login:action.verify')}
               </button>
               <button
                 type="button"
@@ -262,19 +264,19 @@ export default function Login() {
                   setTwofaCode('')
                 }}
               >
-                返回账号登录
+                {t('login:action.backToLogin')}
               </button>
             </>
           ) : (
           <button type="submit" className="qz-submit" disabled={loading}>
-            {loading ? '登录中…' : '登 录'}
+            {loading ? t('login:action.loggingIn') : t('login:action.login')}
           </button>
           )}
 
           {wecomEnabled && (
             <>
               <div className="qz-divider">
-                <span>其他登录方式</span>
+                <span>{t('login:other.title')}</span>
               </div>
               <button
                 type="button"
@@ -282,7 +284,7 @@ export default function Login() {
                 onClick={onWecomLogin}
                 disabled={wecomLoading}
               >
-                {wecomLoading ? '跳转中…' : '企业微信登录'}
+                {wecomLoading ? t('login:other.wecomJumping') : t('login:other.wecom')}
               </button>
             </>
           )}
@@ -290,7 +292,7 @@ export default function Login() {
           {wechatEnabled && (
             <>
               <div className="qz-divider">
-                <span>其他登录方式</span>
+                <span>{t('login:other.title')}</span>
               </div>
               <button
                 type="button"
@@ -298,13 +300,13 @@ export default function Login() {
                 onClick={onWechatLogin}
                 disabled={wechatLoading}
               >
-                {wechatLoading ? '跳转中…' : '微信一键登录'}
+                {wechatLoading ? t('login:other.wechatJumping') : t('login:other.wechat')}
               </button>
             </>
           )}
         </form>
 
-        <p className="qz-foot fade-in-up delay-500">行简 · 企业级业务管理平台</p>
+        <p className="qz-foot fade-in-up delay-500">{t('common:app.foot')}</p>
       </div>
     </div>
   )

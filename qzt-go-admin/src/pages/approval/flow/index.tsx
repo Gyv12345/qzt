@@ -1,4 +1,6 @@
+import { dateTimeRender } from '../../../utils/datetime'
 import { useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { App, Button, Drawer, Form, Segmented, Space } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import {
@@ -27,13 +29,14 @@ interface FlowFormValues {
 }
 
 const FORM_TYPE_OPTIONS = [
-  { label: '合同(CONTRACT)', value: 'CONTRACT' },
-  { label: '报价单(QUOTATION)', value: 'QUOTATION' },
-  { label: '订单(ORDER)', value: 'ORDER' },
-  { label: '发票(INVOICE)', value: 'INVOICE' },
+  { labelKey: 'flow.list.optContract', value: 'CONTRACT' },
+  { labelKey: 'flow.list.optQuotation', value: 'QUOTATION' },
+  { labelKey: 'flow.list.optOrder', value: 'ORDER' },
+  { labelKey: 'flow.list.optInvoice', value: 'INVOICE' },
 ]
 
 export default function ApprovalFlowPage() {
+  const { t } = useTranslation('approval')
   const { message } = App.useApp()
   const actionRef = useRef<ActionType>(null)
   const [form] = Form.useForm<FlowFormValues>()
@@ -60,7 +63,7 @@ export default function ApprovalFlowPage() {
       enable: 1,
     }
     await createApprovalFlow(payload)
-    message.success('流程已创建')
+    message.success(t('flow.list.created'))
     actionRef.current?.reload()
     return true
   }
@@ -68,44 +71,44 @@ export default function ApprovalFlowPage() {
   const handleToggleEnable = async (record: ApprovalFlow) => {
     const next = record.enable === 1 ? 0 : 1
     await setApprovalFlowEnable(record.id, next)
-    message.success(next === 1 ? '流程已启用' : '流程已禁用')
+    message.success(next === 1 ? t('flow.list.enabled') : t('flow.list.disabled'))
     actionRef.current?.reload()
   }
 
   const columns: ProColumns<ApprovalFlow>[] = [
     pageIndexColumn(actionRef),
-    { title: '名称', dataIndex: 'name', width: 200, search: false },
+    { title: t('flow.list.colName'), dataIndex: 'name', width: 200, search: false },
     {
-      title: '表单类型',
+      title: t('flow.list.colFormType'),
       dataIndex: 'form_type',
       width: 120,
       search: false,
       valueEnum: {
-        CONTRACT: { text: '合同' },
-        QUOTATION: { text: '报价单' },
-        ORDER: { text: '订单' },
-        INVOICE: { text: '发票' },
+        CONTRACT: { text: t('shared.formType.contract') },
+        QUOTATION: { text: t('shared.formType.quotation') },
+        ORDER: { text: t('shared.formType.order') },
+        INVOICE: { text: t('shared.formType.invoice') },
       },
     },
     {
-      title: '启用',
+      title: t('flow.list.colEnable'),
       dataIndex: 'enable',
       width: 80,
       search: false,
       valueEnum: {
-        1: { text: '启用', status: 'Success' },
-        0: { text: '禁用', status: 'Default' },
+        1: { text: t('flow.list.enableOn'), status: 'Success' },
+        0: { text: t('flow.list.enableOff'), status: 'Default' },
       },
     },
     {
-      title: '创建时间',
+      title: t('flow.list.colCreatedAt'),
       dataIndex: 'created_at',
-      valueType: 'dateTime',
+      valueType: 'dateTime', render: dateTimeRender,
       width: 170,
       search: false,
     },
     {
-      title: '操作',
+      title: t('shared.columns.actions'),
       valueType: 'option',
       width: 160,
       fixed: 'right',
@@ -113,12 +116,12 @@ export default function ApprovalFlowPage() {
         <Space>
           <Auth perm="approval:flow:enable">
             <Button type="link" size="small" onClick={() => handleToggleEnable(record)}>
-              {record.enable === 1 ? '禁用' : '启用'}
+              {record.enable === 1 ? t('flow.list.enableOff') : t('flow.list.enableOn')}
             </Button>
           </Auth>
           <Auth perm="approval:flow:design">
             <Button type="link" size="small" onClick={() => openDesign(record)}>
-              设计
+              {t('shared.actions.design')}
             </Button>
           </Auth>
         </Space>
@@ -141,14 +144,14 @@ export default function ApprovalFlowPage() {
         toolBarRender={() => [
           <Auth perm="approval:flow:add" key="add">
             <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
-              新增流程
+              {t('flow.list.add')}
             </Button>
           </Auth>,
         ]}
-        headerTitle="审批流程列表"
+        headerTitle={t('flow.list.title')}
       />
       <ModalForm<FlowFormValues>
-        title="新增流程"
+        title={t('flow.list.addTitle')}
         form={form}
         open={modalOpen}
         onOpenChange={setModalOpen}
@@ -159,22 +162,22 @@ export default function ApprovalFlowPage() {
       >
         <ProFormText
           name="name"
-          label="名称"
-          rules={[{ required: true, message: '请输入流程名称' }]}
-          placeholder="如 合同审批"
+          label={t('flow.list.colName')}
+          rules={[{ required: true, message: t('flow.list.nameRequired') }]}
+          placeholder={t('flow.list.namePlaceholder')}
           colProps={{ span: 12 }}
         />
         <ProFormSelect
           name="form_type"
-          label="表单类型"
-          rules={[{ required: true, message: '请选择表单类型' }]}
-          options={FORM_TYPE_OPTIONS}
+          label={t('flow.list.colFormType')}
+          rules={[{ required: true, message: t('flow.list.formTypeRequired') }]}
+          options={FORM_TYPE_OPTIONS.map((o) => ({ label: t(o.labelKey), value: o.value }))}
           colProps={{ span: 12 }}
         />
         <ProFormText
           name="number"
-          label="编号"
-          placeholder="流程编号,留空自动生成"
+          label={t('flow.list.colNumber')}
+          placeholder={t('flow.list.numberPlaceholder')}
           colProps={{ span: 12 }}
         />
       </ModalForm>
@@ -203,8 +206,8 @@ export default function ApprovalFlowPage() {
             >
               <Segmented
                 options={[
-                  { label: '钉钉模式', value: 'ding' },
-                  { label: '画布模式', value: 'canvas' },
+                  { label: t('flow.list.modeDing'), value: 'ding' },
+                  { label: t('flow.list.modeCanvas'), value: 'canvas' },
                 ]}
                 value={designMode}
                 onChange={(v) => setDesignMode(v as 'ding' | 'canvas')}

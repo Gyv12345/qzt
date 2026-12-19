@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Empty, Radio, Spin } from 'antd'
 import Gantt from 'frappe-gantt'
 import './frappe-gantt.css'
 import {
   GANTT_VIEW_MODES,
-  GANTT_VIEW_LABELS,
   taskGanttRange,
   type GanttViewMode,
   type ProjTask,
@@ -43,6 +43,7 @@ function fixMilestoneBars(root: HTMLElement) {
 
 /** 项目甘特图(只读):任务条按起止日期展示、进度内条、里程碑渲染菱形,点击任务条打开编辑 */
 export default function GanttChart({ tasks, loading, onSelectTask }: GanttChartProps) {
+  const { t, i18n } = useTranslation('project')
   const wrapperRef = useRef<HTMLDivElement>(null)
   const [viewMode, setViewMode] = useState<GanttViewMode>('Month')
 
@@ -82,7 +83,7 @@ export default function GanttChart({ tasks, loading, onSelectTask }: GanttChartP
       view_mode: viewMode,
       view_modes: [...GANTT_VIEW_MODES],
       date_format: 'YYYY-MM-DD',
-      language: 'zh-CN',
+      language: i18n.language.startsWith('en') ? 'en' : 'zh-CN',
       readonly: true,
       readonly_dates: true,
       readonly_progress: true,
@@ -101,7 +102,7 @@ export default function GanttChart({ tasks, loading, onSelectTask }: GanttChartP
       el.innerHTML = ''
       void chart
     }
-  }, [ganttTasks, viewMode, onSelectTask])
+  }, [ganttTasks, viewMode, onSelectTask, i18n.language])
 
   if (loading) {
     return <Spin style={{ display: 'block', margin: '60px auto' }} />
@@ -109,7 +110,7 @@ export default function GanttChart({ tasks, loading, onSelectTask }: GanttChartP
   if (ganttTasks.bars.length === 0) {
     return (
       <div style={{ padding: '48px 0' }}>
-        <Empty description="暂无任务,或任务未设置开始/截止日期" />
+        <Empty description={t('gantt.empty')} />
       </div>
     )
   }
@@ -123,10 +124,13 @@ export default function GanttChart({ tasks, loading, onSelectTask }: GanttChartP
           onChange={(e) => setViewMode(e.target.value as GanttViewMode)}
           optionType="button"
           buttonStyle="solid"
-          options={GANTT_VIEW_MODES.map((m) => ({ label: GANTT_VIEW_LABELS[m], value: m }))}
+          options={GANTT_VIEW_MODES.map((m) => ({ label: t(`gantt.view.${m}`), value: m }))}
         />
         <span style={{ fontSize: 12, color: 'var(--ant-color-text-tertiary)' }}>
-          共 {ganttTasks.bars.length} 条 · 里程碑 {tasks.filter((t) => t.is_milestone === 1).length} 个 · 点击任务条可编辑
+          {t('gantt.summary', {
+            total: ganttTasks.bars.length,
+            milestones: tasks.filter((task) => task.is_milestone === 1).length,
+          })}
         </span>
       </div>
       <div style={{ maxHeight: 520, overflow: 'auto' }}>

@@ -2,6 +2,9 @@ package setting
 
 import (
 	"context"
+	"strconv"
+	"strings"
+	"time"
 
 	"qzt-go-server/internal/pkg/cache"
 	"qzt-go-server/internal/repository"
@@ -55,4 +58,41 @@ func RefreshAll(ctx context.Context) error {
 // Warm 在启动时调用，预热缓存（失败仅记录，不阻断启动）。
 func Warm(ctx context.Context) {
 	_ = RefreshAll(ctx)
+}
+
+// Str 读取字符串配置,缺失返回 def。
+func Str(ctx context.Context, key, def string) string {
+	if v := strings.TrimSpace(Get(ctx, key)); v != "" {
+		return v
+	}
+	return def
+}
+
+// Int 读取整数配置,缺失或非法返回 def。
+func Int(ctx context.Context, key string, def int) int {
+	if v := strings.TrimSpace(Get(ctx, key)); v != "" {
+		if n, err := strconv.Atoi(v); err == nil {
+			return n
+		}
+	}
+	return def
+}
+
+// Bool 读取布尔配置(兼容 "1"/"true"),缺失返回 def。
+func Bool(ctx context.Context, key string, def bool) bool {
+	v := strings.TrimSpace(Get(ctx, key))
+	if v == "" {
+		return def
+	}
+	return v == "1" || strings.EqualFold(v, "true")
+}
+
+// Duration 读取时长配置(如 "60s"),缺失或非法返回 def。
+func Duration(ctx context.Context, key string, def time.Duration) time.Duration {
+	if v := strings.TrimSpace(Get(ctx, key)); v != "" {
+		if d, err := time.ParseDuration(v); err == nil {
+			return d
+		}
+	}
+	return def
 }

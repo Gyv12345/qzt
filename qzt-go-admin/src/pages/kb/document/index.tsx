@@ -1,3 +1,4 @@
+import { dateTimeRender } from '../../../utils/datetime'
 import { useRef, useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { App, Button, Input, Modal, Popconfirm, Select, Space, Spin, Switch, Tag, Tooltip, Upload, type UploadFile } from 'antd'
@@ -8,6 +9,7 @@ import { listDocuments, deleteDocument, listCategories, reindexDocument, getDocu
 import { listConfigs, updateConfig } from '../../../services/system'
 import type { KbDocument, KbCategory } from '../../../types/kb'
 import { pageIndexColumn } from '../../../components/IndexTag'
+import { useReloadOnReturn } from '../../../hooks/useReloadOnReturn'
 
 /** 上传进度行 */
 interface UploadRow {
@@ -28,6 +30,8 @@ export default function DocumentListPage() {
   const { message } = App.useApp()
   const navigate = useNavigate()
   const actionRef = useRef<ActionType>(null)
+  // 编辑器改完返回列表时刷新(多标签 keep-alive 下页面不重挂载)
+  useReloadOnReturn(actionRef, '/kb/document')
   const [categories, setCategories] = useState<KbCategory[]>([])
   const [reindexing, setReindexing] = useState<number | null>(null)
   // P17 RAG 总开关（sys_config kb.rag_enabled，界面可控）
@@ -223,7 +227,7 @@ export default function DocumentListPage() {
           </Tooltip>
         ),
     },
-    { title: '更新时间', dataIndex: 'updated_at', valueType: 'dateTime', width: 160, search: false },
+    { title: '更新时间', dataIndex: 'updated_at', valueType: 'dateTime', render: dateTimeRender, width: 160, search: false },
     {
       title: '操作',
       valueType: 'option',

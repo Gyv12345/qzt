@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from 'react'
 import { App, Button, Drawer, Popconfirm, Select, Space, Spin, Table, Tag } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import { ModalForm, ProForm, ProFormText, ProFormTextArea } from '@ant-design/pro-components'
+import { useTranslation } from 'react-i18next'
 import { createCandidate, deleteCandidate, listCandidates, updateCandidate } from '../../../services/hrm'
 import { CANDIDATE_STATUS, type HrmCandidate } from '../../../types/hrm'
 
@@ -12,6 +13,7 @@ interface CandidateDrawerProps {
 }
 
 export default function CandidateDrawer({ open, jobId, onOpenChange }: CandidateDrawerProps) {
+  const { t } = useTranslation('hrm')
   const { message } = App.useApp()
   const [list, setList] = useState<HrmCandidate[]>([])
   const [loading, setLoading] = useState(false)
@@ -28,42 +30,45 @@ export default function CandidateDrawer({ open, jobId, onOpenChange }: Candidate
 
   const handleStatusChange = async (id: number, status: number) => {
     await updateCandidate(id, { status })
-    message.success('状态已更新')
+    message.success(t('recruitment.statusUpdated'))
     load()
   }
 
   const handleDelete = async (id: number) => {
     await deleteCandidate(id)
-    message.success('已删除')
+    message.success(t('recruitment.deleted'))
     load()
   }
 
   const handleAdd = async (values: any) => {
     if (!jobId) return
     await createCandidate({ ...values, job_id: jobId })
-    message.success('候选人已添加')
+    message.success(t('recruitment.candidateAdded'))
     setAddOpen(false)
     form.resetFields()
     load()
     return true
   }
 
+  const CANDIDATE_STATUS_KEY: Record<number, string> = { 1: 'cNew', 2: 'cScreening', 3: 'cInterview', 4: 'cOffer', 5: 'cHired', 6: 'cRejected' }
+  const candStatusText = (n: number, fallback: string) => t(`recruitment.${CANDIDATE_STATUS_KEY[n] ?? 'cNew'}`, { defaultValue: fallback })
+
   const columns = [
-    { title: '姓名', dataIndex: 'name', width: 80 },
-    { title: '电话', dataIndex: 'phone', width: 120 },
-    { title: '学历', dataIndex: 'education', width: 70 },
-    { title: '经验', dataIndex: 'experience', width: 80 },
-    { title: '公司', dataIndex: 'company', width: 120, ellipsis: true },
-    { title: '来源', dataIndex: 'source', width: 80 },
+    { title: t('recruitment.candName'), dataIndex: 'name', width: 80 },
+    { title: t('recruitment.candPhone'), dataIndex: 'phone', width: 120 },
+    { title: t('recruitment.candEducation'), dataIndex: 'education', width: 70 },
+    { title: t('recruitment.candExperience'), dataIndex: 'experience', width: 80 },
+    { title: t('recruitment.candCompany'), dataIndex: 'company', width: 120, ellipsis: true },
+    { title: t('recruitment.candSource'), dataIndex: 'source', width: 80 },
     {
-      title: '状态', dataIndex: 'status', width: 100,
+      title: t('recruitment.status'), dataIndex: 'status', width: 100,
       render: (_: unknown, r: HrmCandidate) => {
         const s = CANDIDATE_STATUS[r.status] || CANDIDATE_STATUS[1]
-        return <Tag color={s.color}>{s.text}</Tag>
+        return <Tag color={s.color}>{candStatusText(r.status, s.text)}</Tag>
       },
     },
     {
-      title: '操作', width: 160,
+      title: t('recruitment.actions'), width: 160,
       render: (_: unknown, r: HrmCandidate) => (
         <Space>
           <Select
@@ -72,10 +77,10 @@ export default function CandidateDrawer({ open, jobId, onOpenChange }: Candidate
             value={r.status}
             onChange={(v) => handleStatusChange(r.id, v)}
             style={{ width: 100 }}
-            options={Object.entries(CANDIDATE_STATUS).map(([k, v]) => ({ label: v.text, value: Number(k) }))}
+            options={Object.entries(CANDIDATE_STATUS).map(([k, v]) => ({ label: candStatusText(Number(k), v.text), value: Number(k) }))}
           />
-          <Popconfirm title="删除?" onConfirm={() => handleDelete(r.id)}>
-            <Button type="link" size="small" danger>删</Button>
+          <Popconfirm title={t('recruitment.deleteAsk')} onConfirm={() => handleDelete(r.id)}>
+            <Button type="link" size="small" danger>{t('recruitment.deleteShort')}</Button>
           </Popconfirm>
         </Space>
       ),
@@ -83,23 +88,23 @@ export default function CandidateDrawer({ open, jobId, onOpenChange }: Candidate
   ]
 
   return (
-    <Drawer title="候选人管理" open={open} onClose={() => onOpenChange(false)} width={960} destroyOnHidden
-      extra={<Button type="primary" icon={<PlusOutlined />} onClick={() => setAddOpen(true)}>添加候选人</Button>}
+    <Drawer title={t('recruitment.candidateTitle')} open={open} onClose={() => onOpenChange(false)} width={960} destroyOnHidden
+      extra={<Button type="primary" icon={<PlusOutlined />} onClick={() => setAddOpen(true)}>{t('recruitment.addCandidate')}</Button>}
     >
       {loading ? (
         <div style={{ textAlign: 'center', paddingTop: 60 }}><Spin size="large" /></div>
       ) : (
         <Table size="small" rowKey="id" dataSource={list} columns={columns} pagination={{ pageSize: 20 }} scroll={{ x: 'max-content' }} />
       )}
-      <ModalForm title="添加候选人" form={form} open={addOpen} onOpenChange={setAddOpen} onFinish={handleAdd} width={560} grid modalProps={{ destroyOnHidden: true }}>
-        <ProFormText name="name" label="姓名" rules={[{ required: true, message: '请输入' }]} colProps={{ span: 12 }} />
-        <ProFormText name="phone" label="电话" colProps={{ span: 12 }} />
-        <ProFormText name="email" label="邮箱" colProps={{ span: 12 }} />
-        <ProFormText name="education" label="学历" colProps={{ span: 12 }} />
-        <ProFormText name="experience" label="工作年限" colProps={{ span: 12 }} />
-        <ProFormText name="company" label="当前公司" colProps={{ span: 12 }} />
-        <ProFormText name="source" label="来源" placeholder="如 Boss直聘/内推" colProps={{ span: 24 }} />
-        <ProFormTextArea name="remark" label="备注" colProps={{ span: 24 }} />
+      <ModalForm title={t('recruitment.addCandidate')} form={form} open={addOpen} onOpenChange={setAddOpen} onFinish={handleAdd} width={560} grid modalProps={{ destroyOnHidden: true }}>
+        <ProFormText name="name" label={t('recruitment.candName')} rules={[{ required: true, message: t('recruitment.inputRequired') }]} colProps={{ span: 12 }} />
+        <ProFormText name="phone" label={t('recruitment.candPhone')} colProps={{ span: 12 }} />
+        <ProFormText name="email" label={t('recruitment.candEmail')} colProps={{ span: 12 }} />
+        <ProFormText name="education" label={t('recruitment.candEducation')} colProps={{ span: 12 }} />
+        <ProFormText name="experience" label={t('recruitment.workYears')} colProps={{ span: 12 }} />
+        <ProFormText name="company" label={t('recruitment.currentCompany')} colProps={{ span: 12 }} />
+        <ProFormText name="source" label={t('recruitment.candSource')} placeholder={t('recruitment.sourcePlaceholder')} colProps={{ span: 24 }} />
+        <ProFormTextArea name="remark" label={t('recruitment.remark')} colProps={{ span: 24 }} />
       </ModalForm>
     </Drawer>
   )

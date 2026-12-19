@@ -10,7 +10,7 @@
 ![Next.js](https://img.shields.io/badge/Next.js-15-000000?logo=nextdotjs&logoColor=white)
 ![MIT](https://img.shields.io/badge/License-MIT-yellow)
 
-> **行简**——面向中小企业的开源一体化业务管理平台：**CRM 客户管理 / OA 协同办公 / BPM 审批流 / HRM 人力资源 / ERP 进销存 / 财务管理 / 项目管理 / 商城 / 官网 CMS**，一套系统管好整个企业。
+> **行简**——面向中小企业的开源一体化业务管理平台：**CRM 客户管理 / OA 协同办公 / BPM 审批流 / HRM 人力资源 / ERP 进销存 / 财务管理 / 项目管理 / 官网 CMS**，一套系统管好整个企业。
 >
 > **Go 单体架构**：2核4G 云服务器跑完全栈还有富余；内置 **MCP Server（86+ 工具）**，AI 助手（ZCode/Claude 等 MCP 客户端）可直接操作整个系统——「AI 业务系统」而不只是「带 AI 功能的管理软件」。
 
@@ -30,7 +30,6 @@
 | --- | --- | --- |
 | 🖥️ **管理后台演示(超管全功能)** | [admin.devlovecode.com](https://admin.devlovecode.com) | `admin / 123456`（公开演示超管，每周一 03:00 自动重置） |
 | 📱 **移动端 H5** | [m.devlovecode.com](https://m.devlovecode.com) | `zhangsan / 123456` |
-| 🛒 **公开商城** | [mall.devlovecode.com](https://mall.devlovecode.com) | 免登录 |
 | 🏠 **官网** | [devlovecode.com](https://devlovecode.com) | — |
 
 > 💡 **公开演示说明**：`admin / 123456` 为超管全功能公开试用（可体验全部 13 个模块；系统配置/重置/API Key 已冻结防误操作；演示数据每周一 03:00 自动重置回演示集，请勿存放真实数据）。`zhangsan / 123456` 为仅本人数据权限的演示账号。建议 Chrome/Edge 浏览器体验。
@@ -47,7 +46,6 @@
 | 👥 **HRM 人力资源** | 员工档案/部门岗位/考勤打卡（企微同步）/排班 v2/假期额度/薪酬（社保方案+公式引擎）/绩效/招聘 |
 | 📊 **ERP 进销存** | 采购/销售/库存多仓/商品 SKU 多规格/盘点/调拨，单据全自动过审批 |
 | 💰 **财务管理** | 会计科目/凭证/账簿/利润表/资产负债表/发票台账/应收应付往来款 |
-| 🛒 **企业商城** | 独立公开商城站，商品复用 CRM 产品库，下单自动生成销售单 |
 | 🌐 **官网 CMS** | 文章定时发布/有效期、修订版本回滚、站内搜索、媒体库、FAQ/JSON-LD GEO 优化 |
 | 📋 **项目管理** | 项目/任务/看板/优先级 |
 | 📚 **知识库** | 文档协同编辑、历史版本、RAG 召回（Embedding 向量检索） |
@@ -66,7 +64,7 @@
 │                 qzt-go-server（唯一数据源）        │
 │  Gin + GORM + Casbin(RBAC/数据权限) + Redis       │
 │  ┌──────┬──────┬──────┬──────┬──────┬──────┐    │
-│  │ CRM  │  OA  │ HRM  │ ERP  │ 财务 │ 商城  │... │
+│  │ CRM  │  OA  │ HRM  │ ERP  │ 财务 │ 项目  │... │
 │  └──────┴──────┴──────┴──────┴──────┴──────┘    │
 │        MCP Server │ LLM 网关 │ SSE │ 定时任务     │
 └────────────────────┬────────────────────────────┘
@@ -121,12 +119,10 @@
 <table>
   <tr>
     <td><img src="docs/images/readme/mobile-home.png" alt="移动端" width="260"></td>
-    <td><img src="docs/images/readme/mall.png" alt="商城" width="420"></td>
     <td><img src="docs/images/readme/website.png" alt="官网" width="420"></td>
   </tr>
   <tr>
     <td align="center">移动端 H5</td>
-    <td align="center">企业商城</td>
     <td align="center">官网</td>
   </tr>
 </table>
@@ -144,13 +140,12 @@ cd qzt-go-server && make run
 # 2. 启动任意前端（各开一个终端）
 cd qzt-go-admin  && pnpm install && pnpm dev   # :5173
 cd qzt-go-mobile && pnpm install && pnpm dev   # :5174
-cd qzt-go-mall   && pnpm install && pnpm dev   # :5175
 cd qzt-go-cms    && npm install && npm run dev # :3000
 ```
 
 后端端口固定 **9000**。种子默认管理员 `admin / admin123`。环境要求：Go 1.25 / Node 18+ / pnpm / MySQL 8 / Redis 6。
 
-完整工作区指南见 [AGENTS.md](AGENTS.md)；生产部署流程（编译 / rsync / systemd / pm2 / nginx）也以 AGENTS.md 为准。
+各子项目目录下的 `README.md` 有更细的说明。生产部署三步：后端 `make build-prod` 交叉编译 Linux 二进制后用 systemd 托管；前端各自 build 产物交给 nginx；nginx 把 `/prod-api` 反代到后端 9000 端口。
 
 ## 📁 子项目
 
@@ -160,7 +155,6 @@ cd qzt-go-cms    && npm install && npm run dev # :3000
 | `qzt-go-admin/` | 后台管理 SPA | Vite 7 + React 19 + antd 5 / ProComponents + Zustand |
 | `qzt-go-cms/` | 企业官网（公开站） | Next.js 15 + React 19 + Tailwind 3 |
 | `qzt-go-mobile/` | 移动端 H5（员工端） | Vite 7 + React 19 + antd-mobile + Zustand |
-| `qzt-go-mall/` | 独立公开商城站（免登录） | Vite 7 + React 19 + antd-mobile + Zustand |
 | `qzt-ios/` | iOS 原生 App | SwiftUI + @Observable，iOS 17+ |
 | `qzt-android/` | Android 原生 App | Kotlin 2.0 + Compose + Navigation |
 | `qzt-desktop/` | 桌面端（Tauri 2 壳） | Tauri 2 + React 19 |
@@ -177,10 +171,10 @@ cd qzt-go-cms    && npm install && npm run dev # :3000
 
 ## 🏷️ 版本与发布
 
-全平台统一**三段式语义化版本** `MAJOR.MINOR.PATCH`，当前主线 **v1.1.x**（2026-08-27 首次定版 v1.0.0）。
+全平台统一**三段式语义化版本** `MAJOR.MINOR.PATCH`，当前主线 **v1.13.x**（2026-08-27 首次定版 v1.0.0）。
 
 - **主版本 +1**：破坏性变更；**次版本 +1**：每次对外发布新功能（即一次部署）；**修订号 +1**：纯缺陷修复。
-- 发版流程、版本注入机制、运行版本查看方式见 [AGENTS.md](AGENTS.md)。
+- 发版用 `make build-prod`（经 `-ldflags` 注入 `git describe` 版本号，勿用裸 `go build`）；运行版本看 `GET /system/version`。
 
 ## 💼 联系我们
 

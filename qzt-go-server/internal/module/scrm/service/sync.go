@@ -10,7 +10,6 @@ import (
 
 	"gorm.io/gorm"
 
-	"qzt-go-server/config"
 	"qzt-go-server/internal/model/scrm"
 	"qzt-go-server/internal/pkg/wecom"
 	"qzt-go-server/internal/repository"
@@ -46,9 +45,6 @@ func loadWecomExtConfig(ctx context.Context) (*wecom.Client, error) {
 	secret := extSecretFromExtra(c.Extra) // 显式覆盖(客户联系独立 secret 场景)
 	if secret == "" {
 		secret = c.AppSecret // 主路径:自建应用 secret(客户联系已授权给该应用)
-	}
-	if secret == "" {
-		secret = config.Get().WecomExt.Secret // .env 兜底
 	}
 	if secret == "" {
 		return nil, errors.New("企微客户联系未配置: sys_oauth_config wecom 行 AppSecret 缺失,请在「第三方登录配置→企业微信」补全自建应用 Secret")

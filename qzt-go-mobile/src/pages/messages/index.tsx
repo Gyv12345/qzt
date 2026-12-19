@@ -6,7 +6,7 @@ import type { SysUserOption } from '../../services/user'
 import { useInfiniteList } from '../../hooks/useInfiniteList'
 import { useSSE } from '../../hooks/useSSE'
 import UserPicker from '../../components/UserPicker'
-import dayjs from 'dayjs'
+import { formatDateTime } from '../../utils/datetime'
 
 type TabKey = 'messages' | 'sent' | 'notices'
 
@@ -139,7 +139,7 @@ export default function Messages() {
               <List.Item
                 key={m.id}
                 onClick={() => onOpenMessage(m)}
-                description={<span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>{dayjs(m.created_at).format('MM-DD HH:mm')}</span>}
+                description={<span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>{formatDateTime(m.created_at, { format: 'MM-DD HH:mm' })}</span>}
                 extra={
                   <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     {m.is_read === 0 ? <Badge wrapperStyle={{ padding: '0 6px' }} content={Badge.dot} /> : null}
@@ -161,7 +161,7 @@ export default function Messages() {
             {sent.map((m) => (
               <List.Item
                 key={m.id}
-                description={<span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>{dayjs(m.created_at).format('MM-DD HH:mm')}</span>}
+                description={<span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>{formatDateTime(m.created_at, { format: 'MM-DD HH:mm' })}</span>}
                 extra={<a style={{ color: '#ff4d4f', fontSize: 12 }} onClick={(e) => { e.stopPropagation(); onDeleteMessage(m, sentRefresh) }}>删除</a>}
               >
                 <div style={{ fontWeight: 500 }}>{m.title}</div>
@@ -178,7 +178,7 @@ export default function Messages() {
             {notices.map((n) => (
               <List.Item
                 key={n.id}
-                description={<span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>{n.publish_time ? dayjs(n.publish_time).format('YYYY-MM-DD HH:mm') : ''}</span>}
+                description={<span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>{n.publish_time ? formatDateTime(n.publish_time) : ''}</span>}
               >
                 <div style={{ fontWeight: 500 }}>{n.title}</div>
                 <div style={{ fontSize: 13, color: '#666', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{n.content}</div>

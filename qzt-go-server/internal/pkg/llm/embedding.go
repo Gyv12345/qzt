@@ -18,7 +18,6 @@ import (
 	"strings"
 	"time"
 
-	"qzt-go-server/config"
 	"qzt-go-server/pkg/xlogger"
 )
 
@@ -76,17 +75,6 @@ func InitEmbedding(o EmbeddingOptions) {
 		opts:     o,
 		provider: newOpenAIEmbed(o.BaseURL, o.APIKey, o.Timeout),
 		recorder: o.Recorder,
-	}
-}
-
-// EmbeddingConfigToOptions 从配置节生成装配选项。
-func EmbeddingConfigToOptions(c config.EmbeddingConfig) EmbeddingOptions {
-	return EmbeddingOptions{
-		BaseURL:    c.BaseURL,
-		APIKey:     c.APIKey,
-		Model:      c.Model,
-		Timeout:    c.Timeout,
-		MaxRetries: c.MaxRetries,
 	}
 }
 

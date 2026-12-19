@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { getDepartmentTree } from '../../../services/hrm'
 import { listAllRoles } from '../../../services/system'
 import { useUserStore } from '../../../stores/users'
@@ -19,6 +20,7 @@ function flattenDepts(nodes: HrmDepartment[], acc: Map<number, string> = new Map
  * 用户名走全局 user store(登录后 router 层已拉取),部门/角色各拉一次。
  */
 export function usePoolNameMaps() {
+  const { t } = useTranslation('crmLead')
   const nickname = useUserStore((s) => s.nickname)
   const [deptMap, setDeptMap] = useState<Map<number, string>>(() => new Map())
   const [roleMap, setRoleMap] = useState<Map<number, string>>(() => new Map())
@@ -32,7 +34,7 @@ export function usePoolNameMaps() {
       .catch(() => {})
   }, [])
 
-  const deptName = (id: number) => deptMap.get(id) ?? `部门#${id}`
-  const roleName = (id: number) => roleMap.get(id) ?? `角色#${id}`
+  const deptName = (id: number) => deptMap.get(id) ?? t('shared.deptFallback', { id })
+  const roleName = (id: number) => roleMap.get(id) ?? t('shared.roleFallback', { id })
   return { deptName, roleName, userName: nickname }
 }

@@ -165,6 +165,7 @@ export default function Aurora(props: AuroraProps) {
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.canvas.style.backgroundColor = 'transparent';
 
+    // eslint-disable-next-line prefer-const -- 先声明,resize 内首次使用时才赋值
     let program: Program | undefined;
 
     function resize() {

@@ -11,9 +11,7 @@ import (
 	"strings"
 
 	"github.com/xuri/excelize/v2"
-	"gorm.io/gorm"
 
-	"qzt-go-server/internal/middleware"
 	crmmodel "qzt-go-server/internal/model/crm"
 	crrepo "qzt-go-server/internal/repository/crm"
 	"qzt-go-server/pkg/xlogger"
@@ -306,5 +304,3 @@ func (s *ImportExportService) getCustomFields(ctx context.Context, bizType strin
 }
 
 // 防止 unused import
-var _ = gorm.ErrDuplicatedKey
-var _ = middleware.GetUserID

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { App, Button, Card, Input, Popconfirm, Select, Space, Switch, Tag } from 'antd'
 import { ModalForm, ProForm, ProFormSelect, ProFormText, ProFormTextArea } from '@ant-design/pro-components'
 import { PlusOutlined, DeleteOutlined, ArrowUpOutlined, ArrowDownOutlined } from '@ant-design/icons'
+import { useTranslation } from 'react-i18next'
 import { createFormTemplate, getFormTemplate, updateFormTemplate } from '../../../services/oa'
 import { FIELD_TYPE_OPTIONS, type FormField } from '../../../types/oa'
 
@@ -13,6 +14,7 @@ interface EditModalProps {
 }
 
 export default function FormTemplateEditModal({ open, editingId, onOpenChange, onSuccess }: EditModalProps) {
+  const { t } = useTranslation('oa')
   const { message } = App.useApp()
   const [form] = ProForm.useForm()
   const [fields, setFields] = useState<FormField[]>([])
@@ -80,7 +82,7 @@ export default function FormTemplateEditModal({ open, editingId, onOpenChange, o
     // 校验字段
     for (const f of fields) {
       if (!f.key || !f.title) {
-        message.error('请填写所有字段的标识和标题')
+        message.error(t('formTemplate.fieldsIncomplete'))
         return false
       }
     }
@@ -96,10 +98,10 @@ export default function FormTemplateEditModal({ open, editingId, onOpenChange, o
     }
     if (editingId) {
       await updateFormTemplate(editingId, payload)
-      message.success('已更新')
+      message.success(t('formTemplate.updated'))
     } else {
       await createFormTemplate(payload)
-      message.success('已创建')
+      message.success(t('formTemplate.created'))
     }
     onSuccess()
     return true
@@ -107,9 +109,13 @@ export default function FormTemplateEditModal({ open, editingId, onOpenChange, o
 
   const hasOptions = (type: string) => ['select', 'radio', 'checkbox'].includes(type)
 
+  // 字段类型展示文案(value 为落库枚举,仅展示 label 走 i18n)
+  const fieldTypeLabel = (value: string) => t(`formTemplate.fieldType.${value}`, { defaultValue: value })
+  const fieldTypeOptions = FIELD_TYPE_OPTIONS.map((o) => ({ value: o.value, label: fieldTypeLabel(o.value) }))
+
   return (
     <ModalForm
-      title={editingId ? '编辑表单模板' : '新建表单模板'}
+      title={editingId ? t('formTemplate.titleEdit') : t('formTemplate.titleAdd')}
       form={form}
       open={open}
       onOpenChange={onOpenChange}
@@ -118,37 +124,37 @@ export default function FormTemplateEditModal({ open, editingId, onOpenChange, o
       width={800}
       grid
     >
-      <ProFormText name="form_key" label="表单标识" rules={[{ required: true, message: '请输入' }]} placeholder="如 seal_apply" colProps={{ span: 8 }} />
-      <ProFormText name="name" label="表单名称" rules={[{ required: true, message: '请输入' }]} placeholder="如 用印申请" colProps={{ span: 8 }} />
-      <ProFormSelect name="category" label="分类" options={[{ label: '非业务审批', value: 'non-business' }, { label: '业务审批', value: 'business' }]} colProps={{ span: 8 }} />
-      <ProFormTextArea name="description" label="描述" colProps={{ span: 24 }} fieldProps={{ autoSize: { minRows: 1 } }} />
+      <ProFormText name="form_key" label={t('formTemplate.formKey')} rules={[{ required: true, message: t('formTemplate.pleaseInput') }]} placeholder={t('formTemplate.formKeyPlaceholder')} colProps={{ span: 8 }} />
+      <ProFormText name="name" label={t('formTemplate.formName')} rules={[{ required: true, message: t('formTemplate.pleaseInput') }]} placeholder={t('formTemplate.formNamePlaceholder')} colProps={{ span: 8 }} />
+      <ProFormSelect name="category" label={t('formTemplate.category')} options={[{ label: t('formTemplate.categoryNonBusiness'), value: 'non-business' }, { label: t('formTemplate.categoryBusiness'), value: 'business' }]} colProps={{ span: 8 }} />
+      <ProFormTextArea name="description" label={t('formTemplate.description')} colProps={{ span: 24 }} fieldProps={{ autoSize: { minRows: 1 } }} />
 
       {/* 字段设计器 */}
       <Card
         size="small"
-        title="表单字段设计"
+        title={t('formTemplate.fieldDesign')}
         style={{ marginTop: 16 }}
-        extra={<Button type="dashed" size="small" icon={<PlusOutlined />} onClick={addField}>添加字段</Button>}
+        extra={<Button type="dashed" size="small" icon={<PlusOutlined />} onClick={addField}>{t('formTemplate.addField')}</Button>}
       >
-        {fields.length === 0 && <div style={{ color: 'var(--ant-color-text-tertiary)', textAlign: 'center', padding: 20 }}>点击"添加字段"开始设计表单</div>}
+        {fields.length === 0 && <div style={{ color: 'var(--ant-color-text-tertiary)', textAlign: 'center', padding: 20 }}>{t('formTemplate.emptyFields')}</div>}
         {fields.map((f, idx) => (
           <Card key={idx} size="small" style={{ marginBottom: 8 }} type="inner">
             <Space wrap align="start" style={{ width: '100%' }}>
               <div style={{ width: 200 }}>
-                <div style={{ fontSize: 12, marginBottom: 4 }}>字段标题</div>
-                <Input value={f.title} onChange={(e) => updateField(idx, { title: e.target.value })} placeholder="如 印章类型" size="small" />
+                <div style={{ fontSize: 12, marginBottom: 4 }}>{t('formTemplate.fieldTitle')}</div>
+                <Input value={f.title} onChange={(e) => updateField(idx, { title: e.target.value })} placeholder={t('formTemplate.fieldTitlePlaceholder')} size="small" />
               </div>
               <div style={{ width: 150 }}>
-                <div style={{ fontSize: 12, marginBottom: 4 }}>字段标识</div>
-                <Input value={f.key} onChange={(e) => updateField(idx, { key: e.target.value })} placeholder="如 seal_type" size="small" />
+                <div style={{ fontSize: 12, marginBottom: 4 }}>{t('formTemplate.fieldKey')}</div>
+                <Input value={f.key} onChange={(e) => updateField(idx, { key: e.target.value })} placeholder={t('formTemplate.fieldKeyPlaceholder')} size="small" />
               </div>
               <div style={{ width: 120 }}>
-                <div style={{ fontSize: 12, marginBottom: 4 }}>类型</div>
-                <Select value={f.type} onChange={(v) => updateField(idx, { type: v })} options={FIELD_TYPE_OPTIONS} size="small" style={{ width: '100%' }} />
+                <div style={{ fontSize: 12, marginBottom: 4 }}>{t('formTemplate.type')}</div>
+                <Select value={f.type} onChange={(v) => updateField(idx, { type: v })} options={fieldTypeOptions} size="small" style={{ width: '100%' }} />
               </div>
               <div style={{ width: 80, paddingTop: 18 }}>
                 <Space>
-                  <span style={{ fontSize: 12 }}>必填</span>
+                  <span style={{ fontSize: 12 }}>{t('formTemplate.required')}</span>
                   <Switch size="small" checked={!!f.required} onChange={(v) => updateField(idx, { required: v })} />
                 </Space>
               </div>
@@ -156,7 +162,7 @@ export default function FormTemplateEditModal({ open, editingId, onOpenChange, o
                 <Space>
                   <Button size="small" icon={<ArrowUpOutlined />} onClick={() => moveField(idx, 'up')} disabled={idx === 0} />
                   <Button size="small" icon={<ArrowDownOutlined />} onClick={() => moveField(idx, 'down')} disabled={idx === fields.length - 1} />
-                  <Popconfirm title="删除字段?" onConfirm={() => removeField(idx)}>
+                  <Popconfirm title={t('formTemplate.deleteFieldConfirm')} onConfirm={() => removeField(idx)}>
                     <Button size="small" icon={<DeleteOutlined />} danger />
                   </Popconfirm>
                 </Space>
@@ -164,20 +170,20 @@ export default function FormTemplateEditModal({ open, editingId, onOpenChange, o
             </Space>
             {hasOptions(f.type) && (
               <div style={{ marginTop: 8 }}>
-                <div style={{ fontSize: 12, marginBottom: 4 }}>选项(每行一个,格式: 标签:值 或只写标签)</div>
+                <div style={{ fontSize: 12, marginBottom: 4 }}>{t('formTemplate.optionsHelp')}</div>
                 <Input.TextArea
                   value={(f.options || []).map((o) => (o.label === o.value ? o.label : `${o.label}:${o.value}`)).join('\n')}
                   onChange={(e) => updateFieldOptions(idx, e.target.value)}
-                  placeholder={'选项A\n选项B'}
+                  placeholder={t('formTemplate.optionsPlaceholder')}
                   autoSize={{ minRows: 2 }}
                   size="small"
                 />
               </div>
             )}
             <div style={{ marginTop: 8 }}>
-              <Tag color={f.required ? 'red' : 'default'}>{f.required ? '必填' : '选填'}</Tag>
-              <Tag>{FIELD_TYPE_OPTIONS.find((t) => t.value === f.type)?.label || f.type}</Tag>
-              {f.options && f.options.length > 0 && <Tag color="blue">{f.options.length}个选项</Tag>}
+              <Tag color={f.required ? 'red' : 'default'}>{f.required ? t('formTemplate.required') : t('formTemplate.optional')}</Tag>
+              <Tag>{fieldTypeLabel(f.type)}</Tag>
+              {f.options && f.options.length > 0 && <Tag color="blue">{t('formTemplate.optionCount', { count: f.options.length })}</Tag>}
             </div>
           </Card>
         ))}

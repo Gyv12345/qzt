@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { App, Button, Popconfirm, Space, Tag } from 'antd'
 import { PlusOutlined, ThunderboltOutlined } from '@ant-design/icons'
 import { ProTable, type ActionType, type ProColumns } from '@ant-design/pro-components'
@@ -10,8 +11,10 @@ import { deleteWorkLog, listWorkLogs } from '../../../services/oa'
 import { LOG_TYPE_MAP, type OaWorkLog } from '../../../types/oa'
 import WorkLogEditModal from './EditModal'
 import { pageIndexColumn } from '../../../components/IndexTag'
+import { formatDateOnly } from '../../../utils/datetime'
 
 export default function WorkLogPage() {
+  const { t } = useTranslation('oa')
   const { message } = App.useApp()
   const actionRef = useRef<ActionType>(null)
   const [editOpen, setEditOpen] = useState(false)
@@ -22,7 +25,7 @@ export default function WorkLogPage() {
 
   const handleDelete = async (id: number) => {
     await deleteWorkLog(id)
-    message.success('已删除')
+    message.success(t('common.deleted'))
     actionRef.current?.reload()
   }
 
@@ -40,42 +43,42 @@ export default function WorkLogPage() {
 
   const columns: ProColumns<OaWorkLog>[] = [
     pageIndexColumn(actionRef, { width: 60 }),
-    { title: '单号', dataIndex: 'log_no', width: 150, search: false },
+    { title: t('common.orderNo'), dataIndex: 'log_no', width: 150, search: false },
     {
-      title: '类型',
+      title: t('common.type'),
       dataIndex: 'log_type',
       width: 80,
       valueType: 'select',
       valueEnum: {
-        DAILY: { text: '日报' },
-        WEEKLY: { text: '周报' },
-        MONTHLY: { text: '月报' },
+        DAILY: { text: t('workLog.type.daily') },
+        WEEKLY: { text: t('workLog.type.weekly') },
+        MONTHLY: { text: t('workLog.type.monthly') },
       },
-      render: (_, r) => <Tag>{LOG_TYPE_MAP[r.log_type] ?? r.log_type}</Tag>,
+      render: (_, r) => { const m = LOG_TYPE_MAP[r.log_type]; return <Tag>{m ? t(m.textKey, { defaultValue: m.text }) : r.log_type}</Tag> },
     },
     {
-      title: '日期',
+      title: t('common.date'),
       dataIndex: 'log_date',
       width: 120,
       valueType: 'date',
-      render: (_, r) => r.log_date?.slice(0, 10),
+      render: (_, r) => formatDateOnly(r.log_date),
     },
-    { title: '今日完成', dataIndex: 'content', width: 250, ellipsis: true, search: false },
-    { title: '明日计划', dataIndex: 'plan', width: 250, ellipsis: true, search: false },
-    { title: '遇到问题', dataIndex: 'problems', width: 200, ellipsis: true, search: false },
+    { title: t('workLog.colToday'), dataIndex: 'content', width: 250, ellipsis: true, search: false },
+    { title: t('workLog.colPlan'), dataIndex: 'plan', width: 250, ellipsis: true, search: false },
+    { title: t('workLog.colProblems'), dataIndex: 'problems', width: 200, ellipsis: true, search: false },
     {
-      title: '操作',
+      title: t('common.actions'),
       valueType: 'option',
       width: 140,
       fixed: 'right',
       render: (_, record) => (
         <Space>
           <Auth perm="oa:worklog:edit">
-            <Button type="link" size="small" onClick={() => { setEditingId(record.id); setEditOpen(true) }}>编辑</Button>
+            <Button type="link" size="small" onClick={() => { setEditingId(record.id); setEditOpen(true) }}>{t('common.edit')}</Button>
           </Auth>
           <Auth perm="oa:worklog:delete">
-            <Popconfirm title="确认删除?" okText="删除" okButtonProps={{ danger: true }} cancelText="取消" onConfirm={() => handleDelete(record.id)}>
-              <Button type="link" size="small" danger>删除</Button>
+            <Popconfirm title={t('common.deleteConfirm')} okText={t('common.delete')} okButtonProps={{ danger: true }} cancelText={t('common.cancel')} onConfirm={() => handleDelete(record.id)}>
+              <Button type="link" size="small" danger>{t('common.delete')}</Button>
             </Popconfirm>
           </Auth>
         </Space>
@@ -98,14 +101,14 @@ export default function WorkLogPage() {
         toolBarRender={() => [
           aiEnabled && (
             <Button key="ai" icon={<ThunderboltOutlined />} onClick={() => setAiOpen(true)}>
-              AI 日报
+              {t('workLog.aiDaily')}
             </Button>
           ),
           <Auth perm="oa:worklog:add" key="add">
-            <Button type="primary" icon={<PlusOutlined />} onClick={() => openCreate()}>新增日志</Button>
+            <Button type="primary" icon={<PlusOutlined />} onClick={() => openCreate()}>{t('workLog.add')}</Button>
           </Auth>,
         ]}
-        headerTitle="工作日志"
+        headerTitle={t('workLog.listTitle')}
       />
       <WorkLogEditModal
         open={editOpen}
@@ -121,12 +124,12 @@ export default function WorkLogPage() {
         open={aiOpen}
         onClose={() => setAiOpen(false)}
         scenario="daily-report"
-        title="AI 日报"
-        description="根据你今日的跟进记录、新建客户、新建合同与已办审批生成,可填入新建日志后修改。"
+        title={t('workLog.aiDaily')}
+        description={t('workLog.aiDesc')}
         renderActions={(output) => (
           <Auth perm="oa:worklog:add">
             <Button type="primary" onClick={() => fillFromAiReport(output)}>
-              填入新建日志
+              {t('workLog.fillToLog')}
             </Button>
           </Auth>
         )}

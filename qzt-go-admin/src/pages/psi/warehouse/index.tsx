@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { App, Button, Col, Form, Popconfirm, Space, Tag } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import {
@@ -38,6 +39,7 @@ interface WarehouseFormValues {
 }
 
 export default function WarehousePage() {
+  const { t } = useTranslation('psi')
   const { message } = App.useApp()
   const actionRef = useRef<ActionType>(null)
   const [form] = Form.useForm<WarehouseFormValues>()
@@ -82,10 +84,10 @@ export default function WarehousePage() {
     }
     if (editing) {
       await updateWarehouse(editing.id, payload)
-      message.success('仓库已更新')
+      message.success(t('warehouse.updated'))
     } else {
       await createWarehouse(payload)
-      message.success('仓库已创建')
+      message.success(t('warehouse.created'))
     }
     actionRef.current?.reload()
     return true
@@ -93,49 +95,49 @@ export default function WarehousePage() {
 
   const handleDelete = async (record: PsiWarehouse) => {
     await deleteWarehouse(record.id)
-    message.success('仓库已删除')
+    message.success(t('warehouse.deleted'))
     actionRef.current?.reload()
   }
 
   const columns: ProColumns<PsiWarehouse>[] = [
     pageIndexColumn(actionRef),
-    { title: '编码', dataIndex: 'code', width: 120, search: false },
-    { title: '名称', dataIndex: 'name', width: 160, search: false },
-    { title: '地址', dataIndex: 'address', width: 200, search: false },
+    { title: t('warehouse.col.code'), dataIndex: 'code', width: 120, search: false },
+    { title: t('common.name'), dataIndex: 'name', width: 160, search: false },
+    { title: t('common.address'), dataIndex: 'address', width: 200, search: false },
     {
-      title: '负责人',
+      title: t('warehouse.col.manager'),
       dataIndex: 'manager_id',
       width: 110,
       search: false,
       render: (_, record) => nickname(record.manager_id),
     },
-    { title: '电话', dataIndex: 'phone', width: 140, search: false },
-    { title: '排序', dataIndex: 'sort', width: 70, search: false },
+    { title: t('common.phone'), dataIndex: 'phone', width: 140, search: false },
+    { title: t('warehouse.col.sort'), dataIndex: 'sort', width: 70, search: false },
     {
-      title: '是否默认',
+      title: t('warehouse.col.isDefault'),
       dataIndex: 'is_default',
       width: 90,
       search: false,
       render: (_, record) =>
-        record.is_default === 1 ? <Tag color="green">是</Tag> : <Tag>否</Tag>,
+        record.is_default === 1 ? <Tag color="green">{t('common.yes')}</Tag> : <Tag>{t('common.no')}</Tag>,
     },
     {
-      title: '状态',
+      title: t('common.status'),
       dataIndex: 'status',
       width: 90,
       valueEnum: {
-        1: { text: '启用', status: 'Success' },
-        0: { text: '停用', status: 'Default' },
+        1: { text: t('common.enabled'), status: 'Success' },
+        0: { text: t('common.disabled'), status: 'Default' },
       },
     },
     {
-      title: '关键词',
+      title: t('common.keyword'),
       dataIndex: 'keyword',
       hideInTable: true,
-      fieldProps: { placeholder: '编码/名称' },
+      fieldProps: { placeholder: t('warehouse.keywordPlaceholder') },
     },
     {
-      title: '操作',
+      title: t('common.actions'),
       valueType: 'option',
       width: 140,
       fixed: 'right',
@@ -143,19 +145,19 @@ export default function WarehousePage() {
         <Space>
           <Auth perm="psi:warehouse:edit">
             <Button type="link" size="small" onClick={() => openEdit(record)}>
-              编辑
+              {t('common.edit')}
             </Button>
           </Auth>
           <Auth perm="psi:warehouse:delete">
             <Popconfirm
-              title="确认删除该仓库?"
-              okText="删除"
+              title={t('warehouse.deleteConfirm')}
+              okText={t('common.delete')}
               okButtonProps={{ danger: true }}
-              cancelText="取消"
+              cancelText={t('common.cancel')}
               onConfirm={() => handleDelete(record)}
             >
               <Button type="link" size="small" danger>
-                删除
+                {t('common.delete')}
               </Button>
             </Popconfirm>
           </Auth>
@@ -179,12 +181,12 @@ export default function WarehousePage() {
         toolBarRender={() => [
           <Auth perm="psi:warehouse:add" key="add">
             <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
-              新增仓库
+              {t('warehouse.add')}
             </Button>
           </Auth>,
           <ExportButtons
             key="export"
-            fileName="仓库列表"
+            fileName={t('warehouse.exportFileName')}
             columns={columns}
             fetchAll={async () => {
               const res = await listWarehouses({ page: 1, page_size: 1000 })
@@ -192,10 +194,10 @@ export default function WarehousePage() {
             }}
           />,
         ]}
-        headerTitle="仓库列表"
+        headerTitle={t('warehouse.listTitle')}
       />
       <ModalForm<WarehouseFormValues>
-        title={editing ? '编辑仓库' : '新增仓库'}
+        title={editing ? t('warehouse.editTitle') : t('warehouse.add')}
         form={form}
         open={modalOpen}
         onOpenChange={setModalOpen}
@@ -206,53 +208,53 @@ export default function WarehousePage() {
       >
         <ProFormText
           name="code"
-          label="编码"
-          rules={[{ required: true, message: '请输入仓库编码' }]}
-          placeholder="如 WH001"
+          label={t('warehouse.col.code')}
+          rules={[{ required: true, message: t('warehouse.form.codeMessage') }]}
+          placeholder={t('warehouse.form.codePlaceholder')}
           colProps={{ span: 12 }}
         />
         <ProFormText
           name="name"
-          label="名称"
-          rules={[{ required: true, message: '请输入仓库名称' }]}
-          placeholder="仓库名称"
+          label={t('common.name')}
+          rules={[{ required: true, message: t('warehouse.form.nameMessage') }]}
+          placeholder={t('warehouse.form.namePlaceholder')}
           colProps={{ span: 12 }}
         />
-        <ProFormText name="address" label="地址" colProps={{ span: 12 }} />
+        <ProFormText name="address" label={t('common.address')} colProps={{ span: 12 }} />
         <Col span={12}>
-          <ProForm.Item name="manager_id" label="负责人">
-            <UserSelect placeholder="选择负责人" />
+          <ProForm.Item name="manager_id" label={t('warehouse.col.manager')}>
+            <UserSelect placeholder={t('warehouse.form.managerPlaceholder')} />
           </ProForm.Item>
         </Col>
-        <ProFormText name="phone" label="电话" colProps={{ span: 12 }} />
+        <ProFormText name="phone" label={t('common.phone')} colProps={{ span: 12 }} />
         <ProFormDigit
           name="sort"
-          label="排序"
+          label={t('warehouse.col.sort')}
           min={0}
           fieldProps={{ precision: 0 }}
           colProps={{ span: 12 }}
         />
         <ProFormRadio.Group
           name="status"
-          label="状态"
-          rules={[{ required: true, message: '请选择状态' }]}
+          label={t('common.status')}
+          rules={[{ required: true, message: t('common.selectStatus') }]}
           options={[
-            { label: '启用', value: 1 },
-            { label: '停用', value: 0 },
+            { label: t('common.enabled'), value: 1 },
+            { label: t('common.disabled'), value: 0 },
           ]}
           colProps={{ span: 12 }}
         />
         <ProFormRadio.Group
           name="is_default"
-          label="是否默认"
-          rules={[{ required: true, message: '请选择是否默认仓库' }]}
+          label={t('warehouse.col.isDefault')}
+          rules={[{ required: true, message: t('warehouse.form.defaultMessage') }]}
           options={[
-            { label: '是', value: 1 },
-            { label: '否', value: 0 },
+            { label: t('common.yes'), value: 1 },
+            { label: t('common.no'), value: 0 },
           ]}
           colProps={{ span: 12 }}
         />
-        <ProFormTextArea name="remark" label="备注" colProps={{ span: 12 }} />
+        <ProFormTextArea name="remark" label={t('common.remark')} colProps={{ span: 12 }} />
       </ModalForm>
     </>
   )

@@ -1,6 +1,8 @@
+import { dateTimeRender } from '../../../utils/datetime'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { App, Button, Input, Popconfirm, Space, Spin, Tag, Tree } from 'antd'
 import { PlusOutlined, SwapOutlined } from '@ant-design/icons'
+import { useTranslation } from 'react-i18next'
 import type { DataNode } from 'antd/es/tree'
 import { ProTable, type ActionType, type ProColumns } from '@ant-design/pro-components'
 import Auth from '../../../components/Auth'
@@ -19,6 +21,7 @@ import { pageIndexColumn } from '../../../components/IndexTag'
 /** 系统用户管理:左侧部门树 + 右侧用户表格(前端按部门/关键词过滤) */
 export default function UserPage() {
   const { message } = App.useApp()
+  const { t } = useTranslation('sysCore')
   const actionRef = useRef<ActionType>(null)
   const [modalOpen, setModalOpen] = useState(false)
   const [editing, setEditing] = useState<SysUser | null>(null)
@@ -53,7 +56,7 @@ export default function UserPage() {
     getDepartmentTree()
       .then((tree) => {
         setDeptTree(tree)
-        setTreeNodes(deptToTreeNodes(tree))
+        setTreeNodes(deptToTreeNodes(tree, { all: t('user.deptTree.all'), none: t('user.deptTree.none') }))
       })
       .catch(() => {})
       .finally(() => setTreeLoading(false))
@@ -109,7 +112,7 @@ export default function UserPage() {
   const handleReset2FA = async (record: SysUser) => {
     try {
       await resetUser2FA(record.id)
-      message.success('已重置双重验证,该用户下次账密登录不再要求动态码')
+      message.success(t('user.reset2faSuccess'))
       reloadUsers()
     } catch {
       // 错误已由拦截器提示
@@ -118,24 +121,24 @@ export default function UserPage() {
 
   const handleDelete = async (record: SysUser) => {
     await deleteUser(record.id)
-    message.success('用户已删除')
+    message.success(t('user.deleted'))
     reloadUsers()
   }
 
   const columns: ProColumns<SysUser>[] = [
     pageIndexColumn(actionRef),
-    { title: '用户名', dataIndex: 'username', width: 120 },
-    { title: '昵称', dataIndex: 'nickname', width: 120 },
+    { title: t('user.username'), dataIndex: 'username', width: 120 },
+    { title: t('user.nickname'), dataIndex: 'nickname', width: 120 },
     {
-      title: '部门',
+      title: t('user.dept'),
       dataIndex: 'dept_id',
       width: 140,
-      render: (_, r) => (r.dept_id ? deptNameMap.get(r.dept_id) ?? `#${r.dept_id}` : <Tag>未分配</Tag>),
+      render: (_, r) => (r.dept_id ? deptNameMap.get(r.dept_id) ?? `#${r.dept_id}` : <Tag>{t('user.unassigned')}</Tag>),
     },
-    { title: '邮箱', dataIndex: 'email', width: 180, render: (_, r) => maskEmail(r.email) || '-' },
-    { title: '手机号', dataIndex: 'phone', width: 130, render: (_, r) => maskPhone(r.phone) || '-' },
+    { title: t('user.email'), dataIndex: 'email', width: 180, render: (_, r) => maskEmail(r.email) || '-' },
+    { title: t('user.phone'), dataIndex: 'phone', width: 130, render: (_, r) => maskPhone(r.phone) || '-' },
     {
-      title: '角色',
+      title: t('user.roles'),
       dataIndex: 'roles',
       width: 160,
       render: (_, r) =>
@@ -152,17 +155,17 @@ export default function UserPage() {
         ),
     },
     {
-      title: '状态',
+      title: t('common.status'),
       dataIndex: 'status',
       width: 80,
       valueEnum: {
-        1: { text: '正常', status: 'Success' },
-        0: { text: '停用', status: 'Default' },
+        1: { text: t('common.statusActive'), status: 'Success' },
+        0: { text: t('common.statusInactive'), status: 'Default' },
       },
     },
-    { title: '创建时间', dataIndex: 'created_at', valueType: 'dateTime', width: 170 },
+    { title: t('common.createdAt'), dataIndex: 'created_at', valueType: 'dateTime', render: dateTimeRender, width: 170 },
     {
-      title: '操作',
+      title: t('common.actions'),
       valueType: 'option',
       width: 250,
       fixed: 'right',
@@ -170,25 +173,25 @@ export default function UserPage() {
         <Space>
           <Auth perm="system:user:edit">
             <Button type="link" size="small" onClick={() => openEdit(record)}>
-              编辑
+              {t('common.edit')}
             </Button>
           </Auth>
           <Auth perm="system:user:resetPwd">
             {record.id !== 1 && (
               <Button type="link" size="small" onClick={() => setResetPwdTarget(record)}>
-                重置密码
+                {t('user.resetPwd')}
               </Button>
             )}
             {record.id !== 1 && record.totp_enabled === 1 && (
               <Popconfirm
-                title="重置双重验证?"
-                description="将清除该用户的验证器绑定,使其下次账密登录不再要求动态码;该用户所有会话立即失效。"
-                okText="重置"
+                title={t('user.reset2faConfirm')}
+                description={t('user.reset2faDesc')}
+                okText={t('common.reset')}
                 okButtonProps={{ danger: true }}
                 onConfirm={() => handleReset2FA(record)}
               >
                 <Button type="link" size="small">
-                  重置双重验证
+                  {t('user.reset2fa')}
                 </Button>
               </Popconfirm>
             )}
@@ -202,20 +205,20 @@ export default function UserPage() {
                 setHandoverTarget(record)
               }}
             >
-              交接
+              {t('user.handover')}
             </Button>
           )}
           {record.id !== 1 && (
             <Auth perm="system:user:delete">
               <Popconfirm
-                title="确认删除该用户?"
-                okText="删除"
+                title={t('user.deleteConfirm')}
+                okText={t('common.delete')}
                 okButtonProps={{ danger: true }}
-                cancelText="取消"
+                cancelText={t('common.cancel')}
                 onConfirm={() => handleDelete(record)}
               >
                 <Button type="link" size="small" danger>
-                  删除
+                  {t('common.delete')}
                 </Button>
               </Popconfirm>
             </Auth>
@@ -228,17 +231,17 @@ export default function UserPage() {
   // 当前选中的部门标题(用于右侧表格 headerTitle)
   const currentDeptTitle =
     selectedKey === ALL_DEPT_KEY
-      ? '全部'
+      ? t('user.deptAll')
       : selectedKey === NONE_DEPT_KEY
-        ? '未分配部门'
-        : deptNameMap.get(selectedKey) ?? `部门#${selectedKey}`
+        ? t('user.deptNone')
+        : deptNameMap.get(selectedKey) ?? t('user.deptFallback', { id: selectedKey })
 
   return (
     <div className="qzt-user-layout">
       {/* 左侧:部门树 */}
       <div className="qzt-user-sider">
         <div className="qzt-user-sider-header">
-          <span>组织部门</span>
+          <span>{t('user.orgDepts')}</span>
         </div>
         <Spin spinning={treeLoading}>
           <Tree
@@ -257,6 +260,8 @@ export default function UserPage() {
       {/* 右侧:用户表格 */}
       <div className="qzt-user-main">
         <ProTable<SysUser>
+          // 搜索条件快速变化时合并请求,减少无效后端压力
+          debounceTime={300}
           rowKey="id"
           actionRef={actionRef}
           columns={columns}
@@ -269,17 +274,17 @@ export default function UserPage() {
             <Input.Search
               key="search"
               allowClear
-              placeholder="用户名/昵称/邮箱/手机号"
+              placeholder={t('user.searchPlaceholder')}
               style={{ width: 240 }}
               onSearch={(v) => setKeyword(v)}
             />,
             <Auth perm="system:user:add" key="add">
               <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
-                新增用户
+                {t('user.add')}
               </Button>
             </Auth>,
           ]}
-          headerTitle={`用户列表 - ${currentDeptTitle}`}
+          headerTitle={t('user.listTitle', { dept: currentDeptTitle })}
           options={{ reload: reloadUsers }}
         />
       </div>

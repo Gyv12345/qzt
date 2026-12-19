@@ -144,5 +144,4 @@ func parseDateField(s string) (xtime.DateTime, error) {
 	return xtime.NewDateTime(t), nil
 }
 
-var _ = repository.Transaction
 var _ *gorm.DB

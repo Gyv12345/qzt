@@ -11,7 +11,6 @@ import (
 
 	"github.com/russross/blackfriday/v2"
 
-	"qzt-go-server/config"
 	"qzt-go-server/internal/app"
 	"qzt-go-server/internal/pkg/storage"
 )
@@ -48,7 +47,10 @@ func resolveResourceRefs(md string) string {
 		if !strings.HasPrefix(u, "/") {
 			return u // CDN 直链,已是绝对地址
 		}
-		base := strings.TrimRight(strings.TrimSpace(config.Get().Storage.ResourceDomain), "/")
+		base := ""
+		if cfg := app.ActiveStorageConfig(); cfg != nil {
+			base = strings.TrimRight(strings.TrimSpace(cfg.ResourceDomain), "/")
+		}
 		if base == "" {
 			return m // 无法绝对化,原样保留
 		}

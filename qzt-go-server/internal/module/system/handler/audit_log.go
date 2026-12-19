@@ -5,6 +5,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"qzt-go-server/internal/app"
 	"qzt-go-server/internal/middleware"
 	"qzt-go-server/internal/module/system/service"
 	"qzt-go-server/internal/pkg/setting"
@@ -55,6 +56,8 @@ func (h *AuditLogHandler) GetPublicSettings(c *gin.Context) {
 		"twofa_required":      setting.Get(c.Request.Context(), TwoFARequiredKey) == "1",
 		// AI 助手全局开关(悬浮球显隐,BasicLayout 免鉴权读取)
 		"ai_chat_enabled": setting.Get(c.Request.Context(), AIChatEnabledKey) == "1",
+		// 服务器时区(前端把无偏移时间字符串换算到用户时区用)
+		"server_timezone": app.ServerTimezone(),
 	})
 }
 

@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Alert, App, Col, Form, Space, Tag } from 'antd'
 import { ModalForm, ProForm, ProFormSelect, ProFormText } from '@ant-design/pro-components'
+import { useTranslation } from 'react-i18next'
 import DictSelect from '../../../components/DictSelect'
 import { changeOpportunityStage } from '../../../services/crm'
 import {
@@ -35,6 +36,7 @@ export default function StageChangeModal({
   onSuccess,
 }: StageChangeModalProps) {
   const { message } = App.useApp()
+  const { t } = useTranslation('crmDeal')
   const [stageForm] = Form.useForm<StageFormValues>()
   const selectedStageKey = Form.useWatch('stage', stageForm)
   const selectedStage = stageDefs.find((stage) => stage.key === selectedStageKey)
@@ -59,14 +61,14 @@ export default function StageChangeModal({
       reason: values.reason || undefined,
       lost_reason: values.stage === 'LOST' ? values.lost_reason : undefined,
     })
-    message.success('阶段已流转')
+    message.success(t('opp.stageModal.flowed'))
     onSuccess()
     return true
   }
 
   return (
     <ModalForm<StageFormValues>
-      title={target ? `阶段流转 - ${target.name}` : '阶段流转'}
+      title={target ? t('opp.stageModal.title', { name: target.name }) : t('opp.stageModal.titlePlain')}
       form={stageForm}
       open={!!target}
       onOpenChange={(open) => {
@@ -79,31 +81,33 @@ export default function StageChangeModal({
     >
       <ProFormSelect
         name="stage"
-        label="目标阶段"
+        label={t('opp.stageModal.targetStage')}
         options={stageDefs.map((stage) => ({ label: stage.label, value: stage.key }))}
-        rules={[{ required: true, message: '请选择目标阶段' }]}
+        rules={[{ required: true, message: t('opp.stageModal.targetStageRequired') }]}
         colProps={{ span: 12 }}
       />
-      <ProFormText name="reason" label="流转原因" colProps={{ span: 12 }} />
+      <ProFormText name="reason" label={t('opp.stageModal.reason')} colProps={{ span: 12 }} />
       {selectedStage && (
         <Col span={24}>
           <Alert
             type="info"
             showIcon
-            message={`${selectedStage.label}阶段要求`}
+            message={t('opp.stageModal.stageRequirement', { stage: selectedStage.label })}
             description={
               <Space direction="vertical" size={8} style={{ width: '100%' }}>
-                <div>{selectedStage.guidance || '暂无阶段说明'}</div>
+                <div>{selectedStage.guidance || t('opp.stageModal.noGuidance')}</div>
                 <Space size={[0, 8]} wrap>
-                  <span>资料要求:</span>
+                  <span>{t('opp.stageModal.materialReq')}</span>
                   {requiredFieldLabels.length > 0 ? (
                     requiredFieldLabels.map((label) => <Tag key={label}>{label}</Tag>)
                   ) : (
-                    <span>无</span>
+                    <span>{t('opp.stageModal.none')}</span>
                   )}
                 </Space>
-                {selectedStage.require_followup && <div>该阶段要求有跟进记录。</div>}
-                {!!selectedStage.stagnant_days && <div>停留超过 {selectedStage.stagnant_days} 天将标记为停滞。</div>}
+                {selectedStage.require_followup && <div>{t('opp.stageModal.requireFollowup')}</div>}
+                {!!selectedStage.stagnant_days && (
+                  <div>{t('opp.stageModal.stagnantWarning', { days: selectedStage.stagnant_days })}</div>
+                )}
               </Space>
             }
             style={{ marginBottom: 24 }}
@@ -114,10 +118,10 @@ export default function StageChangeModal({
         <Col span={12}>
           <ProForm.Item
             name="lost_reason"
-            label="输单原因"
-            rules={[{ required: true, message: '请选择输单原因' }]}
+            label={t('opp.stageModal.lostReason')}
+            rules={[{ required: true, message: t('opp.stageModal.lostReasonRequired') }]}
           >
-            <DictSelect code="OPPORTUNITY_LOST_REASON" placeholder="请选择输单原因" />
+            <DictSelect code="OPPORTUNITY_LOST_REASON" placeholder={t('opp.stageModal.lostReasonRequired')} />
           </ProForm.Item>
         </Col>
       )}

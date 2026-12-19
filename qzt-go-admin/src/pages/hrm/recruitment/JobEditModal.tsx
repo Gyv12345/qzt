@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { App } from 'antd'
 import { ModalForm, ProForm, ProFormDigit, ProFormText, ProFormTextArea } from '@ant-design/pro-components'
+import { useTranslation } from 'react-i18next'
 import { createJob, listJobs, updateJob } from '../../../services/hrm'
 
 interface EditModalProps {
@@ -22,6 +23,7 @@ interface FormValues {
 }
 
 export default function JobEditModal({ open, editingId, onOpenChange, onSuccess }: EditModalProps) {
+  const { t } = useTranslation('hrm')
   const { message } = App.useApp()
   const [form] = ProForm.useForm<FormValues>()
 
@@ -63,10 +65,10 @@ export default function JobEditModal({ open, editingId, onOpenChange, onSuccess 
     }
     if (editingId) {
       await updateJob(editingId, payload)
-      message.success('已更新')
+      message.success(t('recruitment.updated'))
     } else {
       await createJob(payload)
-      message.success('已创建')
+      message.success(t('recruitment.created'))
     }
     onSuccess()
     return true
@@ -74,7 +76,7 @@ export default function JobEditModal({ open, editingId, onOpenChange, onSuccess 
 
   return (
     <ModalForm<FormValues>
-      title={editingId ? '编辑职位' : '新增职位'}
+      title={editingId ? t('recruitment.editJob') : t('recruitment.addJob')}
       form={form}
       open={open}
       onOpenChange={onOpenChange}
@@ -83,14 +85,14 @@ export default function JobEditModal({ open, editingId, onOpenChange, onSuccess 
       width={680}
       grid
     >
-      <ProFormText name="title" label="职位名称" rules={[{ required: true, message: '请输入' }]} colProps={{ span: 12 }} />
-      <ProFormText name="dept_name" label="部门" colProps={{ span: 12 }} />
-      <ProFormDigit name="headcount" label="招聘人数" min={1} colProps={{ span: 12 }} />
-      <ProFormText name="salary_range" label="薪资范围" placeholder="如 15k-25k" colProps={{ span: 12 }} />
-      <ProFormText name="education" label="学历要求" placeholder="如 本科" colProps={{ span: 12 }} />
-      <ProFormText name="experience" label="经验要求" placeholder="如 3-5年" colProps={{ span: 12 }} />
-      <ProFormTextArea name="description" label="职位描述" colProps={{ span: 24 }} />
-      <ProFormTextArea name="requirement" label="任职要求" colProps={{ span: 24 }} />
+      <ProFormText name="title" label={t('recruitment.jobTitle')} rules={[{ required: true, message: t('recruitment.inputRequired') }]} colProps={{ span: 12 }} />
+      <ProFormText name="dept_name" label={t('recruitment.dept')} colProps={{ span: 12 }} />
+      <ProFormDigit name="headcount" label={t('recruitment.headcountLabel')} min={1} colProps={{ span: 12 }} />
+      <ProFormText name="salary_range" label={t('recruitment.salaryRange')} placeholder={t('recruitment.salaryPlaceholder')} colProps={{ span: 12 }} />
+      <ProFormText name="education" label={t('recruitment.educationLabel')} placeholder={t('recruitment.educationPlaceholder')} colProps={{ span: 12 }} />
+      <ProFormText name="experience" label={t('recruitment.experienceLabel')} placeholder={t('recruitment.experiencePlaceholder')} colProps={{ span: 12 }} />
+      <ProFormTextArea name="description" label={t('recruitment.description')} colProps={{ span: 24 }} />
+      <ProFormTextArea name="requirement" label={t('recruitment.requirement')} colProps={{ span: 24 }} />
     </ModalForm>
   )
 }

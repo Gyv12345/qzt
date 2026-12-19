@@ -1,22 +1,25 @@
+import { dateTimeRender } from '../../../utils/datetime'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Tag } from 'antd'
 import { ProTable, type ActionType, type ProColumns } from '@ant-design/pro-components'
+import { useTranslation } from 'react-i18next'
 import { listEnabledWarehouses, listStockMovements } from '../../../services/psi'
 import type { PsiStockMovement, PsiWarehouse } from '../../../types/psi'
 import { pageIndexColumn } from '../../../components/IndexTag'
 
 // 与后端 psimodel.StockBizType 常量一一对应(内部文档 PSI 单据全链)
-const BIZ_TYPE_MAP: Record<string, { label: string; color: string }> = {
-  PURCHASE_IN: { label: '采购入库', color: 'green' },
-  SALES_OUT: { label: '销售出库', color: 'red' },
-  PURCHASE_RETURN_OUT: { label: '采购退货出库', color: 'orange' },
-  SALES_RETURN_IN: { label: '销售退货入库', color: 'blue' },
-  STOCK_IN: { label: '其他入库/盘盈', color: 'cyan' },
-  STOCK_OUT: { label: '其他出库/盘亏', color: 'purple' },
-  INIT: { label: '期初', color: 'default' },
+const BIZ_TYPE_MAP: Record<string, { labelKey: string; color: string }> = {
+  PURCHASE_IN: { labelKey: 'movement.bizType.PURCHASE_IN', color: 'green' },
+  SALES_OUT: { labelKey: 'movement.bizType.SALES_OUT', color: 'red' },
+  PURCHASE_RETURN_OUT: { labelKey: 'movement.bizType.PURCHASE_RETURN_OUT', color: 'orange' },
+  SALES_RETURN_IN: { labelKey: 'movement.bizType.SALES_RETURN_IN', color: 'blue' },
+  STOCK_IN: { labelKey: 'movement.bizType.STOCK_IN', color: 'cyan' },
+  STOCK_OUT: { labelKey: 'movement.bizType.STOCK_OUT', color: 'purple' },
+  INIT: { labelKey: 'movement.bizType.INIT', color: 'default' },
 }
 
 export default function MovementPage() {
+  const { t } = useTranslation('psi')
   const actionRef = useRef<ActionType>(null)
   const [warehouses, setWarehouses] = useState<PsiWarehouse[]>([])
 
@@ -33,27 +36,27 @@ export default function MovementPage() {
 
   const columns: ProColumns<PsiStockMovement>[] = [
     pageIndexColumn(actionRef),
-    { title: '单号', dataIndex: 'biz_order_no', width: 180, search: false },
+    { title: t('common.orderNo'), dataIndex: 'biz_order_no', width: 180, search: false },
     {
-      title: '业务类型',
+      title: t('common.bizType'),
       dataIndex: 'biz_type',
       width: 110,
       valueType: 'select',
       fieldProps: {
         allowClear: true,
-        placeholder: '选择业务类型',
+        placeholder: t('common.selectBizType'),
         options: Object.entries(BIZ_TYPE_MAP).map(([value, v]) => ({
-          label: v.label,
+          label: t(v.labelKey),
           value,
         })),
       },
       render: (_, record) => {
         const conf = BIZ_TYPE_MAP[record.biz_type]
-        return conf ? <Tag color={conf.color}>{conf.label}</Tag> : record.biz_type
+        return conf ? <Tag color={conf.color}>{t(conf.labelKey)}</Tag> : record.biz_type
       },
     },
     {
-      title: '商品',
+      title: t('common.product'),
       dataIndex: 'product_id',
       width: 160,
       search: false,
@@ -63,19 +66,19 @@ export default function MovementPage() {
           : `#${record.product_id}`,
     },
     {
-      title: '仓库',
+      title: t('common.warehouse'),
       dataIndex: 'warehouse_id',
       width: 140,
       valueType: 'select',
       fieldProps: {
         allowClear: true,
-        placeholder: '选择仓库',
+        placeholder: t('common.warehousePlaceholder'),
         options: warehouses.map((w) => ({ label: w.name, value: w.id })),
       },
       render: (_, record) => record.warehouse_name || warehouseMap.get(record.warehouse_id) || `#${record.warehouse_id}`,
     },
     {
-      title: '入库',
+      title: t('movement.col.in'),
       dataIndex: 'in_qty',
       width: 100,
       search: false,
@@ -87,7 +90,7 @@ export default function MovementPage() {
         ),
     },
     {
-      title: '出库',
+      title: t('movement.col.out'),
       dataIndex: 'out_qty',
       width: 100,
       search: false,
@@ -98,13 +101,13 @@ export default function MovementPage() {
           '-'
         ),
     },
-    { title: '结余', dataIndex: 'balance_after', width: 100, search: false },
-    { title: '单价', dataIndex: 'unit_cost', width: 100, search: false },
-    { title: '备注', dataIndex: 'remark', width: 160, search: false },
+    { title: t('movement.col.balance'), dataIndex: 'balance_after', width: 100, search: false },
+    { title: t('common.unitPrice'), dataIndex: 'unit_cost', width: 100, search: false },
+    { title: t('common.remark'), dataIndex: 'remark', width: 160, search: false },
     {
-      title: '时间',
+      title: t('movement.col.time'),
       dataIndex: 'created_at',
-      valueType: 'dateTime',
+      valueType: 'dateTime', render: dateTimeRender,
       width: 170,
       search: false,
     },
@@ -121,7 +124,7 @@ export default function MovementPage() {
         return { data: res.list, total: res.total, success: true }
       }}
       pagination={{ defaultPageSize: 10, showSizeChanger: true }}
-      headerTitle="库存收发明细"
+      headerTitle={t('movement.listTitle')}
     />
   )
 }

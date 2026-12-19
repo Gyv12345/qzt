@@ -192,7 +192,7 @@ func (s *RoleService) SetMenus(ctx context.Context, roleID uint, menuIDs []uint)
 		return fmt.Errorf("清除旧权限策略失败: %w", err)
 	}
 	if len(menuIDs) > 0 {
-		menus, err := repository.NewMenuRepo().GetByIDs(ctx, menuIDs)
+		menus, err := repository.NewMenuRepo().GetByIDsWithAPIs(ctx, menuIDs)
 		if err != nil {
 			app.Enforcer.LoadPolicy()
 			return err

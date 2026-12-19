@@ -1,0 +1,8 @@
+{
+  "okTitle": "WeCom linked successfully",
+  "okSubtitle": "Check the linking status on the desktop site",
+  "okAction": "Done",
+  "failTitle": "WeCom linking failed",
+  "failSubtitle": "Unknown error, please scan the QR code again",
+  "failAction": "Back to home"
+}

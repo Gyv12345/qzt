@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { App, Button, Drawer, Form, Popconfirm, Select, Space, Statistic, Table, Tag, type TableProps } from 'antd'
 import { PaperClipOutlined, PlusOutlined } from '@ant-design/icons'
 import { ModalForm, ProForm, ProFormDatePicker, ProFormDigit, ProFormTextArea } from '@ant-design/pro-components'
+import { useTranslation } from 'react-i18next'
 import dayjs, { type Dayjs } from 'dayjs'
 import AttachmentsPanel from '../../../components/AttachmentsPanel'
 import Auth from '../../../components/Auth'
@@ -53,6 +54,7 @@ const toDateStr = (v: Dayjs | string | undefined): string =>
 /** 合同详情抽屉的「回款管理」Tab:统计 + 回款计划/回款记录表格与增删改弹窗、回款附件 */
 export default function PaymentPanel({ contract, summary, records, loading, onRefresh }: PaymentPanelProps) {
   const { message } = App.useApp()
+  const { t } = useTranslation('crmDeal')
   const money = useMoney()
 
   // 回款计划新增/编辑
@@ -97,10 +99,10 @@ export default function PaymentPanel({ contract, summary, records, loading, onRe
     }
     if (editingPlan) {
       await updatePaymentPlan(editingPlan.id, payload)
-      message.success('回款计划已更新')
+      message.success(t('contract.payment.planUpdated'))
     } else {
       await createPaymentPlan(contract.id, payload)
-      message.success('回款计划已创建')
+      message.success(t('contract.payment.planCreated'))
     }
     await onRefresh()
     return true
@@ -108,7 +110,7 @@ export default function PaymentPanel({ contract, summary, records, loading, onRe
 
   const handlePlanDelete = async (record: CrmPaymentPlan) => {
     await deletePaymentPlan(record.id)
-    message.success('回款计划已删除')
+    message.success(t('contract.payment.planDeleted'))
     await onRefresh()
   }
 
@@ -143,10 +145,10 @@ export default function PaymentPanel({ contract, summary, records, loading, onRe
     }
     if (editingRecord) {
       await updatePaymentRecord(editingRecord.id, payload)
-      message.success('回款记录已更新')
+      message.success(t('contract.payment.recordUpdated'))
     } else {
       await createPaymentRecord(contract.id, payload)
-      message.success('回款记录已创建')
+      message.success(t('contract.payment.recordCreated'))
     }
     await onRefresh()
     return true
@@ -154,51 +156,51 @@ export default function PaymentPanel({ contract, summary, records, loading, onRe
 
   const handleRecordDelete = async (record: CrmPaymentRecord) => {
     await deletePaymentRecord(record.id)
-    message.success('回款记录已删除')
+    message.success(t('contract.payment.recordDeleted'))
     await onRefresh()
   }
 
   // ---------- 回款计划/记录表格 ----------
 
   const planColumns: TableProps<CrmPaymentPlan>['columns'] = [
-    { title: '计划日期', dataIndex: 'plan_date', render: (v: string | null) => v ?? '-' },
-    { title: '计划金额', dataIndex: 'plan_amount', align: 'right', render: (v: string) => money(v) },
+    { title: t('contract.payment.planDate'), dataIndex: 'plan_date', render: (v: string | null) => v ?? '-' },
+    { title: t('contract.payment.planAmount'), dataIndex: 'plan_amount', align: 'right', render: (v: string) => money(v) },
     {
-      title: '已回款',
+      title: t('common.receivedAmount'),
       dataIndex: 'received_amount',
       align: 'right',
       render: (v: string) => money(v),
     },
     {
-      title: '状态',
+      title: t('common.status'),
       dataIndex: 'status',
       render: (v: number) => {
         const s = PLAN_STATUS[v] ?? { text: String(v), color: 'default' }
-        return <Tag color={s.color}>{s.text}</Tag>
+        return <Tag color={s.color}>{t(s.text)}</Tag>
       },
     },
-    { title: '备注', dataIndex: 'remark', render: (v: string) => v || '-' },
+    { title: t('common.remark'), dataIndex: 'remark', render: (v: string) => v || '-' },
     {
-      title: '操作',
+      title: t('common.actions'),
       key: 'action',
       width: 130,
       render: (_, r) => (
         <Space>
           <Auth perm="crm:payment:edit">
             <Button type="link" size="small" onClick={() => openPlanEdit(r)}>
-              编辑
+              {t('common.edit')}
             </Button>
           </Auth>
           <Auth perm="crm:payment:delete">
             <Popconfirm
-              title="确认删除该回款计划?"
-              okText="删除"
+              title={t('contract.payment.planDeleteConfirm')}
+              okText={t('common.delete')}
               okButtonProps={{ danger: true }}
-              cancelText="取消"
+              cancelText={t('common.cancel')}
               onConfirm={() => handlePlanDelete(r)}
             >
               <Button type="link" size="small" danger>
-                删除
+                {t('common.delete')}
               </Button>
             </Popconfirm>
           </Auth>
@@ -208,16 +210,16 @@ export default function PaymentPanel({ contract, summary, records, loading, onRe
   ]
 
   const recordColumns: TableProps<CrmPaymentRecord>['columns'] = [
-    { title: '回款日期', dataIndex: 'received_date', render: (v: string | null) => v ?? '-' },
-    { title: '回款金额', dataIndex: 'amount', align: 'right', render: (v: string) => money(v) },
+    { title: t('contract.payment.recordDate'), dataIndex: 'received_date', render: (v: string | null) => v ?? '-' },
+    { title: t('contract.payment.recordAmount'), dataIndex: 'amount', align: 'right', render: (v: string) => money(v) },
     {
-      title: '回款方式',
+      title: t('contract.payment.method'),
       dataIndex: 'method',
       render: (v: string) => <DictTag code="PAYMENT_METHOD" value={v} />,
     },
-    { title: '备注', dataIndex: 'remark', render: (v: string) => v || '-' },
+    { title: t('common.remark'), dataIndex: 'remark', render: (v: string) => v || '-' },
     {
-      title: '操作',
+      title: t('common.actions'),
       key: 'action',
       width: 180,
       render: (_, r) => (
@@ -228,23 +230,23 @@ export default function PaymentPanel({ contract, summary, records, loading, onRe
             icon={<PaperClipOutlined />}
             onClick={() => setPaymentAttachTarget(r)}
           >
-            附件
+            {t('common.attachments')}
           </Button>
           <Auth perm="crm:payment:edit">
             <Button type="link" size="small" onClick={() => openRecordEdit(r)}>
-              编辑
+              {t('common.edit')}
             </Button>
           </Auth>
           <Auth perm="crm:payment:delete">
             <Popconfirm
-              title="确认删除该回款记录?"
-              okText="删除"
+              title={t('contract.payment.recordDeleteConfirm')}
+              okText={t('common.delete')}
               okButtonProps={{ danger: true }}
-              cancelText="取消"
+              cancelText={t('common.cancel')}
               onConfirm={() => handleRecordDelete(r)}
             >
               <Button type="link" size="small" danger>
-                删除
+                {t('common.delete')}
               </Button>
             </Popconfirm>
           </Auth>
@@ -261,13 +263,13 @@ export default function PaymentPanel({ contract, summary, records, loading, onRe
     <>
       <Space direction="vertical" size={16} style={{ width: '100%' }}>
         <Space size={48}>
-          <Statistic title="合同金额" value={money(summary?.total_amount)} />
+          <Statistic title={t('common.contractAmount')} value={money(summary?.total_amount)} />
           <Statistic
-            title="已回款"
+            title={t('common.receivedAmount')}
             value={money(summary?.received_amount)}
             valueStyle={{ color: '#52c41a' }}
           />
-          <Statistic title="未回款" value={money(unreceived)} />
+          <Statistic title={t('contract.payment.unreceived')} value={money(unreceived)} />
         </Space>
         <Table<CrmPaymentPlan>
           rowKey="id"
@@ -284,7 +286,7 @@ export default function PaymentPanel({ contract, summary, records, loading, onRe
                 alignItems: 'center',
               }}
             >
-              <span>回款计划</span>
+              <span>{t('contract.payment.planTitle')}</span>
               <Auth perm="crm:payment:add">
                 <Button
                   type="primary"
@@ -292,7 +294,7 @@ export default function PaymentPanel({ contract, summary, records, loading, onRe
                   icon={<PlusOutlined />}
                   onClick={openPlanCreate}
                 >
-                  新增回款计划
+                  {t('contract.payment.addPlan')}
                 </Button>
               </Auth>
             </div>
@@ -313,7 +315,7 @@ export default function PaymentPanel({ contract, summary, records, loading, onRe
                 alignItems: 'center',
               }}
             >
-              <span>回款记录</span>
+              <span>{t('contract.payment.recordTitle')}</span>
               <Auth perm="crm:payment:add">
                 <Button
                   type="primary"
@@ -321,7 +323,7 @@ export default function PaymentPanel({ contract, summary, records, loading, onRe
                   icon={<PlusOutlined />}
                   onClick={openRecordCreate}
                 >
-                  新增回款记录
+                  {t('contract.payment.addRecord')}
                 </Button>
               </Auth>
             </div>
@@ -333,8 +335,11 @@ export default function PaymentPanel({ contract, summary, records, loading, onRe
       <Drawer
         title={
           paymentAttachTarget
-            ? `回款附件:${money(paymentAttachTarget.amount)}(${paymentAttachTarget.received_date ?? '-'})`
-            : '回款附件'
+            ? t('contract.payment.attachTitle', {
+                amount: money(paymentAttachTarget.amount),
+                date: paymentAttachTarget.received_date ?? '-',
+              })
+            : t('contract.payment.attachTitlePlain')
         }
         width={560}
         open={!!paymentAttachTarget}
@@ -353,7 +358,7 @@ export default function PaymentPanel({ contract, summary, records, loading, onRe
 
       {/* 新增/编辑回款计划 */}
       <ModalForm<PlanFormValues>
-        title={editingPlan ? '编辑回款计划' : '新增回款计划'}
+        title={editingPlan ? t('contract.payment.editPlan') : t('contract.payment.addPlan')}
         form={planForm}
         open={planModalOpen}
         onOpenChange={setPlanModalOpen}
@@ -364,26 +369,26 @@ export default function PaymentPanel({ contract, summary, records, loading, onRe
       >
         <ProFormDatePicker
           name="plan_date"
-          label="计划日期"
-          rules={[{ required: true, message: '请选择计划日期' }]}
-          fieldProps={{ style: { width: '100%' }, placeholder: '选择日期' }}
+          label={t('contract.payment.planDate')}
+          rules={[{ required: true, message: t('contract.payment.planDateRequired') }]}
+          fieldProps={{ style: { width: '100%' }, placeholder: t('contract.payment.selectDate') }}
           colProps={{ span: 12 }}
         />
         <ProFormDigit
           name="plan_amount"
-          label="计划金额"
-          rules={[{ required: true, message: '请输入计划金额' }]}
+          label={t('contract.payment.planAmount')}
+          rules={[{ required: true, message: t('contract.payment.planAmountRequired') }]}
           min={0}
           fieldProps={{ precision: 2 }}
-          placeholder="计划金额"
+          placeholder={t('contract.payment.planAmount')}
           colProps={{ span: 12 }}
         />
-        <ProFormTextArea name="remark" label="备注" placeholder="备注" colProps={{ span: 24 }} />
+        <ProFormTextArea name="remark" label={t('common.remark')} placeholder={t('common.remark')} colProps={{ span: 24 }} />
       </ModalForm>
 
       {/* 新增/编辑回款记录 */}
       <ModalForm<RecordFormValues>
-        title={editingRecord ? '编辑回款记录' : '新增回款记录'}
+        title={editingRecord ? t('contract.payment.editRecord') : t('contract.payment.addRecord')}
         form={recordForm}
         open={recordModalOpen}
         onOpenChange={setRecordModalOpen}
@@ -394,34 +399,34 @@ export default function PaymentPanel({ contract, summary, records, loading, onRe
       >
         <ProFormDatePicker
           name="received_date"
-          label="回款日期"
-          rules={[{ required: true, message: '请选择回款日期' }]}
-          fieldProps={{ style: { width: '100%' }, placeholder: '选择日期' }}
+          label={t('contract.payment.recordDate')}
+          rules={[{ required: true, message: t('contract.payment.recordDateRequired') }]}
+          fieldProps={{ style: { width: '100%' }, placeholder: t('contract.payment.selectDate') }}
           colProps={{ span: 12 }}
         />
         <ProFormDigit
           name="amount"
-          label="回款金额"
-          rules={[{ required: true, message: '请输入回款金额' }]}
+          label={t('contract.payment.recordAmount')}
+          rules={[{ required: true, message: t('contract.payment.recordAmountRequired') }]}
           min={0}
           fieldProps={{ precision: 2 }}
-          placeholder="回款金额"
+          placeholder={t('contract.payment.recordAmount')}
           colProps={{ span: 12 }}
         />
-        <ProForm.Item name="method" label="回款方式" colProps={{ span: 12 }}>
-          <DictSelect code="PAYMENT_METHOD" placeholder="选择回款方式" />
+        <ProForm.Item name="method" label={t('contract.payment.method')} colProps={{ span: 12 }}>
+          <DictSelect code="PAYMENT_METHOD" placeholder={t('contract.payment.selectMethod')} />
         </ProForm.Item>
-        <ProForm.Item name="plan_id" label="关联回款计划" colProps={{ span: 12 }}>
+        <ProForm.Item name="plan_id" label={t('contract.payment.relatedPlan')} colProps={{ span: 12 }}>
           <Select
             allowClear
-            placeholder="选择回款计划(可选)"
+            placeholder={t('contract.payment.selectPlan')}
             options={plans.map((p) => ({
               label: `${p.plan_date ?? '-'} ${money(p.plan_amount)}`,
               value: p.id,
             }))}
           />
         </ProForm.Item>
-        <ProFormTextArea name="remark" label="备注" placeholder="备注" colProps={{ span: 24 }} />
+        <ProFormTextArea name="remark" label={t('common.remark')} placeholder={t('common.remark')} colProps={{ span: 24 }} />
       </ModalForm>
     </>
   )

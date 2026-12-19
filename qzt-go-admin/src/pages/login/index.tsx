@@ -4,6 +4,7 @@ import { App, Button, Checkbox, Form, Input, Spin } from 'antd'
 import { DingtalkOutlined, WechatOutlined } from '@ant-design/icons'
 import { QRCodeSVG } from 'qrcode.react'
 import { useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import {
   enable2FA,
   fetchPublicConfigs,
@@ -40,9 +41,15 @@ type ScanStatus = 'loading' | 'waiting' | 'expired'
 const REMEMBER_KEY = 'qzt-go-admin:remember-username'
 
 /** 品牌区底部能力关键词(与原型一致) */
-const KEYWORDS = ['CRM', 'OA 协同', '进销存', '人事 HR', '财务管理']
+const KEYWORDS: [string, string][] = [
+  ['kw.crm', 'CRM'],
+  ['kw.oa', 'OA 协同'],
+  ['kw.psi', '进销存'],
+  ['kw.hrm', '人事 HR'],
+  ['kw.finance', '财务管理'],
+]
 
-/** 钉钉/飞书扫码登录入口:后端 302 到对应平台扫码页,扫码回调后回到 /#/oauth/callback */
+/** 钉钉/{t('feishuScan')}入口:后端 302 到对应平台扫码页,扫码回调后回到 /#/oauth/callback */
 const DINGTALK_QR_URL = '/prod-api/enterprise/oauth/dingtalk/qr'
 const FEISHU_QR_URL = '/prod-api/enterprise/oauth/feishu/qr'
 
@@ -75,11 +82,12 @@ class ChunkErrorBoundary extends Component<{ children: ReactNode }, { failed: bo
 }
 
 export default function Login() {
+  const { t } = useTranslation('login')
   const { message } = App.useApp()
   const navigate = useNavigate()
   const [loading, setLoading] = useState(false)
   const [errText, setErrText] = useState('')
-  const [siteName, setSiteName] = useState('企业级业务管理平台')
+  const [siteName, setSiteName] = useState<string | null>(null)
   const [logoUrl, setLogoUrl] = useState('')
   const [icp, setIcp] = useState('')
   const [beian, setBeian] = useState('')
@@ -92,7 +100,7 @@ export default function Login() {
   const [twofaCode, setTwofaCode] = useState('')
   const [twofaLoading, setTwofaLoading] = useState(false)
   const [trustDevice, setTrustDevice] = useState(true)
-  // 强制双重验证:全局开关开启且用户未绑定 → 登录后必须完成绑定才能使用系统
+  // 强制双重验证:全局开关开启且用户未绑定 → 登录后必须{t('bindDone')}才能使用系统
   const [requireSetup, setRequireSetup] = useState<{ username: string } | null>(null)
   const [setup, setSetup] = useState<{ secret: string; otpauth_url: string } | null>(null)
   const [setupCode, setSetupCode] = useState('')
@@ -161,7 +169,7 @@ export default function Login() {
         return
       }
       if (res.require_2fa_setup) {
-        // 强制双重验证:已登录(受限会话),就地完成绑定
+        // 强制双重验证:已登录(受限会话),就地{t('bindDone')}
         setRequireSetup({ username: values.username.trim() })
         setErrText('')
         startSetup()
@@ -170,7 +178,7 @@ export default function Login() {
       await fetchUserInfo()
       navigate('/', { replace: true })
     } catch (e) {
-      setErrText(e instanceof Error ? e.message : '登录失败')
+      setErrText(e instanceof Error ? e.message : t('loginFailed'))
       // 验证码一次性消费:失败后换新图
       if (captchaEnabled) refreshCaptcha()
     } finally {
@@ -183,7 +191,7 @@ export default function Login() {
     setSetupLoading(true)
     setup2FA()
       .then(setSetup)
-      .catch((e) => setErrText(e instanceof Error ? e.message : '生成绑定密钥失败'))
+      .catch((e) => setErrText(e instanceof Error ? e.message : t('setupKeyFailed')))
       .finally(() => setSetupLoading(false))
   }
 
@@ -191,19 +199,19 @@ export default function Login() {
   const onEnable = async () => {
     if (!setup) return
     if (!/^\d{6}$/.test(setupCode.trim())) {
-      setErrText('请输入 6 位动态码')
+      setErrText(t('totpRequired'))
       return
     }
     setSetupLoading(true)
     try {
       await enable2FA(setup.secret, setupCode.trim())
-      message.success('双重验证已开启,请重新登录')
+      message.success(t('totpSuccess'))
       await logout()
       setRequireSetup(null)
       setSetup(null)
       setSetupCode('')
     } catch (e) {
-      setErrText(e instanceof Error ? e.message : '绑定失败')
+      setErrText(e instanceof Error ? e.message : t('bindFailed'))
       setSetup(null)
     } finally {
       setSetupLoading(false)
@@ -214,7 +222,7 @@ export default function Login() {
   const onTwofaSubmit = async () => {
     if (!twofa) return
     if (!/^\d{6}$/.test(twofaCode.trim())) {
-      setErrText('请输入 6 位动态码')
+      setErrText(t('totpRequired'))
       return
     }
     setErrText('')
@@ -224,7 +232,7 @@ export default function Login() {
       await fetchUserInfo()
       navigate('/', { replace: true })
     } catch (e) {
-      setErrText(e instanceof Error ? e.message : '二次验证失败')
+      setErrText(e instanceof Error ? e.message : t('totpFailed'))
       setTwofa(null) // 票据一次性消费,验码失败需重新走账密
       setTwofaCode('')
     } finally {
@@ -253,7 +261,7 @@ export default function Login() {
           } as LoginResult)
           await fetchUserInfo()
           setScanOpen(false)
-          message.success('登录成功')
+          message.success(t('loginSuccess'))
           navigate('/', { replace: true })
         } else if (res.status === 'expired') {
           stopPolling()
@@ -261,7 +269,7 @@ export default function Login() {
         } else if (res.status === 'error') {
           stopPolling()
           setScanOpen(false)
-          message.error(res.message || '登录失败')
+          message.error(res.message || t('loginFailed'))
         }
       } catch {
         // 单次轮询失败忽略,继续等待
@@ -280,7 +288,7 @@ export default function Login() {
       setScanStatus('waiting')
       startPolling(state)
     } catch (e) {
-      message.error(e instanceof Error ? e.message : '获取二维码失败')
+      message.error(e instanceof Error ? e.message : t('qrFailed'))
       setScanOpen(false)
     }
   }
@@ -329,27 +337,27 @@ export default function Login() {
 
         <div className="login-hero-logo">
           {logoUrl ? (
-            <img src={logoUrl} alt={siteName} className="login-hero-mark" />
+            <img src={logoUrl} alt={siteName ?? ''} className="login-hero-mark" />
           ) : (
-            <span className="login-hero-mark">企</span>
+            <span className="login-hero-mark">{t('brandMark')}</span>
           )}
-          <span className="login-hero-name">{siteName}</span>
+          <span className="login-hero-name">{siteName ?? t('brandName')}</span>
         </div>
 
         <div className="login-hero-content">
           <h1>
             {/* React Bits BlurText: 中文按字符 stagger 入场(两行错落) */}
             <BlurText
-              text="把 CRM、OA、进销存、人事、财务"
+              text={t('hero.line1')}
               animateBy="characters"
               delay={30}
               className="login-hero-line"
             />
-            <BlurText text="装进同一个后台" animateBy="characters" delay={45} className="login-hero-line" />
+            <BlurText text={t('hero.line2')} animateBy="characters" delay={45} className="login-hero-line" />
           </h1>
           <p className="login-hero-slogan">
             <ShinyText
-              text="一站式企业业务管理平台 · 专业、可信、高效"
+              text={t('hero.slogan')}
               speed={3}
               delay={2}
               color="rgba(255,255,255,0.85)"
@@ -359,8 +367,8 @@ export default function Login() {
         </div>
 
         <div className="login-hero-kw">
-          {KEYWORDS.map((k) => (
-            <span key={k}>{k}</span>
+          {KEYWORDS.map(([key, fallback]) => (
+            <span key={key}>{t(key, { defaultValue: fallback })}</span>
           ))}
         </div>
       </aside>
@@ -371,13 +379,13 @@ export default function Login() {
           <div className="login-form-title">
             {/* React Bits GradientText: 标题流动渐变(品牌蓝, as="span" 适配行内标题) */}
             <GradientText as="span" colors={['#2f54eb', '#1677ff', '#8ec0e6']} animationSpeed={6}>
-              欢迎登录
+              {t('welcome')}
             </GradientText>
           </div>
-          <div className="login-form-sub">请使用企业账号登录工作台</div>
+          <div className="login-form-sub">{t('subtitle')}</div>
 
           {requireSetup ? (
-            // 强制双重验证:系统开启后未绑定用户就地完成绑定(受限会话,绑定前无法使用系统)
+            // 强制双重验证:系统开启后未绑定用户就地{t('bindDone')}(受限会话,绑定前无法使用系统)
             <>
               <div className={errText ? 'login-err show' : 'login-err'} role="alert">
                 {errText}
@@ -404,7 +412,7 @@ export default function Login() {
                     style={{ maxWidth: 260, marginBottom: 12, fontFamily: 'monospace' }}
                   />
                   <Input
-                    placeholder="输入验证器中的 6 位动态码"
+                    placeholder={t('totpPlaceholder')}
                     maxLength={6}
                     value={setupCode}
                     onChange={(e) => setSetupCode(e.target.value.replace(/\D/g, ''))}
@@ -412,7 +420,7 @@ export default function Login() {
                     style={{ marginBottom: 12, textAlign: 'center', letterSpacing: 6 }}
                   />
                   <Button type="primary" block size="large" style={{ height: 42 }} loading={setupLoading} onClick={onEnable}>
-                    完成绑定
+                    {t('bindDone')}
                   </Button>
                 </div>
               )}
@@ -433,7 +441,7 @@ export default function Login() {
               </div>
               <Input
                 size="large"
-                placeholder="6 位动态码"
+                placeholder={t('totpCode')}
                 maxLength={6}
                 value={twofaCode}
                 onChange={(e) => setTwofaCode(e.target.value.replace(/\D/g, ''))}
@@ -446,10 +454,10 @@ export default function Login() {
                 onChange={(e) => setTrustDevice(e.target.checked)}
                 style={{ marginBottom: 12 }}
               >
-                这台设备 30 天内不再验证
+                {t('trustDevice')}
               </Checkbox>
               <Button type="primary" block size="large" style={{ height: 42 }} loading={twofaLoading} onClick={onTwofaSubmit}>
-                验证并登录
+                {t('verifyLogin')}
               </Button>
               <Button
                 type="text"
@@ -461,7 +469,7 @@ export default function Login() {
                   setErrText('')
                 }}
               >
-                返回账号登录
+                {t('backToLogin')}
               </Button>
             </>
           ) : !scanOpen ? (
@@ -474,49 +482,49 @@ export default function Login() {
                 initialValues={{ username: rememberedUsername, password: '', remember: true }}
                 onFinish={onFinish}
               >
-                <Form.Item name="username" rules={[{ required: true, message: '请输入账号' }]} style={{ marginBottom: 16 }}>
-                  <Input placeholder="账号" autoComplete="username" />
+                <Form.Item name="username" rules={[{ required: true, message: t('requiredAccount') }]} style={{ marginBottom: 16 }}>
+                  <Input placeholder={t('account')} autoComplete="username" />
                 </Form.Item>
-                <Form.Item name="password" rules={[{ required: true, message: '请输入密码' }]} style={{ marginBottom: captchaEnabled ? 12 : 4 }}>
-                  <Input.Password placeholder="密码" autoComplete="current-password" />
+                <Form.Item name="password" rules={[{ required: true, message: t('requiredPassword') }]} style={{ marginBottom: captchaEnabled ? 12 : 4 }}>
+                  <Input.Password placeholder={t('password')} autoComplete="current-password" />
                 </Form.Item>
                 {captchaEnabled && (
-                  <Form.Item name="captcha_code" rules={[{ required: true, message: '请输入验证码' }]} style={{ marginBottom: 4 }}>
+                  <Form.Item name="captcha_code" rules={[{ required: true, message: t('requiredCaptcha') }]} style={{ marginBottom: 4 }}>
                     <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                      <Input placeholder="验证码" maxLength={4} autoComplete="off" style={{ flex: 1 }} />
+                      <Input placeholder={t('captcha')} maxLength={4} autoComplete="off" style={{ flex: 1 }} />
                       {captcha ? (
                         <img
                           src={captcha.image}
                           alt="验证码"
-                          title="点击刷新"
+                          title={t('captchaRefresh')}
                           style={{ height: 38, borderRadius: 6, cursor: 'pointer', border: '1px solid var(--ant-color-border)' }}
                           onClick={refreshCaptcha}
                         />
                       ) : (
-                        <span style={{ fontSize: 12, color: 'var(--ant-color-text-tertiary)' }}>加载中…</span>
+                        <span style={{ fontSize: 12, color: 'var(--ant-color-text-tertiary)' }}>{t('loading')}</span>
                       )}
                     </div>
                   </Form.Item>
                 )}
                 <div className="login-aux">
                   <Form.Item name="remember" valuePropName="checked" noStyle>
-                    <Checkbox>记住登录</Checkbox>
+                    <Checkbox>{t('remember')}</Checkbox>
                   </Form.Item>
                   <Button
                     type="link"
                     size="small"
                     style={{ padding: 0, height: 'auto' }}
-                    onClick={() => message.info('请联系企业管理员重置密码')}
+                    onClick={() => message.info(t('forgotTip'))}
                   >
-                    忘记密码？
+                    {t('forgot')}
                   </Button>
                 </div>
                 <Button type="primary" htmlType="submit" block size="large" style={{ height: 42 }} loading={loading}>
-                  登 录
+                  {t('login')}
                 </Button>
               </Form>
 
-              {(wecomEnabled || dingtalkEnabled || feishuEnabled) && <div className="login-div">或</div>}
+              {(wecomEnabled || dingtalkEnabled || feishuEnabled) && <div className="login-div">{t('or')}</div>}
               {wecomEnabled && (
                 <Button
                   block
@@ -525,35 +533,35 @@ export default function Login() {
                   onClick={openWecomScan}
                 >
                   <WechatOutlined style={{ color: '#07c160', fontSize: 18 }} />
-                  企业微信扫码登录
+                  {t('wecomScan')}
                 </Button>
               )}
               {dingtalkEnabled && (
                 <Button
                   block
                   size="large"
-                  title="跳转钉钉扫码页登录;平台未配置时后端会返回明确错误提示"
+                  title={t('dingtalkTip')}
                   style={{ height: 42, fontSize: 14, marginBottom: feishuEnabled ? 8 : 0 }}
                   onClick={() => {
                     window.location.href = DINGTALK_QR_URL
                   }}
                 >
                   <DingtalkOutlined style={{ color: '#0089ff', fontSize: 18 }} />
-                  钉钉扫码登录
+                  {t('dingtalkScan')}
                 </Button>
               )}
               {feishuEnabled && (
                 <Button
                   block
                   size="large"
-                  title="跳转飞书扫码页登录;平台未配置时后端会返回明确错误提示"
+                  title={t('feishuTip')}
                   style={{ height: 42, fontSize: 14 }}
                   onClick={() => {
                     window.location.href = FEISHU_QR_URL
                   }}
                 >
                   <FeishuIcon style={{ color: '#3370ff', fontSize: 18 }} />
-                  飞书扫码登录
+                  {t('feishuScan')}
                 </Button>
               )}
             </>
@@ -562,25 +570,25 @@ export default function Login() {
               {scanStatus === 'loading' && (
                 <div style={{ padding: '32px 0' }}>
                   <Spin />
-                  <p className="login-qr-tip">正在生成二维码...</p>
+                  <p className="login-qr-tip">{t('qrGenerating')}</p>
                 </div>
               )}
               {scanStatus === 'waiting' && qrUrl && (
                 <>
                   <QRCodeSVG value={qrUrl} size={200} style={{ marginTop: 8 }} />
-                  <p className="login-qr-tip">请使用企业微信「扫一扫」</p>
+                  <p className="login-qr-tip">{t('qrWecom')}</p>
                 </>
               )}
               {scanStatus === 'expired' && (
                 <>
-                  <p style={{ color: 'var(--ant-color-text-tertiary)', margin: '24px 0' }}>二维码已过期</p>
+                  <p style={{ color: 'var(--ant-color-text-tertiary)', margin: '24px 0' }}>{t('qrExpired')}</p>
                   <Button type="primary" onClick={openWecomScan}>
                     刷新二维码
                   </Button>
                 </>
               )}
               <Button type="text" style={{ marginTop: 8 }} onClick={closeScan}>
-                返回账号登录
+                {t('backToLogin')}
               </Button>
             </div>
           )}

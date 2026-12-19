@@ -7,7 +7,9 @@ import {
   ProFormSelect,
 } from '@ant-design/pro-components'
 import dayjs from 'dayjs'
+import { useTranslation } from 'react-i18next'
 import Auth from '../../../components/Auth'
+import { formatDateOnly } from '../../../utils/datetime'
 import {
   batchSchedule,
   deleteSchedule,
@@ -21,11 +23,10 @@ import type {
 } from '../../../types/hrm'
 
 const STATUS_COLOR: Record<string, string> = { MANUAL: 'blue', GROUP: 'purple' }
-/** 来源枚举 → 中文(后端存 MANUAL/GROUP 原始值) */
-const SOURCE_LABEL: Record<string, string> = { MANUAL: '手动排班', GROUP: '考勤组' }
 
 /** 排班月视图 Tab:员工月历排班(批量 upsert) */
 export default function SchedulePanel() {
+  const { t } = useTranslation('hrm')
   const { message } = App.useApp()
   const [month, setMonth] = useState<dayjs.Dayjs>(dayjs())
   const [rows, setRows] = useState<HrmScheduleMonthRow[]>([])
@@ -50,24 +51,27 @@ export default function SchedulePanel() {
     )
   }, [month])
 
+  // 来源枚举 → 文案(后端存 MANUAL/GROUP 原始值),随语言变化组件内构造
+  const SOURCE_LABEL: Record<string, string> = { MANUAL: t('schedule.srcManual'), GROUP: t('schedule.srcGroup') }
+
   const columns = [
-    { title: '日期', dataIndex: 'schedule_date', width: 130, render: (v: string) => (v || '').slice(0, 10) },
-    { title: '员工', dataIndex: 'employee_name', width: 120, render: (v: string) => v || '-' },
-    { title: '班次', dataIndex: 'shift_name', width: 140, render: (v: string) => v || `#${1}` },
+    { title: t('schedule.date'), dataIndex: 'schedule_date', width: 130, render: (v: string) => formatDateOnly(v) },
+    { title: t('schedule.employee'), dataIndex: 'employee_name', width: 120, render: (v: string) => v || '-' },
+    { title: t('schedule.shift'), dataIndex: 'shift_name', width: 140, render: (v: string) => v || `#${1}` },
     {
-      title: '时间',
+      title: t('schedule.time'),
       key: 'time',
       width: 150,
       render: (_: unknown, r: HrmScheduleMonthRow) => `${r.start_time}~${r.end_time}`,
     },
     {
-      title: '来源',
+      title: t('schedule.source'),
       dataIndex: 'source',
       width: 90,
       render: (v: string) => <Tag color={STATUS_COLOR[v] || 'default'}>{SOURCE_LABEL[v] || v}</Tag>,
     },
     {
-      title: '操作',
+      title: t('schedule.actions'),
       key: 'op',
       render: (_: unknown, r: HrmScheduleMonthRow) => (
         <Auth perm="hrm:schedule:delete">
@@ -77,12 +81,12 @@ export default function SchedulePanel() {
             danger
             onClick={() => {
               deleteSchedule(r.id).then(() => {
-                message.success('已删除')
+                message.success(t('schedule.deleted'))
                 load(month.format('YYYY-MM'))
               })
             }}
           >
-            删除
+            {t('schedule.delete')}
           </Button>
         </Auth>
       ),
@@ -91,13 +95,13 @@ export default function SchedulePanel() {
 
   return (
     <Card
-      title="排班月视图"
+      title={t('schedule.monthView')}
       extra={
         <Space>
           <DatePicker picker="month" value={month} onChange={(v) => v && setMonth(v)} />
           <Auth perm="hrm:schedule:add">
             <Button type="primary" onClick={() => setModalOpen(true)}>
-              批量排班
+              {t('schedule.batchSchedule')}
             </Button>
           </Auth>
         </Space>
@@ -139,6 +143,7 @@ function BatchScheduleModal({
   onClose: () => void
   onDone: () => void
 }) {
+  const { t } = useTranslation('hrm')
   const { message } = App.useApp()
   const handleSubmit = async (values: {
     employee_id: number
@@ -151,7 +156,7 @@ function BatchScheduleModal({
         shift_id: it.shift_id,
       })),
     })
-    message.success('排班已保存')
+    message.success(t('schedule.saved'))
     onDone()
     return true
   }
@@ -161,7 +166,7 @@ function BatchScheduleModal({
       employee_id: number
       items: { date: string; shift_id: number }[]
     }>
-      title="批量排班(同员工同日期覆盖)"
+      title={t('schedule.batchTitle')}
       open={open}
       onOpenChange={(v) => (!v ? onClose() : undefined)}
       onFinish={handleSubmit}
@@ -170,28 +175,28 @@ function BatchScheduleModal({
     >
       <ProFormSelect
         name="employee_id"
-        label="员工"
-        rules={[{ required: true, message: '请选择员工' }]}
+        label={t('schedule.employee')}
+        rules={[{ required: true, message: t('schedule.employeeRequired') }]}
         options={emps}
         showSearch
         fieldProps={{ optionFilterProp: 'label' }}
       />
         <ProFormList
           name="items"
-          label="排班明细(日期+班次)"
+          label={t('schedule.batchItems')}
           min={1}
           creatorRecord={{ date: dayjs(), shift_id: shifts[0]?.id }}
-          creatorButtonProps={{ creatorButtonText: '添加排班日' }}
+          creatorButtonProps={{ creatorButtonText: t('schedule.addScheduleDay') }}
         >
           <ProFormDatePicker
             name="date"
-            label="日期"
-            rules={[{ required: true, message: '请选择日期' }]}
+            label={t('schedule.date')}
+            rules={[{ required: true, message: t('schedule.dateRequired') }]}
           />
           <ProFormSelect
             name="shift_id"
-            label="班次"
-            rules={[{ required: true, message: '请选择班次' }]}
+            label={t('schedule.shift')}
+            rules={[{ required: true, message: t('schedule.shiftRequired') }]}
             options={shifts.map((s) => ({ label: `${s.name} ${s.start_time}~${s.end_time}`, value: s.id }))}
           />
         </ProFormList>

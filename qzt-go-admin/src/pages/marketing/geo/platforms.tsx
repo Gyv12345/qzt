@@ -72,7 +72,6 @@ function PlatformsTab() {
   }
 
   const columns: ProColumns<GeoPlatform>[] = [
-    { title: 'ID', dataIndex: 'id', width: 60 },
     { title: '平台', dataIndex: 'name', width: 130 },
     { title: 'API 地址', dataIndex: 'base_url', ellipsis: true },
     { title: '模型', dataIndex: 'model', width: 150 },

@@ -7,7 +7,7 @@ interface EntPageResult<T> {
   total: number
 }
 
-export interface MessageQuery extends PageParams {}
+export type MessageQuery = PageParams
 
 /** 收件箱 */
 export const listInbox = (params: MessageQuery) =>

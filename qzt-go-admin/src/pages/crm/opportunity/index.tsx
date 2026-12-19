@@ -1,3 +1,4 @@
+import { dateTimeRender } from '../../../utils/datetime'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   App,
@@ -13,6 +14,7 @@ import {
 } from 'antd'
 import { AppstoreOutlined, PlusOutlined, UnorderedListOutlined } from '@ant-design/icons'
 import { ProTable, type ActionType, type ProColumns } from '@ant-design/pro-components'
+import { useTranslation } from 'react-i18next'
 import Auth from '../../../components/Auth'
 import CustomerSelect from '../../../components/CustomerSelect'
 import { DictTag } from '../../../components/DictSelect'
@@ -43,6 +45,7 @@ import { useMoney } from '../../../utils/format'
 
 export default function OpportunityPage() {
   const { message } = App.useApp()
+  const { t } = useTranslation('crmDeal')
   const money = useMoney()
   const nickname = useUserStore((s) => s.nickname)
   const actionRef = useRef<ActionType>(null)
@@ -128,7 +131,7 @@ export default function OpportunityPage() {
 
   const handleDelete = async (record: CrmOpportunity) => {
     await deleteOpportunity(record.id)
-    message.success('商机已删除')
+    message.success(t('opp.list.deleted'))
     actionRef.current?.reload()
   }
 
@@ -168,22 +171,22 @@ export default function OpportunityPage() {
 
   const columns: ProColumns<CrmOpportunity>[] = [
     pageIndexColumn(actionRef),
-    { title: '关键词', dataIndex: 'keyword', hideInTable: true },
+    { title: t('opp.list.keyword'), dataIndex: 'keyword', hideInTable: true },
     {
-      title: '客户',
+      title: t('common.customer'),
       dataIndex: 'customer_id',
       hideInTable: true,
       renderFormItem: () => <CustomerSelect />,
     },
     {
-      title: '阶段',
+      title: t('common.stage'),
       dataIndex: 'stage',
       hideInTable: true,
-      renderFormItem: () => <Select allowClear placeholder="选择阶段" options={stageOptions} />,
+      renderFormItem: () => <Select allowClear placeholder={t('common.selectStage')} options={stageOptions} />,
     },
-    { title: '商机编号', dataIndex: 'opportunity_no', width: 140, search: false, render: (v) => v || '-' },
+    { title: t('opp.fields.oppNo'), dataIndex: 'opportunity_no', width: 140, search: false, render: (v) => v || '-' },
     {
-      title: '商机名称',
+      title: t('opp.fields.oppName'),
       dataIndex: 'name',
       width: 220,
       search: false,
@@ -194,7 +197,7 @@ export default function OpportunityPage() {
       ),
     },
     {
-      title: '客户',
+      title: t('common.customer'),
       key: 'customer_name',
       dataIndex: 'customer_id',
       width: 140,
@@ -216,14 +219,14 @@ export default function OpportunityPage() {
       ),
     },
     {
-      title: '预期金额',
+      title: t('opp.fields.expectedAmount'),
       dataIndex: 'expected_amount',
       width: 110,
       search: false,
       render: (_, r) => (r.expected_amount ? money(r.expected_amount) : '-'),
     },
     {
-      title: '阶段',
+      title: t('common.stage'),
       key: 'stage_tag',
       dataIndex: 'stage',
       search: false,
@@ -231,44 +234,46 @@ export default function OpportunityPage() {
       render: (_, r) => <DictTag code="OPPORTUNITY_STAGE" value={r.stage} />,
     },
     {
-      title: '停留天数',
+      title: t('opp.fields.daysInStage'),
       dataIndex: 'days_in_stage',
       search: false,
       width: 100,
       render: (_, r) =>
-        r.days_in_stage === null || r.days_in_stage === undefined ? '未记录' : `${r.days_in_stage} 天`,
+        r.days_in_stage === null || r.days_in_stage === undefined
+          ? t('opp.notRecorded')
+          : t('opp.daysUnit', { days: r.days_in_stage }),
     },
     {
-      title: '阶段状态',
+      title: t('opp.fields.stageStatus'),
       dataIndex: 'is_stagnant',
       search: false,
       width: 90,
-      render: (_, r) => (r.is_stagnant ? <Tag color="warning">停滞</Tag> : '-'),
+      render: (_, r) => (r.is_stagnant ? <Tag color="warning">{t('opp.stagnant')}</Tag> : '-'),
     },
     {
-      title: '成交概率',
+      title: t('opp.fields.probability'),
       dataIndex: 'probability',
       search: false,
       width: 90,
       render: (_, r) => (r.probability !== null && r.probability !== undefined ? `${r.probability}%` : '-'),
     },
     {
-      title: '预计成交日',
+      title: t('opp.fields.expectedCloseDate'),
       dataIndex: 'expected_close_date',
       valueType: 'date',
       search: false,
       width: 110,
     },
     {
-      title: '负责人',
+      title: t('common.owner'),
       dataIndex: 'owner_id',
       search: false,
       width: 100,
       render: (_, r) => nickname(r.owner_id),
     },
-    { title: '创建时间', dataIndex: 'created_at', valueType: 'dateTime', search: false, width: 170 },
+    { title: t('common.createdAt'), dataIndex: 'created_at', valueType: 'dateTime', render: dateTimeRender, search: false, width: 170 },
     {
-      title: '操作',
+      title: t('common.actions'),
       valueType: 'option',
       width: 280,
       fixed: 'right',
@@ -276,34 +281,34 @@ export default function OpportunityPage() {
         <Space size={0}>
           <Auth perm="crm:opportunity:edit">
             <Button type="link" size="small" onClick={() => openEdit(record)}>
-              编辑
+              {t('common.edit')}
             </Button>
           </Auth>
           <Auth perm="crm:opportunity:edit">
             <Button type="link" size="small" onClick={() => openStageChange(record)}>
-              阶段流转
+              {t('opp.list.stageFlow')}
             </Button>
           </Auth>
           {record.stage === 'WON' && (
             <Auth perm="crm:contract:add">
               <Button type="link" size="small" style={{ color: '#52c41a' }} onClick={() => openConvertToContract(record)}>
-                转合同
+                {t('opp.list.toContract')}
               </Button>
             </Auth>
           )}
           <Button type="link" size="small" onClick={() => openHistory(record)}>
-            阶段历史
+            {t('opp.list.stageHistory')}
           </Button>
           <Auth perm="crm:opportunity:delete">
             <Popconfirm
-              title="确认删除该商机?"
-              okText="删除"
+              title={t('opp.list.deleteConfirm')}
+              okText={t('common.delete')}
               okButtonProps={{ danger: true }}
-              cancelText="取消"
+              cancelText={t('common.cancel')}
               onConfirm={() => handleDelete(record)}
             >
               <Button type="link" size="small" danger>
-                删除
+                {t('common.delete')}
               </Button>
             </Popconfirm>
           </Auth>
@@ -314,32 +319,32 @@ export default function OpportunityPage() {
 
   const historyColumns: TableProps<CrmStageRecord>['columns'] = [
     {
-      title: '原阶段',
+      title: t('opp.history.fromStage'),
       dataIndex: 'from_stage',
       width: 110,
-      render: (v: string) => (v ? <DictTag code="OPPORTUNITY_STAGE" value={v} /> : '新建'),
+      render: (v: string) => (v ? <DictTag code="OPPORTUNITY_STAGE" value={v} /> : t('opp.history.new')),
     },
     {
-      title: '新阶段',
+      title: t('opp.history.toStage'),
       dataIndex: 'to_stage',
       width: 110,
       render: (v: string) => <DictTag code="OPPORTUNITY_STAGE" value={v} />,
     },
     {
-      title: '操作人',
+      title: t('opp.history.operator'),
       dataIndex: 'operator_id',
       width: 100,
       render: (v: number) => nickname(v),
     },
-    { title: '原因', dataIndex: 'reason', width: 160, render: (v: string) => v || '-' },
+    { title: t('opp.history.reason'), dataIndex: 'reason', width: 160, render: (v: string) => v || '-' },
     {
-      title: '输单原因',
+      title: t('opp.history.lostReason'),
       dataIndex: 'lost_reason',
       width: 130,
       render: (v: string) => <DictTag code="OPPORTUNITY_LOST_REASON" value={v} />,
     },
     {
-      title: '流转时间',
+      title: t('opp.history.changeTime'),
       dataIndex: 'created_at',
       width: 170,
       render: (v: string | null) => v || '-',
@@ -353,8 +358,8 @@ export default function OpportunityPage() {
           value={view}
           onChange={(v) => setView(v as 'list' | 'board')}
           options={[
-            { label: '列表', value: 'list', icon: <UnorderedListOutlined /> },
-            { label: '看板', value: 'board', icon: <AppstoreOutlined /> },
+            { label: t('opp.list.viewList'), value: 'list', icon: <UnorderedListOutlined /> },
+            { label: t('opp.list.viewBoard'), value: 'board', icon: <AppstoreOutlined /> },
           ]}
         />
       </div>
@@ -364,7 +369,7 @@ export default function OpportunityPage() {
           actionRef={actionRef}
           columns={columns}
           scroll={{ x: 'max-content' }}
-          headerTitle="商机列表"
+          headerTitle={t('opp.list.title')}
           request={async ({ current, pageSize, ...rest }) => {
             const res = await listOpportunities({ page: current, page_size: pageSize, ...rest })
             return { data: res.list, total: res.total, success: true }
@@ -373,12 +378,12 @@ export default function OpportunityPage() {
           toolBarRender={() => [
             <Auth perm="crm:opportunity:add" key="add">
               <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
-                新增商机
+                {t('opp.list.add')}
               </Button>
             </Auth>,
             <ExportButtons
               key="export"
-              fileName="商机列表"
+              fileName={t('opp.list.exportFileName')}
               columns={columns}
               fetchAll={async () => {
                 const res = await listOpportunities({ page: 1, page_size: 1000 })
@@ -434,7 +439,7 @@ export default function OpportunityPage() {
 
       {/* 阶段历史 */}
       <Drawer
-        title={historyFor ? `阶段历史 - ${historyFor.name}` : '阶段历史'}
+        title={historyFor ? t('opp.list.historyTitle', { name: historyFor.name }) : t('opp.list.stageHistory')}
         open={historyOpen}
         onClose={() => setHistoryOpen(false)}
         width={560}

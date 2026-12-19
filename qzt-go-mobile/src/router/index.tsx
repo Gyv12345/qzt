@@ -101,6 +101,9 @@ const MeetingBookingList = lazy(() => import('../pages/meeting'))
 const KbDocList = lazy(() => import('../pages/kb'))
 const KbDocDetail = lazy(() => import('../pages/kb/detail'))
 const CloudPage = lazy(() => import('../pages/cloud'))
+// AI 营销 / AI 助手(与 admin 同后端,移动端精简版)
+const MarketingPage = lazy(() => import('../pages/marketing'))
+const AibotPage = lazy(() => import('../pages/aibot'))
 
 const pageFallback = (
   <div style={{ height: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -156,6 +159,22 @@ export default function AppRoutes() {
           },
           { path: '/messages', element: <Messages /> },
           { path: '/mine', element: <Mine /> },
+          {
+            path: '/marketing',
+            element: (
+              <Suspense fallback={pageFallback}>
+                <MarketingPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: '/aibot',
+            element: (
+              <Suspense fallback={pageFallback}>
+                <AibotPage />
+              </Suspense>
+            ),
+          },
           {
             path: '/wechat-bind',
             element: (

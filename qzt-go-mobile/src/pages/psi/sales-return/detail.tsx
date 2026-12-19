@@ -4,6 +4,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { getSalesReturn, stockInSalesReturn } from '../../../services/psi'
 import { RETURN_STATUS, type PsiSalesReturn } from '../../../types/psi'
 import { money } from '../../../utils/money'
+import { formatDateOnly, formatDateTime } from '../../../utils/datetime'
 
 export default function SalesReturnDetail() {
   const navigate = useNavigate()
@@ -55,8 +56,8 @@ export default function SalesReturnDetail() {
           </div>
           <div style={{ color: 'var(--text-secondary)', fontSize: 14 }}>
             <div>客户: {data.customer_name || '-'}</div>
-            <div>退货日期: {data.return_date ? data.return_date.slice(0, 10) : '-'}</div>
-            <div>创建时间: {data.created_at?.slice(0, 16)}</div>
+            <div>退货日期: {formatDateOnly(data.return_date)}</div>
+            <div>创建时间: {formatDateTime(data.created_at)}</div>
           </div>
         </Card>
 

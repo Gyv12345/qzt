@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { App, Select, Switch } from 'antd'
 import { ModalForm, ProForm, ProFormText } from '@ant-design/pro-components'
 import MarkdownEditor from '../../../components/MarkdownEditor'
@@ -13,6 +14,7 @@ interface EditModalProps {
 }
 
 export default function MessageEditModal({ open, onOpenChange, onSuccess }: EditModalProps) {
+  const { t } = useTranslation('oa')
   const { message } = App.useApp()
   const [form] = ProForm.useForm()
   const [content, setContent] = useState('')
@@ -41,11 +43,11 @@ export default function MessageEditModal({ open, onOpenChange, onSuccess }: Edit
 
   const handleSubmit = async (values: any) => {
     if (!receiverId) {
-      message.error('请选择收件人')
+      message.error(t('message.receiverRequired'))
       return false
     }
     if (!values.title || !content) {
-      message.error('请填写标题和内容')
+      message.error(t('message.titleContentRequired'))
       return false
     }
 
@@ -63,14 +65,14 @@ export default function MessageEditModal({ open, onOpenChange, onSuccess }: Edit
       content_type: isMarkdown ? 'markdown' : 'text',
     })
 
-    message.success('已发送')
+    message.success(t('message.sent'))
     onSuccess()
     return true
   }
 
   return (
     <ModalForm
-      title="写信"
+      title={t('message.write')}
       form={form}
       open={open}
       onOpenChange={onOpenChange}
@@ -80,11 +82,11 @@ export default function MessageEditModal({ open, onOpenChange, onSuccess }: Edit
     >
       <div style={{ marginBottom: 16 }}>
         <div style={{ marginBottom: 4 }}>
-          <span style={{ color: '#ff4d4f', marginRight: 4 }}>*</span>收件人
+          <span style={{ color: '#ff4d4f', marginRight: 4 }}>*</span>{t('message.receiver')}
         </div>
         <Select
           showSearch
-          placeholder="选择收件人"
+          placeholder={t('message.receiverPlaceholder')}
           style={{ width: '100%' }}
           options={users}
           value={receiverId}
@@ -93,16 +95,16 @@ export default function MessageEditModal({ open, onOpenChange, onSuccess }: Edit
         />
       </div>
 
-      <ProFormText name="title" label="标题" rules={[{ required: true, message: '请输入标题' }]} colProps={{ span: 24 }} />
+      <ProFormText name="title" label={t('common.title')} rules={[{ required: true, message: t('common.required') }]} colProps={{ span: 24 }} />
 
       <div style={{ marginBottom: 8, display: 'flex', alignItems: 'center', gap: 12 }}>
-        <span>Markdown 模式</span>
+        <span>{t('message.markdownMode')}</span>
         <Switch checked={isMarkdown} onChange={setIsMarkdown} />
       </div>
 
       <div style={{ marginBottom: 16 }}>
         <div style={{ marginBottom: 4 }}>
-          <span style={{ color: '#ff4d4f', marginRight: 4 }}>*</span>内容
+          <span style={{ color: '#ff4d4f', marginRight: 4 }}>*</span>{t('message.contentLabel')}
         </div>
         {isMarkdown ? (
           <MarkdownEditor value={content} onChange={setContent} height={250} />
@@ -110,14 +112,14 @@ export default function MessageEditModal({ open, onOpenChange, onSuccess }: Edit
           <textarea
             value={content}
             onChange={(e) => setContent(e.target.value)}
-            placeholder="请输入内容..."
+            placeholder={t('message.contentPlaceholder')}
             style={{ width: '100%', minHeight: 150, padding: 8, borderRadius: 6, border: '1px solid #d9d9d9', resize: 'vertical' }}
           />
         )}
       </div>
 
       <div style={{ marginBottom: 16 }}>
-        <div style={{ marginBottom: 4 }}>附件</div>
+        <div style={{ marginBottom: 4 }}>{t('message.attachment')}</div>
         <FileUpload
           value={files}
           onChange={setFiles}

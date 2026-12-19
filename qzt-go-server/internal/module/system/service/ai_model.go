@@ -3,10 +3,10 @@ package service
 import (
 	"context"
 	"errors"
+	"os"
 	"strings"
 	"time"
 
-	"qzt-go-server/config"
 	"qzt-go-server/internal/llmboot"
 	"qzt-go-server/internal/model"
 	"qzt-go-server/internal/pkg/llm"
@@ -262,26 +262,32 @@ func (s *AIModelService) Current(ctx context.Context, kind string) (*CurrentAIMo
 
 // CurrentAIModel 增加 Kind 字段(嵌入兜底视图也回 Kind=embedding)。
 func envEmbeddingCurrent() *CurrentAIModel {
-	cfg := config.Get().LLM.Embedding
 	return &CurrentAIModel{
 		Source:  "env",
 		Name:    "环境配置(KB_EMBEDDING_API_KEY)",
-		BaseURL: cfg.BaseURL,
-		APIKey:  MaskSecret(cfg.APIKey),
-		Model:   cfg.Model,
+		BaseURL: envOr("KB_EMBEDDING_BASE_URL", "https://dashscope.aliyuncs.com/compatible-mode/v1"),
+		APIKey:  MaskSecret(os.Getenv("KB_EMBEDDING_API_KEY")),
+		Model:   envOr("KB_EMBEDDING_MODEL", "text-embedding-v3"),
 		Kind:    AIModelKindEmbedding,
 	}
 }
 
+// envOr 环境变量优先,缺失用默认值。
+func envOr(key, def string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
+	}
+	return def
+}
+
 // envCurrent env 兜底档案视图(config.LLM,api_key 脱敏)。
 func envCurrent() *CurrentAIModel {
-	cfg := config.Get().LLM
 	return &CurrentAIModel{
 		Source:  "env",
 		Name:    "环境配置(LLM_API_KEY)",
-		BaseURL: cfg.BaseURL,
-		APIKey:  MaskSecret(cfg.APIKey),
-		Model:   cfg.Model,
+		BaseURL: envOr("LLM_BASE_URL", "https://api.deepseek.com"),
+		APIKey:  MaskSecret(os.Getenv("LLM_API_KEY")),
+		Model:   envOr("LLM_MODEL", "deepseek-chat"),
 		Kind:    AIModelKindChat,
 	}
 }

@@ -23,6 +23,7 @@ import {
 import type { CrmFollowPlan } from '../../types/crm'
 import { FOLLOW_TYPE_TEXT } from '../../types/crm'
 import FollowPlanSheet from '../../components/FollowPlanSheet'
+import { formatDateTime } from '../../utils/datetime'
 
 const nowStr = () => dayjs().format('YYYY-MM-DD HH:mm:ss')
 
@@ -149,7 +150,7 @@ export default function FollowPlanList() {
                             fontWeight: isOverdue(p) ? 600 : 400,
                           }}
                         >
-                          📅 {p.plan_time?.slice(5, 16)}
+                          📅 {formatDateTime(p.plan_time, { format: 'MM-DD HH:mm' })}
                         </span>
                         {isOverdue(p) && (
                           <Tag color="danger" fill="outline" style={{ fontSize: 11 }}>
@@ -160,7 +161,7 @@ export default function FollowPlanList() {
                       <div style={{ fontSize: 14, lineHeight: 1.5 }}>{p.content}</div>
                       {p.remind_time && (
                         <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 4 }}>
-                          ⏰ 提醒 {p.remind_time.slice(5, 16)}
+                          ⏰ 提醒 {formatDateTime(p.remind_time, { format: 'MM-DD HH:mm' })}
                         </div>
                       )}
                     </div>

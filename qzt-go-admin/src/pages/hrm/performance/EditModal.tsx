@@ -1,5 +1,6 @@
 import { App } from 'antd'
 import { ModalForm, ProForm, ProFormDatePicker, ProFormDigit, ProFormSelect, ProFormText, ProFormTextArea } from '@ant-design/pro-components'
+import { useTranslation } from 'react-i18next'
 import { createPerformance } from '../../../services/hrm'
 import { listEmployees } from '../../../services/hrm'
 import { useEffect, useState } from 'react'
@@ -23,6 +24,7 @@ interface FormValues {
 }
 
 export default function PerfEditModal({ open, onOpenChange, onSuccess }: EditModalProps) {
+  const { t } = useTranslation('hrm')
   const { message } = App.useApp()
   const [form] = ProForm.useForm<FormValues>()
   const [employees, setEmployees] = useState<{ label: string; value: number }[]>([])
@@ -46,14 +48,14 @@ export default function PerfEditModal({ open, onOpenChange, onSuccess }: EditMod
       reviewer_id: values.reviewer_id,
       items: values.items || [],
     })
-    message.success('考核已创建')
+    message.success(t('performance.created'))
     onSuccess()
     return true
   }
 
   return (
     <ModalForm<FormValues>
-      title="新建绩效考核"
+      title={t('performance.modalTitle')}
       form={form}
       open={open}
       onOpenChange={onOpenChange}
@@ -63,16 +65,16 @@ export default function PerfEditModal({ open, onOpenChange, onSuccess }: EditMod
       initialValues={{ items: [{ item_name: '', weight: '100' }] }}
       grid
     >
-      <ProFormText name="title" label="考核标题" rules={[{ required: true, message: '请输入' }]} colProps={{ span: 24 }} />
-      <ProFormSelect name="employee_id" label="被考核人" options={employees} rules={[{ required: true, message: '请选择' }]} colProps={{ span: 12 }} />
-      <ProFormText name="period" label="考核周期" placeholder="如 2026-Q3" colProps={{ span: 12 }} />
-      <ProFormDatePicker name="start_date" label="开始日期" rules={[{ required: true, message: '请选择' }]} colProps={{ span: 12 }} />
-      <ProFormDatePicker name="end_date" label="结束日期" rules={[{ required: true, message: '请选择' }]} colProps={{ span: 12 }} />
+      <ProFormText name="title" label={t('performance.perfTitleLabel')} rules={[{ required: true, message: t('performance.inputRequired') }]} colProps={{ span: 24 }} />
+      <ProFormSelect name="employee_id" label={t('performance.reviewee')} options={employees} rules={[{ required: true, message: t('performance.selectRequired') }]} colProps={{ span: 12 }} />
+      <ProFormText name="period" label={t('performance.periodLabel')} placeholder={t('performance.periodPlaceholder')} colProps={{ span: 12 }} />
+      <ProFormDatePicker name="start_date" label={t('performance.startDate')} rules={[{ required: true, message: t('performance.selectRequired') }]} colProps={{ span: 12 }} />
+      <ProFormDatePicker name="end_date" label={t('performance.endDate')} rules={[{ required: true, message: t('performance.selectRequired') }]} colProps={{ span: 12 }} />
       <ProForm.Group>
-        <ProFormText name="items[0].item_name" label="考核指标1" rules={[{ required: true, message: '请输入' }]} colProps={{ span: 16 }} />
-        <ProFormDigit name="items[0].weight" label="权重(%)" min={0} max={100} fieldProps={{ precision: 0 }} colProps={{ span: 8 }} />
+        <ProFormText name="items[0].item_name" label={t('performance.itemName1')} rules={[{ required: true, message: t('performance.inputRequired') }]} colProps={{ span: 16 }} />
+        <ProFormDigit name="items[0].weight" label={t('performance.weight')} min={0} max={100} fieldProps={{ precision: 0 }} colProps={{ span: 8 }} />
       </ProForm.Group>
-      <ProFormTextArea name="items[0].target_desc" label="目标说明" colProps={{ span: 24 }} />
+      <ProFormTextArea name="items[0].target_desc" label={t('performance.targetDesc')} colProps={{ span: 24 }} />
     </ModalForm>
   )
 }

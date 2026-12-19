@@ -20,7 +20,6 @@ import (
 	"sync"
 	"time"
 
-	"qzt-go-server/config"
 	"qzt-go-server/internal/model"
 	"qzt-go-server/internal/pkg/cache"
 	"qzt-go-server/internal/repository"
@@ -189,7 +188,7 @@ type CacheStore interface {
 	Set(key, value string, ttl time.Duration)
 }
 
-// Options 网关装配选项；由 OptionsFromConfig 从 config.Get().LLM 生成。
+// Options 网关装配选项(llmboot 装配时传入)。
 type Options struct {
 	BaseURL    string
 	APIKey     string
@@ -267,19 +266,6 @@ func Default() *Client {
 	mu.RLock()
 	defer mu.RUnlock()
 	return gw
-}
-
-// OptionsFromConfig 从全局配置生成装配选项。
-func OptionsFromConfig(c config.LLMConfig) Options {
-	return Options{
-		BaseURL:    c.BaseURL,
-		APIKey:     c.APIKey,
-		Model:      c.Model,
-		Timeout:    c.Timeout,
-		MaxRetries: c.MaxRetries,
-		RPM:        c.RPM,
-		CacheTTL:   c.CacheTTL,
-	}
 }
 
 // Enabled 报告客户端是否已配置可用（Service 层可据此决定走 AI 还是降级路径）。

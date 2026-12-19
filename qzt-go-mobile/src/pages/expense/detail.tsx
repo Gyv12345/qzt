@@ -6,6 +6,7 @@ import type { OaExpenseDetail } from '../../types/oa'
 import { APPROVAL_STATUS, EXPENSE_TYPE } from '../../types/oa'
 import FormSheet from '../../components/FormSheet'
 import { money } from '../../utils/money'
+import { formatDateOnly } from '../../utils/datetime'
 
 export default function ExpenseDetail() {
   const { id } = useParams<{ id: string }>()
@@ -63,7 +64,7 @@ export default function ExpenseDetail() {
           <List.Item extra={e.expense_no}>单号</List.Item>
           <List.Item extra={EXPENSE_TYPE[e.expense_type] || e.expense_type}>费用类型</List.Item>
           <List.Item extra={money(e.amount)}>金额</List.Item>
-          <List.Item extra={e.occur_date?.slice(0, 10) || '-'}>发生日期</List.Item>
+          <List.Item extra={formatDateOnly(e.occur_date)}>发生日期</List.Item>
           {e.description && <List.Item extra={e.description}>说明</List.Item>}
           <List.Item extra={e.created_at}>创建时间</List.Item>
         </List>

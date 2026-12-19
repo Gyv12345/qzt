@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { App, Button, Card, Divider, Form, Popconfirm, Space } from 'antd'
 import type { FormListFieldData, FormListOperation } from 'antd'
 import { DeleteOutlined } from '@ant-design/icons'
-import { ProForm, ProFormGroup, ProFormList, ProFormSelect, ProFormText, ProFormTextArea } from '@ant-design/pro-components'
+import { ProForm, ProFormDigit, ProFormGroup, ProFormList, ProFormSelect, ProFormText, ProFormTextArea } from '@ant-design/pro-components'
 import Auth from '../../../components/Auth'
 import ImageUpload from '../../../components/ImageUpload'
 import StaticDeployCard from '../../../components/StaticDeployCard'
@@ -71,7 +71,7 @@ function confirmDeleteAction(field: FormListFieldData, action: FormListOperation
       cancelText="取消"
       onConfirm={() => action.remove(field.name)}
     >
-      <DeleteOutlined style={{ color: 'rgba(0, 0, 0, 0.45)', cursor: 'pointer' }} />
+      <DeleteOutlined style={{ color: 'var(--ant-color-text-tertiary)', cursor: 'pointer' }} />
     </Popconfirm>,
   ]
 }
@@ -287,6 +287,37 @@ export default function SiteConfigPage() {
             tooltip="第三方统计/埋点脚本(如百度统计、Google Analytics 的 <script> 代码),会自动注入官网每个页面"
             placeholder="粘贴第三方统计的 <script> 代码"
             colProps={{ span: 24 }}
+          />
+
+          <Section title="搜索引擎推送" note="官网文章「推送」按钮与每日兜底任务使用;站点域名同时作为推送 URL 前缀与域名白名单,留空则推送关闭" />
+          <ProFormText
+            name="seo_site"
+            label="站点域名"
+            tooltip="如 https://devlovecode.com;只有该域名下的 URL 会被推送"
+            placeholder="https://devlovecode.com"
+            colProps={{ span: 8 }}
+          />
+          <ProFormText
+            name="seo_baidu_token"
+            label="百度推送 token"
+            tooltip="百度搜索资源平台→普通收录→API 提交 里的 token;留空则百度通道关闭"
+            placeholder="百度主动推送 token"
+            colProps={{ span: 8 }}
+          />
+          <ProFormText
+            name="seo_indexnow_key"
+            label="IndexNow key"
+            tooltip="须与站点根目录 /<key>.txt 内容一致;留空则 IndexNow 通道关闭"
+            placeholder="IndexNow 密钥"
+            colProps={{ span: 8 }}
+          />
+          <ProFormDigit
+            name="seo_daily_quota"
+            label="每日百度推送上限"
+            tooltip="每日兜底任务最多推给百度的条数(与百度每日配额对齐)"
+            min={0}
+            max={1000}
+            colProps={{ span: 8 }}
           />
 
           <Section title="常见问题 (FAQ)" note="展示在官网 /faq 页,问答结构最容易被 AI 搜索引擎引用" />

@@ -12847,1330 +12847,6 @@ const docTemplate = `{
                 }
             }
         },
-        "/mall/admin/coupons": {
-            "get": {
-                "description": "后台优惠券分页(含已领取数/发放总量),支持状态与名称关键字筛选",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "商城管理"
-                ],
-                "summary": "优惠券分页列表",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "页码",
-                        "name": "page",
-                        "in": "query"
-                    },
-                    {
-                        "type": "integer",
-                        "description": "每页条数",
-                        "name": "page_size",
-                        "in": "query"
-                    },
-                    {
-                        "type": "integer",
-                        "description": "状态(1启用 2停用,0全部)",
-                        "name": "status",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "description": "券名关键字",
-                        "name": "keyword",
-                        "in": "query"
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            },
-            "post": {
-                "description": "创建券模板(满减门槛/面额/总量/每人限领/生效窗口);启用状态可直接被买家领取",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "商城管理"
-                ],
-                "summary": "创建优惠券",
-                "parameters": [
-                    {
-                        "description": "创建请求",
-                        "name": "body",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/service.CouponCreateRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/mall/admin/coupons/{id}": {
-            "put": {
-                "description": "只更新传入字段;status=2 停用后买家不可领不可用;窗口传 \"\" 清除(=不限)",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "商城管理"
-                ],
-                "summary": "更新优惠券(半增量)",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "优惠券ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "description": "更新请求(半增量)",
-                        "name": "body",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/service.CouponUpdateRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            },
-            "delete": {
-                "description": "软删券模板(已发出的券实例保留历史,但买家不可再领)",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "商城管理"
-                ],
-                "summary": "删除优惠券",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "优惠券ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/mall/admin/promotions": {
-            "get": {
-                "description": "后台活动分页,支持状态/商品ID/名称关键字筛选",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "商城管理"
-                ],
-                "summary": "限时特价分页列表",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "页码",
-                        "name": "page",
-                        "in": "query"
-                    },
-                    {
-                        "type": "integer",
-                        "description": "每页条数",
-                        "name": "page_size",
-                        "in": "query"
-                    },
-                    {
-                        "type": "integer",
-                        "description": "状态(1启用 2停用,0全部)",
-                        "name": "status",
-                        "in": "query"
-                    },
-                    {
-                        "type": "integer",
-                        "description": "商品ID",
-                        "name": "product_id",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "description": "活动名关键字",
-                        "name": "keyword",
-                        "in": "query"
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            },
-            "post": {
-                "description": "指定商品与活动价及时间窗;生效期间商品在商城展示并按活动价成交(同商品多条活动取最低)",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "商城管理"
-                ],
-                "summary": "创建限时特价",
-                "parameters": [
-                    {
-                        "description": "创建请求",
-                        "name": "body",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/service.PromotionCreateRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/mall/admin/promotions/{id}": {
-            "put": {
-                "description": "只更新传入字段;status=2 停用后活动价立即失效",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "商城管理"
-                ],
-                "summary": "更新限时特价(半增量)",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "活动ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "description": "更新请求(半增量)",
-                        "name": "body",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/service.PromotionUpdateRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            },
-            "delete": {
-                "description": "软删活动;历史订单价格快照不受影响",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "商城管理"
-                ],
-                "summary": "删除限时特价",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "活动ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/mall/auth/addresses": {
-            "get": {
-                "description": "当前买家全部收货地址(默认地址置顶,新地址靠前);需买家 token",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "商城买家"
-                ],
-                "summary": "商城买家地址簿列表",
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            },
-            "post": {
-                "description": "收货人/手机号/详细地址必填,每人至多 20 条;is_default=1 或首个地址自动设为默认;需买家 token",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "商城买家"
-                ],
-                "summary": "商城用户新增收货地址",
-                "parameters": [
-                    {
-                        "description": "地址请求(新增必填 contact_name/contact_phone/detail)",
-                        "name": "body",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/service.AddressSaveRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/mall/auth/addresses/{id}": {
-            "put": {
-                "description": "只更新传入字段(nil 不改),设 is_default=1 时自动清旧默认;需买家 token,非本人地址按不存在处理",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "商城买家"
-                ],
-                "summary": "商城买家更新收货地址(半增量)",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "地址ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "description": "地址请求(半增量)",
-                        "name": "body",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/service.AddressSaveRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            },
-            "delete": {
-                "description": "软删本人地址;需买家 token,非本人地址按不存在处理",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "商城买家"
-                ],
-                "summary": "商城买家删除收货地址",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "地址ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/mall/auth/addresses/{id}/default": {
-            "put": {
-                "description": "事务内先清旧默认再置新,每买家至多一条默认;需买家 token",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "商城买家"
-                ],
-                "summary": "商城买家设默认收货地址",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "地址ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/mall/auth/cart": {
-            "get": {
-                "description": "实时查商品/SKU/库存(价格以结算为准);已下架商品或失效规格的项标记 active=false 并附 inactive_reason;需买家 token",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "商城买家"
-                ],
-                "summary": "商城买家购物车列表",
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            },
-            "post": {
-                "description": "同 SKU 幂等累加(上限 999),单规格商品 sku_id 传 0 自动取默认规格;需买家 token",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "商城买家"
-                ],
-                "summary": "商城买家加入购物车",
-                "parameters": [
-                    {
-                        "description": "加购请求",
-                        "name": "body",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/service.CartAddRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            },
-            "delete": {
-                "description": "清空当前买家全部购物车项;需买家 token",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "商城买家"
-                ],
-                "summary": "商城买家清空购物车",
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/mall/auth/cart/merge": {
-            "post": {
-                "description": "登录后把前端本地购物车迁入服务端:逐项校验加购,失败项(下架/规格失效/超限)跳过不报错,返回合并后全量;需买家 token",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "商城买家"
-                ],
-                "summary": "商城买家合并(匿名)购物车",
-                "parameters": [
-                    {
-                        "description": "合并请求(至多 50 项)",
-                        "name": "body",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/service.MergeCartRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/mall/auth/cart/{id}": {
-            "put": {
-                "description": "直接覆盖该项数量(非累加),上限 999;需买家 token,非本人项按不存在处理",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "商城买家"
-                ],
-                "summary": "商城买家修改购物车数量",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "购物车项ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "description": "数量",
-                        "name": "body",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/handler.UpdateCartBody"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            },
-            "delete": {
-                "description": "硬删本人购物车项(临时态不留软删);需买家 token",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "商城买家"
-                ],
-                "summary": "商城买家移除购物车单项",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "购物车项ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/mall/auth/coupons": {
-            "get": {
-                "description": "当前买家的全部券实例(含状态/券码/面额/门槛/使用订单号);需买家 token",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "商城买家"
-                ],
-                "summary": "商城买家券包",
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/mall/auth/coupons/{id}/claim": {
-            "post": {
-                "description": "原子扣减余量(claimed\u003ctotal_count 条件更新),校验每人限领;需买家 token",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "商城买家"
-                ],
-                "summary": "商城买家领取优惠券",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "优惠券ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/mall/auth/me": {
-            "get": {
-                "description": "当前登录买家资料(id/手机号/昵称);需买家 token(Authorization: Bearer \u003cmall token\u003e)",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "商城买家"
-                ],
-                "summary": "商城买家资料",
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/mall/auth/orders": {
-            "get": {
-                "description": "当前买家的订单分页(含明细快照),支持状态筛选,新单靠前;需买家 token",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "商城买家"
-                ],
-                "summary": "商城买家订单分页",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "页码",
-                        "name": "page",
-                        "in": "query"
-                    },
-                    {
-                        "type": "integer",
-                        "description": "每页条数",
-                        "name": "page_size",
-                        "in": "query"
-                    },
-                    {
-                        "type": "integer",
-                        "description": "状态(1待支付 2已支付 3已发货 4已完成 5已取消 6已关闭,0全部)",
-                        "name": "status",
-                        "in": "query"
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/mall/auth/orders/{orderNo}": {
-            "get": {
-                "description": "按订单号查本人订单(含明细/轨迹/支付单历史);需买家 token",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "商城买家"
-                ],
-                "summary": "商城买家订单详情",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "订单号",
-                        "name": "orderNo",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/mall/orders": {
-            "get": {
-                "description": "分页查询商城订单,支持状态筛选与关键字(单号/联系人/手机)",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "商城管理"
-                ],
-                "summary": "商城订单列表",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "页码",
-                        "name": "page",
-                        "in": "query"
-                    },
-                    {
-                        "type": "integer",
-                        "description": "每页条数",
-                        "name": "page_size",
-                        "in": "query"
-                    },
-                    {
-                        "type": "integer",
-                        "description": "状态(1待处理 2已确认 3已完成 4已取消,0全部)",
-                        "name": "status",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "description": "关键字",
-                        "name": "keyword",
-                        "in": "query"
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/mall/orders/{id}": {
-            "get": {
-                "description": "订单详情含明细、客户名与关联销售单号",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "商城管理"
-                ],
-                "summary": "商城订单详情",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "订单ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/mall/orders/{id}/cancel": {
-            "put": {
-                "description": "管理员取消待支付订单(回退优惠券并记录轨迹);已支付订单不可在此取消",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "商城管理"
-                ],
-                "summary": "订单取消(管理)",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "订单ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "description": "取消请求",
-                        "name": "body",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/handler.CancelBody"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/mall/orders/{id}/generate-sales-order": {
-            "post": {
-                "description": "对未自动生成销售单的订单(下单时无默认仓库),选择仓库补生成 PSI 销售单",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "商城管理"
-                ],
-                "summary": "商城订单手动生成销售单",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "订单ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "description": "仓库ID",
-                        "name": "body",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/handler.GenerateSalesOrderBody"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/mall/orders/{id}/mark-paid": {
-            "put": {
-                "description": "管理员登记线下收款成功:创建线下通道支付单并统一落账(订单转已支付,幂等);仅待支付订单可操作",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "商城管理"
-                ],
-                "summary": "订单线下收款登记",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "订单ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/mall/orders/{id}/ship": {
-            "put": {
-                "description": "已支付订单发货:落物流公司与单号/发货时间,订单转已发货并记录轨迹",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "商城管理"
-                ],
-                "summary": "订单发货",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "订单ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "description": "发货请求",
-                        "name": "body",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/handler.ShipBody"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/mall/orders/{id}/status": {
-            "put": {
-                "description": "确认/完成/取消订单;取消时同步关闭未出库的关联 PSI 销售单",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "商城管理"
-                ],
-                "summary": "商城订单状态流转",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "订单ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "description": "目标状态",
-                        "name": "body",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/handler.UpdateStatusBody"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/mall/orders/{id}/tracks": {
-            "get": {
-                "description": "按订单 ID 查询订单轨迹(下单/支付/发货/收货/取消/关闭,按发生先后);需员工权限",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "商城管理"
-                ],
-                "summary": "订单轨迹列表",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "description": "订单ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/mall/public/auth/login": {
-            "post": {
-                "description": "手机号+密码登录,签发买家专用 token(7 天,与员工 JWT 双向隔离不可互认);免鉴权",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "商城公开"
-                ],
-                "summary": "商城买家登录(公开)",
-                "parameters": [
-                    {
-                        "description": "登录请求",
-                        "name": "body",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/service.MallLoginRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/mall/public/auth/register": {
-            "post": {
-                "description": "手机号(^1[3-9]\\\\d{9}$)+密码(6-32位,bcrypt 落库)注册买家账号,手机号重复返回友好提示;免鉴权",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "商城公开"
-                ],
-                "summary": "商城买家注册(公开)",
-                "parameters": [
-                    {
-                        "description": "注册请求",
-                        "name": "body",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/service.MallRegisterRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/mall/public/coupons": {
-            "get": {
-                "description": "启用且在领取时间窗内、尚有余量的优惠券(含满减门槛/面额/剩余量/每人限领);免鉴权",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "商城公开"
-                ],
-                "summary": "商城可领优惠券列表(公开)",
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/mall/public/goods": {
-            "get": {
-                "description": "全部上架商品(crm_product status=1,不含成本价,附全仓库存汇总),免鉴权",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "商城公开"
-                ],
-                "summary": "商城商品列表(公开)",
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/mall/public/orders": {
-            "post": {
-                "description": "免登录可下单;携带买家 token 时按限时特价/优惠券计价(匿名传券码报错)。自动创建/复用散客客户并生成 PSI 销售单(无默认仓库时跳过,后台可补生成)。每 IP 每分钟限 5 单",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "商城公开"
-                ],
-                "summary": "商城下单(公开)",
-                "parameters": [
-                    {
-                        "description": "下单请求(coupon_no 可选,需登录买家)",
-                        "name": "body",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/service.CreateOrderRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/mall/public/orders/{orderNo}": {
-            "get": {
-                "description": "凭订单号查询订单状态与明细,免鉴权",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "商城公开"
-                ],
-                "summary": "商城订单查询(公开)",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "订单号",
-                        "name": "orderNo",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/mall/public/orders/{orderNo}/cancel": {
-            "post": {
-                "description": "仅待支付订单可取消(回退优惠券并记录轨迹);匿名单凭单号可取消,登录买家的订单仅本人可取消;已支付订单请走售后",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "商城公开"
-                ],
-                "summary": "商城买家取消待支付订单(公开)",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "订单号",
-                        "name": "orderNo",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "description": "取消请求",
-                        "name": "body",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/handler.CancelBody"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/mall/public/orders/{orderNo}/confirm": {
-            "post": {
-                "description": "仅已发货订单可确认收货,完成后订单进入已完成并记录轨迹;匿名单凭单号可操作,登录买家的订单仅本人可操作",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "商城公开"
-                ],
-                "summary": "商城买家确认收货(公开)",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "订单号",
-                        "name": "orderNo",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            }
-        },
-        "/mall/public/orders/{orderNo}/pay": {
-            "post": {
-                "description": "凭订单号模拟支付成功(P-M1 演示通道):匿名单(user_id=0)凭单号可支付,登录买家的订单仅本人可支付;重复调用幂等。P-M2 微信支付将同路径扩展",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "商城公开"
-                ],
-                "summary": "商城订单模拟支付(公开)",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "订单号",
-                        "name": "orderNo",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/xresponse.Response"
-                        }
-                    }
-                }
-            }
-        },
         "/marketing/public/assessment": {
             "post": {
                 "description": "规则算分+LLM 个性化建议(未配置时降级模板);单 IP 每分钟 3 次",
@@ -23129,6 +21805,196 @@ const docTemplate = `{
                 }
             }
         },
+        "/system/currencies": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "币种与汇率"
+                ],
+                "summary": "币种列表",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "页码(默认1)",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "每页条数(默认10,最大100)",
+                        "name": "page_size",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/xresponse.Response"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "币种与汇率"
+                ],
+                "summary": "新增币种",
+                "parameters": [
+                    {
+                        "description": "币种请求",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/service.SaveCurrencyRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/xresponse.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/system/currencies/enabled": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "返回全部启用币种,供显示币种下拉与金额换算",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "币种与汇率"
+                ],
+                "summary": "启用币种",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/xresponse.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/model.SysCurrency"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/system/currencies/{id}": {
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "币种与汇率"
+                ],
+                "summary": "更新币种",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "币种ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "币种请求",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/service.SaveCurrencyRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/xresponse.Response"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "币种与汇率"
+                ],
+                "summary": "删除币种",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "币种ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/xresponse.Response"
+                        }
+                    }
+                }
+            }
+        },
         "/system/dicts": {
             "get": {
                 "security": [
@@ -25509,16 +24375,6 @@ const docTemplate = `{
                 }
             }
         },
-        "handler.CancelBody": {
-            "type": "object",
-            "properties": {
-                "reason": {
-                    "description": "取消原因(可空,服务端有默认话术)",
-                    "type": "string",
-                    "maxLength": 255
-                }
-            }
-        },
         "handler.ContactRequestBody": {
             "type": "object",
             "required": [
@@ -25537,17 +24393,6 @@ const docTemplate = `{
                 "phone": {
                     "type": "string",
                     "maxLength": 30
-                }
-            }
-        },
-        "handler.GenerateSalesOrderBody": {
-            "type": "object",
-            "required": [
-                "warehouse_id"
-            ],
-            "properties": {
-                "warehouse_id": {
-                    "type": "integer"
                 }
             }
         },
@@ -25594,25 +24439,6 @@ const docTemplate = `{
                 }
             }
         },
-        "handler.ShipBody": {
-            "type": "object",
-            "required": [
-                "shipping_company",
-                "tracking_no"
-            ],
-            "properties": {
-                "shipping_company": {
-                    "description": "物流公司",
-                    "type": "string",
-                    "maxLength": 64
-                },
-                "tracking_no": {
-                    "description": "物流单号",
-                    "type": "string",
-                    "maxLength": 64
-                }
-            }
-        },
         "handler.SignResult": {
             "type": "object",
             "properties": {
@@ -25633,29 +24459,6 @@ const docTemplate = `{
                     "items": {
                         "type": "integer"
                     }
-                }
-            }
-        },
-        "handler.UpdateCartBody": {
-            "type": "object",
-            "required": [
-                "quantity"
-            ],
-            "properties": {
-                "quantity": {
-                    "type": "number"
-                }
-            }
-        },
-        "handler.UpdateStatusBody": {
-            "type": "object",
-            "required": [
-                "status"
-            ],
-            "properties": {
-                "status": {
-                    "description": "1待处理 2已确认 3已完成 4已取消",
-                    "type": "integer"
                 }
             }
         },
@@ -25894,6 +24697,47 @@ const docTemplate = `{
                 }
             }
         },
+        "model.SysCurrency": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "description": "币种代码(ISO 4217,如 CNY/USD/EUR)",
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "is_base": {
+                    "description": "是否基准币种(全系统唯一,恒为 1)",
+                    "type": "integer"
+                },
+                "name": {
+                    "description": "币种名称",
+                    "type": "string"
+                },
+                "rate_to_base": {
+                    "description": "对基准币种换算率(1 该币 = rate 基准币)",
+                    "type": "number"
+                },
+                "sort": {
+                    "type": "integer"
+                },
+                "status": {
+                    "description": "1-启用 0-停用",
+                    "type": "integer"
+                },
+                "symbol": {
+                    "description": "符号(如 ¥/$/€)",
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
         "model.SysDict": {
             "type": "object",
             "properties": {
@@ -25943,6 +24787,13 @@ const docTemplate = `{
                     "description": "所属字典ID",
                     "type": "integer"
                 },
+                "i18n": {
+                    "description": "多语言覆盖文本(仅查询时填充,按 value 匹配;落库见 sys_dict_item_i18n)",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/model.SysDictItemI18n"
+                    }
+                },
                 "id": {
                     "type": "integer"
                 },
@@ -25965,6 +24816,32 @@ const docTemplate = `{
                 },
                 "value": {
                     "description": "存储值",
+                    "type": "string"
+                }
+            }
+        },
+        "model.SysDictItemI18n": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "dict_id": {
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "label": {
+                    "type": "string"
+                },
+                "lang": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                },
+                "value": {
                     "type": "string"
                 }
             }
@@ -26491,26 +25368,6 @@ const docTemplate = `{
                 }
             }
         },
-        "service.AddressSaveRequest": {
-            "type": "object",
-            "properties": {
-                "contact_name": {
-                    "type": "string"
-                },
-                "contact_phone": {
-                    "type": "string"
-                },
-                "detail": {
-                    "type": "string"
-                },
-                "is_default": {
-                    "type": "integer"
-                },
-                "region": {
-                    "type": "string"
-                }
-            }
-        },
         "service.ApproveRequest": {
             "type": "object",
             "required": [
@@ -26598,39 +25455,6 @@ const docTemplate = `{
                 },
                 "image": {
                     "type": "string"
-                }
-            }
-        },
-        "service.CartAddRequest": {
-            "type": "object",
-            "required": [
-                "product_id",
-                "quantity"
-            ],
-            "properties": {
-                "product_id": {
-                    "type": "integer"
-                },
-                "quantity": {
-                    "type": "number"
-                },
-                "sku_id": {
-                    "description": "规格SKU ID(0=单规格商品自动取默认规格;多规格商品必须指定)",
-                    "type": "integer"
-                }
-            }
-        },
-        "service.CartMergeItem": {
-            "type": "object",
-            "properties": {
-                "product_id": {
-                    "type": "integer"
-                },
-                "quantity": {
-                    "type": "number"
-                },
-                "sku_id": {
-                    "type": "integer"
                 }
             }
         },
@@ -26773,71 +25597,6 @@ const docTemplate = `{
                 },
                 "unit_price": {
                     "type": "number"
-                }
-            }
-        },
-        "service.CouponCreateRequest": {
-            "type": "object",
-            "required": [
-                "name"
-            ],
-            "properties": {
-                "discount": {
-                    "description": "必须 \u003e0",
-                    "type": "number"
-                },
-                "end_at": {
-                    "description": "空=长期",
-                    "type": "string"
-                },
-                "name": {
-                    "type": "string",
-                    "maxLength": 64
-                },
-                "per_user_limit": {
-                    "description": "缺省 1",
-                    "type": "integer"
-                },
-                "start_at": {
-                    "description": "空=立即",
-                    "type": "string"
-                },
-                "threshold": {
-                    "description": "0=无门槛",
-                    "type": "number"
-                },
-                "total_count": {
-                    "description": "必须 \u003e0",
-                    "type": "integer"
-                }
-            }
-        },
-        "service.CouponUpdateRequest": {
-            "type": "object",
-            "properties": {
-                "discount": {
-                    "type": "number"
-                },
-                "end_at": {
-                    "type": "string"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "per_user_limit": {
-                    "type": "integer"
-                },
-                "start_at": {
-                    "type": "string"
-                },
-                "status": {
-                    "type": "integer"
-                },
-                "threshold": {
-                    "type": "number"
-                },
-                "total_count": {
-                    "type": "integer"
                 }
             }
         },
@@ -27248,6 +26007,12 @@ const docTemplate = `{
                 "value"
             ],
             "properties": {
+                "i18n": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/service.DictItemI18nText"
+                    }
+                },
                 "label": {
                     "type": "string"
                 },
@@ -27801,67 +26566,6 @@ const docTemplate = `{
                 },
                 "stage": {
                     "type": "string"
-                }
-            }
-        },
-        "service.CreateOrderItemRequest": {
-            "type": "object",
-            "required": [
-                "product_id",
-                "quantity"
-            ],
-            "properties": {
-                "product_id": {
-                    "type": "integer"
-                },
-                "quantity": {
-                    "type": "number"
-                },
-                "sku_id": {
-                    "description": "规格SKU ID(0=单规格商品自动取默认规格;多规格商品必须指定)",
-                    "type": "integer"
-                }
-            }
-        },
-        "service.CreateOrderRequest": {
-            "type": "object",
-            "required": [
-                "items"
-            ],
-            "properties": {
-                "address": {
-                    "type": "string",
-                    "maxLength": 255
-                },
-                "address_id": {
-                    "description": "地址簿ID(登录买家可选;传了以地址簿收货三件套为准,忽略手填字段)",
-                    "type": "integer"
-                },
-                "contact_name": {
-                    "description": "手填收货三件套(匿名必填;登录买家无 address_id 时必填)",
-                    "type": "string",
-                    "maxLength": 64
-                },
-                "contact_phone": {
-                    "type": "string",
-                    "maxLength": 30
-                },
-                "coupon_no": {
-                    "description": "优惠券码(可选)。仅登录买家可用;匿名传券码直接报错。",
-                    "type": "string",
-                    "maxLength": 32
-                },
-                "items": {
-                    "type": "array",
-                    "maxItems": 50,
-                    "minItems": 1,
-                    "items": {
-                        "$ref": "#/definitions/service.CreateOrderItemRequest"
-                    }
-                },
-                "remark": {
-                    "type": "string",
-                    "maxLength": 500
                 }
             }
         },
@@ -29032,6 +27736,20 @@ const docTemplate = `{
                 }
             }
         },
+        "service.DictItemI18nText": {
+            "type": "object",
+            "required": [
+                "lang"
+            ],
+            "properties": {
+                "label": {
+                    "type": "string"
+                },
+                "lang": {
+                    "type": "string"
+                }
+            }
+        },
         "service.Disable2FARequest": {
             "type": "object",
             "required": [
@@ -29385,55 +28103,6 @@ const docTemplate = `{
                 }
             }
         },
-        "service.MallLoginRequest": {
-            "type": "object",
-            "required": [
-                "password",
-                "phone"
-            ],
-            "properties": {
-                "password": {
-                    "type": "string"
-                },
-                "phone": {
-                    "type": "string"
-                }
-            }
-        },
-        "service.MallRegisterRequest": {
-            "type": "object",
-            "required": [
-                "password",
-                "phone"
-            ],
-            "properties": {
-                "nickname": {
-                    "type": "string"
-                },
-                "password": {
-                    "type": "string"
-                },
-                "phone": {
-                    "type": "string"
-                }
-            }
-        },
-        "service.MergeCartRequest": {
-            "type": "object",
-            "required": [
-                "items"
-            ],
-            "properties": {
-                "items": {
-                    "type": "array",
-                    "maxItems": 50,
-                    "minItems": 1,
-                    "items": {
-                        "$ref": "#/definitions/service.CartMergeItem"
-                    }
-                }
-            }
-        },
         "service.NodeDesign": {
             "type": "object",
             "properties": {
@@ -29616,54 +28285,6 @@ const docTemplate = `{
                 },
                 "sort": {
                     "type": "integer"
-                },
-                "status": {
-                    "type": "integer"
-                }
-            }
-        },
-        "service.PromotionCreateRequest": {
-            "type": "object",
-            "required": [
-                "name",
-                "product_id"
-            ],
-            "properties": {
-                "end_at": {
-                    "type": "string"
-                },
-                "name": {
-                    "type": "string",
-                    "maxLength": 64
-                },
-                "product_id": {
-                    "type": "integer"
-                },
-                "promo_price": {
-                    "type": "number"
-                },
-                "start_at": {
-                    "type": "string"
-                }
-            }
-        },
-        "service.PromotionUpdateRequest": {
-            "type": "object",
-            "properties": {
-                "end_at": {
-                    "type": "string"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "product_id": {
-                    "type": "integer"
-                },
-                "promo_price": {
-                    "type": "number"
-                },
-                "start_at": {
-                    "type": "string"
                 },
                 "status": {
                     "type": "integer"
@@ -29937,6 +28558,34 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "remark": {
+                    "type": "string"
+                }
+            }
+        },
+        "service.SaveCurrencyRequest": {
+            "type": "object",
+            "required": [
+                "code",
+                "name",
+                "rate_to_base"
+            ],
+            "properties": {
+                "code": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "rate_to_base": {
+                    "type": "number"
+                },
+                "sort": {
+                    "type": "integer"
+                },
+                "status": {
+                    "type": "integer"
+                },
+                "symbol": {
                     "type": "string"
                 }
             }

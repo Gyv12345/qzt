@@ -1,0 +1,39 @@
+{
+  "app": {
+    "name": "XingJian CRM"
+  },
+  "action": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "confirm": "OK",
+    "delete": "Delete",
+    "edit": "Edit",
+    "create": "New",
+    "search": "Search",
+    "reset": "Reset",
+    "back": "Back",
+    "refresh": "Refresh",
+    "loading": "Loading…",
+    "noData": "No data",
+    "index": "No.",
+    "export": "Export",
+    "exportCsv": "Export CSV",
+    "exportExcel": "Export Excel"
+  },
+  "error": {
+    "requestFailed": "Request failed",
+    "unauthorized": "Session expired, please sign in again",
+    "forbidden": "You do not have permission for this action",
+    "notFound": "Resource not found",
+    "tooMany": "Too many requests, please try again later",
+    "server": "Server error, please try again later",
+    "tokenInvalid": "Invalid credentials, please sign in again",
+    "tokenExpired": "Session expired, please sign in again",
+    "loginLocked": "Too many failed sign-in attempts, please try again later",
+    "authFailed": "Incorrect username or password",
+    "userNotFound": "User not found",
+    "duplicate": "The record already exists",
+    "pwdError": "Invalid password format",
+    "backHome": "Back to home"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "title": "个人中心",
+  "editProfile": "编辑资料",
+  "joinedIn": "{{year}} 年加入",
+  "wecomLinked": "企微已绑定",
+  "wecomUnlinked": "企微未绑定",
+  "fallbackUser": "用户",
+  "stats": { "customers": "客户总数", "opportunities": "商机总数", "contracts": "合同总数", "approvalPending": "待审批" },
+  "info": {
+    "title": "个人信息",
+    "nickname": "昵称",
+    "username": "用户名",
+    "email": "邮箱",
+    "phone": "手机",
+    "roles": "角色",
+    "wecom": "企微",
+    "unbound": "未绑定",
+    "joinedAt": "加入时间"
+  },
+  "employee": {
+    "title": "员工档案",
+    "empNo": "工号",
+    "name": "真实姓名",
+    "dept": "部门",
+    "position": "岗位",
+    "entryDate": "入职日期"
+  },
+  "myData": "我的数据",
+  "tabs": { "basic": "基本信息", "password": "修改密码", "twofa": "双重验证", "wecom": "企业微信", "apikey": "API Key" }
+}

@@ -8,6 +8,7 @@ import {
   ProFormTextArea,
 } from '@ant-design/pro-components'
 import dayjs, { type Dayjs } from 'dayjs'
+import { useTranslation } from 'react-i18next'
 import UserSelect from '../../../components/UserSelect'
 import { createEmployee, updateEmployee } from '../../../services/hrm'
 import type { HrmEmployee, HrmEmployeePayload, HrmPosition } from '../../../types/hrm'
@@ -61,6 +62,7 @@ export default function EmployeeEditModal({
   onOpenChange,
   onSuccess,
 }: EmployeeEditModalProps) {
+  const { t } = useTranslation('hrm')
   const { message } = App.useApp()
   const [form] = Form.useForm<EmployeeFormValues>()
 
@@ -112,22 +114,22 @@ export default function EmployeeEditModal({
       }
       if (editing) {
         await updateEmployee(editing.id, payload)
-        message.success('员工已更新')
+        message.success(t('employee.updated'))
       } else {
         await createEmployee(payload)
-        message.success('员工已创建')
+        message.success(t('employee.created'))
       }
       onSuccess()
       return true
     } catch (e) {
-      message.error(`保存失败: ${e instanceof Error ? e.message : String(e)}`)
+      message.error(t('employee.saveFailed', { msg: e instanceof Error ? e.message : String(e) }))
       return false
     }
   }
 
   return (
     <ModalForm<EmployeeFormValues>
-      title={editing ? '编辑员工' : '新增员工'}
+      title={editing ? t('employee.titleEdit') : t('employee.titleAdd')}
       form={form}
       open={open}
       onOpenChange={handleOpenChange}
@@ -135,54 +137,54 @@ export default function EmployeeEditModal({
       onFinish={handleSubmit}
       onFinishFailed={(errorInfo) => {
         const msgs = errorInfo.errorFields.map((f) => f.errors.join(', ')).join('; ')
-        message.warning(`表单校验未通过: ${msgs || '请检查必填项'}`)
+        message.warning(t('employee.validationFailed', { msgs: msgs || t('employee.checkRequired') }))
       }}
       width={680}
     >
-      <Divider orientation="left" orientationMargin={0} style={{ marginTop: 0 }}>基本信息</Divider>
+      <Divider orientation="left" orientationMargin={0} style={{ marginTop: 0 }}>{t('employee.basicInfo')}</Divider>
       <Row gutter={24}>
         <Col span={12}>
           <ProFormText
             name="emp_no"
-            label="工号"
-            rules={[{ required: true, message: '请输入工号' }]}
-            placeholder="如 EMP001"
+            label={t('employee.empNo')}
+            rules={[{ required: true, message: t('employee.empNoRequired') }]}
+            placeholder={t('employee.empNoPlaceholder')}
           />
         </Col>
         <Col span={12}>
           <ProFormText
             name="name"
-            label="姓名"
-            rules={[{ required: true, message: '请输入姓名' }]}
-            placeholder="员工姓名"
+            label={t('employee.name')}
+            rules={[{ required: true, message: t('employee.nameRequired') }]}
+            placeholder={t('employee.namePlaceholder')}
           />
         </Col>
         <Col span={12}>
           <ProFormRadio.Group
             name="gender"
-            label="性别"
-            options={[{ label: '男', value: 1 }, { label: '女', value: 2 }]}
+            label={t('employee.gender')}
+            options={[{ label: t('employee.male'), value: 1 }, { label: t('employee.female'), value: 2 }]}
           />
         </Col>
         <Col span={12}>
           <ProFormRadio.Group
             name="status"
-            label="状态"
-            rules={[{ required: true, message: '请选择状态' }]}
-            options={[{ label: '在职', value: 1 }, { label: '试用', value: 2 }, { label: '离职', value: 3 }]}
+            label={t('employee.status')}
+            rules={[{ required: true, message: t('employee.statusRequired') }]}
+            options={[{ label: t('employee.stActive'), value: 1 }, { label: t('employee.stProbation'), value: 2 }, { label: t('employee.stResigned'), value: 3 }]}
           />
         </Col>
       </Row>
 
-      <Divider orientation="left" orientationMargin={0}>组织信息</Divider>
+      <Divider orientation="left" orientationMargin={0}>{t('employee.orgInfo')}</Divider>
       <Row gutter={24}>
         <Col span={12}>
           <ProForm.Item
             name="department_id"
-            label="部门"
-            rules={[{ required: true, message: '请选择部门' }]}
+            label={t('employee.dept')}
+            rules={[{ required: true, message: t('employee.deptRequired') }]}
           >
-            <TreeSelect treeData={treeData} treeDefaultExpandAll allowClear placeholder="选择部门" />
+            <TreeSelect treeData={treeData} treeDefaultExpandAll allowClear placeholder={t('employee.deptPlaceholder')} />
           </ProForm.Item>
         </Col>
         <Col span={12}>
@@ -190,12 +192,12 @@ export default function EmployeeEditModal({
             {({ department_id }) => (
               <ProForm.Item
                 name="position_id"
-                label="岗位"
-                rules={[{ required: true, message: '请选择岗位' }]}
+                label={t('employee.position')}
+                rules={[{ required: true, message: t('employee.positionRequired') }]}
               >
                 <Select
                   allowClear showSearch optionFilterProp="label"
-                  placeholder="选择岗位"
+                  placeholder={t('employee.positionPlaceholder')}
                   options={
                     department_id
                       ? positions.filter((p) => p.department_id === department_id).map((p) => ({ label: p.name, value: p.id }))
@@ -207,43 +209,43 @@ export default function EmployeeEditModal({
           </ProFormDependency>
         </Col>
         <Col span={12}>
-          <ProForm.Item name="user_id" label="关联用户">
-            <UserSelect placeholder="选择关联的系统用户" />
+          <ProForm.Item name="user_id" label={t('employee.linkedUser')}>
+            <UserSelect placeholder={t('employee.linkedUserPlaceholder')} />
           </ProForm.Item>
         </Col>
       </Row>
 
-      <Divider orientation="left" orientationMargin={0}>联系方式</Divider>
+      <Divider orientation="left" orientationMargin={0}>{t('employee.contactInfo')}</Divider>
       <Row gutter={24}>
         <Col span={12}>
-          <ProFormText name="phone" label="手机" placeholder="选填" />
+          <ProFormText name="phone" label={t('employee.phone')} placeholder={t('employee.optional')} />
         </Col>
         <Col span={12}>
-          <ProFormText name="email" label="邮箱" placeholder="选填" rules={[{ type: 'email', message: '邮箱格式不正确' }]} />
+          <ProFormText name="email" label={t('employee.email')} placeholder={t('employee.optional')} rules={[{ type: 'email', message: t('employee.emailInvalid') }]} />
         </Col>
       </Row>
 
-      <Divider orientation="left" orientationMargin={0}>日期信息</Divider>
+      <Divider orientation="left" orientationMargin={0}>{t('employee.dateInfo')}</Divider>
       <Row gutter={24}>
         <Col span={12}>
-          <ProForm.Item name="entry_date" label="入职日期">
-            <DatePicker style={{ width: '100%' }} placeholder="选择入职日期" />
+          <ProForm.Item name="entry_date" label={t('employee.entryDate')}>
+            <DatePicker style={{ width: '100%' }} placeholder={t('employee.entryDatePlaceholder')} />
           </ProForm.Item>
         </Col>
         {editing && (
           <Col span={12}>
-            <ProForm.Item name="resign_date" label="离职日期">
-              <DatePicker style={{ width: '100%' }} placeholder="选择离职日期" />
+            <ProForm.Item name="resign_date" label={t('employee.resignDate')}>
+              <DatePicker style={{ width: '100%' }} placeholder={t('employee.resignDatePlaceholder')} />
             </ProForm.Item>
           </Col>
         )}
       </Row>
 
-      <Divider orientation="left" orientationMargin={0}>备注</Divider>
+      <Divider orientation="left" orientationMargin={0}>{t('employee.remark')}</Divider>
       <ProFormTextArea
         name="remark"
-        label="备注"
-        placeholder="选填"
+        label={t('employee.remark')}
+        placeholder={t('employee.optional')}
         fieldProps={{ rows: 2 }}
       />
     </ModalForm>

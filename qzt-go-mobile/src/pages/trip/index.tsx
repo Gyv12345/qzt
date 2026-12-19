@@ -7,6 +7,7 @@ import type { OaBusinessTrip } from '../../types/oa'
 import { useInfiniteList } from '../../hooks/useInfiniteList'
 import { APPROVAL_STATUS } from '../../types/oa'
 import FormSheet from '../../components/FormSheet'
+import { formatDateOnly } from '../../utils/datetime'
 
 export default function TripList() {
   const navigate = useNavigate()
@@ -27,7 +28,7 @@ export default function TripList() {
                 onClick={() => navigate(`/trip/${t.id}`)}
                 description={
                   <span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>
-                    {t.trip_no} · {t.destination} · {t.start_date?.slice(0, 10)}~{t.end_date?.slice(0, 10)}
+                    {t.trip_no} · {t.destination} · {formatDateOnly(t.start_date)}~{formatDateOnly(t.end_date)}
                   </span>
                 }
                 extra={<Tag color={s.color} fill="outline">{s.text}</Tag>}

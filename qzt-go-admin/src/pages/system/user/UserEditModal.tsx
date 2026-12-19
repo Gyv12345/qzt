@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { App, Alert, Col, Form, Select, Switch, TreeSelect } from 'antd'
 import { ModalForm, ProForm, ProFormText } from '@ant-design/pro-components'
+import { useTranslation } from 'react-i18next'
 import UserSelect from '../../../components/UserSelect'
 import { createUser, listAllRoles, updateUser } from '../../../services/system'
 import type { HrmDepartment } from '../../../types/hrm'
@@ -32,6 +33,7 @@ interface UserEditModalProps {
 /** 用户新增/编辑表单(部门/直属上级/角色/状态);根账户(id=1)的密码/角色/状态锁定,仅资料可改 */
 export default function UserEditModal({ open, editing, deptTree, prefillDept, onOpenChange, onSuccess }: UserEditModalProps) {
   const { message } = App.useApp()
+  const { t } = useTranslation('sysCore')
   const [form] = Form.useForm<UserFormValues>()
   const [roleOptions, setRoleOptions] = useState<{ label: string; value: number }[]>([])
   // admin(id=1) 是系统根账户:密码/角色/状态后端硬保护拒绝变更,前端直接锁定表单项
@@ -77,14 +79,14 @@ export default function UserEditModal({ open, editing, deptTree, prefillDept, on
         ...payload,
         password: values.password || undefined,
       })
-      message.success('用户已更新')
+      message.success(t('user.updated'))
     } else {
       await createUser({
         ...payload,
         username: values.username,
         password: values.password!,
       })
-      message.success('用户已创建')
+      message.success(t('user.created'))
     }
     onSuccess()
     return true
@@ -92,7 +94,7 @@ export default function UserEditModal({ open, editing, deptTree, prefillDept, on
 
   return (
     <ModalForm<UserFormValues>
-      title={editing ? '编辑用户' : '新增用户'}
+      title={editing ? t('user.editTitle') : t('user.addTitle')}
       form={form}
       open={open}
       onOpenChange={handleOpenChange}
@@ -107,70 +109,70 @@ export default function UserEditModal({ open, editing, deptTree, prefillDept, on
             type="warning"
             showIcon
             style={{ marginBottom: 16 }}
-            message="超级管理员账户受系统保护:密码/角色/状态不可在此修改(改密请前往个人中心),仅资料字段可修改"
+            message={t('user.rootAlert')}
           />
         </Col>
       )}
       <ProFormText
         name="username"
-        label="用户名"
+        label={t('user.username')}
         disabled={!!editing}
-        rules={[{ required: true, message: '请输入用户名' }]}
-        placeholder="登录账号"
+        rules={[{ required: true, message: t('user.usernameRequired') }]}
+        placeholder={t('user.loginAccount')}
         colProps={{ span: 12 }}
       />
       <ProFormText
         name="nickname"
-        label="昵称"
-        rules={[{ required: true, message: '请输入昵称' }]}
+        label={t('user.nickname')}
+        rules={[{ required: true, message: t('user.nicknameRequired') }]}
         colProps={{ span: 12 }}
       />
       <Col span={12}>
-        <ProForm.Item name="dept_id" label="部门">
+        <ProForm.Item name="dept_id" label={t('user.dept')}>
           <TreeSelect
             allowClear
-            placeholder="选择部门"
+            placeholder={t('user.selectDept')}
             treeData={deptToTreeData(deptTree)}
             treeDefaultExpandAll
           />
         </ProForm.Item>
       </Col>
       <Col span={12}>
-        <ProForm.Item name="leader_id" label="直属上级">
-          <UserSelect allowClear placeholder="选择直属上级(审批用)" />
+        <ProForm.Item name="leader_id" label={t('user.leader')}>
+          <UserSelect allowClear placeholder={t('user.leaderPlaceholder')} />
         </ProForm.Item>
       </Col>
       {!isRoot && (
         <ProFormText.Password
           name="password"
-          label="密码"
+          label={t('user.password')}
           rules={
             editing
-              ? [{ min: 6, message: '密码至少 6 位' }]
+              ? [{ min: 6, message: t('user.passwordMin') }]
               : [
-                  { required: true, message: '请输入密码' },
-                  { min: 6, message: '密码至少 6 位' },
+                  { required: true, message: t('user.passwordRequired') },
+                  { min: 6, message: t('user.passwordMin') },
                 ]
           }
-          placeholder={editing ? '留空则不修改密码' : '至少 6 位'}
+          placeholder={editing ? t('user.passwordKeepPlaceholder') : t('user.passwordPlaceholder')}
           colProps={{ span: 12 }}
         />
       )}
       <ProFormText
         name="email"
-        label="邮箱"
-        rules={[{ type: 'email', message: '邮箱格式不正确' }]}
+        label={t('user.email')}
+        rules={[{ type: 'email', message: t('user.emailInvalid') }]}
         colProps={{ span: 12 }}
       />
-      <ProFormText name="phone" label="手机号" colProps={{ span: 12 }} />
+      <ProFormText name="phone" label={t('user.phone')} colProps={{ span: 12 }} />
       <Col span={12}>
-        <ProForm.Item name="role_ids" label="角色">
-          <Select mode="multiple" allowClear placeholder="选择角色" options={roleOptions} disabled={isRoot} />
+        <ProForm.Item name="role_ids" label={t('user.roles')}>
+          <Select mode="multiple" allowClear placeholder={t('user.selectRoles')} options={roleOptions} disabled={isRoot} />
         </ProForm.Item>
       </Col>
       <Col span={12}>
-        <ProForm.Item name="status" label="状态" valuePropName="checked">
-          <Switch checkedChildren="正常" unCheckedChildren="停用" disabled={isRoot} />
+        <ProForm.Item name="status" label={t('common.status')} valuePropName="checked">
+          <Switch checkedChildren={t('common.statusActive')} unCheckedChildren={t('common.statusInactive')} disabled={isRoot} />
         </ProForm.Item>
       </Col>
     </ModalForm>

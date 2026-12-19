@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { App, Button, Drawer, Descriptions, Form, InputNumber, Space, Table, Tag } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import {
@@ -28,6 +29,7 @@ import type {
 } from '../../../types/psi'
 import { STOCKTAKE_STATUS } from '../../../types/psi'
 import { pageIndexColumn } from '../../../components/IndexTag'
+import { formatDateTime, dateTimeRender } from '../../../utils/datetime'
 
 const STATUS = STOCKTAKE_STATUS
 
@@ -38,6 +40,7 @@ interface CreateFormValues {
 
 /** 库存盘点:列表 + 新增(冻结快照) + 详情(录实盘/确认/作废/删除) */
 export default function StocktakePage() {
+  const { t } = useTranslation('psi')
   const { message, modal } = App.useApp()
   const actionRef = useRef<ActionType>(null)
   const [form] = Form.useForm<CreateFormValues>()
@@ -75,7 +78,7 @@ export default function StocktakePage() {
 
   const handleCreate = async (values: CreateFormValues) => {
     await createStocktakeOrder({ warehouse_id: values.warehouse_id, remark: values.remark || undefined })
-    message.success('盘点单已创建,账面快照已冻结')
+    message.success(t('stocktake.created'))
     actionRef.current?.reload()
     return true
   }
@@ -84,33 +87,33 @@ export default function StocktakePage() {
     modal.confirm({
       title,
       content,
-      okText: '确认',
-      cancelText: '取消',
+      okText: t('common.confirm'),
+      cancelText: t('common.cancel'),
       onOk: run,
     })
   }
 
   const handleConfirmStocktake = (record: PsiStocktake) => {
-    withConfirm('确认盘点', '将按差异派生盘盈/盘亏库存流水,确认后不可撤销。继续?', async () => {
+    withConfirm(t('stocktake.confirmTitle'), t('stocktake.confirmDesc'), async () => {
       await confirmStocktakeOrder(record.id)
-      message.success('盘点已确认')
+      message.success(t('stocktake.confirmed'))
       actionRef.current?.reload()
       if (drawerOpen && detail?.id === record.id) await reloadDetail(record.id)
     })
   }
 
   const handleCancel = (record: PsiStocktake) => {
-    withConfirm('作废盘点', '作废不产生任何库存变动,作废后可删除。继续?', async () => {
+    withConfirm(t('stocktake.cancelTitle'), t('stocktake.cancelDesc'), async () => {
       await cancelStocktakeOrder(record.id)
-      message.success('已作废')
+      message.success(t('common.voided'))
       actionRef.current?.reload()
     })
   }
 
   const handleDelete = (record: PsiStocktake) => {
-    withConfirm('删除盘点单', '仅已作废的单可删除。继续?', async () => {
+    withConfirm(t('stocktake.deleteTitle'), t('stocktake.deleteDesc'), async () => {
       await deleteStocktakeOrder(record.id)
-      message.success('已删除')
+      message.success(t('common.deleted'))
       actionRef.current?.reload()
     })
   }
@@ -121,72 +124,72 @@ export default function StocktakePage() {
       .filter((it) => actualDraft[it.id] != null)
       .map((it) => ({ item_id: it.id, actual_qty: Number(actualDraft[it.id]) }))
     if (items.length === 0) {
-      message.warning('请至少填写一条实盘数')
+      message.warning(t('stocktake.actualRequired'))
       return
     }
     await updateStocktakeActual(detail.id, { items })
-    message.success('实盘数已保存')
+    message.success(t('stocktake.actualSaved'))
     await reloadDetail(detail.id)
   }
 
   const columns: ProColumns<PsiStocktake>[] = [
     pageIndexColumn(actionRef),
-    { title: '盘点单号', dataIndex: 'stocktake_no', width: 180, search: false },
+    { title: t('stocktake.col.stocktakeNo'), dataIndex: 'stocktake_no', width: 180, search: false },
     {
-      title: '仓库',
+      title: t('common.warehouse'),
       dataIndex: 'warehouse_id',
       width: 130,
       valueType: 'select',
-      fieldProps: { allowClear: true, placeholder: '选择仓库', options: warehouses },
+      fieldProps: { allowClear: true, placeholder: t('common.warehousePlaceholder'), options: warehouses },
       render: (_, r) => r.warehouse_name ?? `#${r.warehouse_id}`,
     },
     {
-      title: '状态',
+      title: t('common.status'),
       dataIndex: 'status',
       width: 100,
       valueType: 'select',
       fieldProps: {
         allowClear: true,
-        placeholder: '选择状态',
-        options: Object.entries(STATUS).map(([v, s]) => ({ label: s.text, value: Number(v) })),
+        placeholder: t('common.statusPlaceholder'),
+        options: Object.entries(STATUS).map(([v, s]) => ({ label: t(s.textKey, { defaultValue: s.text }), value: Number(v) })),
       },
       render: (_, r) => {
         const s = STATUS[r.status]
-        return s ? <Tag color={s.color}>{s.text}</Tag> : r.status
+        return s ? <Tag color={s.color}>{t(s.textKey, { defaultValue: s.text })}</Tag> : r.status
       },
     },
-    { title: '盘点日期', dataIndex: 'take_date', valueType: 'dateTime', width: 150, search: false },
-    { title: '确认时间', dataIndex: 'confirm_time', valueType: 'dateTime', width: 150, search: false },
-    { title: '备注', dataIndex: 'remark', width: 150, search: false, ellipsis: true },
-    { title: '创建时间', dataIndex: 'created_at', valueType: 'dateTime', width: 170, search: false },
+    { title: t('stocktake.col.takeDate'), dataIndex: 'take_date', valueType: 'dateTime', render: dateTimeRender, width: 150, search: false },
+    { title: t('stocktake.col.confirmTime'), dataIndex: 'confirm_time', valueType: 'dateTime', render: dateTimeRender, width: 150, search: false },
+    { title: t('common.remark'), dataIndex: 'remark', width: 150, search: false, ellipsis: true },
+    { title: t('common.createdAt'), dataIndex: 'created_at', valueType: 'dateTime', render: dateTimeRender, width: 170, search: false },
     {
-      title: '操作',
+      title: t('common.actions'),
       valueType: 'option',
       width: 200,
       fixed: 'right',
       render: (_, r) => (
         <Space>
           <Button type="link" size="small" onClick={() => openDetail(r)}>
-            详情
+            {t('common.detail')}
           </Button>
           {r.status === 1 && (
             <Auth perm="psi:stocktake:confirm">
               <Button type="link" size="small" onClick={() => handleConfirmStocktake(r)}>
-                确认
+                {t('common.confirm')}
               </Button>
             </Auth>
           )}
           {r.status === 1 && (
             <Auth perm="psi:stocktake:cancel">
               <Button type="link" size="small" danger onClick={() => handleCancel(r)}>
-                作废
+                {t('common.voided')}
               </Button>
             </Auth>
           )}
           {r.status === 3 && (
             <Auth perm="psi:stocktake:delete">
               <Button type="link" size="small" danger onClick={() => handleDelete(r)}>
-                删除
+                {t('common.delete')}
               </Button>
             </Auth>
           )}
@@ -213,14 +216,14 @@ export default function StocktakePage() {
               form.resetFields()
               setCreateOpen(true)
             }}>
-              发起盘点
+              {t('stocktake.launch')}
             </Button>
           </Auth>,
         ]}
-        headerTitle="库存盘点"
+        headerTitle={t('stocktake.listTitle')}
       />
       <ModalForm<CreateFormValues>
-        title="发起盘点(创建即冻结该仓账面快照)"
+        title={t('stocktake.addModalTitle')}
         form={form}
         open={createOpen}
         onOpenChange={setCreateOpen}
@@ -230,12 +233,12 @@ export default function StocktakePage() {
       >
         <ProFormSelect
           name="warehouse_id"
-          label="盘点仓库"
-          rules={[{ required: true, message: '请选择仓库' }]}
+          label={t('stocktake.warehouseLabel')}
+          rules={[{ required: true, message: t('common.selectWarehouse') }]}
           options={warehouses}
-          placeholder="选择仓库(同仓同时仅允许一张盘点中的单)"
+          placeholder={t('stocktake.warehousePlaceholder')}
         />
-        <ProFormTextArea name="remark" label="备注" fieldProps={{ rows: 3 }} />
+        <ProFormTextArea name="remark" label={t('common.remark')} fieldProps={{ rows: 3 }} />
       </ModalForm>
       <StocktakeDetailDrawer
         open={drawerOpen}
@@ -268,14 +271,15 @@ function StocktakeDetailDrawer({
   onClose: () => void
   onSaveActual: () => Promise<void>
 }) {
+  const { t } = useTranslation('psi')
   const s = detail ? STOCKTAKE_STATUS[detail.status] : undefined
   const ongoing = detail?.status === 1
   const itemColumns = [
-    { title: '商品', dataIndex: 'product_id', width: 160, render: (v: number) => productMap.get(v) ?? `#${v}` },
-    { title: '规格', dataIndex: 'sku_spec', width: 110, render: (v?: string) => v || '默认规格' },
-    { title: '账面数量', dataIndex: 'expected_qty', width: 100 },
+    { title: t('common.product'), dataIndex: 'product_id', width: 160, render: (v: number) => productMap.get(v) ?? `#${v}` },
+    { title: t('common.spec'), dataIndex: 'sku_spec', width: 110, render: (v?: string) => v || t('common.defaultSpec') },
+    { title: t('stocktake.col.expectedQty'), dataIndex: 'expected_qty', width: 100 },
     {
-      title: '实盘数量',
+      title: t('stocktake.col.actualQty'),
       dataIndex: 'actual_qty',
       width: 120,
       render: (_: unknown, it: PsiStocktakeItem) =>
@@ -284,36 +288,36 @@ function StocktakeDetailDrawer({
             min={0}
             value={actualDraft[it.id] ?? undefined}
             onChange={(v) => setActualDraft({ ...actualDraft, [it.id]: v })}
-            placeholder="未盘"
+            placeholder={t('stocktake.unchecked')}
             style={{ width: '100%' }}
           />
         ) : (
-          it.actual_qty ?? <span style={{ color: 'var(--ant-color-text-tertiary)' }}>未盘</span>
+          it.actual_qty ?? <span style={{ color: 'var(--ant-color-text-tertiary)' }}>{t('stocktake.unchecked')}</span>
         ),
     },
-    { title: '差异', dataIndex: 'diff_qty', width: 90 },
-    { title: '备注', dataIndex: 'remark' },
+    { title: t('stocktake.col.diff'), dataIndex: 'diff_qty', width: 90 },
+    { title: t('common.remark'), dataIndex: 'remark' },
   ]
   return (
     <Drawer
       width={860}
       open={open}
       onClose={onClose}
-      title={detail ? `盘点详情:${detail.stocktake_no}` : '盘点详情'}
+      title={detail ? t('stocktake.detailTitle', { no: detail.stocktake_no }) : t('stocktake.detailTitlePlain')}
     >
       {detail && (
         <Space direction="vertical" size="large" style={{ width: '100%' }}>
           <Descriptions column={2} size="small" bordered>
-            <Descriptions.Item label="盘点单号">{detail.stocktake_no}</Descriptions.Item>
-            <Descriptions.Item label="仓库">
+            <Descriptions.Item label={t('stocktake.col.stocktakeNo')}>{detail.stocktake_no}</Descriptions.Item>
+            <Descriptions.Item label={t('common.warehouse')}>
               {detail.warehouse_name ?? `#${detail.warehouse_id}`}
             </Descriptions.Item>
-            <Descriptions.Item label="状态">
-              {s ? <Tag color={s.color}>{s.text}</Tag> : detail.status}
+            <Descriptions.Item label={t('common.status')}>
+              {s ? <Tag color={s.color}>{t(s.textKey, { defaultValue: s.text })}</Tag> : detail.status}
             </Descriptions.Item>
-            <Descriptions.Item label="盘点日期">{detail.take_date || '-'}</Descriptions.Item>
-            <Descriptions.Item label="确认时间">{detail.confirm_time || '-'}</Descriptions.Item>
-            <Descriptions.Item label="备注">{detail.remark || '-'}</Descriptions.Item>
+            <Descriptions.Item label={t('stocktake.col.takeDate')}>{formatDateTime(detail.take_date)}</Descriptions.Item>
+            <Descriptions.Item label={t('stocktake.col.confirmTime')}>{formatDateTime(detail.confirm_time)}</Descriptions.Item>
+            <Descriptions.Item label={t('common.remark')}>{detail.remark || '-'}</Descriptions.Item>
           </Descriptions>
           <Table<PsiStocktakeItem>
             rowKey="id"
@@ -324,7 +328,7 @@ function StocktakeDetailDrawer({
           />
           {ongoing && (
             <Button type="primary" onClick={() => void onSaveActual()}>
-              保存实盘数
+              {t('stocktake.saveActual')}
             </Button>
           )}
         </Space>

@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import { App } from 'antd'
 import {
   ModalForm,
@@ -24,8 +25,8 @@ interface FillModalProps {
 }
 
 /** 根据 fields_config 动态渲染表单字段 */
-function renderField(field: FormField) {
-  const rules = field.required ? [{ required: true, message: `请填写${field.title}` }] : []
+function renderField(field: FormField, requiredMsg: (title: string) => string) {
+  const rules = field.required ? [{ required: true, message: requiredMsg(field.title) }] : []
   const colProps = { span: 12 }
   const commonProps = {
     name: field.key,
@@ -56,6 +57,7 @@ function renderField(field: FormField) {
 }
 
 export default function DynamicFormFillModal({ open, editingId, template, onOpenChange, onSuccess }: FillModalProps) {
+  const { t } = useTranslation('oa')
   const { message } = App.useApp()
   const [form] = ProForm.useForm()
 
@@ -101,10 +103,10 @@ export default function DynamicFormFillModal({ open, editingId, template, onOpen
     }
     if (editingId) {
       await updateFormData(editingId, payload)
-      message.success('已更新')
+      message.success(t('formData.updated'))
     } else {
       await createFormData(payload)
-      message.success('已提交')
+      message.success(t('formData.submitted'))
     }
     onSuccess()
     return true
@@ -112,7 +114,7 @@ export default function DynamicFormFillModal({ open, editingId, template, onOpen
 
   return (
     <ModalForm
-      title={`${template.name}${editingId ? ' - 编辑' : ' - 填写'}`}
+      title={`${template.name}${editingId ? t('formData.editSuffix') : t('formData.fillSuffix')}`}
       form={form}
       open={open}
       onOpenChange={onOpenChange}
@@ -126,7 +128,7 @@ export default function DynamicFormFillModal({ open, editingId, template, onOpen
           {template.description}
         </div>
       )}
-      {fields.map((f) => renderField(f))}
+      {fields.map((f) => renderField(f, (title) => t('formData.fillRequired', { title })))}
     </ModalForm>
   )
 }

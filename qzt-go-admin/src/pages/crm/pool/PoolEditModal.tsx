@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { App, Col, Form, Select, Switch, TreeSelect } from 'antd'
+import { useTranslation } from 'react-i18next'
 import { ModalForm, ProForm, ProFormText } from '@ant-design/pro-components'
 import { createCustomerPool, updateCustomerPool } from '../../../services/crm'
 import { getDepartmentTree } from '../../../services/hrm'
@@ -27,6 +28,7 @@ interface PoolEditModalProps {
 
 /** 公海池新增/编辑表单(名称/适用范围/管理员/开关) */
 export default function PoolEditModal({ open, editing, onOpenChange, onSuccess }: PoolEditModalProps) {
+  const { t } = useTranslation('crmLead')
   const { message } = App.useApp()
   const [form] = Form.useForm<PoolFormValues>()
   const [deptTree, setDeptTree] = useState<HrmDepartment[]>([])
@@ -70,10 +72,10 @@ export default function PoolEditModal({ open, editing, onOpenChange, onSuccess }
     }
     if (editing) {
       await updateCustomerPool(editing.id, payload)
-      message.success('公海池已更新')
+      message.success(t('poolEdit.updated'))
     } else {
       await createCustomerPool(payload)
-      message.success('公海池已创建')
+      message.success(t('poolEdit.created'))
     }
     onSuccess()
     return true
@@ -81,7 +83,7 @@ export default function PoolEditModal({ open, editing, onOpenChange, onSuccess }
 
   return (
     <ModalForm<PoolFormValues>
-      title={editing ? '编辑公海池' : '新增公海池'}
+      title={editing ? t('poolEdit.titleEdit') : t('poolEdit.titleAdd')}
       form={form}
       open={open}
       onOpenChange={handleOpenChange}
@@ -92,22 +94,22 @@ export default function PoolEditModal({ open, editing, onOpenChange, onSuccess }
     >
       <ProFormText
         name="name"
-        label="名称"
-        rules={[{ required: true, message: '请输入公海池名称' }]}
+        label={t('shared.name')}
+        rules={[{ required: true, message: t('poolEdit.nameRequired') }]}
         colProps={{ span: 12 }}
       />
       <Col span={12}>
         <ProForm.Item
           name="scope_dept_ids"
-          label="适用部门"
-          tooltip="选中部门的成员可见并领取该公海池内的线索/客户;留空表示全部部门可见"
+          label={t('shared.scopeDepts')}
+          tooltip={t('poolEdit.deptTooltip')}
         >
           <TreeSelect
             multiple
             treeData={treeData}
             showSearch
             treeNodeFilterProp="title"
-            placeholder="选择可见部门(留空=全部)"
+            placeholder={t('shared.deptPlaceholder')}
             style={{ width: '100%' }}
             allowClear
           />
@@ -116,14 +118,14 @@ export default function PoolEditModal({ open, editing, onOpenChange, onSuccess }
       <Col span={12}>
         <ProForm.Item
           name="scope_role_ids"
-          label="适用角色"
-          tooltip="选中角色可见该公海池;留空表示不限角色"
+          label={t('shared.scopeRoles')}
+          tooltip={t('shared.roleTooltip')}
         >
           <Select
             mode="multiple"
             showSearch
             optionFilterProp="label"
-            placeholder="选择可见角色(留空=全部)"
+            placeholder={t('shared.rolePlaceholder')}
             options={roles.map((r) => ({ label: r.name, value: r.id }))}
             allowClear
           />
@@ -132,27 +134,27 @@ export default function PoolEditModal({ open, editing, onOpenChange, onSuccess }
       <Col span={12}>
         <ProForm.Item
           name="admin_user_ids"
-          label="管理员"
-          tooltip="公海池负责人,可将池内线索/客户分配给指定成员"
+          label={t('shared.admin')}
+          tooltip={t('poolEdit.adminTooltip')}
         >
           <Select
             mode="multiple"
             showSearch
             optionFilterProp="label"
-            placeholder="选择公海管理员"
+            placeholder={t('shared.adminPlaceholder')}
             options={users.map((u) => ({ label: `${u.nickname}(${u.username})`, value: u.id }))}
             allowClear
           />
         </ProForm.Item>
       </Col>
       <Col span={12}>
-        <ProForm.Item name="enabled" label="启用" valuePropName="checked">
-          <Switch checkedChildren="启用" unCheckedChildren="禁用" />
+        <ProForm.Item name="enabled" label={t('shared.enable')} valuePropName="checked">
+          <Switch checkedChildren={t('shared.enable')} unCheckedChildren={t('shared.disable')} />
         </ProForm.Item>
       </Col>
       <Col span={12}>
-        <ProForm.Item name="auto_recycle" label="自动回收" valuePropName="checked">
-          <Switch checkedChildren="开启" unCheckedChildren="关闭" />
+        <ProForm.Item name="auto_recycle" label={t('shared.autoRecycle')} valuePropName="checked">
+          <Switch checkedChildren={t('shared.on')} unCheckedChildren={t('shared.off')} />
         </ProForm.Item>
       </Col>
     </ModalForm>

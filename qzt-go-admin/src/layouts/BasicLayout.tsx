@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, Suspense } from 'react'
+import { useEffect, useMemo, useRef, useState, Suspense, lazy } from 'react'
 import { Avatar, Badge, Button, Descriptions, Divider, Drawer, Dropdown, Modal, Result, Spin, Tag, Timeline, Tooltip, theme as antdTheme, Watermark } from 'antd'
 import {
   LogoutOutlined,
@@ -17,6 +17,7 @@ import {
   FullscreenExitOutlined,
 } from '@ant-design/icons'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { useAuthStore } from '../stores/auth'
 import { fetchUserInfo, logout } from '../services/auth'
 import { getPublicSettings, getSiteConfig, getVersion, reportAudit } from '../services/system'
@@ -30,14 +31,16 @@ import NotificationHandler from '../components/layout/NotificationHandler'
 import LayoutSettings from '../components/layout/LayoutSettings'
 import TabBar from '../components/layout/TabBar'
 import HelpGuide from '../components/layout/HelpGuide'
-import AiFloatChat from '../components/AiFloatChat'
+// AI 悬浮球懒加载:它带的 echarts/react-markdown 不应进首屏主包
+const AiFloatChat = lazy(() => import('../components/AiFloatChat'))
 import NotFound from '../pages/error/404'
 import { buildPageMap } from '../router/pages'
 import { useSettingsStore } from '../stores/settings'
 import { useTabsStore } from '../stores/tabs'
-import { findChain, menuHasPath, visibleMenus } from '../utils/menu'
+import { findChain, menuHasPath, menuName, visibleMenus } from '../utils/menu'
 
 import './basic-layout.css'
+import { setServerTimezone } from '../utils/datetime'
 
 /** 菜单树中第一个可跳转的叶子路径 */
 function firstLeafPath(menu: SysMenu): string | null {
@@ -67,8 +70,11 @@ let siteCfgCache: SiteCfgLite | null = null
 export default function BasicLayout() {
   const navigate = useNavigate()
   const location = useLocation()
+  const { t } = useTranslation('layout')
   const userLoaded = useAuthStore((s) => s.userLoaded)
   const menus = useAuthStore((s) => s.menus)
+  /** 界面语言:菜单名按此取 i18n 覆盖(缺失回落中文) */
+  const lang = useSettingsStore((s) => s.language)
   const profile = useAuthStore((s) => s.profile)
   // 水印文案:昵称(用户名),同全局用户下拉展示格式;profile 未加载时不渲染水印
   const wmText = profile ? `${profile.nickname || profile.username}(${profile.username})` : ''
@@ -142,6 +148,8 @@ export default function BasicLayout() {
         if (cfg?.watermark_opacity) setWmOpacity(cfg.watermark_opacity)
         // AI 助手开关:缺省字段(旧后端)视为开启,由组件自身 /api/ai/models 兜底
         if ('ai_chat_enabled' in (cfg ?? {})) setAiChatEnabled(!!cfg?.ai_chat_enabled)
+        // 服务器时区:时间展示按「服务器时区解释 → 用户时区显示」换算
+        setServerTimezone(cfg?.server_timezone)
       })
       .catch(() => {})
   }, [userLoaded])
@@ -162,15 +170,21 @@ export default function BasicLayout() {
   }, [])
 
   // 审批待办角标:挂载/路由切换/2 分钟轮询刷新(仅在有审批菜单权限时拉取)
+  const lastTodoFetchRef = useRef(0)
   useEffect(() => {
     if (!userLoaded || !canApproval) return
     let alive = true
-    const loadTodoCount = () =>
+    const loadTodoCount = () => {
+      // 路由切换会重跑本 effect;60 秒内不重复请求,靠轮询兜底
+      const now = Date.now()
+      if (now - lastTodoFetchRef.current < 60_000) return
+      lastTodoFetchRef.current = now
       listMyTodos({ page: 1, page_size: 1 })
         .then((r) => {
           if (alive) setApprovalTodoCount(r.total ?? 0)
         })
         .catch(() => {})
+    }
     loadTodoCount()
     const timer = window.setInterval(loadTodoCount, 120_000)
     return () => {
@@ -293,7 +307,7 @@ export default function BasicLayout() {
   if (loading) {
     return (
       <div style={{ height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <Spin size="large" tip="加载用户信息...">
+        <Spin size="large" tip={t('loading.user')}>
           <div style={{ width: 200, height: 60 }} />
         </Spin>
       </div>
@@ -304,11 +318,11 @@ export default function BasicLayout() {
     return (
       <Result
         status="error"
-        title="用户信息加载失败"
-        subTitle="请检查网络后重试"
+        title={t('loading.userFailed')}
+        subTitle={t('loading.userFailedTip')}
         extra={
           <Button type="primary" onClick={load}>
-            重新加载
+            {t('loading.reload')}
           </Button>
         }
       />
@@ -318,22 +332,22 @@ export default function BasicLayout() {
   // 面包屑:当前页面的模块→分组→页面 导航链(可逐级点击);挪出顶栏,置于内容区顶部左侧,首页与全屏态不显示
   const breadcrumbNav =
     !isHome && !contentFullscreen && chain?.module ? (
-      <nav className="qzt-breadcrumb" aria-label="面包屑">
+      <nav className="qzt-breadcrumb" aria-label={t('breadcrumb.label')}>
         <button className="qzt-bc-item" onClick={() => onPrimaryClick(chain.module!)}>
-          {chain.module.name}
+          {menuName(chain.module, lang)}
         </button>
         {chain.group && (
           <>
             <span className="qzt-bc-sep">/</span>
             <button className="qzt-bc-item" onClick={() => setExpandedGroupId(chain.group!.id)}>
-              {chain.group.name}
+              {menuName(chain.group, lang)}
             </button>
           </>
         )}
         {chain.leaf && (
           <>
             <span className="qzt-bc-sep">/</span>
-            <span className="qzt-bc-item current">{chain.leaf.name}</span>
+            <span className="qzt-bc-item current">{menuName(chain.leaf, lang)}</span>
           </>
         )}
       </nav>
@@ -352,7 +366,7 @@ export default function BasicLayout() {
           ) : (
             <div className="qzt-logo-mark">Q</div>
           )}
-          <div className="qzt-logo-title">{siteCfg?.site_name || '业务管理平台'}</div>
+          <div className="qzt-logo-title">{siteCfg?.site_name || t('header.defaultSiteName')}</div>
         </div>
 
         <div className="qzt-module-nav" data-guide="global:module-nav">
@@ -361,7 +375,7 @@ export default function BasicLayout() {
             menu={{
               items: businessModules.map((m) => ({
                 key: String(m.id),
-                label: m.name,
+                label: menuName(m, lang),
                 icon: <MenuIcon icon={m.icon} />,
               })),
               selectable: true,
@@ -374,29 +388,29 @@ export default function BasicLayout() {
           >
             <button className="qzt-module-trigger" type="button">
               <AppstoreOutlined />
-              <span>{activeModule?.name ?? '选择模块'}</span>
+              <span>{activeModule ? menuName(activeModule, lang) : t('header.selectModule')}</span>
               <DownOutlined style={{ fontSize: 10 }} />
             </button>
           </Dropdown>
         </div>
 
         <div className="qzt-header-right">
-          <Tooltip title={contentFullscreen ? '退出内容全屏(Esc)' : '内容全屏'}>
+          <Tooltip title={contentFullscreen ? t('header.exitContentFullscreenTip') : t('header.contentFullscreen')}>
             <button
               className="qzt-header-icon-btn"
               type="button"
-              aria-label={contentFullscreen ? '退出内容全屏' : '内容全屏'}
+              aria-label={contentFullscreen ? t('header.exitContentFullscreen') : t('header.contentFullscreen')}
               onClick={toggleContentFullscreen}
             >
               {contentFullscreen ? <FullscreenExitOutlined /> : <FullscreenOutlined />}
             </button>
           </Tooltip>
           {canApproval && (
-            <Tooltip title={`审批中心${approvalTodoCount ? `(待办 ${approvalTodoCount})` : ''}`}>
+            <Tooltip title={approvalTodoCount ? t('header.approvalCenterTodo', { n: approvalTodoCount }) : t('header.approvalCenter')}>
               <button
                 className="qzt-header-icon-btn"
                 type="button"
-                aria-label="审批中心"
+                aria-label={t('header.approvalCenter')}
                 onClick={() => navigate('/approval/todo')}
               >
                 <Badge count={approvalTodoCount ?? 0} size="small" offset={[-2, 2]}>
@@ -411,17 +425,17 @@ export default function BasicLayout() {
           <Dropdown
             menu={{
               items: [
-                { key: 'profile', icon: <UserOutlined />, label: '个人中心' },
+                { key: 'profile', icon: <UserOutlined />, label: t('userMenu.profile') },
                 ...(systemModule
                   ? [
                       { type: 'divider' as const },
-                      { key: 'settings', icon: <SettingOutlined />, label: '后台设置' },
+                      { key: 'settings', icon: <SettingOutlined />, label: t('userMenu.settings') },
                       { type: 'divider' as const },
                     ]
                   : [{ type: 'divider' as const }]),
-                { key: 'changelog', icon: <HistoryOutlined />, label: '版本说明' },
-                { key: 'about', icon: <InfoCircleOutlined />, label: '关于系统' },
-                { key: 'logout', icon: <LogoutOutlined />, label: '退出登录', danger: true },
+                { key: 'changelog', icon: <HistoryOutlined />, label: t('userMenu.changelog') },
+                { key: 'about', icon: <InfoCircleOutlined />, label: t('userMenu.about') },
+                { key: 'logout', icon: <LogoutOutlined />, label: t('userMenu.logout'), danger: true },
               ],
               onClick: async ({ key }) => {
                 if (key === 'profile') {
@@ -465,7 +479,7 @@ export default function BasicLayout() {
                     onClick={() => onPrimaryClick(item)}
                   >
                     <MenuIcon icon={item.icon} />
-                    <span>{item.name}</span>
+                    <span>{menuName(item, lang)}</span>
                   </button>
                 )
               })}
@@ -474,14 +488,14 @@ export default function BasicLayout() {
             {/* 第二列:分组下的页面 */}
             {hasGroups && secondaryGroup && (
               <aside className="qzt-side-secondary" key={secondaryGroup.id}>
-                <div className="qzt-side-group-title">{secondaryGroup.name}</div>
+                <div className="qzt-side-group-title">{menuName(secondaryGroup, lang)}</div>
                 {secondaryLeaves.map((leaf) => (
                   <button
                     key={leaf.id}
                     className={`qzt-side-leaf${chain?.leaf === leaf ? ' active' : ''}`}
                     onClick={() => leaf.path && navigate(leaf.path)}
                   >
-                    {leaf.name}
+                    {menuName(leaf, lang)}
                   </button>
                 ))}
               </aside>
@@ -545,11 +559,11 @@ export default function BasicLayout() {
 
         {/* 内容全屏态:顶栏随 is-fullscreen 一起隐藏,悬浮钮是屏幕上唯一可见的出口(Esc 同效) */}
         {contentFullscreen && (
-          <Tooltip title="退出内容全屏(Esc)">
+          <Tooltip title={t('header.exitContentFullscreenTip')}>
             <button
               className="qzt-fs-exit"
               type="button"
-              aria-label="退出内容全屏"
+              aria-label={t('header.exitContentFullscreen')}
               onClick={toggleContentFullscreen}
             >
               <FullscreenExitOutlined />
@@ -560,7 +574,7 @@ export default function BasicLayout() {
 
       {/* 版本说明:时间轴展示各版本新增功能与修复(CHANGELOG 最新在前;运行版本绿色高亮) */}
       <Drawer
-        title="版本说明"
+        title={t('changelog.title')}
         open={changelogOpen}
         width={520}
         onClose={() => setChangelogOpen(false)}
@@ -578,12 +592,12 @@ export default function BasicLayout() {
                       {e.version}
                     </Tag>
                     <span style={{ color: token.colorTextTertiary, fontSize: 12 }}>{e.date}</span>
-                    {running && <Tag color="green" style={{ marginLeft: 4 }}>当前运行</Tag>}
+                    {running && <Tag color="green" style={{ marginLeft: 4 }}>{t('changelog.running')}</Tag>}
                   </div>
                   <div style={{ margin: '4px 0 6px', fontWeight: 600 }}>{e.title}</div>
                   {e.features.length > 0 && (
                     <div style={{ marginBottom: 4 }}>
-                      <Tag color="success">新增</Tag>
+                      <Tag color="success">{t('changelog.added')}</Tag>
                       {e.features.map((f, i) => (
                         <div key={i} style={{ fontSize: 13, lineHeight: '20px' }}>· {f}</div>
                       ))}
@@ -591,7 +605,7 @@ export default function BasicLayout() {
                   )}
                   {e.fixes.length > 0 && (
                     <div>
-                      <Tag color="warning">修复</Tag>
+                      <Tag color="warning">{t('changelog.fixed')}</Tag>
                       {e.fixes.map((f, i) => (
                         <div key={i} style={{ color: token.colorTextSecondary, fontSize: 13, lineHeight: '20px' }}>· {f}</div>
                       ))}
@@ -604,26 +618,26 @@ export default function BasicLayout() {
         />
         <Divider plain style={{ margin: '4px 0 12px' }} />
         <div style={{ color: token.colorTextTertiary, fontSize: 12 }}>
-          仅收录主要变更;运行版本以后端构建为准,「关于系统」可查看完整构建信息。
+          {t('changelog.note')}
         </div>
       </Drawer>
 
       {/* 关于系统:展示后端构建版本信息(来自免鉴权接口 /system/version) */}
       <Modal
-        title="关于系统"
+        title={t('about.title')}
         open={aboutOpen}
         footer={null}
         width={440}
         onCancel={() => setAboutOpen(false)}
       >
         {verErr ? (
-          <Result status="warning" title="版本信息加载失败" style={{ padding: '24px 0' }} />
+          <Result status="warning" title={t('about.loadFailed')} style={{ padding: '24px 0' }} />
         ) : verInfo ? (
           <Descriptions column={1} size="small" bordered>
-            <Descriptions.Item label="系统版本">{verInfo.version}</Descriptions.Item>
-            <Descriptions.Item label="Git 提交">{verInfo.git_commit}</Descriptions.Item>
-            <Descriptions.Item label="构建时间">{verInfo.build_time}</Descriptions.Item>
-            <Descriptions.Item label="Go 版本">{verInfo.go_version}</Descriptions.Item>
+            <Descriptions.Item label={t('about.systemVersion')}>{verInfo.version}</Descriptions.Item>
+            <Descriptions.Item label={t('about.gitCommit')}>{verInfo.git_commit}</Descriptions.Item>
+            <Descriptions.Item label={t('about.buildTime')}>{verInfo.build_time}</Descriptions.Item>
+            <Descriptions.Item label={t('about.goVersion')}>{verInfo.go_version}</Descriptions.Item>
           </Descriptions>
         ) : (
           <div style={{ display: 'flex', justifyContent: 'center', padding: 32 }}>
@@ -635,34 +649,34 @@ export default function BasicLayout() {
         {siteCfg && (siteCfg.contact_phone || siteCfg.contact_email || siteCfg.contact_address || siteCfg.work_hours) && (
           <>
             <Divider plain style={{ margin: '16px 0 12px' }}>
-              联系我们
+              {t('about.contactUs')}
             </Divider>
             <div className="about-contact">
               {siteCfg.contact_phone && (
                 <div className="about-contact-item">
                   <PhoneOutlined style={{ color: token.colorPrimary }} />
-                  <span className="k">电话</span>
+                  <span className="k">{t('about.phone')}</span>
                   <span>{siteCfg.contact_phone}</span>
                 </div>
               )}
               {siteCfg.contact_email && (
                 <div className="about-contact-item">
                   <MailOutlined style={{ color: token.colorPrimary }} />
-                  <span className="k">邮箱</span>
+                  <span className="k">{t('about.email')}</span>
                   <span>{siteCfg.contact_email}</span>
                 </div>
               )}
               {siteCfg.contact_address && (
                 <div className="about-contact-item">
                   <EnvironmentOutlined style={{ color: token.colorPrimary }} />
-                  <span className="k">地址</span>
+                  <span className="k">{t('about.address')}</span>
                   <span>{siteCfg.contact_address}</span>
                 </div>
               )}
               {siteCfg.work_hours && (
                 <div className="about-contact-item">
                   <ClockCircleOutlined style={{ color: token.colorPrimary }} />
-                  <span className="k">服务时间</span>
+                  <span className="k">{t('about.workHours')}</span>
                   <span>{siteCfg.work_hours}</span>
                 </div>
               )}
@@ -672,7 +686,11 @@ export default function BasicLayout() {
       </Modal>
 
       {/* 全局 AI 悬浮球(P34):ai.chat_enabled=0 时不挂载;组件内 /api/ai/models 再兜底一层;/bigscreen 不进本布局天然无球 */}
-      {aiChatEnabled && <AiFloatChat />}
+      {aiChatEnabled && (
+        <Suspense fallback={null}>
+          <AiFloatChat />
+        </Suspense>
+      )}
 
       <NotificationHandler />
     </div>

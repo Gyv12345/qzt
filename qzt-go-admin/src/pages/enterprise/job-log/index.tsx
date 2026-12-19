@@ -13,7 +13,6 @@ export default function JobLogPage() {
 
   const columns: ProColumns<EntJobLog>[] = [
     pageIndexColumn(actionRef),
-    { title: 'ID', dataIndex: 'id', width: 90, search: false },
     {
       title: '任务ID',
       dataIndex: 'job_id',

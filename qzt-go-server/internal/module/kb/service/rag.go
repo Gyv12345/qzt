@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"sync"
 	"unicode/utf8"
 
 	kbmodel "qzt-go-server/internal/model/kb"
@@ -211,7 +212,54 @@ func (s *RAGService) ReindexDocument(ctx context.Context, docID, userID uint) (i
 	return int(n), nil
 }
 
-// Search 检索：查询向量化 → 全量 ready 切片余弦 → top-K。
+// readyVec 缓存条目:解析后的向量 + 定位信息(不含正文,省内存)。
+type readyVec struct {
+	id    uint
+	docID uint
+	seq   int
+	vec   []float64
+}
+
+// ragVecCache 已向量化切片的内存缓存:版本号与切片数据一致时复用,
+// 避免每次检索都全量读库并逐条 JSON 反序列化。
+var ragVecCache struct {
+	mu      sync.RWMutex
+	version uint64
+	loaded  bool
+	vecs    []readyVec
+}
+
+// loadReadyVectors 取 ready 向量(缓存命中直接返回;切片有写入则按新版本重建)。
+func loadReadyVectors(ctx context.Context) []readyVec {
+	version := kbrepo.ChunkDataVersion()
+	ragVecCache.mu.RLock()
+	if ragVecCache.loaded && ragVecCache.version == version {
+		vecs := ragVecCache.vecs
+		ragVecCache.mu.RUnlock()
+		return vecs
+	}
+	ragVecCache.mu.RUnlock()
+
+	rows, err := kbrepo.NewChunkRepo().ListReadyMeta(ctx)
+	if err != nil {
+		xlogger.ErrorfCtx(ctx, "kb rag: list chunks failed: %v", err)
+		return nil
+	}
+	vecs := make([]readyVec, 0, len(rows))
+	for _, ch := range rows {
+		var vec []float64
+		if err := json.Unmarshal([]byte(ch.Embedding), &vec); err != nil || len(vec) == 0 {
+			continue
+		}
+		vecs = append(vecs, readyVec{id: ch.ID, docID: ch.DocumentID, seq: ch.Seq, vec: vec})
+	}
+	ragVecCache.mu.Lock()
+	ragVecCache.version, ragVecCache.vecs, ragVecCache.loaded = version, vecs, true
+	ragVecCache.mu.Unlock()
+	return vecs
+}
+
+// Search 检索：查询向量化 → 内存向量余弦 → top-K → 只取命中片正文。
 // 降级契约：未配置/无切片/失败一律返回 (nil, nil)，不阻断调用方产线。
 func (s *RAGService) Search(ctx context.Context, query string, topK int) ([]ChunkHit, error) {
 	if !s.RAGEnabled(ctx) || strings.TrimSpace(query) == "" || topK <= 0 {
@@ -225,12 +273,8 @@ func (s *RAGService) Search(ctx context.Context, query string, topK int) ([]Chun
 		xlogger.ErrorfCtx(ctx, "kb rag: query embedding failed: %v", err)
 		return nil, nil
 	}
-	chunks, err := s.chunkRepo.ListReady(ctx)
-	if err != nil {
-		xlogger.ErrorfCtx(ctx, "kb rag: list chunks failed: %v", err)
-		return nil, nil
-	}
-	if len(chunks) == 0 {
+	vecs := loadReadyVectors(ctx)
+	if len(vecs) == 0 {
 		return nil, nil
 	}
 	// 文档标题一次查全，内存映射（kb 文档量小）
@@ -243,25 +287,36 @@ func (s *RAGService) Search(ctx context.Context, query string, topK int) ([]Chun
 	for _, d := range docs {
 		titles[d.ID] = d.Title
 	}
-	hits := make([]ChunkHit, 0, topK)
-	for _, ch := range chunks {
-		var vec []float64
-		if err := json.Unmarshal([]byte(ch.Embedding), &vec); err != nil || len(vec) == 0 {
-			continue
-		}
-		score := CosineSimilarity(resp.Vectors[0], vec)
-		hits = append(hits, ChunkHit{
-			DocumentID: ch.DocumentID,
-			DocTitle:   titles[ch.DocumentID],
-			Seq:        ch.Seq,
-			Content:    ch.Content,
-			Score:      score,
-		})
+	type scoredChunk struct {
+		id  uint
+		hit ChunkHit
+	}
+	cands := make([]scoredChunk, 0, len(vecs))
+	for _, rv := range vecs {
+		cands = append(cands, scoredChunk{id: rv.id, hit: ChunkHit{
+			DocumentID: rv.docID,
+			DocTitle:   titles[rv.docID],
+			Seq:        rv.seq,
+			Score:      CosineSimilarity(resp.Vectors[0], rv.vec),
+		}})
 	}
 	// 余弦降序取 top-K
-	sort.Slice(hits, func(i, j int) bool { return hits[i].Score > hits[j].Score })
-	if len(hits) > topK {
-		hits = hits[:topK]
+	sort.Slice(cands, func(i, j int) bool { return cands[i].hit.Score > cands[j].hit.Score })
+	if len(cands) > topK {
+		cands = cands[:topK]
+	}
+	topIDs := make([]uint, len(cands))
+	for i := range cands {
+		topIDs[i] = cands[i].id
+	}
+	contents, err := s.chunkRepo.ContentByIDs(ctx, topIDs)
+	if err != nil {
+		xlogger.ErrorfCtx(ctx, "kb rag: fetch chunk content failed: %v", err)
+	}
+	hits := make([]ChunkHit, 0, len(cands))
+	for _, c := range cands {
+		c.hit.Content = contents[c.id] // 取正文失败时为空串,不阻断
+		hits = append(hits, c.hit)
 	}
 	return hits, nil
 }

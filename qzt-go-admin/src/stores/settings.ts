@@ -22,6 +22,12 @@ export interface LayoutSettings {
   multiTab: boolean
   /** 金额千分位分隔(开启=¥12,345.00,关闭=¥12345.00;全局金额展示统一走 useMoney/formatMoney) */
   moneySeparator: boolean
+  /** 界面语言(BCP-47,如 zh-CN/en-US;可选项见 i18n/languages.ts) */
+  language: string
+  /** 时区覆盖(IANA 名;空=自动跟随设备时区) */
+  timezone: string
+  /** 金额展示币种(如 CNY/USD;P3 起支持按汇率换算) */
+  displayCurrency: string
   /** 页面水印(内容区平铺显示当前登录用户,防截屏外传溯源) */
 }
 
@@ -45,6 +51,9 @@ export const DEFAULT_SETTINGS: LayoutSettings = {
   colorWeak: false,
   multiTab: true,
   moneySeparator: true,
+  language: 'zh-CN',
+  timezone: '',
+  displayCurrency: 'CNY',
 }
 
 /** 计算当前设置与出厂默认的差异(仅遍历 LayoutSettings 键,空对象=与默认一致) */
@@ -69,7 +78,7 @@ export const useSettingsStore = create<SettingsState>()(
     }),
     {
       name: 'qzt-go-admin:settings',
-      version: 8,
+      version: 9,
       // 只持久化用户设置本身;systemDark 是系统实时值,不入 localStorage
       partialize: (s) => ({
         colorPrimary: s.colorPrimary,
@@ -80,6 +89,9 @@ export const useSettingsStore = create<SettingsState>()(
         colorWeak: s.colorWeak,
         multiTab: s.multiTab,
         moneySeparator: s.moneySeparator,
+        language: s.language,
+        timezone: s.timezone,
+        displayCurrency: s.displayCurrency,
       }),
       // v1 默认圆角 8 → v2 调整为 6(旧用户若仍是旧默认值则归正,自定义值保留);
       // v3 新增 compactMode / colorWeak,旧数据缺失字段补默认值;
@@ -87,6 +99,7 @@ export const useSettingsStore = create<SettingsState>()(
       // v5 新增 multiTab(多页签模式),旧数据缺失字段补默认值;
       // v6 darkMode:boolean → themeMode:'light'|'dark'|'auto'(true→'dark',false→'light');
       // v8 新增 moneySeparator(金额千分位开关),旧数据缺失字段补默认值(true);
+      // v9 新增 language / timezone(空=自动)/ displayCurrency,旧数据补默认值;
       migrate: (persisted: unknown) => {
         const s = { ...(persisted ?? {}) } as Partial<LayoutSettings> & { darkMode?: boolean }
         if (s.borderRadius === 8) s.borderRadius = DEFAULT_SETTINGS.borderRadius
@@ -94,6 +107,9 @@ export const useSettingsStore = create<SettingsState>()(
         if (s.colorWeak === undefined) s.colorWeak = DEFAULT_SETTINGS.colorWeak
         if (s.multiTab === undefined) s.multiTab = DEFAULT_SETTINGS.multiTab
         if (s.moneySeparator === undefined) s.moneySeparator = DEFAULT_SETTINGS.moneySeparator
+        if (s.language === undefined) s.language = DEFAULT_SETTINGS.language
+        if (s.timezone === undefined) s.timezone = DEFAULT_SETTINGS.timezone
+        if (s.displayCurrency === undefined) s.displayCurrency = DEFAULT_SETTINGS.displayCurrency
         if (s.colorPrimary?.toLowerCase() === '#2f54eb') s.colorPrimary = DEFAULT_SETTINGS.colorPrimary
         if (s.colorInfo?.toLowerCase() === '#2f54eb') s.colorInfo = DEFAULT_SETTINGS.colorInfo
         if (s.themeMode === undefined) {

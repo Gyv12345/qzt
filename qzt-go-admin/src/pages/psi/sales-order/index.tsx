@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import OrderDocPage, { type OrderDocFormValues } from '../components/OrderDocPage'
 import {
   createSalesOrder,
@@ -21,17 +22,18 @@ const toPayload = (v: OrderDocFormValues): PsiSalesOrderPayload => ({
 
 /** 销售单:客户 + 仓库 + 审批流,支持编辑/删除/销售出库 */
 export default function SalesOrderPage() {
+  const { t } = useTranslation('psi')
   return (
     <OrderDocPage<PsiSalesOrder>
-      docName="销售单"
-      listTitle="销售单列表"
-      addLabel="新增销售单"
-      dateLabel="订单日期"
-      itemsLabel="单据明细"
+      docName={t('salesOrder.name')}
+      listTitle={t('salesOrder.listTitle')}
+      addLabel={t('salesOrder.add')}
+      dateLabel={t('salesOrder.dateLabel')}
+      itemsLabel={t('salesOrder.itemsLabel')}
       party="customer"
       contractEnabled
       showApproval
-      statusLabels={{ 1: '待出库', 2: '已出库', 3: '已关闭' }}
+      statusLabels={{ 1: t('salesOrder.status.pendingOut'), 2: t('salesOrder.status.outbound'), 3: t('salesOrder.status.closed') }}
       showDiscountInList
       detailItemExtra="shipped"
       detailFields={[
@@ -59,9 +61,9 @@ export default function SalesOrderPage() {
         remove: (id) => deleteSalesOrder(id),
         stock: {
           perm: 'psi:sales-order:stock-out',
-          label: '执行出库',
-          confirmTitle: '确认执行销售出库?将按明细数量减少库存',
-          success: '销售出库已执行',
+          label: t('salesOrder.stockLabel'),
+          confirmTitle: t('salesOrder.stockConfirm'),
+          success: t('salesOrder.stockSuccess'),
           run: (id) => stockOutSalesOrder(id),
         },
       }}

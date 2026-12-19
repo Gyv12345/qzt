@@ -4,9 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"time"
 
-	"qzt-go-server/config"
 	"qzt-go-server/internal/pkg/cache"
 	"qzt-go-server/internal/pkg/setting"
 	"qzt-go-server/internal/pkg/vision"
@@ -87,7 +87,7 @@ func ResolveOCRAPIKey(ctx context.Context) string {
 	if err == nil && p.APIKey != "" {
 		return p.APIKey
 	}
-	return config.Get().LLM.APIKey
+	return os.Getenv("LLM_API_KEY")
 }
 
 // ResolveOCRModel 读取发票识别模型名(sys_config finance.ocr_model,热生效;默认 qwen-vl-plus)。

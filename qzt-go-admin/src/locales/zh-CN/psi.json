@@ -1,0 +1,437 @@
+{
+  "common": {
+    "name": "名称",
+    "phone": "电话",
+    "email": "邮箱",
+    "address": "地址",
+    "status": "状态",
+    "enabled": "启用",
+    "disabled": "停用",
+    "yes": "是",
+    "no": "否",
+    "remark": "备注",
+    "items": "明细",
+    "addItem": "添加明细",
+    "product": "商品",
+    "spec": "规格",
+    "defaultSpec": "默认规格",
+    "quantity": "数量",
+    "unitPrice": "单价",
+    "unitCost": "单价成本",
+    "amount": "金额",
+    "totalQuantity": "总数量",
+    "orderNo": "单号",
+    "date": "日期",
+    "createdAt": "创建时间",
+    "keyword": "关键词",
+    "warehouse": "仓库",
+    "selectWarehouse": "请选择仓库",
+    "warehousePlaceholder": "选择仓库",
+    "bizType": "业务类型",
+    "selectBizType": "选择业务类型",
+    "selectStatus": "请选择状态",
+    "statusPlaceholder": "选择状态",
+    "selectProduct": "请选择商品",
+    "productPlaceholder": "选择商品",
+    "selectSpec": "请选择规格",
+    "specPlaceholder": "选择规格",
+    "inputQuantity": "请输入数量",
+    "actions": "操作",
+    "detail": "详情",
+    "edit": "编辑",
+    "delete": "删除",
+    "execute": "执行",
+    "confirm": "确认",
+    "cancel": "取消",
+    "deleted": "已删除",
+    "voided": "已作废",
+    "updated": "已更新",
+    "created": "已创建"
+  },
+  "comp": {
+    "party": {
+      "supplier": "供应商",
+      "customer": "客户"
+    },
+    "approval": {
+      "NONE": "无需审批",
+      "PENDING": "审批中",
+      "APPROVED": "已通过",
+      "REJECTED": "已驳回"
+    },
+    "approvalStatus": "审批状态",
+    "expectedDate": "预计到货",
+    "totalAmount": "总金额",
+    "discount": "优惠",
+    "discountAmount": "优惠金额",
+    "receivedQty": "已收数量",
+    "shippedQty": "已发数量",
+    "deleteConfirm": "确认删除该{{name}}?",
+    "updated": "{{name}}已更新",
+    "created": "{{name}}已创建",
+    "deleted": "{{name}}已删除",
+    "editTitle": "编辑{{name}}",
+    "addTitle": "新增{{name}}",
+    "detailTitle": "{{name}}详情",
+    "selectSupplier": "请选择供应商",
+    "supplierPlaceholder": "选择供应商",
+    "selectCustomer": "请选择客户",
+    "contractLabel": "关联合同",
+    "contractPlaceholder": "选择该客户的合同(可空)",
+    "contractDisabledPlaceholder": "先选客户后可选合同",
+    "contractNoImportable": "该合同没有可带入的产品明细(明细未关联商品)",
+    "contractImportedSkipped": "已带入 {{count}} 行合同明细;{{skipped}} 行未关联商品已跳过",
+    "contractImported": "已带入 {{count}} 行合同明细,可调整",
+    "itemsAtLeastOne": "请至少添加一行明细"
+  },
+  "purchaseOrder": {
+    "name": "采购单",
+    "listTitle": "采购单列表",
+    "add": "新增采购单",
+    "dateLabel": "订单日期",
+    "itemsLabel": "单据明细",
+    "status": {
+      "pendingIn": "待入库",
+      "inbound": "已入库",
+      "closed": "已关闭"
+    },
+    "stockLabel": "执行入库",
+    "stockConfirm": "确认执行采购入库?将按明细数量增加库存",
+    "stockSuccess": "采购入库已执行"
+  },
+  "salesOrder": {
+    "name": "销售单",
+    "listTitle": "销售单列表",
+    "add": "新增销售单",
+    "dateLabel": "订单日期",
+    "itemsLabel": "单据明细",
+    "status": {
+      "pendingOut": "待出库",
+      "outbound": "已出库",
+      "closed": "已关闭"
+    },
+    "stockLabel": "执行出库",
+    "stockConfirm": "确认执行销售出库?将按明细数量减少库存",
+    "stockSuccess": "销售出库已执行"
+  },
+  "returns": {
+    "purchase": {
+      "name": "采购退货",
+      "listTitle": "采购退货列表",
+      "add": "新增采购退货",
+      "dateLabel": "退货日期",
+      "itemsLabel": "退货明细",
+      "status": {
+        "pendingOut": "待出库",
+        "finished": "已完成"
+      },
+      "created": "采购退货单已创建",
+      "stockLabel": "执行出库",
+      "stockConfirm": "确认执行退货出库?将按明细数量减少库存",
+      "stockSuccess": "退货出库已执行"
+    },
+    "sales": {
+      "name": "销售退货",
+      "listTitle": "销售退货列表",
+      "add": "新增销售退货",
+      "dateLabel": "退货日期",
+      "itemsLabel": "退货明细",
+      "status": {
+        "pendingIn": "待入库",
+        "finished": "已完成"
+      },
+      "created": "销售退货单已创建",
+      "stockLabel": "执行入库",
+      "stockConfirm": "确认执行退货入库?将按明细数量增加库存",
+      "stockSuccess": "退货入库已执行"
+    }
+  },
+  "asset": {
+    "listTitle": "固定资产",
+    "add": "新增资产",
+    "editTitle": "编辑资产",
+    "deleteConfirm": "确认删除?",
+    "depreciate": "手动计提折旧",
+    "depreciateDesc": "按当前月对启用资产直线法计提;重复执行幂等跳过。确认计提?",
+    "depreciateOk": "计提",
+    "depreciateDone": "计提完成:本次处理 {{count}} 项资产,合计计提 {{amount}}",
+    "col": {
+      "assetNo": "资产编号",
+      "category": "类别",
+      "sn": "SN码",
+      "purchasePrice": "采购价",
+      "netValue": "净值",
+      "location": "位置"
+    },
+    "depRecord": "折旧记录",
+    "depRecordTitle": "折旧记录:{{no}} {{name}}",
+    "depCol": {
+      "period": "期间",
+      "current": "本期计提",
+      "startAccum": "期初累计折旧",
+      "endAccum": "期末累计折旧",
+      "time": "计提时间"
+    },
+    "desc": {
+      "assetNo": "资产编号",
+      "assetName": "资产名称",
+      "owner": "归属人",
+      "totalDep": "累计折旧",
+      "usefulLife": "使用年限"
+    },
+    "usefulLifeMonths": "{{months}} 月",
+    "depEmpty": "暂无折旧记录(可通过工具栏手动计提)",
+    "status": {
+      "inUse": "使用中",
+      "idle": "闲置",
+      "repairing": "维修中",
+      "scrapped": "已报废",
+      "lost": "丢失"
+    },
+    "category": {
+      "computer": "电脑",
+      "equipment": "设备",
+      "furniture": "家具",
+      "vehicle": "车辆",
+      "other": "其他"
+    },
+    "edit": {
+      "name": "资产名称",
+      "nameRequired": "请输入",
+      "specModel": "规格型号",
+      "serialNo": "SN/序列号",
+      "purchaseDate": "采购日期",
+      "purchasePrice": "采购价格",
+      "usefulLife": "使用年限(月)",
+      "location": "存放位置"
+    }
+  },
+  "stockOrder": {
+    "tabIn": "入库单",
+    "tabOut": "出库单",
+    "direction": {
+      "in": "入库",
+      "out": "出库"
+    },
+    "listTitle": "其他{{direction}}单",
+    "add": "新增{{direction}}",
+    "addTitle": "新增{{direction}}单",
+    "created": "{{direction}}单已创建",
+    "detailTitle": "{{direction}}单详情:{{no}}",
+    "detailTitlePlain": "{{direction}}单详情",
+    "bizType": {
+      "INIT": "初始化",
+      "PROFIT": "盘盈",
+      "GIFT": "赠品",
+      "OTHER": "其他",
+      "LOSS": "盘亏",
+      "SCRAP": "报废",
+      "USE": "领用"
+    }
+  },
+  "transfer": {
+    "listTitle": "库存调拨",
+    "add": "新增调拨",
+    "addModalTitle": "新增调拨单(创建后在途,执行时才动库存)",
+    "created": "调拨单已创建(在途),执行后才动库存",
+    "status": {
+      "inTransit": "在途",
+      "completed": "完成",
+      "cancelled": "已作废"
+    },
+    "executeTitle": "执行调拨",
+    "executeDesc": "将在同一事务内完成调出仓出库+调入仓入库,失败整单回滚。继续?",
+    "executed": "调拨已执行,库存已变动",
+    "cancelTitle": "作废调拨",
+    "cancelDesc": "作废不产生任何库存变动,作废后可删除。继续?",
+    "deleteTitle": "删除调拨单",
+    "deleteDesc": "仅已作废的单可删除。继续?",
+    "col": {
+      "transferNo": "调拨单号",
+      "fromWarehouse": "调出仓库",
+      "toWarehouse": "调入仓库",
+      "transferDate": "调拨日期",
+      "executeTime": "执行时间"
+    },
+    "fromPlaceholder": "调出仓",
+    "toPlaceholder": "调入仓",
+    "selectFromWarehouse": "请选择调出仓库",
+    "selectToWarehouse": "请选择调入仓库",
+    "detailTitle": "调拨详情:{{no}}",
+    "detailTitlePlain": "调拨详情"
+  },
+  "stocktake": {
+    "listTitle": "库存盘点",
+    "launch": "发起盘点",
+    "addModalTitle": "发起盘点(创建即冻结该仓账面快照)",
+    "created": "盘点单已创建,账面快照已冻结",
+    "status": {
+      "counting": "盘点中",
+      "confirmed": "已确认",
+      "cancelled": "已作废"
+    },
+    "confirmTitle": "确认盘点",
+    "confirmDesc": "将按差异派生盘盈/盘亏库存流水,确认后不可撤销。继续?",
+    "confirmed": "盘点已确认",
+    "cancelTitle": "作废盘点",
+    "cancelDesc": "作废不产生任何库存变动,作废后可删除。继续?",
+    "deleteTitle": "删除盘点单",
+    "deleteDesc": "仅已作废的单可删除。继续?",
+    "warehouseLabel": "盘点仓库",
+    "warehousePlaceholder": "选择仓库(同仓同时仅允许一张盘点中的单)",
+    "col": {
+      "stocktakeNo": "盘点单号",
+      "takeDate": "盘点日期",
+      "confirmTime": "确认时间",
+      "expectedQty": "账面数量",
+      "actualQty": "实盘数量",
+      "diff": "差异"
+    },
+    "unchecked": "未盘",
+    "actualRequired": "请至少填写一条实盘数",
+    "actualSaved": "实盘数已保存",
+    "saveActual": "保存实盘数",
+    "detailTitle": "盘点详情:{{no}}",
+    "detailTitlePlain": "盘点详情"
+  },
+  "assetStocktake": {
+    "listTitle": "资产盘点",
+    "add": "新建盘点",
+    "addModalTitle": "新建盘点(创建即冻结范围内资产清单)",
+    "created": "盘点单已创建,已按范围冻结资产清单",
+    "scope": {
+      "all": "全部资产",
+      "category": "按分类",
+      "dept": "按部门"
+    },
+    "scopeLabel": "盘点范围",
+    "selectScope": "请选择盘点范围",
+    "categoryLabel": "资产分类",
+    "selectCategory": "请选择分类",
+    "deptLabel": "所属部门",
+    "selectDept": "请选择部门",
+    "col": {
+      "stocktakeNo": "盘点单号",
+      "scope": "范围",
+      "progress": "盘点进度",
+      "stocktakeAt": "盘点时间",
+      "finishedAt": "完成时间"
+    },
+    "status": {
+      "ongoing": "进行中",
+      "finished": "已完成"
+    },
+    "result": {
+      "inStock": "在库",
+      "missing": "缺失",
+      "damaged": "损坏"
+    },
+    "resultLabel": "盘点结果",
+    "expectedStatusLabel": "盘点时状态",
+    "colAssetNo": "资产编号",
+    "colAssetName": "资产名称",
+    "recorder": "填报人",
+    "recordTime": "填报时间",
+    "remarkPlaceholder": "备注(选填)",
+    "recorded": "已记录:{{no}}",
+    "unchecked": "未盘",
+    "progressFormat": "{{checked}}/{{total}} 项",
+    "finishTitle": "盘点已完成",
+    "finishTotal": "盘点总数",
+    "finishOk": "知道了",
+    "finishConfirmTitle": "确认完成盘点?",
+    "finishConfirmUnfinished": "仍有 {{count}} 项未盘,未盘项将不计入差异统计。确认完成?",
+    "finishConfirmDesc": "完成后将生成差异统计并同步资产状态,确认完成?",
+    "finish": "完成盘点",
+    "detailTitle": "盘点详情:{{no}}",
+    "detailTitlePlain": "盘点详情",
+    "noData": "无数据"
+  },
+  "warehouse": {
+    "listTitle": "仓库列表",
+    "exportFileName": "仓库列表",
+    "add": "新增仓库",
+    "editTitle": "编辑仓库",
+    "created": "仓库已创建",
+    "updated": "仓库已更新",
+    "deleted": "仓库已删除",
+    "col": {
+      "code": "编码",
+      "manager": "负责人",
+      "sort": "排序",
+      "isDefault": "是否默认"
+    },
+    "keywordPlaceholder": "编码/名称",
+    "deleteConfirm": "确认删除该仓库?",
+    "form": {
+      "codeMessage": "请输入仓库编码",
+      "codePlaceholder": "如 WH001",
+      "nameMessage": "请输入仓库名称",
+      "namePlaceholder": "仓库名称",
+      "managerPlaceholder": "选择负责人",
+      "defaultMessage": "请选择是否默认仓库"
+    }
+  },
+  "supplier": {
+    "listTitle": "供应商列表",
+    "exportFileName": "供应商列表",
+    "add": "新增供应商",
+    "editTitle": "编辑供应商",
+    "created": "供应商已创建",
+    "updated": "供应商已更新",
+    "deleted": "供应商已删除",
+    "col": {
+      "no": "编号",
+      "contact": "联系人"
+    },
+    "keywordPlaceholder": "名称/编号/联系人",
+    "deleteConfirm": "确认删除该供应商?",
+    "form": {
+      "nameMessage": "请输入供应商名称",
+      "namePlaceholder": "供应商名称",
+      "noPlaceholder": "供应商编号,留空自动生成",
+      "bankName": "开户行",
+      "bankAccount": "银行账号"
+    }
+  },
+  "movement": {
+    "listTitle": "库存收发明细",
+    "bizType": {
+      "PURCHASE_IN": "采购入库",
+      "SALES_OUT": "销售出库",
+      "PURCHASE_RETURN_OUT": "采购退货出库",
+      "SALES_RETURN_IN": "销售退货入库",
+      "STOCK_IN": "其他入库/盘盈",
+      "STOCK_OUT": "其他出库/盘亏",
+      "INIT": "期初"
+    },
+    "col": {
+      "in": "入库",
+      "out": "出库",
+      "balance": "结余",
+      "time": "时间"
+    }
+  },
+  "report": {
+    "purchaseSummary": "采购汇总",
+    "salesRanking": "商品销量排行",
+    "query": "查询",
+    "colCount": "单数",
+    "colRank": "排名",
+    "total": "合计",
+    "allWarehouses": "全部仓库",
+    "emptyPurchase": "暂无采购数据",
+    "emptySales": "暂无销量数据"
+  },
+  "stock": {
+    "listTitle": "库存结余",
+    "col": {
+      "productNo": "商品编号",
+      "category": "分类",
+      "unit": "单位",
+      "safetyStock": "安全库存"
+    },
+    "lowStockOnly": "只看低库存",
+    "keywordPlaceholder": "商品名称/编号"
+  }
+}

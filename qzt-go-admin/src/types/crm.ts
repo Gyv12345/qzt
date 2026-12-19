@@ -657,20 +657,20 @@ export const CUSTOM_FIELD_TYPES = [
 // ── 售后工单 ──
 
 /** 工单状态 */
-export const TICKET_STATUS: Record<number, { text: string; color: string }> = {
-  1: { text: '待处理', color: 'error' },
-  2: { text: '处理中', color: 'processing' },
-  3: { text: '已解决', color: 'success' },
-  4: { text: '已关闭', color: 'default' },
-  5: { text: '已重开', color: 'warning' },
+export const TICKET_STATUS: Record<number, { text: string; textKey: string; color: string }> = {
+  1: { text: '待处理', textKey: 'ticket.status.pending', color: 'error' },
+  2: { text: '处理中', textKey: 'ticket.status.processing', color: 'processing' },
+  3: { text: '已解决', textKey: 'ticket.status.resolved', color: 'success' },
+  4: { text: '已关闭', textKey: 'ticket.status.closed', color: 'default' },
+  5: { text: '已重开', textKey: 'ticket.status.reopened', color: 'warning' },
 }
 
 /** 工单优先级 */
-export const TICKET_PRIORITY: Record<number, { text: string; color: string }> = {
-  1: { text: '低', color: 'default' },
-  2: { text: '中', color: 'blue' },
-  3: { text: '高', color: 'orange' },
-  4: { text: '紧急', color: 'red' },
+export const TICKET_PRIORITY: Record<number, { text: string; textKey: string; color: string }> = {
+  1: { text: '低', textKey: 'ticket.priority.low', color: 'default' },
+  2: { text: '中', textKey: 'ticket.priority.medium', color: 'blue' },
+  3: { text: '高', textKey: 'ticket.priority.high', color: 'orange' },
+  4: { text: '紧急', textKey: 'ticket.priority.urgent', color: 'red' },
 }
 
 /** 售后工单 */

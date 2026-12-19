@@ -8,7 +8,6 @@ import (
 	"sync"
 	"time"
 
-	"qzt-go-server/config"
 	"qzt-go-server/internal/app"
 	geo "qzt-go-server/internal/model/geo"
 	"qzt-go-server/internal/pkg/videogen"
@@ -73,7 +72,7 @@ func (s *SourceService) RunPipeline(ctx context.Context, trigger string) (*Pipel
 	} else {
 		res.ArticleID = article.ID
 		res.ArticleTitle = article.Title
-		if config.Get().Geo.AutoPush {
+		if AutoPush(ctx) {
 			if _, err := s.PushToDraft(ctx, article.ID); err != nil {
 				notes = append(notes, "推草稿箱: "+err.Error())
 				xlogger.ErrorfCtx(ctx, "geo/产线: 推送草稿箱失败 source=%d: %v", article.ID, err)
@@ -84,7 +83,7 @@ func (s *SourceService) RunPipeline(ctx context.Context, trigger string) (*Pipel
 	}
 
 	// Step3 视频：口播脚本 + AI 文生视频 + 转存 OSS +（可选）抖音直发
-	videoCfg := config.Get().VideoGen
+	videoCfg := videogen.LoadConfig(ctx)
 	if videogen.Enabled(videoCfg) {
 		video, err := s.produceVideo(ctx, topic, trigger)
 		if err != nil {
@@ -126,7 +125,7 @@ func (s *SourceService) AutoProduceForApprovedTopic(topic *geo.GeoTopic) {
 			return
 		}
 		pushed := false
-		if config.Get().Geo.AutoPush {
+		if AutoPush(ctx) {
 			if _, err := s.PushToDraft(ctx, article.ID); err != nil {
 				xlogger.ErrorfCtx(ctx, "geo/产线: 批准自动产稿推草稿箱失败 source=%d: %v", article.ID, err)
 			} else {
@@ -250,7 +249,7 @@ func (s *SourceService) produceVideo(ctx context.Context, topic *geo.GeoTopic, t
 	}
 
 	// 文生视频（异步任务轮询）
-	provider := videogen.NewProvider(config.Get().VideoGen)
+	provider := videogen.NewProvider(videogen.LoadConfig(ctx))
 	if provider == nil {
 		return script, nil
 	}

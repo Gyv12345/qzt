@@ -1,5 +1,6 @@
 import { DatePicker, Input, InputNumber, Radio, Select } from 'antd'
 import dayjs from 'dayjs'
+import { useSettingsStore } from '../../../stores/settings'
 import type { CrmCustomField, CrmFieldValue } from '../../../types/crm'
 
 export interface FieldOption {
@@ -7,12 +8,39 @@ export interface FieldOption {
   value: string
 }
 
+/** 自定义字段的多语言覆盖(存于 prop JSON 的 i18n.{lang}) */
+export interface FieldI18nOverride {
+  /** 字段名覆盖 */
+  label?: string
+  /** 选项显示名覆盖:value -> label */
+  options?: Record<string, string>
+}
+
+/** 从 field.prop 解析多语言覆盖;解析失败返回空对象 */
+export function parseFieldI18n(prop?: string): Record<string, FieldI18nOverride> {
+  if (!prop) return {}
+  try {
+    const obj = JSON.parse(prop) as { i18n?: Record<string, FieldI18nOverride> }
+    return obj?.i18n ?? {}
+  } catch {
+    return {}
+  }
+}
+
+/** 字段名当前语言显示:优先 i18n 覆盖,缺失回落中文 name */
+export function fieldName(field: CrmCustomField, lang?: string): string {
+  const code = lang ?? useSettingsStore.getState().language
+  return parseFieldI18n(field.prop)[code]?.label || field.name
+}
+
 /**
  * 从 field.prop 防御性解析选项数组(元素可能是 {label,value} 或字符串),
  * 解析失败/没有选项返回 null,调用方降级为普通 Input
  */
-export function parseFieldOptions(field: CrmCustomField): FieldOption[] | null {
+export function parseFieldOptions(field: CrmCustomField, lang?: string): FieldOption[] | null {
   if (!field.prop) return null
+  const code = lang ?? useSettingsStore.getState().language
+  const override = parseFieldI18n(field.prop)[code]?.options ?? {}
   const findArray = (v: unknown): unknown[] | null => {
     if (Array.isArray(v)) return v
     if (v && typeof v === 'object') {
@@ -27,14 +55,14 @@ export function parseFieldOptions(field: CrmCustomField): FieldOption[] | null {
     const arr = findArray(JSON.parse(field.prop))
     if (!arr || arr.length === 0) return null
     return arr.map((item) => {
-      if (item && typeof item === 'object') {
-        const o = item as Record<string, unknown>
-        return {
-          label: String(o.label ?? o.value ?? ''),
-          value: String(o.value ?? o.label ?? ''),
-        }
-      }
-      return { label: String(item), value: String(item) }
+      const base =
+        item && typeof item === 'object'
+          ? (() => {
+              const o = item as Record<string, unknown>
+              return { label: String(o.label ?? o.value ?? ''), value: String(o.value ?? o.label ?? '') }
+            })()
+          : { label: String(item), value: String(item) }
+      return { label: override[base.value] ?? base.label, value: base.value }
     })
   } catch {
     return null

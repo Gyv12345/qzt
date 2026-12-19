@@ -1,3 +1,4 @@
+import { formatDateTime } from '../../utils/datetime'
 import { useEffect, useState, type ReactNode } from 'react'
 import {
   Alert,
@@ -16,15 +17,17 @@ import {
   Tag,
   Typography,
 } from 'antd'
-import { UserOutlined } from '@ant-design/icons'
+import { MailOutlined, PhoneOutlined, UserOutlined } from '@ant-design/icons'
 import { Link, useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
 import { useAuthStore } from '../../stores/auth'
 
 import Chart, { funnelOption, lineOption, pieOption } from '../../components/Chart'
 import CountUp from '../../components/reactbits/CountUp'
 import FadeContent from '../../components/reactbits/FadeContent'
 import { menuHasPath } from '../../utils/menu'
-import { useMoney } from '../../utils/format'
+import { useMoney, stageLabel } from '../../utils/format'
 import AiInsightCard from '../../components/ai/AiInsightCard'
 import { useAiEnabled } from '../../components/ai/useAiEnabled'
 import {
@@ -50,22 +53,13 @@ import type {
 // 金额字段后端以字符串(decimal)返回
 const toAmount = (value?: string) => Number(value) || 0
 
-// 商机阶段英文 code → 中文,未知阶段原样显示
-const STAGE_LABELS: Record<string, string> = {
-  LEAD: '线索',
-  NEGOTIATION: '洽谈',
-  PROPOSAL: '方案',
-  WON: '赢单',
-  LOST: '输单',
-}
-
-const stageLabel = (stage: string) => STAGE_LABELS[stage] ?? stage
 
 /** 公告类型:1 通知 2 公告 */
-const NOTICE_TYPE_LABELS: Record<number, string> = { 1: '通知', 2: '公告' }
+const noticeTypeLabel = (t: TFunction, type: number): string =>
+  type === 1 ? t('notice.type1') : t('notice.type2')
 
 /** 时间字符串截取到分钟,空值原样返回 */
-const formatTime = (value?: string) => (value ? value.slice(0, 16) : '')
+const formatTime = (value?: string) => (value ? formatDateTime(value) : '')
 
 interface SectionState<T> {
   data: T | null
@@ -106,6 +100,7 @@ interface SectionCardProps {
 }
 
 function SectionCard({ title, loading, failed, empty, extra, children }: SectionCardProps) {
+  const { t } = useTranslation('dashboard')
   return (
     <Card title={title} extra={extra}>
       {loading ? (
@@ -113,9 +108,9 @@ function SectionCard({ title, loading, failed, empty, extra, children }: Section
           <Spin />
         </div>
       ) : failed ? (
-        <Typography.Text type="secondary">加载失败,请稍后重试</Typography.Text>
+        <Typography.Text type="secondary">{t('common.loadFailed')}</Typography.Text>
       ) : empty ? (
-        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无数据" />
+        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('common.noData')} />
       ) : (
         children
       )}
@@ -126,12 +121,17 @@ function SectionCard({ title, loading, failed, empty, extra, children }: Section
 const TREND_DAYS = 30
 
 /** 待办计划关联主体名称:客户/线索名称;无权限或数据范围外时后端不带名称,回退显示 #id */
-const followSubject = (item: DashboardFollowTodo) =>
+const followSubject = (t: TFunction, item: DashboardFollowTodo) =>
   item.customer_name ||
   item.lead_name ||
-  (item.customer_id ? `客户 #${item.customer_id}` : item.lead_id ? `线索 #${item.lead_id}` : '未关联客户')
+  (item.customer_id
+    ? t('activity.customerRef', { id: item.customer_id })
+    : item.lead_id
+      ? t('activity.leadRef', { id: item.lead_id })
+      : t('activity.noCustomer'))
 
 export default function Dashboard() {
+  const { t } = useTranslation('dashboard')
   const profile = useAuthStore((s) => s.profile)
   const menus = useAuthStore((s) => s.menus)
   const navigate = useNavigate()
@@ -164,20 +164,20 @@ export default function Dashboard() {
   // 核心 KPI(突出展示)+ 次要指标(折叠/小字),避免 10 个数字平铺成信息墙
   const coreKpis: { title: string; value: number; isAmount?: boolean }[] = ov
     ? [
-        { title: '客户总数', value: ov.customer_total },
-        { title: '商机总数', value: ov.opportunity_total },
-        { title: '合同金额', value: toAmount(ov.contract_amount), isAmount: true },
-        { title: '回款金额', value: toAmount(ov.received_amount), isAmount: true },
+        { title: t('stats.customerTotal'), value: ov.customer_total },
+        { title: t('stats.opportunityTotal'), value: ov.opportunity_total },
+        { title: t('stats.contractAmount'), value: toAmount(ov.contract_amount), isAmount: true },
+        { title: t('stats.receivedAmount'), value: toAmount(ov.received_amount), isAmount: true },
       ]
     : []
   const minorKpis: { title: string; value: number; isAmount?: boolean }[] = ov
     ? [
-        { title: '公海客户', value: ov.customer_public },
-        { title: '赢单商机', value: ov.opportunity_won },
-        { title: '合同总数', value: ov.contract_total },
-        { title: '待审批', value: ov.approval_pending },
-        { title: '库存预警', value: ov.stock_warning },
-        { title: '未读消息', value: ov.unread_message },
+        { title: t('stats.publicCustomers'), value: ov.customer_public },
+        { title: t('stats.wonOpportunities'), value: ov.opportunity_won },
+        { title: t('stats.contractTotal'), value: ov.contract_total },
+        { title: t('stats.pendingApproval'), value: ov.approval_pending },
+        { title: t('stats.stockWarning'), value: ov.stock_warning },
+        { title: t('stats.unreadMessages'), value: ov.unread_message },
       ]
     : []
 
@@ -201,8 +201,14 @@ export default function Dashboard() {
       <Row gutter={[16, 16]}>
         {/* 左侧:个人信息 + 日历 */}
         <Col xs={24} lg={8}>
-          <Card>
-            <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start' }}>
+          <Card
+            extra={
+              <Button icon={<UserOutlined />} onClick={() => navigate('/profile')}>
+                {t('quickLinks.profile')}
+              </Button>
+            }
+          >
+            <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
               <Avatar
                 size={64}
                 src={profile?.avatar || undefined}
@@ -211,26 +217,27 @@ export default function Dashboard() {
                 {profile?.nickname?.[0] || profile?.username?.[0]}
               </Avatar>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <Typography.Title level={5} style={{ marginTop: 0, marginBottom: 4 }}>
-                  {profile?.nickname || profile?.username}
-                </Typography.Title>
-                <Typography.Text type="secondary">@{profile?.username}</Typography.Text>
-                <div style={{ marginTop: 8 }}>
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
+                  <Typography.Title level={5} style={{ margin: 0 }}>
+                    {profile?.nickname || profile?.username}
+                  </Typography.Title>
+                  <Typography.Text type="secondary">@{profile?.username}</Typography.Text>
+                </div>
+                <div style={{ marginTop: 6, display: 'flex', flexDirection: 'column', gap: 2, fontSize: 13 }}>
                   {profile?.email && (
-                    <div>
-                      <Typography.Text type="secondary">邮箱:{profile.email}</Typography.Text>
-                    </div>
+                    <Typography.Text type="secondary" copyable={{ text: profile.email }} style={{ wordBreak: 'break-all' }}>
+                      <MailOutlined style={{ marginRight: 6 }} />
+                      {profile.email}
+                    </Typography.Text>
                   )}
                   {profile?.phone && (
-                    <div>
-                      <Typography.Text type="secondary">手机:{profile.phone}</Typography.Text>
-                    </div>
+                    <Typography.Text type="secondary">
+                      <PhoneOutlined style={{ marginRight: 6 }} />
+                      {profile.phone}
+                    </Typography.Text>
                   )}
                 </div>
               </div>
-              <Button icon={<UserOutlined />} onClick={() => navigate('/profile')}>
-                个人中心
-              </Button>
             </div>
             <div style={{ marginTop: 12 }}>
               <Space size={[4, 4]} wrap>
@@ -240,23 +247,23 @@ export default function Dashboard() {
                   </Tag>
                 ))}
                 {profile?.wecom_user_id ? (
-                  <Tag color="green">企微已绑定</Tag>
+                  <Tag color="green">{t('profile.wecomBound')}</Tag>
                 ) : (
-                  <Tag>企微未绑定</Tag>
+                  <Tag>{t('profile.wecomUnbound')}</Tag>
                 )}
               </Space>
               {!profile?.roles?.length && (
                 <Alert
                   type="warning"
                   showIcon
-                  message="暂未分配角色,请联系管理员分配权限"
+                  message={t('profile.noRoleTip')}
                   style={{ marginTop: 12 }}
                 />
               )}
             </div>
           </Card>
 
-          <Card title="日历" style={{ marginTop: 16 }}>
+          <Card title={t('calendar.title')} style={{ marginTop: 16 }}>
             <Calendar fullscreen={false} />
           </Card>
         </Col>
@@ -266,14 +273,16 @@ export default function Dashboard() {
           {/* 今日跟进:每天打开先看今天该做什么,已逾期的排最前 */}
           {!follow.failed && (
             <SectionCard
-              title="今日跟进"
+              title={t('followup.title')}
               loading={follow.loading}
               failed={follow.failed}
               extra={
                 (leadPool.data != null || showFollowLink) && (
                   <Space size={12}>
-                    {leadPool.data != null && <Link to="/crm/lead-sea">公海线索 {leadPool.data}</Link>}
-                    {showFollowLink && <Link to="/crm/follow">查看全部</Link>}
+                    {leadPool.data != null && (
+                      <Link to="/crm/lead-sea">{t('followup.leadPool', { count: leadPool.data })}</Link>
+                    )}
+                    {showFollowLink && <Link to="/crm/follow">{t('quickLinks.viewAll')}</Link>}
                   </Space>
                 )
               }
@@ -282,17 +291,17 @@ export default function Dashboard() {
                 <>
                   <Row gutter={16}>
                     <Col span={8}>
-                      <Statistic title="今日到期" value={follow.data.today} />
+                      <Statistic title={t('followup.dueToday')} value={follow.data.today} />
                     </Col>
                     <Col span={8}>
                       <Statistic
-                        title="已逾期"
+                        title={t('followup.overdue')}
                         value={follow.data.overdue}
                         valueStyle={follow.data.overdue > 0 ? { color: 'var(--ant-color-error)' } : undefined}
                       />
                     </Col>
                     <Col span={8}>
-                      <Statistic title="之后待办" value={follow.data.upcoming} />
+                      <Statistic title={t('followup.upcoming')} value={follow.data.upcoming} />
                     </Col>
                   </Row>
                   {follow.data.list.length > 0 ? (
@@ -307,7 +316,7 @@ export default function Dashboard() {
                           <List.Item.Meta
                             avatar={
                               <Tag color={item.due === 'overdue' ? 'red' : 'blue'}>
-                                {item.due === 'overdue' ? '逾期' : '今天'}
+                                {item.due === 'overdue' ? t('followup.tagOverdue') : t('followup.tagToday')}
                               </Tag>
                             }
                             title={
@@ -315,13 +324,13 @@ export default function Dashboard() {
                                 {item.content}
                               </span>
                             }
-                            description={`${followSubject(item)} · ${formatTime(item.plan_time)}`}
+                            description={`${followSubject(t, item)} · ${formatTime(item.plan_time)}`}
                           />
                         </List.Item>
                       )}
                     />
                   ) : (
-                    <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="今天没有到期的跟进" />
+                    <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('followup.empty')} />
                   )}
                 </>
               )}
@@ -330,11 +339,11 @@ export default function Dashboard() {
 
           <div style={{ marginTop: 16 }}>
           <SectionCard
-            title="我的审批待办"
+            title={t('approval.title')}
             loading={todos.loading}
             failed={todos.failed}
             empty={todoList.length === 0}
-            extra={showApprovalLink ? <Link to="/approval/todo">查看全部</Link> : undefined}
+            extra={showApprovalLink ? <Link to="/approval/todo">{t('quickLinks.viewAll')}</Link> : undefined}
           >
             <List
               size="small"
@@ -342,7 +351,7 @@ export default function Dashboard() {
               renderItem={(item) => (
                 <List.Item>
                   <List.Item.Meta
-                    title={`${item.instance?.type ?? '审批'} #${item.instance_id}`}
+                    title={`${item.instance?.type ?? t('approval.defaultType')} #${item.instance_id}`}
                     description={formatTime(item.created_at)}
                   />
                 </List.Item>
@@ -353,7 +362,7 @@ export default function Dashboard() {
 
           <div style={{ marginTop: 16 }}>
             <SectionCard
-              title="公告"
+              title={t('notice.title')}
               loading={notices.loading}
               failed={notices.failed}
               empty={noticeList.length === 0}
@@ -366,7 +375,7 @@ export default function Dashboard() {
                     <List.Item.Meta
                       title={
                         <Space size={8}>
-                          <Tag>{NOTICE_TYPE_LABELS[item.type] ?? '公告'}</Tag>
+                          <Tag>{noticeTypeLabel(t, item.type)}</Tag>
                           {item.title}
                         </Space>
                       }
@@ -382,14 +391,14 @@ export default function Dashboard() {
             <SectionCard
               title={
                 <Space size={8}>
-                  未读消息
+                  {t('notice.unread')}
                   {unreadCount > 0 && <Badge count={unreadCount} size="small" />}
                 </Space>
               }
               loading={inbox.loading}
               failed={inbox.failed}
               empty={inboxList.length === 0}
-              extra={showMessageLink ? <Link to="/enterprise/message">查看全部</Link> : undefined}
+              extra={showMessageLink ? <Link to="/enterprise/message">{t('quickLinks.viewAll')}</Link> : undefined}
             >
               <List
                 size="small"
@@ -466,15 +475,15 @@ export default function Dashboard() {
           {!trend.failed && (
             <Col xs={24} lg={12}>
               <SectionCard
-                title={`近 ${TREND_DAYS} 天回款趋势`}
+                title={t('chart.trendTitle', { days: TREND_DAYS })}
                 loading={trend.loading}
                 failed={trend.failed}
                 empty={trendPoints.length === 0}
               >
                 <Chart
                   height={300}
-                  option={lineOption('回款趋势', trendPoints.map((p) => p.date.slice(5)), [
-                    { name: '回款金额', data: trendPoints.map((p) => toAmount(p.amount)) },
+                  option={lineOption(t('chart.trend'), trendPoints.map((p) => p.date.slice(5)), [
+                    { name: t('chart.receivedAmount'), data: trendPoints.map((p) => toAmount(p.amount)) },
                   ])}
                 />
               </SectionCard>
@@ -483,14 +492,14 @@ export default function Dashboard() {
           {!funnel.failed && (
             <Col xs={24} lg={12}>
               <SectionCard
-                title="商机漏斗"
+                title={t('chart.funnel')}
                 loading={funnel.loading}
                 failed={funnel.failed}
                 empty={funnelPoints.length === 0}
               >
                 <Chart
                   height={300}
-                  option={funnelOption('商机漏斗', funnelPoints.map((p) => ({ name: stageLabel(p.stage), value: p.count })))}
+                  option={funnelOption(t('chart.funnel'), funnelPoints.map((p) => ({ name: stageLabel(p.stage), value: p.count })))}
                 />
               </SectionCard>
             </Col>
@@ -504,14 +513,14 @@ export default function Dashboard() {
           {!distribution.failed && (
             <Col xs={24} lg={12}>
               <SectionCard
-                title="客户分布(按等级)"
+                title={t('chart.distributionByLevel')}
                 loading={distribution.loading}
                 failed={distribution.failed}
                 empty={distributionPoints.length === 0}
               >
                 <Chart
                   height={300}
-                  option={pieOption('客户分布', distributionPoints.map((p) => ({ name: p.label || '未知', value: p.count })))}
+                  option={pieOption(t('chart.distribution'), distributionPoints.map((p) => ({ name: p.label || t('common.unknown'), value: p.count })))}
                 />
               </SectionCard>
             </Col>
@@ -520,20 +529,20 @@ export default function Dashboard() {
             <Col xs={24} lg={12}>
               {/* React Bits FadeContent: 财务卡入场显现 */}
               <FadeContent duration={600}>
-                <SectionCard title="财务概览" loading={finance.loading} failed={finance.failed} empty={!fin}>
+                <SectionCard title={t('finance.title')} loading={finance.loading} failed={finance.failed} empty={!fin}>
                   {fin && (
                     <Row gutter={[16, 16]}>
                       <Col span={12}>
-                        <Statistic title="采购金额" value={money(toAmount(fin.purchase_amount))} />
+                        <Statistic title={t('finance.purchaseAmount')} value={money(toAmount(fin.purchase_amount))} />
                       </Col>
                       <Col span={12}>
-                        <Statistic title="销售金额" value={money(toAmount(fin.sales_amount))} />
+                        <Statistic title={t('finance.salesAmount')} value={money(toAmount(fin.sales_amount))} />
                       </Col>
                       <Col span={12}>
-                        <Statistic title="回款金额" value={money(toAmount(fin.received_amount))} />
+                        <Statistic title={t('finance.receivedAmount')} value={money(toAmount(fin.received_amount))} />
                       </Col>
                       <Col span={12}>
-                        <Statistic title="库存货值" value={money(toAmount(fin.stock_value))} />
+                        <Statistic title={t('finance.stockValue')} value={money(toAmount(fin.stock_value))} />
                       </Col>
                     </Row>
                   )}

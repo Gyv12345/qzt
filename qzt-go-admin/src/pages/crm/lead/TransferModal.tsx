@@ -1,4 +1,5 @@
 import { App } from 'antd'
+import { useTranslation } from 'react-i18next'
 import { ModalForm, ProForm } from '@ant-design/pro-components'
 import UserSelect from '../../../components/UserSelect'
 import { transferLead } from '../../../services/lead'
@@ -13,11 +14,12 @@ interface TransferModalProps {
 
 /** 转移线索弹窗:选择新负责人 */
 export default function TransferModal({ target, onClose, onSuccess }: TransferModalProps) {
+  const { t } = useTranslation('crmLead')
   const { message } = App.useApp()
 
   return (
     <ModalForm<{ to_user_id: number }>
-      title={target ? `转移线索:${target.name}` : '转移线索'}
+      title={target ? t('lead.transfer.titleWithName', { name: target.name }) : t('lead.transfer.title')}
       open={!!target}
       onOpenChange={(open) => {
         if (!open) onClose()
@@ -26,7 +28,7 @@ export default function TransferModal({ target, onClose, onSuccess }: TransferMo
       onFinish={async (values) => {
         if (!target) return false
         await transferLead(target.id, values.to_user_id)
-        message.success('线索已转移')
+        message.success(t('lead.transfer.success'))
         onSuccess()
         return true
       }}
@@ -34,10 +36,10 @@ export default function TransferModal({ target, onClose, onSuccess }: TransferMo
     >
       <ProForm.Item
         name="to_user_id"
-        label="新负责人"
-        rules={[{ required: true, message: '请选择新负责人' }]}
+        label={t('lead.transfer.newOwner')}
+        rules={[{ required: true, message: t('lead.transfer.newOwnerRequired') }]}
       >
-        <UserSelect placeholder="选择新负责人" />
+        <UserSelect placeholder={t('lead.transfer.newOwnerPlaceholder')} />
       </ProForm.Item>
     </ModalForm>
   )

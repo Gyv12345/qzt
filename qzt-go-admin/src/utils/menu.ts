@@ -1,4 +1,12 @@
+import i18n from '../i18n'
+import { useSettingsStore } from '../stores/settings'
 import type { SysMenu } from '../types'
+
+/** 菜单当前语言显示名:优先 i18n 覆盖(后台菜单管理可填),缺失回落中文 name */
+export function menuName(menu: SysMenu, lang?: string): string {
+  const code = lang ?? useSettingsStore.getState().language
+  return menu.i18n?.find((x) => x.lang === code)?.name || menu.name
+}
 
 /** 递归查找菜单树中是否存在指定 path(用于判断是否展示跳转链接,避免无权限用户看到死链) */
 export function menuHasPath(menus: SysMenu[], path: string): boolean {
@@ -58,9 +66,9 @@ export function findChain(modules: SysMenu[], pathname: string): MenuChain | nul
   return best
 }
 
-/** 非菜单页(不显示在侧栏但可路由)的固定 Tab 标题 */
-const EXTRA_PAGE_TITLES: Record<string, string> = {
-  '/kb/document/editor': '文档编辑',
+/** 非菜单页(不显示在侧栏但可路由)的固定 Tab 标题(随语言切换) */
+const EXTRA_PAGE_TITLES: Record<string, () => string> = {
+  '/kb/document/editor': () => i18n.t('tabBar.documentEditor', { ns: 'layout' }),
 }
 
 /** 在完整菜单树(含 visible=0 的隐藏页)中按 path 精确定位叶子菜单 */
@@ -77,10 +85,10 @@ function findMenuByPath(list: SysMenu[], pathname: string): SysMenu | null {
   return null
 }
 
-/** 多 Tab 标题:优先菜单叶子名(含隐藏页),工作台/非菜单页用固定文案,兜底路径本身 */
+/** 多 Tab 标题:优先菜单叶子名(含隐藏页,按界面语言),工作台/非菜单页用固定文案,兜底路径本身 */
 export function resolveTabTitle(menus: SysMenu[], pathname: string): string {
-  if (pathname === '/dashboard') return '工作台'
+  if (pathname === '/dashboard') return i18n.t('tabBar.dashboard', { ns: 'layout' })
   const leaf = findMenuByPath(menus, pathname)
-  if (leaf) return leaf.name
-  return EXTRA_PAGE_TITLES[pathname] ?? pathname
+  if (leaf) return menuName(leaf)
+  return EXTRA_PAGE_TITLES[pathname]?.() ?? pathname
 }

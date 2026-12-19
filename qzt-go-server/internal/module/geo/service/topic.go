@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"strings"
 
-	"qzt-go-server/config"
 	geo "qzt-go-server/internal/model/geo"
 	"qzt-go-server/internal/repository"
 	georepo "qzt-go-server/internal/repository/geo"
@@ -139,7 +138,7 @@ func (s *SourceService) GenerateTopics(ctx context.Context, trigger string) (int
 	}
 
 	status := "pending"
-	if config.Get().Geo.TopicAutoApprove {
+	if TopicAutoApprove(ctx) {
 		status = "approved"
 	}
 	inserted := 0

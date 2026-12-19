@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import OrderDocPage, { type OrderDocFormValues } from '../components/OrderDocPage'
 import { usePageGuide } from '../../../components/guide/usePageGuide'
 import {
@@ -22,17 +23,18 @@ const toPayload = (v: OrderDocFormValues): PsiPurchaseOrderPayload => ({
 
 /** 采购单:供应商 + 仓库 + 预计到货 + 审批流,支持编辑/删除/采购入库 */
 export default function PurchaseOrderPage() {
+  const { t } = useTranslation('psi')
   usePageGuide('psi.purchase-order')
   return (
     <OrderDocPage<PsiPurchaseOrder>
-      docName="采购单"
-      listTitle="采购单列表"
-      addLabel="新增采购单"
-      dateLabel="订单日期"
-      itemsLabel="单据明细"
+      docName={t('purchaseOrder.name')}
+      listTitle={t('purchaseOrder.listTitle')}
+      addLabel={t('purchaseOrder.add')}
+      dateLabel={t('purchaseOrder.dateLabel')}
+      itemsLabel={t('purchaseOrder.itemsLabel')}
       party="supplier"
       showApproval
-      statusLabels={{ 1: '待入库', 2: '已入库', 3: '已关闭' }}
+      statusLabels={{ 1: t('purchaseOrder.status.pendingIn'), 2: t('purchaseOrder.status.inbound'), 3: t('purchaseOrder.status.closed') }}
       showExpectedDate
       showDiscountInList
       guide
@@ -63,9 +65,9 @@ export default function PurchaseOrderPage() {
         remove: (id) => deletePurchaseOrder(id),
         stock: {
           perm: 'psi:purchase-order:stock-in',
-          label: '执行入库',
-          confirmTitle: '确认执行采购入库?将按明细数量增加库存',
-          success: '采购入库已执行',
+          label: t('purchaseOrder.stockLabel'),
+          confirmTitle: t('purchaseOrder.stockConfirm'),
+          success: t('purchaseOrder.stockSuccess'),
           run: (id) => stockInPurchaseOrder(id),
         },
       }}

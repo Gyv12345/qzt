@@ -7,6 +7,7 @@ import type { HrmLeave } from '../../../types/hrm'
 import { LEAVE_TYPE, LEAVE_APPROVAL_STATUS } from '../../../types/hrm'
 import { useInfiniteList } from '../../../hooks/useInfiniteList'
 import FormSheet from '../../../components/FormSheet'
+import { formatDateOnly } from '../../../utils/datetime'
 
 export default function LeaveList() {
   const navigate = useNavigate()
@@ -35,7 +36,7 @@ export default function LeaveList() {
                 }
                 extra={<Tag color={s.color} fill="outline">{s.text}</Tag>}
               >
-                {l.start_date?.slice(0, 10)} ~ {l.end_date?.slice(0, 10)}
+                {formatDateOnly(l.start_date)} ~ {formatDateOnly(l.end_date)}
               </List.Item>
             )
           })}

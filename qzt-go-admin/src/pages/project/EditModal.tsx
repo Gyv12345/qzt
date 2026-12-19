@@ -1,9 +1,11 @@
 import { useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { App } from 'antd'
 import { ModalForm, ProForm, ProFormDatePicker, ProFormSelect, ProFormText, ProFormTextArea } from '@ant-design/pro-components'
 import CustomerSelect from '../../components/CustomerSelect'
 import UserSelect from '../../components/UserSelect'
 import { createProject, getProject, updateProject } from '../../services/project'
+import { PRIORITY_MAP } from '../../types/project'
 
 interface EditModalProps {
   open: boolean
@@ -24,14 +26,8 @@ interface FormValues {
   tags?: string
 }
 
-const PRIORITY_OPTIONS = [
-  { label: '低', value: 1 },
-  { label: '中', value: 2 },
-  { label: '高', value: 3 },
-  { label: '紧急', value: 4 },
-]
-
 export default function ProjectEditModal({ open, editingId, onOpenChange, onSuccess }: EditModalProps) {
+  const { t } = useTranslation('project')
   const { message } = App.useApp()
   const [form] = ProForm.useForm<FormValues>()
 
@@ -72,10 +68,10 @@ export default function ProjectEditModal({ open, editingId, onOpenChange, onSucc
     }
     if (editingId) {
       await updateProject(editingId, payload)
-      message.success('已更新')
+      message.success(t('edit.updated'))
     } else {
       await createProject(payload)
-      message.success('已创建')
+      message.success(t('edit.created'))
     }
     onSuccess()
     return true
@@ -83,7 +79,7 @@ export default function ProjectEditModal({ open, editingId, onOpenChange, onSucc
 
   return (
     <ModalForm<FormValues>
-      title={editingId ? '编辑项目' : '新建项目'}
+      title={editingId ? t('edit.editTitle') : t('edit.createTitle')}
       form={form}
       open={open}
       onOpenChange={onOpenChange}
@@ -92,18 +88,23 @@ export default function ProjectEditModal({ open, editingId, onOpenChange, onSucc
       width={680}
       grid
     >
-      <ProFormText name="name" label="项目名称" rules={[{ required: true, message: '请输入' }]} colProps={{ span: 24 }} />
-      <ProForm.Item name="customer_id" label="关联客户" colProps={{ span: 12 }}>
-        <CustomerSelect placeholder="选择客户" />
+      <ProFormText name="name" label={t('edit.name')} rules={[{ required: true, message: t('edit.required') }]} colProps={{ span: 24 }} />
+      <ProForm.Item name="customer_id" label={t('edit.customer')} colProps={{ span: 12 }}>
+        <CustomerSelect placeholder={t('edit.customerPlaceholder')} />
       </ProForm.Item>
-      <ProForm.Item name="manager_id" label="项目经理" colProps={{ span: 12 }}>
-        <UserSelect placeholder="选择经理" />
+      <ProForm.Item name="manager_id" label={t('edit.manager')} colProps={{ span: 12 }}>
+        <UserSelect placeholder={t('edit.managerPlaceholder')} />
       </ProForm.Item>
-      <ProFormSelect name="priority" label="优先级" options={PRIORITY_OPTIONS} colProps={{ span: 12 }} />
-      <ProFormDatePicker name="start_date" label="开始日期" colProps={{ span: 12 }} />
-      <ProFormDatePicker name="end_date" label="计划完成日期" colProps={{ span: 12 }} />
-      <ProFormText name="tags" label="标签" placeholder="多个标签逗号分隔" colProps={{ span: 12 }} />
-      <ProFormTextArea name="description" label="项目描述" colProps={{ span: 24 }} />
+      <ProFormSelect
+        name="priority"
+        label={t('edit.priority')}
+        options={Object.entries(PRIORITY_MAP).map(([k, v]) => ({ label: t(v.textKey), value: Number(k) }))}
+        colProps={{ span: 12 }}
+      />
+      <ProFormDatePicker name="start_date" label={t('edit.startDate')} colProps={{ span: 12 }} />
+      <ProFormDatePicker name="end_date" label={t('edit.endDate')} colProps={{ span: 12 }} />
+      <ProFormText name="tags" label={t('edit.tags')} placeholder={t('edit.tagsPlaceholder')} colProps={{ span: 12 }} />
+      <ProFormTextArea name="description" label={t('edit.description')} colProps={{ span: 24 }} />
     </ModalForm>
   )
 }

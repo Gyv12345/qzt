@@ -1,15 +1,13 @@
 import { useEffect, useState } from 'react'
 import { App, Button, Card, Collapse, Descriptions, Space } from 'antd'
 import { SearchOutlined } from '@ant-design/icons'
+import { useTranslation } from 'react-i18next'
 import {
   getCustomerTianyancha,
 } from '../../../services/crm'
 import { getTianyanchaConfig } from '../../../services/system'
 import type { TianyanchaConfig } from '../../../types'
 import type { CrmTianyanchaInfo } from '../../../types/crm'
-
-/** 天眼查未配置时的引导文案(与配置页入口一致) */
-const NOT_CONFIGURED_TIP = '请联系管理员在 系统管理→第三方应用 配置天眼查 MCP'
 
 interface TianyanchaSectionProps {
   customerId: number
@@ -20,6 +18,7 @@ interface TianyanchaSectionProps {
 
 /** 客户详情「天眼查」区块:工商信息结构化展示 + 写入跟进记录 + 原始 JSON 折叠 */
 export default function TianyanchaSection({ customerId, companyName, open }: TianyanchaSectionProps) {
+  const { t } = useTranslation('crmCustomer')
   const { message } = App.useApp()
   const [config, setConfig] = useState<TianyanchaConfig | null>(null)
   const [querying, setQuerying] = useState(false)
@@ -52,7 +51,7 @@ export default function TianyanchaSection({ customerId, companyName, open }: Tia
 
   const handleQuery = async () => {
     if (notConfigured) {
-      message.warning(NOT_CONFIGURED_TIP)
+      message.warning(t('customer.tianyancha.notConfiguredTip'))
       return
     }
     setQuerying(true)
@@ -71,7 +70,7 @@ export default function TianyanchaSection({ customerId, companyName, open }: Tia
     setSaving(true)
     try {
       await getCustomerTianyancha(customerId, companyName, true)
-      message.success('已写入跟进记录')
+      message.success(t('customer.tianyancha.saved'))
       loadConfig()
     } catch {
       // 报错文案由拦截器透传
@@ -87,13 +86,13 @@ export default function TianyanchaSection({ customerId, companyName, open }: Tia
     <div style={{ marginBottom: 16 }}>
       <Space wrap align="center">
         <Button icon={<SearchOutlined />} loading={querying} onClick={handleQuery}>
-          天眼查查询
+          {t('customer.tianyancha.query')}
         </Button>
         <span style={{ fontSize: 12, color: 'var(--ant-color-text-tertiary)' }}>
           {notConfigured
-            ? '未配置'
+            ? t('customer.tianyancha.notConfigured')
             : remaining !== null
-              ? `今日剩余 ${remaining} 次`
+              ? t('customer.tianyancha.remaining', { remaining })
               : ''}
         </span>
       </Space>
@@ -101,24 +100,24 @@ export default function TianyanchaSection({ customerId, companyName, open }: Tia
       {info && (
         <Card
           size="small"
-          title={`天眼查工商信息:${field(info.company_name)}`}
+          title={t('customer.tianyancha.infoTitle', { name: field(info.company_name) })}
           style={{ marginTop: 12 }}
           extra={
             <Button size="small" type="primary" loading={saving} onClick={handleSave}>
-              写入跟进记录
+              {t('customer.tianyancha.save')}
             </Button>
           }
         >
           <Descriptions bordered size="small" column={2}>
-            <Descriptions.Item label="法定代表人">{field(info.legal_person)}</Descriptions.Item>
-            <Descriptions.Item label="经营状态">{field(info.status)}</Descriptions.Item>
-            <Descriptions.Item label="注册资本">{field(info.registered_capital)}</Descriptions.Item>
-            <Descriptions.Item label="成立日期">{field(info.establish_date)}</Descriptions.Item>
-            <Descriptions.Item label="统一社会信用代码">
+            <Descriptions.Item label={t('customer.tianyancha.field.legalPerson')}>{field(info.legal_person)}</Descriptions.Item>
+            <Descriptions.Item label={t('customer.tianyancha.field.businessStatus')}>{field(info.status)}</Descriptions.Item>
+            <Descriptions.Item label={t('customer.tianyancha.field.registeredCapital')}>{field(info.registered_capital)}</Descriptions.Item>
+            <Descriptions.Item label={t('customer.tianyancha.field.establishDate')}>{field(info.establish_date)}</Descriptions.Item>
+            <Descriptions.Item label={t('customer.tianyancha.field.creditCode')}>
               {field(info.credit_code)}
             </Descriptions.Item>
-            <Descriptions.Item label="参保人数">{field(info.insured_count)}</Descriptions.Item>
-            <Descriptions.Item label="注册地址" span={2}>
+            <Descriptions.Item label={t('customer.tianyancha.field.insuredCount')}>{field(info.insured_count)}</Descriptions.Item>
+            <Descriptions.Item label={t('customer.tianyancha.field.address')} span={2}>
               {field(info.address)}
             </Descriptions.Item>
           </Descriptions>
@@ -129,7 +128,7 @@ export default function TianyanchaSection({ customerId, companyName, open }: Tia
             items={[
               {
                 key: 'raw',
-                label: '原始数据(JSON)',
+                label: t('customer.tianyancha.rawData'),
                 children: (
                   <pre
                     style={{

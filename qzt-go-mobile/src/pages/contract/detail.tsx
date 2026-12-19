@@ -16,6 +16,7 @@ import FormSheet from '../../components/FormSheet'
 import ContractFormSheet from '../../components/ContractFormSheet'
 import { PAYMENT_METHODS, PAYMENT_PLAN_STATUS, type CrmContract, type PaymentPlan, type PaymentRecord, type PaymentSummary } from '../../types/crm'
 import { money } from '../../utils/money'
+import { formatDateOnly } from '../../utils/datetime'
 
 const STAGE_TEXT: Record<string, string> = {
   DRAFT: '草稿',
@@ -215,9 +216,9 @@ export default function ContractDetail() {
         <Row label="合同编号" value={data.contract_no} />
         <Row label="合同阶段" value={STAGE_TEXT[data.stage] || data.stage} />
         <Row label="审批状态" value={APPROVAL_TEXT[data.approval_status] || data.approval_status} />
-        <Row label="签订日期" value={data.signed_date ? data.signed_date.slice(0, 10) : '—'} />
-        <Row label="开始日期" value={data.start_date ? data.start_date.slice(0, 10) : '—'} />
-        <Row label="结束日期" value={data.end_date ? data.end_date.slice(0, 10) : '—'} />
+        <Row label="签订日期" value={formatDateOnly(data.signed_date)} />
+        <Row label="开始日期" value={formatDateOnly(data.start_date)} />
+        <Row label="结束日期" value={formatDateOnly(data.end_date)} />
         {data.content && <Row label="备注" value={data.content} />}
       </div>
 
@@ -235,7 +236,7 @@ export default function ContractDetail() {
               key={p.id}
               style={{ display: 'flex', alignItems: 'center', padding: '10px 0', borderBottom: '1px solid var(--divider)', fontSize: 14 }}
             >
-              <span style={{ flex: 1 }}>{p.plan_date?.slice(0, 10)}</span>
+              <span style={{ flex: 1 }}>{formatDateOnly(p.plan_date)}</span>
               <span style={{ flex: 1, textAlign: 'right' }}>{money(p.plan_amount)}</span>
               <span style={{ width: 56, textAlign: 'right' }}>
                 <Tag color={PAYMENT_PLAN_STATUS[p.status]?.color || 'default'} fill="outline">
@@ -267,7 +268,7 @@ export default function ContractDetail() {
               key={r.id}
               style={{ display: 'flex', alignItems: 'center', padding: '10px 0', borderBottom: '1px solid var(--divider)', fontSize: 14 }}
             >
-              <span style={{ flex: 1 }}>{r.received_date?.slice(0, 10)}</span>
+              <span style={{ flex: 1 }}>{formatDateOnly(r.received_date)}</span>
               <span style={{ flex: 1, textAlign: 'right', color: 'var(--success)' }}>
                 {money(r.amount)}
               </span>

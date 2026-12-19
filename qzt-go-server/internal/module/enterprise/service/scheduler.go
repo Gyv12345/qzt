@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"sync/atomic"
+	"time"
 
 	"github.com/robfig/cron/v3"
 
@@ -30,8 +31,9 @@ var globalScheduler atomic.Pointer[JobScheduler]
 
 // NewJobScheduler 创建调度器。需在 DB 初始化后调用。
 func NewJobScheduler() *JobScheduler {
+	// 显式传时区:robfig/cron 默认读 time.Local,显式化后即使后续改造也不依赖全局变量
 	s := &JobScheduler{
-		cron:     cron.New(cron.WithSeconds(), cron.WithChain(cron.Recover(cron.DefaultLogger))),
+		cron:     cron.New(cron.WithSeconds(), cron.WithLocation(time.Local), cron.WithChain(cron.Recover(cron.DefaultLogger))),
 		jobSvc:   NewJobService(),
 		entryMap: make(map[uint]cron.EntryID),
 	}

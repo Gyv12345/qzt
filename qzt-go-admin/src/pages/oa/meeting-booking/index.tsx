@@ -1,4 +1,5 @@
 import { useRef, useState, useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { App, Button, Popconfirm, Space, Tag } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import { ProTable, type ActionType, type ProColumns } from '@ant-design/pro-components'
@@ -8,8 +9,10 @@ import { APPROVAL_STATUS_MAP, type OaMeetingBooking, type OaMeetingRoom, canResu
 import MeetingBookingEditModal from './EditModal'
 import ApprovalFlowSetup from '../../../components/ApprovalFlowSetup'
 import { pageIndexColumn } from '../../../components/IndexTag'
+import { formatDateTime } from '../../../utils/datetime'
 
 export default function MeetingBookingPage() {
+  const { t } = useTranslation('oa')
   const { message } = App.useApp()
   const actionRef = useRef<ActionType>(null)
   const [editOpen, setEditOpen] = useState(false)
@@ -24,69 +27,69 @@ export default function MeetingBookingPage() {
 
   const handleSubmit = async (record: OaMeetingBooking) => {
     await submitMeetingBookingApproval(record.id)
-    message.success('已提交审批')
+    message.success(t('common.submitted'))
     actionRef.current?.reload()
   }
 
   const handleDelete = async (id: number) => {
     await deleteMeetingBooking(id)
-    message.success('已删除')
+    message.success(t('common.deleted'))
     actionRef.current?.reload()
   }
 
   const columns: ProColumns<OaMeetingBooking>[] = [
     pageIndexColumn(actionRef, { width: 60 }),
-    { title: '单号', dataIndex: 'booking_no', width: 160, search: false },
-    { title: '标题', dataIndex: 'title', width: 200, ellipsis: true },
+    { title: t('common.orderNo'), dataIndex: 'booking_no', width: 160, search: false },
+    { title: t('common.title'), dataIndex: 'title', width: 200, ellipsis: true },
     {
-      title: '会议室',
+      title: t('meetingBooking.colRoom'),
       dataIndex: 'room_id',
       width: 120,
       valueType: 'select',
       valueEnum: Object.fromEntries(rooms.map((r) => [r.id, { text: r.name }])),
       render: (_, r) => roomMap.get(r.room_id) || r.room_id,
     },
-    { title: '开始时间', dataIndex: 'start_time', width: 170, search: false, render: (_, r) => r.start_time?.slice(0, 16) },
-    { title: '结束时间', dataIndex: 'end_time', width: 170, search: false, render: (_, r) => r.end_time?.slice(0, 16) },
-    { title: '人数', dataIndex: 'attendees', width: 70, search: false },
+    { title: t('meetingBooking.colStart'), dataIndex: 'start_time', width: 170, search: false, render: (_, r) => formatDateTime(r.start_time) },
+    { title: t('meetingBooking.colEnd'), dataIndex: 'end_time', width: 170, search: false, render: (_, r) => formatDateTime(r.end_time) },
+    { title: t('meetingBooking.colAttendees'), dataIndex: 'attendees', width: 70, search: false },
     {
-      title: '审批状态',
+      title: t('common.approvalStatus'),
       dataIndex: 'approval_status',
       width: 100,
       valueType: 'select',
       valueEnum: {
-        NONE: { text: '未提交' },
-        APPROVING: { text: '审批中' },
-        APPROVED: { text: '已通过' },
-        UNAPPROVED: { text: '已驳回' },
-        REVOKED: { text: '已撤回' },
+        NONE: { text: t('approval.NONE') },
+        APPROVING: { text: t('approval.APPROVING') },
+        APPROVED: { text: t('approval.APPROVED') },
+        UNAPPROVED: { text: t('approval.UNAPPROVED') },
+        REVOKED: { text: t('approval.REVOKED') },
       },
       render: (_, r) => {
         const s = APPROVAL_STATUS_MAP[r.approval_status] ?? APPROVAL_STATUS_MAP.NONE
-        return <Tag color={s.color}>{s.text}</Tag>
+        return <Tag color={s.color}>{t(s.textKey, { defaultValue: s.text })}</Tag>
       },
     },
     {
-      title: '操作',
+      title: t('common.actions'),
       valueType: 'option',
       width: 180,
       fixed: 'right',
       render: (_, record) => (
         <Space>
           {canResubmitApproval(record.approval_status) && (
-            <Popconfirm title="提交审批?" okText="提交" cancelText="取消" onConfirm={() => handleSubmit(record)}>
-              <Button type="link" size="small">提交审批</Button>
+            <Popconfirm title={t('common.submitConfirm')} okText={t('common.submit')} cancelText={t('common.cancel')} onConfirm={() => handleSubmit(record)}>
+              <Button type="link" size="small">{t('common.submitApproval')}</Button>
             </Popconfirm>
           )}
           {canResubmitApproval(record.approval_status) && (
             <Auth perm="oa:meeting:edit">
-              <Button type="link" size="small" onClick={() => { setEditingId(record.id); setEditOpen(true) }}>编辑</Button>
+              <Button type="link" size="small" onClick={() => { setEditingId(record.id); setEditOpen(true) }}>{t('common.edit')}</Button>
             </Auth>
           )}
           {record.approval_status === 'NONE' && (
             <Auth perm="oa:meeting:delete">
-              <Popconfirm title="确认删除?" okText="删除" okButtonProps={{ danger: true }} cancelText="取消" onConfirm={() => handleDelete(record.id)}>
-                <Button type="link" size="small" danger>删除</Button>
+              <Popconfirm title={t('common.deleteConfirm')} okText={t('common.delete')} okButtonProps={{ danger: true }} cancelText={t('common.cancel')} onConfirm={() => handleDelete(record.id)}>
+                <Button type="link" size="small" danger>{t('common.delete')}</Button>
               </Popconfirm>
             </Auth>
           )}
@@ -109,13 +112,13 @@ export default function MeetingBookingPage() {
         }}
         toolBarRender={() => [
           <Auth perm="oa:meeting:add" key="add">
-            <Button type="primary" icon={<PlusOutlined />} onClick={() => { setEditingId(null); setEditOpen(true) }}>新增预订</Button>
+            <Button type="primary" icon={<PlusOutlined />} onClick={() => { setEditingId(null); setEditOpen(true) }}>{t('meetingBooking.add')}</Button>
           </Auth>,
         ]}
         headerTitle={
           <Space align="center">
-            <span>会议预订</span>
-            <ApprovalFlowSetup formType="MEETING_BOOKING" label="会议预订审批" />
+            <span>{t('meetingBooking.listTitle')}</span>
+            <ApprovalFlowSetup formType="MEETING_BOOKING" label={t('meetingBooking.approvalFlow')} />
           </Space>
         }
       />

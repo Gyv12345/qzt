@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import {
+  Alert,
   App,
   Button,
   Checkbox,
@@ -47,9 +49,8 @@ import type {
   GeoSourceStatus,
 } from '../../../types/geo'
 
-// sources.tsx 稿件库(原信源库):GEO 产线的稿件库与发布出口。当前平台可发布的渠道只有微信公众号
-// (文字图文;服务号后续接入时按同模式加入),视频/站外分发(知乎/CSDN/小红书/头条/抖音)
-// 因无发布链路已收敛——将来某渠道具备「可配置可发布」能力时再作为信源平台加入。
+// sources.tsx 稿件库(原信源库):GEO 产线的稿件库与发布出口。公众号/服务号推入微信草稿箱;
+// 抖音图文需授权并具备开放平台能力;小红书目前可配置账号,但笔记发布链路待开放。
 
 const CONTENT_TYPE: Partial<Record<GeoSourceContentType, string>> = {
   article: '图文',
@@ -93,6 +94,7 @@ interface SourceFormValues {
 
 export function SourcesTab() {
   const { message } = App.useApp()
+  const navigate = useNavigate()
   const [form] = Form.useForm<SourceFormValues>()
   const [status, setStatus] = useState<string | undefined>()
   const [qcStatus, setQcStatus] = useState<string | undefined>()
@@ -216,10 +218,10 @@ export function SourcesTab() {
 
   const handleRun = async () => {
     setRunning(true)
-    message.info('产线执行中(选题→图文→投递),预计数分钟,完成后刷新查看')
+    message.info('自动产线执行中：生成选题、产稿并尝试投递，预计数分钟')
     try {
       const r = await runPipeline()
-      message.success(`产线完成:选题 +${r.topics_generated} 图文 #${r.article_id}(推送=${r.article_pushed ? '是' : '否'}) ${r.notes}`)
+      message.success(`自动产线结束：新增选题 ${r.topics_generated} 条，稿件 #${r.article_id}，${r.article_pushed ? '已推送草稿箱' : '未完成投递'}。${r.notes}`)
       load()
     } catch {
       message.error('产线执行失败,详见后端日志')
@@ -235,7 +237,6 @@ export function SourcesTab() {
   }
 
   const columns: ProColumns<GeoSource>[] = [
-    { title: 'ID', dataIndex: 'id', width: 60 },
     { title: '标题', dataIndex: 'title', ellipsis: true },
     { title: '类型', dataIndex: 'content_type', width: 90, render: (_, r) => CONTENT_TYPE[r.content_type] ?? r.content_type },
     { title: '平台', dataIndex: 'platform', width: 90, render: (_, r) => PLATFORM[r.platform] ?? r.platform },
@@ -315,7 +316,7 @@ export function SourcesTab() {
           </Auth>
           {r.content_type === 'article' && (
             <Auth perm="marketing:geo:source:push">
-              <Tooltip title="选择公众号/服务号/抖音等账号,可跨渠道多选一次发布">
+              <Tooltip title="可选择公众号/服务号或已授权抖音账号；小红书发布能力待接入">
                 <Button type="link" size="small" onClick={() => openPublish(r)}>
                   发布…
                 </Button>
@@ -329,7 +330,7 @@ export function SourcesTab() {
                   title="快速推送进第一个启用的微信账号草稿箱?(跨渠道多选请用「发布…」)"
                   onConfirm={async () => {
                     await pushSource(r.id)
-                    message.success('已进草稿箱,请在 mp 后台预览群发')
+                    message.success('已推入微信公众平台草稿箱；最终群发需登录微信公众平台人工确认')
                     load()
                   }}
                 >
@@ -387,6 +388,18 @@ export function SourcesTab() {
 
   return (
     <>
+      <Alert
+        type="info"
+        showIcon
+        style={{ marginBottom: 16 }}
+        message="内容生产有两种模式"
+        description="逐条审核：监测后到选题池审批，批准后异步产稿；自动产线：点击“自动跑一轮”会自动生成选题、产稿并尝试投递。公众号/服务号只会进入微信草稿箱，最终群发需到微信公众平台人工确认。"
+        action={
+          <Button type="link" onClick={() => navigate('/marketing/geo/topics')}>
+            去选题池
+          </Button>
+        }
+      />
       <ProTable<GeoSource>
         rowKey="id"
         headerTitle="稿件库(公众号图文)"
@@ -427,9 +440,11 @@ export function SourcesTab() {
           <Button key="quick" onClick={handleQuickGenerate}>
             <Auth perm="marketing:geo:source:generate">手动产一篇</Auth>
           </Button>,
-          <Button key="run" type="primary" loading={running} onClick={handleRun}>
-            <Auth perm="marketing:geo:source:generate">立即跑一轮</Auth>
-          </Button>,
+          <Tooltip key="run" title="自动生成选题、产稿并尝试投递；如需逐条审批，请走监测看板→选题池">
+            <Button type="primary" loading={running} onClick={handleRun}>
+              <Auth perm="marketing:geo:source:generate">自动跑一轮</Auth>
+            </Button>
+          </Tooltip>,
           <Button key="add" onClick={openCreate}>
             <Auth perm="marketing:geo:source:add">新增稿件</Auth>
           </Button>,
@@ -557,7 +572,7 @@ export function SourcesTab() {
         {!publishResults ? (
           <>
             <p style={{ color: 'var(--ant-color-text-tertiary)', marginTop: 0 }}>
-              公众号/服务号:推入草稿箱(群发仍在「文章创作」人工确认);抖音:按抖音体裁生成变体稿后用授权账号发布图文(封面为内置默认封面,需已授权抖音账号且开放平台已申请图文能力)。
+              公众号/服务号:推入微信公众平台草稿箱,最终群发需登录微信公众平台人工确认;GEO 稿件不会自动出现在「信源管理→文章创作」列表。抖音:按抖音体裁生成变体稿后用授权账号发布图文(封面为内置默认封面,需已授权抖音账号且开放平台已申请图文能力);小红书发布能力待接入。
             </p>
             {accounts.length === 0 ? (
               <p>暂无启用账号,请先到「信源管理 → 账号管理」新建并启用。</p>
@@ -568,9 +583,10 @@ export function SourcesTab() {
                 onChange={(v) => setPublishTargets(v as number[])}
               >
                 {accounts.map((a) => (
-                  <Checkbox key={a.id} value={a.id}>
+                  <Checkbox key={a.id} value={a.id} disabled={a.account_type === 'xhs'}>
                     <Tag>{ACCOUNT_TYPE_LABEL[a.account_type] ?? a.account_type}</Tag>
                     {a.name}
+                    {a.account_type === 'xhs' ? <Tag color="warning">发布待接入</Tag> : null}
                     <span style={{ color: 'var(--ant-color-text-tertiary)', marginLeft: 8 }}>({a.app_id})</span>
                   </Checkbox>
                 ))}
@@ -588,6 +604,15 @@ export function SourcesTab() {
                 {r.error ? <span style={{ color: 'var(--ant-color-text-tertiary)' }}>{r.error}</span> : null}
               </div>
             ))}
+            {publishResults.some((r) => r.ok && (r.platform === 'sub' || r.platform === 'srv')) ? (
+              <Alert
+                type="info"
+                showIcon
+                message="微信稿件已进入草稿箱，尚未群发"
+                description="GEO 稿件仍在本页稿件库记录，不会同步到“信源管理→文章创作”列表。请到微信公众平台检查并手动群发。"
+                action={<a href="https://mp.weixin.qq.com/" target="_blank" rel="noreferrer">打开微信公众平台</a>}
+              />
+            ) : null}
             <Button type="link" onClick={() => setPublishResults(null)}>
               再发一轮
             </Button>

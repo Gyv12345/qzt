@@ -1,4 +1,5 @@
 import { App, Alert, InputNumber, Switch } from 'antd'
+import { useTranslation } from 'react-i18next'
 import { ModalForm, ProForm } from '@ant-design/pro-components'
 import type { CrmPoolPickRule } from '../../../types/crm'
 
@@ -30,6 +31,7 @@ export default function PoolPickRuleModal({
   onSuccess,
   onSave,
 }: PoolPickRuleModalProps) {
+  const { t } = useTranslation('crmLead')
   const { message } = App.useApp()
 
   const handleSubmit = async (values: PickRuleFormValues) => {
@@ -41,14 +43,14 @@ export default function PoolPickRuleModal({
       limit_new_data: values.limit_new_data ? 1 : 0,
       new_data_interval: values.new_data_interval ?? 0,
     })
-    message.success('领取规则已保存')
+    message.success(t('pickRule.saved'))
     onSuccess()
     return true
   }
 
   return (
     <ModalForm<PickRuleFormValues>
-      title={`领取规则${poolName ? ` - ${poolName}` : ''}`}
+      title={poolName ? t('pickRule.titleWithName', { name: poolName }) : t('pickRule.title')}
       open={open}
       onOpenChange={onOpenChange}
       modalProps={{ destroyOnHidden: true, maskClosable: false }}
@@ -66,26 +68,26 @@ export default function PoolPickRuleModal({
       <Alert
         type="warning"
         showIcon
-        message="规则保存后即覆盖,当前已存规则不可回显"
+        message={t('shared.ruleOverwrite')}
         style={{ marginBottom: 16 }}
       />
-      <ProForm.Item name="limit_daily" label="限制每日领取" valuePropName="checked">
-        <Switch checkedChildren="限制" unCheckedChildren="不限" />
+      <ProForm.Item name="limit_daily" label={t('pickRule.limitDaily')} valuePropName="checked">
+        <Switch checkedChildren={t('pickRule.restricted')} unCheckedChildren={t('pickRule.unrestricted')} />
       </ProForm.Item>
-      <ProForm.Item name="daily_limit" label="每日领取上限">
-        <InputNumber min={0} precision={0} style={{ width: '100%' }} placeholder="每人每日最多领取数" />
+      <ProForm.Item name="daily_limit" label={t('pickRule.dailyLimit')}>
+        <InputNumber min={0} precision={0} style={{ width: '100%' }} placeholder={t('pickRule.dailyLimitPlaceholder')} />
       </ProForm.Item>
-      <ProForm.Item name="limit_prev_owner" label="限制前归属人" valuePropName="checked">
-        <Switch checkedChildren="限制" unCheckedChildren="不限" />
+      <ProForm.Item name="limit_prev_owner" label={t('pickRule.limitPrevOwner')} valuePropName="checked">
+        <Switch checkedChildren={t('pickRule.restricted')} unCheckedChildren={t('pickRule.unrestricted')} />
       </ProForm.Item>
-      <ProForm.Item name="prev_owner_interval" label="前归属人冷却天数">
-        <InputNumber min={0} precision={0} style={{ width: '100%' }} placeholder="原负责人多少天内不可领回" />
+      <ProForm.Item name="prev_owner_interval" label={t('pickRule.prevOwnerInterval')}>
+        <InputNumber min={0} precision={0} style={{ width: '100%' }} placeholder={t('pickRule.prevOwnerIntervalPlaceholder')} />
       </ProForm.Item>
-      <ProForm.Item name="limit_new_data" label="限制新数据" valuePropName="checked">
-        <Switch checkedChildren="限制" unCheckedChildren="不限" />
+      <ProForm.Item name="limit_new_data" label={t('pickRule.limitNewData')} valuePropName="checked">
+        <Switch checkedChildren={t('pickRule.restricted')} unCheckedChildren={t('pickRule.unrestricted')} />
       </ProForm.Item>
-      <ProForm.Item name="new_data_interval" label="新数据冷却天数">
-        <InputNumber min={0} precision={0} style={{ width: '100%' }} placeholder="入库多少天内不可领取" />
+      <ProForm.Item name="new_data_interval" label={t('pickRule.newDataInterval')}>
+        <InputNumber min={0} precision={0} style={{ width: '100%' }} placeholder={t('pickRule.newDataIntervalPlaceholder')} />
       </ProForm.Item>
     </ModalForm>
   )

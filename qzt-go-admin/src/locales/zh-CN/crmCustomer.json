@@ -1,0 +1,461 @@
+{
+  "common": {
+    "detail": "详情",
+    "edit": "编辑",
+    "delete": "删除",
+    "cancel": "取消",
+    "save": "保存",
+    "yes": "是",
+    "no": "否",
+    "status": "状态",
+    "operation": "操作",
+    "normal": "正常",
+    "disabled": "停用"
+  },
+  "customer": {
+    "status": { "normal": "正常", "frozen": "冻结", "churned": "流失" },
+    "label": {
+      "no": "编号",
+      "name": "客户名称",
+      "customerNo": "客户编号",
+      "level": "等级",
+      "source": "来源",
+      "industry": "行业",
+      "status": "状态",
+      "owner": "负责人",
+      "lastFollowAt": "最新跟进时间",
+      "createdAt": "创建时间",
+      "updatedAt": "更新时间"
+    },
+    "list": {
+      "headerTitle": "客户列表",
+      "exportFileName": "客户列表",
+      "add": "新增客户",
+      "deleteConfirm": "确认删除该客户?",
+      "action": { "release": "释放", "transfer": "转移" }
+    },
+    "form": {
+      "editTitle": "编辑客户",
+      "createTitle": "新增客户",
+      "no": "客户编号",
+      "noPlaceholder": "留空则自动生成",
+      "nameRequired": "请输入客户名称",
+      "levelPlaceholder": "选择等级",
+      "sourcePlaceholder": "选择来源",
+      "industryPlaceholder": "选择行业",
+      "statusPlaceholder": "选择状态",
+      "ownerPlaceholder": "选择负责人,留空则由您负责"
+    },
+    "message": {
+      "updated": "客户已更新",
+      "created": "客户已创建",
+      "deleted": "客户已删除",
+      "released": "客户已释放到公海",
+      "transferred": "客户已转移"
+    },
+    "release": {
+      "title": "释放客户",
+      "titleWithName": "释放客户:{{name}}",
+      "pool": "公海池",
+      "poolRequired": "请选择公海池",
+      "poolPlaceholder": "选择公海池",
+      "reason": "释放原因",
+      "reasonPlaceholder": "选填"
+    },
+    "transfer": {
+      "title": "转移客户",
+      "titleWithName": "转移客户:{{name}}",
+      "newOwner": "新负责人",
+      "newOwnerRequired": "请选择新负责人",
+      "newOwnerPlaceholder": "选择新负责人"
+    },
+    "detail": {
+      "title": "客户详情",
+      "titleWithName": "客户详情:{{name}}",
+      "wecomTag": "已加企微",
+      "poolTag": "公海",
+      "call": "拨打电话",
+      "aiInsight": "AI 画像",
+      "tab": {
+        "follow": "跟进记录",
+        "calls": "通话记录",
+        "contacts": "联系人",
+        "opportunities": "商机",
+        "contracts": "合同",
+        "history": "归属历史",
+        "changelog": "变更历史",
+        "attachments": "附件"
+      },
+      "ai": {
+        "title": "客户 AI 画像",
+        "description": "画像基于该客户的跟进记录、商机与联系人数据生成,仅供参考;写入跟进前请人工核对。",
+        "write": "写入跟进记录",
+        "confirmTitle": "将画像写入跟进记录?",
+        "confirmContent": "以「其他」类型写入本客户的跟进时间线,内容以【AI 画像】前缀标注;写入后所有人可见,请确认已核对内容。",
+        "confirmOk": "确认写入",
+        "saved": "画像已写入跟进记录",
+        "writeFailed": "写入失败,请稍后重试"
+      }
+    },
+    "contacts": {
+      "add": "新增联系人",
+      "editTitle": "编辑联系人",
+      "createTitle": "新增联系人",
+      "col": {
+        "name": "姓名",
+        "position": "职位",
+        "department": "部门",
+        "phone": "电话",
+        "email": "邮箱",
+        "keyDecisionMaker": "关键决策人"
+      },
+      "deleteConfirm": "确认删除该联系人?",
+      "form": {
+        "name": "姓名",
+        "nameRequired": "请输入姓名",
+        "phone": "电话",
+        "email": "邮箱",
+        "emailInvalid": "邮箱格式不正确",
+        "position": "职位",
+        "department": "部门",
+        "keyDecisionMaker": "关键决策人",
+        "remark": "备注"
+      },
+      "message": {
+        "updated": "联系人已更新",
+        "created": "联系人已创建",
+        "deleted": "联系人已删除"
+      }
+    },
+    "tianyancha": {
+      "query": "天眼查查询",
+      "notConfigured": "未配置",
+      "notConfiguredTip": "请联系管理员在 系统管理→第三方应用 配置天眼查 MCP",
+      "remaining": "今日剩余 {{remaining}} 次",
+      "infoTitle": "天眼查工商信息:{{name}}",
+      "save": "写入跟进记录",
+      "saved": "已写入跟进记录",
+      "rawData": "原始数据(JSON)",
+      "field": {
+        "legalPerson": "法定代表人",
+        "businessStatus": "经营状态",
+        "registeredCapital": "注册资本",
+        "establishDate": "成立日期",
+        "creditCode": "统一社会信用代码",
+        "insuredCount": "参保人数",
+        "address": "注册地址"
+      }
+    },
+    "call": {
+      "status": { "calling": "呼叫中", "answered": "已接通", "finished": "已完成", "missed": "未接通" },
+      "duration": "{{min}}分{{sec}}秒",
+      "col": {
+        "callNo": "通话编号",
+        "phone": "对方号码",
+        "duration": "时长",
+        "startedAt": "发起时间",
+        "record": "录音"
+      },
+      "play": "播放",
+      "mockFinish": "模拟完成",
+      "mockFinished": "通话已模拟完成,跟进记录已写入",
+      "empty": "暂无通话记录,点上方「拨打电话」发起"
+    },
+    "dial": {
+      "title": "拨打电话(云外呼回拨)",
+      "ok": "呼出",
+      "tip": "线路将先呼叫你的手机,接起后再呼叫客户。当前为 mock 模拟模式,真实线路开通后自动切换。",
+      "contactPlaceholder": "选择联系人电话",
+      "customPlaceholder": "或手动输入手机号",
+      "warning": "请选择或输入客户手机号",
+      "success": "已发起外呼,请留意来电并接起;通话结束后自动写入跟进记录"
+    },
+    "changelog": {
+      "empty": "暂无变更记录",
+      "emptyValue": "(空)"
+    },
+    "contractPanel": {
+      "col": {
+        "contractNo": "合同编号",
+        "name": "合同名称",
+        "stage": "阶段",
+        "amount": "合同金额",
+        "received": "已回款",
+        "owner": "负责人"
+      },
+      "empty": "暂无合同"
+    },
+    "opportunityPanel": {
+      "col": {
+        "name": "商机名称",
+        "stage": "阶段",
+        "expectedAmount": "预计金额",
+        "expectedClose": "预计成交",
+        "owner": "负责人"
+      },
+      "empty": "暂无商机"
+    },
+    "ownerHistory": {
+      "action": { "take": "领取", "release": "退回", "transfer": "转移", "recycle": "回收" },
+      "col": { "time": "时间", "action": "动作", "newOwner": "新负责人", "operator": "操作人", "reason": "原因" }
+    },
+    "follow": {
+      "type": { "wechat": "微信", "phone": "电话", "visit": "拜访", "email": "邮件", "other": "其他" },
+      "placeholder": "记录本次跟进要点...",
+      "aiParse": "AI 解析",
+      "aiDraft": "AI 草稿",
+      "shortcut": "Ctrl+Enter 快捷提交",
+      "submit": "提交跟进",
+      "empty": "暂无跟进记录",
+      "warningEmpty": "请输入跟进内容",
+      "added": "跟进记录已添加",
+      "warningPaste": "请先粘贴沟通原文",
+      "aiFailed": "AI 解析失败,请稍后重试",
+      "filled": "已填入跟进表单,请核对后提交",
+      "ai": {
+        "title": "AI 解析沟通原文",
+        "desc": "粘贴通话转写、微信聊天记录或会议纪要,AI 提取承诺/风险/下一步并起草跟进文本;结果由你核对修改后才填入表单,AI 不会直接写入跟进记录。",
+        "rerun": "重新解析",
+        "apply": "填入跟进表单",
+        "start": "开始解析",
+        "rawPlaceholder": "粘贴沟通原文……",
+        "running": "AI 解析中,约需十几秒……",
+        "suggestedType": "建议类型:{{type}}",
+        "signal": { "commitment": "承诺", "risk": "风险", "next": "下一步" }
+      }
+    },
+    "followDraft": {
+      "title": "AI 跟进草稿",
+      "tone": { "gentle": "温和", "concise": "简洁", "formal": "正式" },
+      "filled": "草稿已填入跟进表单,请核对后提交",
+      "rerun": "重新生成",
+      "apply": "填入跟进表单",
+      "generate": "生成草稿",
+      "desc": "选一个跟进场景,AI 按客户资料与最近跟进历史起草一条发给对方的消息;资料里没有的价格/型号/交期一律写【待补充】,发送前请逐项核对。草稿只是文本,不会自动发送或写入。",
+      "tplLoading": "模板加载中……",
+      "suggestedType": "建议跟进类型:{{type}}(填入时自动带上)",
+      "running": "草稿生成中,约需十几秒……"
+    }
+  },
+  "contact": {
+    "list": {
+      "headerTitle": "联系人列表",
+      "exportFileName": "联系人列表",
+      "searchKeyword": "关键词",
+      "keywordPlaceholder": "搜索姓名/电话/邮箱",
+      "add": "新增联系人",
+      "deleteConfirm": "确认删除该联系人?",
+      "col": {
+        "name": "姓名",
+        "customer": "客户",
+        "position": "职务",
+        "department": "部门",
+        "phone": "电话",
+        "email": "邮箱",
+        "decisionMaker": "决策人"
+      }
+    },
+    "form": {
+      "editTitle": "编辑联系人",
+      "createTitle": "新增联系人",
+      "name": "姓名",
+      "nameRequired": "请输入姓名",
+      "customer": "客户",
+      "customerRequired": "请选择客户",
+      "phone": "电话",
+      "email": "邮箱",
+      "emailInvalid": "邮箱格式不正确",
+      "position": "职务",
+      "department": "部门",
+      "keyDecisionMaker": "关键决策人",
+      "remark": "备注"
+    },
+    "message": {
+      "updated": "联系人已更新",
+      "created": "联系人已创建",
+      "deleted": "联系人已删除"
+    },
+    "detail": {
+      "title": "联系人详情",
+      "titleWithName": "联系人详情:{{name}}",
+      "tabInfo": "基本信息",
+      "tabAttachments": "附件",
+      "name": "姓名",
+      "no": "联系人编号",
+      "customer": "所属客户",
+      "position": "职务",
+      "department": "部门",
+      "phone": "电话",
+      "email": "邮箱",
+      "keyDecisionMaker": "关键决策人",
+      "remark": "备注",
+      "createdAt": "创建时间"
+    }
+  },
+  "setting": {
+    "title": "CRM 配置",
+    "tab": {
+      "followup": "跟进设置",
+      "pool": "公海设置",
+      "autoAssign": "自动分配",
+      "score": "线索评分",
+      "template": "合同模板",
+      "more": "其他配置"
+    },
+    "unitDay": "天",
+    "switchOn": "开",
+    "switchOff": "关",
+    "followup": {
+      "alert": "超过设定天数未跟进的客户/线索/商机,将由定时任务(每日 09:00)推送站内信提醒相关负责人。",
+      "warnCustomer": "客户未跟进预警天数",
+      "warnLead": "线索未跟进预警天数",
+      "warnOpp": "商机未跟进预警天数",
+      "inputRequired": "请输入",
+      "remindEnabled": "定时提醒开关",
+      "dictTitle": "跟进类型字典",
+      "dictValue": "电话 / 微信 / 上门 / 邮件 / 其他",
+      "manageDict": "管理字典 ›"
+    },
+    "pool": {
+      "alert": "开启后,定时任务(每日 02:00)扫描公海池中标记「自动回收」的池,按各池的回收规则把超期未跟进的私海客户/线索收回公海。",
+      "autoRecycle": "公海自动回收总开关",
+      "rulesTitle": "各池规则配置",
+      "rulesTip": "在各公海池页面配置具体的领取规则、回收规则、容量。",
+      "customerPool": "客户公海池 ›",
+      "leadPool": "线索公海池 ›"
+    },
+    "autoAssign": {
+      "alert": "仅对新入公海线索（官网留言/抖音同步）生效。按顺序取第一条「所有非空条件均命中」的规则；条件留空=该维度不限制；全空=兜底规则；目标用户须启用，否则跳过该条尝试下一条。",
+      "masterSwitch": "线索自动分配总开关",
+      "sourcePlaceholder": "来源:官网留言/抖音广告等,留空=不限",
+      "levelPlaceholder": "等级(空=不限)",
+      "levelA": "A=高",
+      "levelB": "B=中",
+      "levelC": "C=低",
+      "industryPlaceholder": "行业,留空=不限",
+      "assigneePlaceholder": "分配给(必填)",
+      "addRule": "添加规则"
+    },
+    "score": {
+      "alert": "按规则为线索打 0~100 分并按阈值同步级别(A/B/C)。刷新时机:每日 02:30 定时任务 + 新建线索/入公海/新增跟进即时刷新 + 手动重算。级别会被评分覆盖(手工调整在下次刷新时回退);级别同时驱动「自动分配」按等级路由与自动化工作流按等级分支。",
+      "masterSwitch": "线索评分总开关",
+      "levelSync": "等级同步:",
+      "restC": "其余 C;命中分值求和后截断到 0~100",
+      "dim": {
+        "source": "线索来源(文本)",
+        "industry": "行业(文本)",
+        "hasPhone": "留了电话",
+        "inPool": "在公海",
+        "followTotal": "累计跟进次数",
+        "follow7d": "近7天跟进次数",
+        "follow30d": "近30天跟进次数",
+        "idleDays": "距最近互动天数",
+        "ageDays": "创建天数"
+      },
+      "op": {
+        "eq": "等于",
+        "ne": "不等于",
+        "in": "在列表(in)",
+        "gt": "大于",
+        "gte": "大于等于",
+        "lt": "小于",
+        "lte": "小于等于"
+      },
+      "namePlaceholder": "规则名",
+      "dimPlaceholder": "维度(必选)",
+      "opPlaceholder": "比较",
+      "valueTextPlaceholder": "比较值(in 逗号分隔)",
+      "valueNumPlaceholder": "数值或 1/0",
+      "scorePlaceholder": "分值",
+      "addRule": "添加规则",
+      "rescore": "立即重算全部线索"
+    },
+    "template": {
+      "tip": "合同模板用于套打:支持 ${变量} 占位符,正文为 Markdown。",
+      "manage": "管理模板 ›",
+      "existing": "已有模板({{n}})",
+      "empty": "暂无模板"
+    },
+    "more": {
+      "customField": "自定义字段",
+      "customFieldTip": "配置客户/商机/合同/产品/跟进记录的表单字段。",
+      "stage": "阶段配置",
+      "stageTip": "配置商机/合同的阶段标签与颜色。",
+      "number": "业务编号",
+      "numberTip": "配置客户/线索/合同/商机等自动编号的前缀与格式。",
+      "go": "前往 ›"
+    },
+    "message": {
+      "followupSaved": "跟进配置已保存",
+      "poolSaved": "公海配置已保存",
+      "assignUserRequired": "启用的分配规则必须选择分配用户",
+      "assignSaved": "线索自动分配配置已保存",
+      "scoreDimRequired": "启用的评分规则必须选择维度",
+      "thresholdInvalid": "A 级阈值应大于 B 级阈值",
+      "scoreSaved": "线索评分配置已保存",
+      "rescored": "已重算 {{n}} 条线索"
+    }
+  },
+  "field": {
+    "palette": {
+      "title": "字段类型"
+    },
+    "preview": {
+      "title": "{{form}}表单预览",
+      "empty": "点击左侧字段类型添加字段",
+      "deleteConfirm": "删除后已录入的该字段数据将不可见,确认删除?"
+    },
+    "message": {
+      "added": "字段已添加",
+      "deleted": "字段已删除"
+    },
+    "propEditor": {
+      "title": "属性编辑",
+      "saved": "属性已保存",
+      "empty": "请从左侧添加字段或点击中间字段编辑属性",
+      "typeLabel": "字段类型",
+      "name": "字段名称",
+      "nameRequired": "请输入字段名称",
+      "namePlaceholder": "字段名称",
+      "i18nName": "字段名称({{lang}})",
+      "i18nOptions": "选项文字({{lang}},每行 值|显示名)",
+      "internalKey": "内部标识",
+      "internalKeyPlaceholder": "英文字段名,留空自动生成",
+      "convertTarget": "转化为客户时映射到",
+      "convertTooltip": "线索转化客户时,该字段的值会自动带入所选的客户自定义字段;不选则不映射",
+      "noMapping": "不映射",
+      "placeholderLabel": "占位提示",
+      "placeholderTip": "输入框占位文字",
+      "descLabel": "字段说明",
+      "descPlaceholder": "字段帮助文字",
+      "width": "宽度",
+      "widthHalf": "半行",
+      "widthFull": "整行",
+      "mobile": "移动端",
+      "readable": "可见",
+      "editable": "可编辑",
+      "showLabel": "显示标签",
+      "optionsLabel": "选项配置",
+      "optionsTooltip": "每行一个选项,格式:值|标签(标签可省略)",
+      "optionsPlaceholder": "每行一个选项,格式:值|标签\n例如:\nA|A级客户\nB|B级客户",
+      "propRawLabel": "高级属性 JSON",
+      "propRawPlaceholder": "大属性 JSON,一般无需填写",
+      "save": "保存属性"
+    }
+  },
+  "fieldMeta": {
+    "groups": {
+      "common": "常用",
+      "memberOrg": "人员组织",
+      "advanced": "高级"
+    },
+    "formKeys": {
+      "LEAD": "线索",
+      "CUSTOMER": "客户",
+      "OPPORTUNITY": "商机",
+      "CONTRACT": "合同",
+      "PRODUCT": "产品",
+      "FOLLOW_UP_RECORD": "跟进记录"
+    }
+  }
+}

@@ -7,10 +7,12 @@ import {
   type NodeProps,
 } from '@xyflow/react'
 import { CloseOutlined, PlusOutlined } from '@ant-design/icons'
+import { useTranslation } from 'react-i18next'
 import { NODE_STYLE, genNumber, type ApprovalNodeData } from './graphShared'
 
 /** 审批流节点视图:类型标签 + 名称,选中时可删除(START/END 除外);条件节点可追加平行分支 */
 function ApprovalNodeComponent({ id, data, selected }: NodeProps<Node<ApprovalNodeData>>) {
+  const { t } = useTranslation('approval')
   const style = NODE_STYLE[data.nodeType] ?? NODE_STYLE.DEFAULT
   const { deleteElements, getNodes, getEdges, setNodes, setEdges } = useReactFlow()
   const canDelete = data.nodeType !== 'START' && data.nodeType !== 'END'
@@ -82,12 +84,12 @@ function ApprovalNodeComponent({ id, data, selected }: NodeProps<Node<ApprovalNo
       }}
     >
       <Handle type="target" position={Position.Top} style={{ background: 'var(--ant-color-bg-container)' }} />
-      <div style={{ fontSize: 11, opacity: 0.8 }}>{style.label}</div>
+      <div style={{ fontSize: 11, opacity: 0.8 }}>{t(style.labelKey)}</div>
       <div>{data.name}</div>
       <Handle type="source" position={Position.Bottom} style={{ background: 'var(--ant-color-bg-container)' }} />
       {data.nodeType === 'CONDITION' && selected && (
         <button
-          title="添加平行分支"
+          title={t('flow.branch.addParallel')}
           onClick={(e) => {
             e.stopPropagation()
             addParallelBranch()

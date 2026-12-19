@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"qzt-go-server/internal/model"
+	"qzt-go-server/internal/pkg/dialect"
 )
 
 type ConfigRepo struct {
@@ -38,5 +39,5 @@ func (d *ConfigRepo) ListPublic(ctx context.Context) ([]model.SysConfig, error) 
 // because it is a SQL reserved word.
 func (d *ConfigRepo) UpdateValue(ctx context.Context, key, value string) error {
 	return dbFrom(ctx).Model(&model.SysConfig{}).
-		Where("`key` = ?", key).Update("value", value).Error
+		Where(dialect.Quote("key")+" = ?", key).Update("value", value).Error
 }

@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { App, Button, Spin, Table, Tag } from 'antd'
+import { useTranslation } from 'react-i18next'
 import type { ColumnsType } from 'antd/es/table'
-import dayjs from 'dayjs'
 import { listCalls, mockFinishCall } from '../../../services/scrm'
+import { formatDateTime } from '../../../utils/datetime'
 import type { ScrmCallRecord } from '../../../types/scrm'
 
 /**
@@ -10,22 +11,23 @@ import type { ScrmCallRecord } from '../../../types/scrm'
  * 通话完成后自动写跟进记录(type=PHONE),跟进 Tab 时间线同步可见。
  */
 
-const STATUS_MAP: Record<number, { text: string; color: string }> = {
-  1: { text: '呼叫中', color: 'processing' },
-  2: { text: '已接通', color: 'gold' },
-  3: { text: '已完成', color: 'green' },
-  4: { text: '未接通', color: 'default' },
-}
-
-function fmtDuration(sec: number) {
-  if (!sec) return '-'
-  return `${Math.floor(sec / 60)}分${sec % 60}秒`
+const STATUS_MAP: Record<number, { textKey: string; color: string }> = {
+  1: { textKey: 'customer.call.status.calling', color: 'processing' },
+  2: { textKey: 'customer.call.status.answered', color: 'gold' },
+  3: { textKey: 'customer.call.status.finished', color: 'green' },
+  4: { textKey: 'customer.call.status.missed', color: 'default' },
 }
 
 export default function CallPanel({ customerId }: { customerId: number }) {
+  const { t } = useTranslation('crmCustomer')
   const { message } = App.useApp()
   const [list, setList] = useState<ScrmCallRecord[]>([])
   const [loading, setLoading] = useState(false)
+
+  const fmtDuration = (sec: number) => {
+    if (!sec) return '-'
+    return t('customer.call.duration', { min: Math.floor(sec / 60), sec: sec % 60 })
+  }
 
   const load = async () => {
     setLoading(true)
@@ -46,27 +48,27 @@ export default function CallPanel({ customerId }: { customerId: number }) {
 
   const handleMockFinish = async (id: number) => {
     await mockFinishCall(id)
-    message.success('通话已模拟完成,跟进记录已写入')
+    message.success(t('customer.call.mockFinished'))
     load()
   }
 
   const columns: ColumnsType<ScrmCallRecord> = [
-    { title: '通话编号', dataIndex: 'call_no', width: 130 },
-    { title: '对方号码', dataIndex: 'customer_phone', width: 130 },
-    { title: '状态', dataIndex: 'status', width: 90, render: (_, r) => {
+    { title: t('customer.call.col.callNo'), dataIndex: 'call_no', width: 130 },
+    { title: t('customer.call.col.phone'), dataIndex: 'customer_phone', width: 130 },
+    { title: t('common.status'), dataIndex: 'status', width: 90, render: (_, r) => {
       const m = STATUS_MAP[r.status]
-      return <Tag color={m?.color}>{m?.text}</Tag>
+      return <Tag color={m?.color}>{m ? t(m.textKey) : ''}</Tag>
     } },
-    { title: '时长', dataIndex: 'duration', width: 90, render: (_, r) => fmtDuration(r.duration) },
-    { title: '发起时间', dataIndex: 'started_at', width: 150, render: (_, r) => (r.started_at ? dayjs(r.started_at).format('YYYY-MM-DD HH:mm') : '-') },
-    { title: '录音', dataIndex: 'record_url', width: 90, render: (_, r) => (r.record_url ? <a href={r.record_url} target="_blank" rel="noreferrer">播放</a> : '-') },
+    { title: t('customer.call.col.duration'), dataIndex: 'duration', width: 90, render: (_, r) => fmtDuration(r.duration) },
+    { title: t('customer.call.col.startedAt'), dataIndex: 'started_at', width: 150, render: (_, r) => formatDateTime(r.started_at) },
+    { title: t('customer.call.col.record'), dataIndex: 'record_url', width: 90, render: (_, r) => (r.record_url ? <a href={r.record_url} target="_blank" rel="noreferrer">{t('customer.call.play')}</a> : '-') },
     {
-      title: '操作',
+      title: t('common.operation'),
       width: 110,
       render: (_, r) =>
         r.provider === 'mock' && r.status !== 3 ? (
           <Button type="link" size="small" onClick={() => handleMockFinish(r.id)}>
-            模拟完成
+            {t('customer.call.mockFinish')}
           </Button>
         ) : null,
     },
@@ -80,7 +82,7 @@ export default function CallPanel({ customerId }: { customerId: number }) {
         columns={columns}
         dataSource={list}
         pagination={list.length > 10 ? { pageSize: 10, size: 'small' } : false}
-        locale={{ emptyText: '暂无通话记录,点上方「拨打电话」发起' }}
+        locale={{ emptyText: t('customer.call.empty') }}
       />
     </Spin>
   )

@@ -3,6 +3,7 @@ import { ErrorBlock, List, NavBar, SpinLoading, Tabs, Tag } from 'antd-mobile'
 import { useNavigate } from 'react-router-dom'
 import { listNotices } from '../../services/notice'
 import type { OaNotice } from '../../types/crm'
+import { formatDateTime } from '../../utils/datetime'
 
 export default function NoticeList() {
   const navigate = useNavigate()
@@ -49,7 +50,7 @@ export default function NoticeList() {
               onClick={() => navigate(`/notice/${n.id}`)}
               description={
                 <span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>
-                  {n.publish_time?.slice(0, 16) || n.created_at?.slice(0, 16)}
+                  {formatDateTime(n.publish_time || n.created_at)}
                 </span>
               }
               extra={

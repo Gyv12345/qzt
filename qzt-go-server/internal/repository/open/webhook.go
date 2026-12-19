@@ -8,6 +8,7 @@ import (
 	"gorm.io/gorm"
 
 	openmodel "qzt-go-server/internal/model/open"
+	"qzt-go-server/internal/pkg/dialect"
 	"qzt-go-server/internal/repository"
 	"qzt-go-server/pkg/xtime"
 )
@@ -52,7 +53,7 @@ func NewEventRepo() *EventRepo { return &EventRepo{} }
 func (r *EventRepo) ListDue(ctx context.Context, limit int) ([]openmodel.OpenWebhookEvent, error) {
 	var list []openmodel.OpenWebhookEvent
 	err := repoDB(ctx).
-		Where("status = ? AND (next_retry_at IS NULL OR next_retry_at <= NOW(3))", openmodel.EventStatusPending).
+		Where("status = ? AND (next_retry_at IS NULL OR next_retry_at <= "+dialect.Now()+")", openmodel.EventStatusPending).
 		Order("id ASC").
 		Limit(limit).
 		Find(&list).Error
@@ -100,6 +101,6 @@ func (r *EventRepo) ResetForRetry(ctx context.Context, id uint) error {
 // DeleteExpiredSuccess 硬删 N 天前的成功投递日志(cleanup job 用)。
 func (r *EventRepo) DeleteExpiredSuccess(ctx context.Context, keepDays int) error {
 	return repoDB(ctx).Unscoped().
-		Where("status = ? AND created_at < NOW(3) - INTERVAL ? DAY", openmodel.EventStatusSuccess, keepDays).
+		Where("status = ? AND created_at < "+dialect.IntervalDays(dialect.Now(), "?"), openmodel.EventStatusSuccess, keepDays).
 		Delete(&openmodel.OpenWebhookEvent{}).Error
 }

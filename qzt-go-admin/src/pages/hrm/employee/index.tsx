@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { App, Button, Popconfirm, Space, Tag, TreeSelect } from 'antd'
+import { useTranslation } from 'react-i18next'
 import { PlusOutlined } from '@ant-design/icons'
 import { ProTable, type ActionType, type ProColumns } from '@ant-design/pro-components'
 import Auth from '../../../components/Auth'
@@ -37,6 +38,7 @@ const flattenDepartments = (list: HrmDepartment[]): HrmDepartment[] =>
 /** 员工管理:列表 + 增删改 + 变更履历 */
 export default function EmployeePage() {
   usePageGuide('hrm.employee')
+  const { t } = useTranslation('hrm')
   const { message } = App.useApp()
   const actionRef = useRef<ActionType>(null)
   const [modalOpen, setModalOpen] = useState(false)
@@ -77,7 +79,7 @@ export default function EmployeePage() {
 
   const handleDelete = async (record: HrmEmployee) => {
     await deleteEmployee(record.id)
-    message.success('员工已删除')
+    message.success(t('employee.deleted'))
     actionRef.current?.reload()
   }
 
@@ -99,49 +101,49 @@ export default function EmployeePage() {
 
   const columns: ProColumns<HrmEmployee>[] = [
     pageIndexColumn(actionRef),
-    { title: '工号', dataIndex: 'emp_no', width: 110, search: false },
-    { title: '姓名', dataIndex: 'name', width: 110, search: false },
+    { title: t('employee.empNo'), dataIndex: 'emp_no', width: 110, search: false },
+    { title: t('employee.name'), dataIndex: 'name', width: 110, search: false },
     {
-      title: '性别',
+      title: t('employee.gender'),
       dataIndex: 'gender',
       width: 70,
       search: false,
-      render: (_, r) => (r.gender === 1 ? '男' : r.gender === 2 ? '女' : '-'),
+      render: (_, r) => (r.gender === 1 ? t('employee.male') : r.gender === 2 ? t('employee.female') : '-'),
     },
     {
-      title: '部门',
+      title: t('employee.dept'),
       dataIndex: 'department_id',
       width: 130,
       search: false,
       render: (_, r) => deptName(r.department_id),
     },
     {
-      title: '岗位',
+      title: t('employee.position'),
       dataIndex: 'position_id',
       width: 130,
       search: false,
       render: (_, r) => positionName(r.position_id),
     },
-    { title: '手机', dataIndex: 'phone', width: 130, search: false, render: (_, r) => maskPhone(r.phone) || '-' },
-    { title: '邮箱', dataIndex: 'email', width: 180, search: false, render: (_, r) => maskEmail(r.email) || '-' },
-    { title: '入职日期', dataIndex: 'entry_date', valueType: 'date', width: 110, search: false },
+    { title: t('employee.phone'), dataIndex: 'phone', width: 130, search: false, render: (_, r) => maskPhone(r.phone) || '-' },
+    { title: t('employee.email'), dataIndex: 'email', width: 180, search: false, render: (_, r) => maskEmail(r.email) || '-' },
+    { title: t('employee.entryDate'), dataIndex: 'entry_date', valueType: 'date', width: 110, search: false },
     {
-      title: '状态',
+      title: t('employee.status'),
       dataIndex: 'status',
       width: 80,
       search: false,
       render: (_, r) =>
         r.status === 3 ? (
-          <Tag>离职</Tag>
+          <Tag>{t('employee.stResigned')}</Tag>
         ) : r.status === 2 ? (
-          <Tag color="blue">试用</Tag>
+          <Tag color="blue">{t('employee.stProbation')}</Tag>
         ) : (
-          <Tag color="green">在职</Tag>
+          <Tag color="green">{t('employee.stActive')}</Tag>
         ),
     },
-    { title: '关键词', dataIndex: 'keyword', hideInTable: true },
+    { title: t('employee.keyword'), dataIndex: 'keyword', hideInTable: true },
     {
-      title: '部门',
+      title: t('employee.dept'),
       dataIndex: 'department_id',
       hideInTable: true,
       renderFormItem: () => (
@@ -151,12 +153,12 @@ export default function EmployeePage() {
           treeNodeFilterProp="title"
           treeData={treeData}
           treeDefaultExpandAll
-          placeholder="请选择"
+          placeholder={t('employee.selectPlaceholder')}
         />
       ),
     },
     {
-      title: '岗位',
+      title: t('employee.position'),
       dataIndex: 'position_id',
       hideInTable: true,
       valueType: 'select',
@@ -167,41 +169,41 @@ export default function EmployeePage() {
       },
     },
     {
-      title: '状态',
+      title: t('employee.status'),
       dataIndex: 'status',
       hideInTable: true,
       valueType: 'select',
       valueEnum: {
-        1: { text: '在职' },
-        2: { text: '试用' },
-        3: { text: '离职' },
+        1: { text: t('employee.stActive') },
+        2: { text: t('employee.stProbation') },
+        3: { text: t('employee.stResigned') },
       },
     },
     {
-      title: <span data-guide="action-column">操作</span>,
+      title: <span data-guide="action-column">{t('employee.actions')}</span>,
       valueType: 'option',
       width: 180,
       fixed: 'right',
       render: (_, record) => (
         <Space size={0}>
           <Button type="link" size="small" onClick={() => openChanges(record)}>
-            履历
+            {t('employee.history')}
           </Button>
           <Auth perm="hrm:employee:edit">
             <Button type="link" size="small" onClick={() => openEdit(record)}>
-              编辑
+              {t('employee.edit')}
             </Button>
           </Auth>
           <Auth perm="hrm:employee:delete">
             <Popconfirm
-              title="确认删除该员工?"
-              okText="删除"
+              title={t('employee.deleteConfirm')}
+              okText={t('employee.delete')}
               okButtonProps={{ danger: true }}
-              cancelText="取消"
+              cancelText={t('employee.cancel')}
               onConfirm={() => handleDelete(record)}
             >
               <Button type="link" size="small" danger>
-                删除
+                {t('employee.delete')}
               </Button>
             </Popconfirm>
           </Auth>
@@ -225,12 +227,12 @@ export default function EmployeePage() {
         toolBarRender={() => [
           <Auth perm="hrm:employee:add" key="add">
             <Button type="primary" icon={<PlusOutlined />} onClick={openCreate} data-guide="add">
-              新增员工
+              {t('employee.add')}
             </Button>
           </Auth>,
           <ExportButtons
             key="export"
-            fileName="员工列表"
+            fileName={t('employee.exportName')}
             columns={columns}
             fetchAll={async () => {
               const res = await listEmployees({ page: 1, page_size: 1000 })
@@ -239,7 +241,7 @@ export default function EmployeePage() {
           />,
           <GuideHelpButton key="guide-help" />,
         ]}
-        headerTitle="员工列表"
+        headerTitle={t('employee.title')}
       />
       <EmployeeEditModal
         open={modalOpen}

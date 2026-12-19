@@ -7,7 +7,6 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/shopspring/decimal"
 
 	finmodel "qzt-go-server/internal/model/finance"
 	finsvc "qzt-go-server/internal/module/finance/service"
@@ -101,4 +100,3 @@ func findPaymentAccountID(ctx context.Context) uint {
 }
 
 // 防止 decimal 包未使用警告(实际在 payment.go 用了)
-var _ = decimal.Zero

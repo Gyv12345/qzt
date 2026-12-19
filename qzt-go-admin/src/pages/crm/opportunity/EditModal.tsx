@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { App, Col, DatePicker, Form, InputNumber } from 'antd'
 import { ModalForm, ProForm, ProFormSelect, ProFormText, ProFormTextArea } from '@ant-design/pro-components'
+import { useTranslation } from 'react-i18next'
 import dayjs, { type Dayjs } from 'dayjs'
 import CustomerSelect from '../../../components/CustomerSelect'
 import UserSelect from '../../../components/UserSelect'
@@ -39,6 +40,7 @@ export default function OpportunityEditModal({
   onSuccess,
 }: EditModalProps) {
   const { message } = App.useApp()
+  const { t } = useTranslation('crmDeal')
   const [form] = Form.useForm<OpportunityFormValues>()
 
   useEffect(() => {
@@ -77,10 +79,10 @@ export default function OpportunityEditModal({
     }
     if (editing) {
       await updateOpportunity(editing.id, payload)
-      message.success('商机已更新')
+      message.success(t('opp.edit.updated'))
     } else {
       await createOpportunity(payload)
-      message.success('商机已创建')
+      message.success(t('opp.edit.created'))
     }
     onSuccess()
     return true
@@ -88,7 +90,7 @@ export default function OpportunityEditModal({
 
   return (
     <ModalForm<OpportunityFormValues>
-      title={editing ? '编辑商机' : '新增商机'}
+      title={editing ? t('opp.edit.editTitle') : t('opp.edit.addTitle')}
       form={form}
       open={open}
       onOpenChange={onOpenChange}
@@ -99,57 +101,57 @@ export default function OpportunityEditModal({
     >
       <ProFormText
         name="name"
-        label="商机名称"
-        rules={[{ required: true, message: '请输入商机名称' }]}
+        label={t('opp.fields.oppName')}
+        rules={[{ required: true, message: t('opp.edit.nameRequired') }]}
         colProps={{ span: 12 }}
       />
       <ProFormText
         name="opportunity_no"
-        label="商机编号"
-        placeholder="留空则自动生成"
+        label={t('opp.fields.oppNo')}
+        placeholder={t('opp.edit.autoGenPlaceholder')}
         colProps={{ span: 12 }}
       />
       <Col span={12}>
         <ProForm.Item
           name="customer_id"
-          label="客户"
-          rules={[{ required: true, message: '请选择客户' }]}
+          label={t('common.customer')}
+          rules={[{ required: true, message: t('opp.edit.customerRequired') }]}
         >
           <CustomerSelect />
         </ProForm.Item>
       </Col>
       <Col span={12}>
-        <ProForm.Item name="expected_amount" label="预期金额">
-          <InputNumber min={0} precision={2} style={{ width: '100%' }} placeholder="金额" />
+        <ProForm.Item name="expected_amount" label={t('opp.fields.expectedAmount')}>
+          <InputNumber min={0} precision={2} style={{ width: '100%' }} placeholder={t('opp.edit.amountPlaceholder')} />
         </ProForm.Item>
       </Col>
       <Col span={12}>
-        <ProForm.Item name="expected_close_date" label="预计成交日">
+        <ProForm.Item name="expected_close_date" label={t('opp.fields.expectedCloseDate')}>
           <DatePicker style={{ width: '100%' }} />
         </ProForm.Item>
       </Col>
       {!editing && (
         <ProFormSelect
           name="stage"
-          label="阶段"
+          label={t('common.stage')}
           options={stageOptions}
-          placeholder="选择阶段"
+          placeholder={t('common.selectStage')}
           colProps={{ span: 12 }}
         />
       )}
       <Col span={12}>
-        <ProForm.Item name="probability" label="成交概率(%)">
+        <ProForm.Item name="probability" label={t('opp.edit.probability')}>
           <InputNumber min={0} max={100} style={{ width: '100%' }} placeholder="0-100" />
         </ProForm.Item>
       </Col>
       <Col span={12}>
-        <ProForm.Item name="owner_id" label="负责人">
+        <ProForm.Item name="owner_id" label={t('common.owner')}>
           <UserSelect />
         </ProForm.Item>
       </Col>
       <ProFormTextArea
         name="description"
-        label="描述"
+        label={t('common.description')}
         fieldProps={{ rows: 3 }}
         colProps={{ span: 24 }}
       />

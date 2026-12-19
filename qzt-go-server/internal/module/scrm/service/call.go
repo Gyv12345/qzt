@@ -13,10 +13,11 @@ import (
 	"qzt-go-server/internal/model/scrm"
 	scrmmodel "qzt-go-server/internal/model/scrm"
 	"qzt-go-server/internal/pkg/callout"
+	"qzt-go-server/internal/pkg/dialect"
 	"qzt-go-server/internal/pkg/numbergen"
 	"qzt-go-server/internal/pkg/setting"
-	scrmrepo "qzt-go-server/internal/repository/scrm"
 	"qzt-go-server/internal/repository"
+	scrmrepo "qzt-go-server/internal/repository/scrm"
 	"qzt-go-server/pkg/xlogger"
 	"qzt-go-server/pkg/xtime"
 )
@@ -48,10 +49,10 @@ func NewCallService() *CallService {
 
 // DialRequest 发起回拨请求。
 type DialRequest struct {
-	CustomerID    uint    `json:"customer_id" binding:"required"`
-	ContactID     *uint   `json:"contact_id"`
-	CustomerPhone string  `json:"customer_phone" binding:"required"`
-	SalesPhone    string  `json:"sales_phone"` // 缺省取发起人 sys_user.phone
+	CustomerID    uint   `json:"customer_id" binding:"required"`
+	ContactID     *uint  `json:"contact_id"`
+	CustomerPhone string `json:"customer_phone" binding:"required"`
+	SalesPhone    string `json:"sales_phone"` // 缺省取发起人 sys_user.phone
 }
 
 // Dial 发起双呼。
@@ -205,7 +206,7 @@ func (s *CallService) writeFollowUp(ctx context.Context, row *scrm.ScrmCallRecor
 	}
 	return repository.DBFrom(ctx).Exec(
 		"INSERT INTO follow_up_record (follow_no, type, content, follow_time, owner_id, customer_id, contact_id, created_at, updated_at) "+
-			"VALUES (?, ?, ?, NOW(3), ?, ?, ?, NOW(3), NOW(3))",
+			"VALUES (?, ?, ?, "+dialect.Now()+", ?, ?, ?, "+dialect.Now()+", "+dialect.Now()+")",
 		"CALL:"+row.CallNo, "PHONE", content, row.OwnerID, row.CustomerID, row.ContactID).Error
 }
 

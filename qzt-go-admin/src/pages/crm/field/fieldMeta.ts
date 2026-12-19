@@ -28,9 +28,10 @@ export const FIELD_META: Record<string, { label: string; icon: string }> = {
   DIVIDER: { label: '分隔线', icon: '➖' },
 }
 
-/** 类型分组(左栏面板展示) */
-export const GROUPS: { title: string; types: string[] }[] = [
+/** 类型分组(左栏面板展示);key 用于 i18n(fieldMeta.groups.*),title 为中文回落值 */
+export const GROUPS: { key: string; title: string; types: string[] }[] = [
   {
+    key: 'common',
     title: '常用',
     types: [
       'INPUT', 'TEXTAREA', 'INPUT_NUMBER', 'DATE_TIME',
@@ -38,10 +39,12 @@ export const GROUPS: { title: string; types: string[] }[] = [
     ],
   },
   {
+    key: 'memberOrg',
     title: '人员组织',
     types: ['MEMBER', 'MEMBER_MULTIPLE', 'DEPARTMENT', 'DEPARTMENT_MULTIPLE'],
   },
   {
+    key: 'advanced',
     title: '高级',
     types: [
       'PICTURE', 'ATTACHMENT', 'LOCATION', 'PHONE', 'LINK', 'INDUSTRY',

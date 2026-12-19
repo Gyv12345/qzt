@@ -12,6 +12,7 @@ import {
   type ActionType,
   type ProColumns,
 } from '@ant-design/pro-components'
+import { useTranslation } from 'react-i18next'
 import Auth from '../../../components/Auth'
 import {
   createPosition,
@@ -49,6 +50,7 @@ const flattenDepartments = (list: HrmDepartment[]): HrmDepartment[] =>
   list.flatMap((d) => [d, ...(d.children?.length ? flattenDepartments(d.children) : [])])
 
 export default function PositionPage() {
+  const { t } = useTranslation('hrm')
   const { message } = App.useApp()
   const actionRef = useRef<ActionType>(null)
   const [form] = Form.useForm<PositionFormValues>()
@@ -98,10 +100,10 @@ export default function PositionPage() {
     }
     if (editing) {
       await updatePosition(editing.id, payload)
-      message.success('岗位已更新')
+      message.success(t('position.updated'))
     } else {
       await createPosition(payload)
-      message.success('岗位已创建')
+      message.success(t('position.created'))
     }
     actionRef.current?.reload()
     return true
@@ -109,48 +111,48 @@ export default function PositionPage() {
 
   const handleDelete = async (record: HrmPosition) => {
     await deletePosition(record.id)
-    message.success('岗位已删除')
+    message.success(t('position.deleted'))
     actionRef.current?.reload()
   }
 
   const columns: ProColumns<HrmPosition>[] = [
     pageIndexColumn(actionRef),
-    { title: '名称', dataIndex: 'name', width: 160, search: false },
-    { title: '编码', dataIndex: 'code', width: 140, search: false },
+    { title: t('position.name'), dataIndex: 'name', width: 160, search: false },
+    { title: t('position.code'), dataIndex: 'code', width: 140, search: false },
     {
-      title: '所属部门',
+      title: t('position.belongDept'),
       dataIndex: 'department_id',
       width: 140,
       search: false,
       render: (_, r) => deptMapRef.current.get(r.department_id) ?? `#${r.department_id}`,
     },
-    { title: '排序', dataIndex: 'sort', width: 70, search: false },
+    { title: t('position.sort'), dataIndex: 'sort', width: 70, search: false },
     {
-      title: '状态',
+      title: t('position.status'),
       dataIndex: 'status',
       width: 80,
       search: false,
       valueEnum: {
-        1: { text: '启用', status: 'Success' },
-        0: { text: '停用', status: 'Default' },
+        1: { text: t('position.enabled'), status: 'Success' },
+        0: { text: t('position.disabled'), status: 'Default' },
       },
     },
     {
-      title: '备注',
+      title: t('position.remark'),
       dataIndex: 'remark',
       width: 200,
       search: false,
       render: (_, r) => r.remark || '-',
     },
     {
-      title: '部门',
+      title: t('position.dept'),
       dataIndex: 'department_id',
       hideInTable: true,
       valueType: 'select',
       fieldProps: { options: deptOptions, showSearch: true, optionFilterProp: 'label' },
     },
     {
-      title: '操作',
+      title: t('position.actions'),
       valueType: 'option',
       width: 140,
       fixed: 'right',
@@ -158,19 +160,19 @@ export default function PositionPage() {
         <Space size={0}>
           <Auth perm="hrm:position:edit">
             <Button type="link" size="small" onClick={() => openEdit(record)}>
-              编辑
+              {t('position.edit')}
             </Button>
           </Auth>
           <Auth perm="hrm:position:delete">
             <Popconfirm
-              title="确认删除该岗位?"
-              okText="删除"
+              title={t('position.deleteConfirm')}
+              okText={t('position.delete')}
               okButtonProps={{ danger: true }}
-              cancelText="取消"
+              cancelText={t('position.cancel')}
               onConfirm={() => handleDelete(record)}
             >
               <Button type="link" size="small" danger>
-                删除
+                {t('position.delete')}
               </Button>
             </Popconfirm>
           </Auth>
@@ -197,14 +199,14 @@ export default function PositionPage() {
         toolBarRender={() => [
           <Auth perm="hrm:position:add" key="add">
             <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
-              新增岗位
+              {t('position.add')}
             </Button>
           </Auth>,
         ]}
-        headerTitle="岗位列表"
+        headerTitle={t('position.title')}
       />
       <ModalForm<PositionFormValues>
-        title={editing ? '编辑岗位' : '新增岗位'}
+        title={editing ? t('position.editTitle') : t('position.add')}
         form={form}
         open={modalOpen}
         onOpenChange={setModalOpen}
@@ -216,52 +218,52 @@ export default function PositionPage() {
         <Col span={12}>
           <ProForm.Item
             name="department_id"
-            label="所属部门"
-            rules={[{ required: true, message: '请选择所属部门' }]}
+            label={t('position.belongDept')}
+            rules={[{ required: true, message: t('position.deptRequired') }]}
           >
             <TreeSelect
               treeData={treeData}
               treeDefaultExpandAll
               allowClear
-              placeholder="选择所属部门"
+              placeholder={t('position.deptPlaceholder')}
             />
           </ProForm.Item>
         </Col>
         <ProFormText
           name="name"
-          label="名称"
-          rules={[{ required: true, message: '请输入岗位名称' }]}
-          placeholder="如 前端工程师"
+          label={t('position.name')}
+          rules={[{ required: true, message: t('position.nameRequired') }]}
+          placeholder={t('position.namePlaceholder')}
           colProps={{ span: 12 }}
         />
         <ProFormText
           name="code"
-          label="编码"
-          rules={[{ required: true, message: '请输入岗位编码' }]}
-          placeholder="如 FE"
+          label={t('position.code')}
+          rules={[{ required: true, message: t('position.codeRequired') }]}
+          placeholder={t('position.codePlaceholder')}
           colProps={{ span: 12 }}
         />
         <ProFormDigit
           name="sort"
-          label="排序"
+          label={t('position.sort')}
           min={0}
           fieldProps={{ precision: 0 }}
           colProps={{ span: 12 }}
         />
         <ProFormRadio.Group
           name="status"
-          label="状态"
-          rules={[{ required: true, message: '请选择状态' }]}
+          label={t('position.status')}
+          rules={[{ required: true, message: t('position.statusRequired') }]}
           options={[
-            { label: '启用', value: 1 },
-            { label: '停用', value: 0 },
+            { label: t('position.enabled'), value: 1 },
+            { label: t('position.disabled'), value: 0 },
           ]}
           colProps={{ span: 12 }}
         />
         <ProFormTextArea
           name="remark"
-          label="备注"
-          placeholder="选填"
+          label={t('position.remark')}
+          placeholder={t('position.optional')}
           fieldProps={{ rows: 2 }}
           colProps={{ span: 24 }}
         />

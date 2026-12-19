@@ -1,5 +1,6 @@
 import { App, Alert, Button, DatePicker, Form, InputNumber, Radio, Select, Space, Switch, Typography } from 'antd'
 import { MinusCircleOutlined, PlusOutlined } from '@ant-design/icons'
+import { useTranslation } from 'react-i18next'
 import { ModalForm, ProForm, ProFormDependency } from '@ant-design/pro-components'
 import type { Dayjs } from 'dayjs'
 import type { CrmPoolRecycleRule, CrmRecycleCondition } from '../../../types/crm'
@@ -38,6 +39,7 @@ export default function PoolRecycleRuleModal({
   onSuccess,
   onSave,
 }: PoolRecycleRuleModalProps) {
+  const { t } = useTranslation('crmLead')
   const { message } = App.useApp()
 
   const handleSubmit = async (values: RecycleRuleFormValues) => {
@@ -54,14 +56,14 @@ export default function PoolRecycleRuleModal({
       operator: values.operator,
       conditions: JSON.stringify(conditions),
     })
-    message.success('回收规则已保存')
+    message.success(t('recycleRule.saved'))
     onSuccess()
     return true
   }
 
   return (
     <ModalForm<RecycleRuleFormValues>
-      title={`回收规则${poolName ? ` - ${poolName}` : ''}`}
+      title={poolName ? t('recycleRule.titleWithName', { name: poolName }) : t('recycleRule.title')}
       open={open}
       onOpenChange={onOpenChange}
       modalProps={{ destroyOnHidden: true, maskClosable: false }}
@@ -72,16 +74,16 @@ export default function PoolRecycleRuleModal({
       <Alert
         type="warning"
         showIcon
-        message="规则保存后即覆盖,当前已存规则不可回显"
+        message={t('shared.ruleOverwrite')}
         style={{ marginBottom: 16 }}
       />
-      <ProForm.Item name="operator" label="条件关系" rules={[{ required: true, message: '请选择条件关系' }]}>
+      <ProForm.Item name="operator" label={t('recycleRule.operator')} rules={[{ required: true, message: t('recycleRule.operatorRequired') }]}>
         <Radio.Group>
-          <Radio.Button value="AND">AND 全部满足</Radio.Button>
-          <Radio.Button value="OR">OR 任一满足</Radio.Button>
+          <Radio.Button value="AND">{t('recycleRule.and')}</Radio.Button>
+          <Radio.Button value="OR">{t('recycleRule.or')}</Radio.Button>
         </Radio.Group>
       </ProForm.Item>
-      <ProForm.Item label="回收条件">
+      <ProForm.Item label={t('recycleRule.conditions')}>
         <Form.List name="conditions">
           {(fields, { add, remove }) => (
             <>
@@ -89,27 +91,27 @@ export default function PoolRecycleRuleModal({
                 <Space key={field.key} align="baseline" wrap style={{ display: 'flex', marginBottom: 8 }}>
                   <ProForm.Item
                     name={[field.name, 'timeField']}
-                    rules={[{ required: true, message: '请选择时间字段' }]}
+                    rules={[{ required: true, message: t('recycleRule.timeFieldRequired') }]}
                   >
                     <Select
                       style={{ width: 160 }}
-                      placeholder="时间字段"
+                      placeholder={t('recycleRule.timeFieldPlaceholder')}
                       options={[
-                        { label: '最近跟进时间', value: 'LAST_FOLLOW_TIME' },
-                        { label: '领取入库时间', value: 'STORAGE_TIME' },
+                        { label: t('recycleRule.lastFollowTime'), value: 'LAST_FOLLOW_TIME' },
+                        { label: t('recycleRule.storageTime'), value: 'STORAGE_TIME' },
                       ]}
                     />
                   </ProForm.Item>
                   <ProForm.Item
                     name={[field.name, 'operator']}
-                    rules={[{ required: true, message: '请选择条件类型' }]}
+                    rules={[{ required: true, message: t('recycleRule.conditionTypeRequired') }]}
                   >
                     <Select
                       style={{ width: 160 }}
-                      placeholder="条件类型"
+                      placeholder={t('recycleRule.conditionTypePlaceholder')}
                       options={[
-                        { label: 'N 天未跟进', value: 'DYNAMIC' },
-                        { label: '固定日期区间', value: 'FIXED' },
+                        { label: t('recycleRule.dynamic'), value: 'DYNAMIC' },
+                        { label: t('recycleRule.fixed'), value: 'FIXED' },
                       ]}
                     />
                   </ProForm.Item>
@@ -119,23 +121,23 @@ export default function PoolRecycleRuleModal({
                       return cond?.operator === 'FIXED' ? (
                         <ProForm.Item
                           name={[field.name, 'range']}
-                          rules={[{ required: true, message: '请选择日期区间' }]}
+                          rules={[{ required: true, message: t('recycleRule.rangeRequired') }]}
                         >
                           <RangePicker />
                         </ProForm.Item>
                       ) : (
                         <ProForm.Item
                           name={[field.name, 'days']}
-                          rules={[{ required: true, message: '请输入天数' }]}
+                          rules={[{ required: true, message: t('recycleRule.daysRequired') }]}
                         >
-                          <InputNumber min={1} precision={0} placeholder="天数" style={{ width: 100 }} />
+                          <InputNumber min={1} precision={0} placeholder={t('recycleRule.daysPlaceholder')} style={{ width: 100 }} />
                         </ProForm.Item>
                       )
                     }}
                   </ProFormDependency>
                   <Space size={4}>
                     <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                      为空也算满足
+                      {t('recycleRule.nullSatisfied')}
                     </Typography.Text>
                     <ProForm.Item name={[field.name, 'nullSatisfied']} valuePropName="checked" noStyle>
                       <Switch size="small" />
@@ -157,7 +159,7 @@ export default function PoolRecycleRuleModal({
                   })
                 }
               >
-                添加条件
+                {t('recycleRule.addCondition')}
               </Button>
             </>
           )}

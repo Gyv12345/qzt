@@ -193,32 +193,32 @@ func postProcess(ctx context.Context, visitorID uint) {
 	markAnswers(qs, profile)
 	_ = qRepo.Save(ctx, qs)
 
-	// 定级(代码规则,只升不降)
+	// 定级(代码规则,只升不降);需求未明不更新意向,但手机号兜底建线索仍要执行
 	level, reason := Grade(GradeInput{
 		Profile:          profile,
 		AnsweredForm:     qs.AnsweredForm,
 		AnsweredBudget:   qs.AnsweredBudget,
 		AnsweredTimeline: qs.AnsweredTimeline,
 	})
-	if level == "" {
-		return // 需求未明:不定级
-	}
-	if v.Intent != "" && levelRank(level) < levelRank(v.Intent) && level != aibotmodel.IntentNotFit {
-		return // 只升不降(D 例外:同行明示直接钉)
-	}
-	if v.Intent == level && v.IntentReason == reason {
-		return // 无变化
-	}
-	v.Intent, v.IntentReason, v.RedFlag = level, reason, profile.RedFlag
-	if err := vRepo.Update(ctx, v); err != nil {
-		log.Printf("[aibot] update intent: %v", err)
-		return
+	if level != "" {
+		downgraded := v.Intent != "" && levelRank(level) < levelRank(v.Intent) && level != aibotmodel.IntentNotFit
+		unchanged := v.Intent == level && v.IntentReason == reason
+		if !downgraded && !unchanged {
+			v.Intent, v.IntentReason, v.RedFlag = level, reason, profile.RedFlag
+			if err := vRepo.Update(ctx, v); err != nil {
+				log.Printf("[aibot] update intent: %v", err)
+			}
+		}
 	}
 
-	// A/B 级:线索落 P3 池 + 通知
+	// A/B 级:线索落公海 + 通知
 	if IsHotOrWarm(level) {
 		pushLeadToPool(ctx, v, profile, level)
 	}
+
+	// 手机号兜底:只要对话里出现过手机号就建线索,不再要求 A/B 定级
+	// (口径:有手机号即可反向联系;A/B 主路径已建的按手机号查重自动跳过)
+	ensurePhoneLead(ctx, v, profile, level)
 }
 
 // markAnswers 由画像推断三连问回答状态(模型提取到内容 → 视为已答)。

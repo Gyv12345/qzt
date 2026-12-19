@@ -1,0 +1,71 @@
+{
+  "quickLinks": {
+    "profile": "个人中心",
+    "viewAll": "查看全部"
+  },
+  "profile": {
+    "wecomBound": "企微已绑定",
+    "wecomUnbound": "企微未绑定",
+    "noRoleTip": "暂未分配角色,请联系管理员分配权限"
+  },
+  "calendar": {
+    "title": "日历"
+  },
+  "stats": {
+    "customerTotal": "客户总数",
+    "opportunityTotal": "商机总数",
+    "contractAmount": "合同金额",
+    "receivedAmount": "回款金额",
+    "publicCustomers": "公海客户",
+    "wonOpportunities": "赢单商机",
+    "contractTotal": "合同总数",
+    "pendingApproval": "待审批",
+    "stockWarning": "库存预警",
+    "unreadMessages": "未读消息"
+  },
+  "activity": {
+    "customerRef": "客户 #{{id}}",
+    "leadRef": "线索 #{{id}}",
+    "noCustomer": "未关联客户"
+  },
+  "followup": {
+    "title": "今日跟进",
+    "leadPool": "公海线索 {{count}}",
+    "dueToday": "今日到期",
+    "overdue": "已逾期",
+    "upcoming": "之后待办",
+    "tagOverdue": "逾期",
+    "tagToday": "今天",
+    "empty": "今天没有到期的跟进"
+  },
+  "approval": {
+    "title": "我的审批待办",
+    "defaultType": "审批"
+  },
+  "notice": {
+    "title": "公告",
+    "unread": "未读消息",
+    "type1": "通知",
+    "type2": "公告"
+  },
+  "chart": {
+    "trendTitle": "近 {{days}} 天回款趋势",
+    "trend": "回款趋势",
+    "receivedAmount": "回款金额",
+    "funnel": "商机漏斗",
+    "distributionByLevel": "客户分布(按等级)",
+    "distribution": "客户分布"
+  },
+  "finance": {
+    "title": "财务概览",
+    "purchaseAmount": "采购金额",
+    "salesAmount": "销售金额",
+    "receivedAmount": "回款金额",
+    "stockValue": "库存货值"
+  },
+  "common": {
+    "loadFailed": "加载失败,请稍后重试",
+    "noData": "暂无数据",
+    "unknown": "未知"
+  }
+}

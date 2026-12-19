@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { RobotOutlined } from '@ant-design/icons'
 import { App, Button, Card, DatePicker, Form, Input, InputNumber, Select, Space, Spin } from 'antd'
 import dayjs from 'dayjs'
@@ -29,41 +30,41 @@ interface NodeConfigPanelProps {
 
 // ── 选项常量 ──
 const EXECUTE_TIMING_OPTIONS = [
-  { label: '创建时(CREATE)', value: 'CREATE' },
-  { label: '更新时(UPDATE)', value: 'UPDATE' },
-  { label: '删除时(DELETE)', value: 'DELETE' },
+  { labelKey: 'flow.options.timingCreate', value: 'CREATE' },
+  { labelKey: 'flow.options.timingUpdate', value: 'UPDATE' },
+  { labelKey: 'flow.options.timingDelete', value: 'DELETE' },
 ]
 
 const APPROVER_TYPE_OPTIONS = [
-  { label: '指定成员(MEMBER)', value: 'MEMBER' },
-  { label: '角色(ROLE)', value: 'ROLE' },
-  { label: '直属上级(SUPERIOR)', value: 'SUPERIOR' },
-  { label: '多级上级(MULTIPLE_SUPERIOR)', value: 'MULTIPLE_SUPERIOR' },
-  { label: '部门负责人(DEPT_HEAD)', value: 'DEPT_HEAD' },
-  { label: '多级部门负责人(MULTIPLE_DEPT_HEAD)', value: 'MULTIPLE_DEPT_HEAD' },
+  { labelKey: 'flow.options.approverMember', value: 'MEMBER' },
+  { labelKey: 'flow.options.approverRole', value: 'ROLE' },
+  { labelKey: 'flow.options.approverSuperior', value: 'SUPERIOR' },
+  { labelKey: 'flow.options.approverMultiSuperior', value: 'MULTIPLE_SUPERIOR' },
+  { labelKey: 'flow.options.approverDeptHead', value: 'DEPT_HEAD' },
+  { labelKey: 'flow.options.approverMultiDeptHead', value: 'MULTIPLE_DEPT_HEAD' },
 ]
 
 const MULTI_MODE_OPTIONS = [
-  { label: '会签(全员同意)', value: 'ALL' },
-  { label: '或签(任一同意)', value: 'ANY' },
-  { label: '依次审批', value: 'SEQUENTIAL' },
+  { labelKey: 'flow.options.multiAll', value: 'ALL' },
+  { labelKey: 'flow.options.multiAny', value: 'ANY' },
+  { labelKey: 'flow.options.multiSequential', value: 'SEQUENTIAL' },
 ]
 
 const EMPTY_ACTION_OPTIONS = [
-  { label: '自动通过(AUTO_PASS)', value: 'AUTO_PASS' },
-  { label: '转交指定人(ASSIGN_SPECIFIC)', value: 'ASSIGN_SPECIFIC' },
-  { label: '转交管理员(ASSIGN_ADMIN)', value: 'ASSIGN_ADMIN' },
+  { labelKey: 'flow.options.emptyAutoPass', value: 'AUTO_PASS' },
+  { labelKey: 'flow.options.emptyAssignSpecific', value: 'ASSIGN_SPECIFIC' },
+  { labelKey: 'flow.options.emptyAssignAdmin', value: 'ASSIGN_ADMIN' },
 ]
 
 const SAME_SUBMITTER_OPTIONS = [
-  { label: '自动跳过(SKIP)', value: 'SKIP' },
-  { label: '允许审批(ALLOW)', value: 'ALLOW' },
+  { labelKey: 'flow.options.sameSkip', value: 'SKIP' },
+  { labelKey: 'flow.options.sameAllow', value: 'ALLOW' },
 ]
 
 const AI_FALLBACK_OPTIONS = [
-  { label: '转人工审批(推荐)', value: 'MANUAL' },
-  { label: '默认通过', value: 'DEFAULT_PASS' },
-  { label: '默认拒绝', value: 'DEFAULT_REJECT' },
+  { labelKey: 'flow.options.aiFallbackManual', value: 'MANUAL' },
+  { labelKey: 'flow.options.aiFallbackDefaultPass', value: 'DEFAULT_PASS' },
+  { labelKey: 'flow.options.aiFallbackDefaultReject', value: 'DEFAULT_REJECT' },
 ]
 
 // ── AI 审批节点配置解析(缺省阈值 0.8/策略 MANUAL,与后端 parseAINodeConfig 同规则) ──
@@ -92,27 +93,27 @@ function parseAIConfig(json?: string): AIConfig {
 }
 
 // ── 条件字段操作符(按字段类型联动,中文) ──
-const OPS_BY_TYPE: Record<FormFieldType, { label: string; value: string }[]> = {
+const OPS_BY_TYPE: Record<FormFieldType, { labelKey: string; value: string }[]> = {
   number: [
-    { label: '等于', value: 'EQ' },
-    { label: '不等于', value: 'NE' },
-    { label: '大于', value: 'GT' },
-    { label: '大于等于', value: 'GTE' },
-    { label: '小于', value: 'LT' },
-    { label: '小于等于', value: 'LTE' },
+    { labelKey: 'flow.ops.eq', value: 'EQ' },
+    { labelKey: 'flow.ops.ne', value: 'NE' },
+    { labelKey: 'flow.ops.gt', value: 'GT' },
+    { labelKey: 'flow.ops.gte', value: 'GTE' },
+    { labelKey: 'flow.ops.lt', value: 'LT' },
+    { labelKey: 'flow.ops.lte', value: 'LTE' },
   ],
   date: [
-    { label: '等于', value: 'EQ' },
-    { label: '晚于', value: 'GT' },
-    { label: '早于', value: 'LT' },
+    { labelKey: 'flow.ops.eq', value: 'EQ' },
+    { labelKey: 'flow.ops.after', value: 'GT' },
+    { labelKey: 'flow.ops.before', value: 'LT' },
   ],
   enum: [
-    { label: '等于', value: 'EQ' },
-    { label: '不等于', value: 'NE' },
+    { labelKey: 'flow.ops.eq', value: 'EQ' },
+    { labelKey: 'flow.ops.ne', value: 'NE' },
   ],
   string: [
-    { label: '等于', value: 'EQ' },
-    { label: '不等于', value: 'NE' },
+    { labelKey: 'flow.ops.eq', value: 'EQ' },
+    { labelKey: 'flow.ops.ne', value: 'NE' },
   ],
 }
 
@@ -157,6 +158,9 @@ function parseUserIds(json?: string): number[] {
 }
 
 export default function NodeConfigPanel({ node, formType, formKey, onChange }: NodeConfigPanelProps) {
+  const { t } = useTranslation('approval')
+  /** 选项常量 → 当前语言下拉项 */
+  const opt = (arr: { labelKey: string; value: string }[]) => arr.map((o) => ({ label: t(o.labelKey), value: o.value }))
   const [form] = Form.useForm()
   const data = node.data
   const isApprover = data.nodeType === 'APPROVER'
@@ -183,10 +187,10 @@ export default function NodeConfigPanel({ node, formType, formKey, onChange }: N
     const custom = fields.filter((f) => f.source === 'custom')
     const groups: { label: string; options: { label: string; value: string }[] }[] = []
     if (fixed.length) {
-      groups.push({ label: '固定字段', options: fixed.map((f) => ({ label: f.label, value: f.key })) })
+      groups.push({ label: t('flow.node.fieldGroups.fixed'), options: fixed.map((f) => ({ label: f.label, value: f.key })) })
     }
     if (custom.length) {
-      groups.push({ label: '自定义字段', options: custom.map((f) => ({ label: f.label, value: f.key })) })
+      groups.push({ label: t('flow.node.fieldGroups.custom'), options: custom.map((f) => ({ label: f.label, value: f.key })) })
     }
     return groups
   }, [fields])
@@ -237,16 +241,16 @@ export default function NodeConfigPanel({ node, formType, formKey, onChange }: N
   // AI 优化规则:原文改写为规范二值规则,结果回填(rules 输入框)
   const optimizeRule = async () => {
     if (!aiCfg.rules.trim()) {
-      message.warning('请先写下原始规则,再让 AI 优化')
+      message.warning(t('flow.ai.optimizeFirst'))
       return
     }
     setRuleOptLoading(true)
     try {
       const res = await runAiRuleOptimize({ rules: aiCfg.rules })
       onAIConfigChange({ rules: res.output })
-      message.success('规则已优化,请核对后保存')
+      message.success(t('flow.ai.optimized'))
     } catch (e) {
-      message.error((e as { msg?: string })?.msg || 'AI 优化失败,请稍后重试')
+      message.error((e as { msg?: string })?.msg || t('flow.ai.optimizeFailed'))
     } finally {
       setRuleOptLoading(false)
     }
@@ -283,22 +287,22 @@ export default function NodeConfigPanel({ node, formType, formKey, onChange }: N
         zIndex: 10,
       }}
     >
-      <Card size="small" title="节点属性" styles={{ body: { padding: 16 } }}>
+      <Card size="small" title={t('flow.node.panelTitle')} styles={{ body: { padding: 16 } }}>
         <Form form={form} layout="vertical" size="small" requiredMark={false}>
           {/* 通用:节点名称 */}
-          <Form.Item label="节点名称" name="name" rules={[{ required: true }]}>
+          <Form.Item label={t('flow.node.name')} name="name" rules={[{ required: true }]}>
             <Input
               value={data.name}
               onChange={(e) => onNameChange(e.target.value)}
-              placeholder="节点名称"
+              placeholder={t('flow.node.namePlaceholder')}
             />
           </Form.Item>
 
           {/* START:触发时机 */}
           {isStart && (
-            <Form.Item label="触发时机" name="executeTiming">
+            <Form.Item label={t('flow.node.triggerTiming')} name="executeTiming">
               <Select
-                options={EXECUTE_TIMING_OPTIONS}
+                options={opt(EXECUTE_TIMING_OPTIONS)}
                 onChange={onExecuteTimingChange}
               />
             </Form.Item>
@@ -307,27 +311,27 @@ export default function NodeConfigPanel({ node, formType, formKey, onChange }: N
           {/* APPROVER:审批人配置 */}
           {isApprover && (
             <>
-              <Form.Item label="审批人类型" name="approver_type">
+              <Form.Item label={t('flow.node.approverTypeLabel')} name="approver_type">
                 <Select
-                  options={APPROVER_TYPE_OPTIONS}
+                  options={opt(APPROVER_TYPE_OPTIONS)}
                   onChange={(v) => onApproverFieldChange('approver_type', v)}
                 />
               </Form.Item>
-              <Form.Item label="多审批人模式" name="multi_approver_mode">
+              <Form.Item label={t('flow.node.multiModeLabel')} name="multi_approver_mode">
                 <Select
-                  options={MULTI_MODE_OPTIONS}
+                  options={opt(MULTI_MODE_OPTIONS)}
                   onChange={(v) => onApproverFieldChange('multi_approver_mode', v)}
                 />
               </Form.Item>
               {apprType === 'MEMBER' && (
                 <Form.Item
-                  label="审批人"
+                  label={t('flow.node.approvers')}
                   name="approver_list"
-                  tooltip="类型为指定成员时,选择一个或多个审批人"
+                  tooltip={t('flow.node.approversTooltip')}
                 >
                   <UserSelect
                     mode="multiple"
-                    placeholder="选择审批人"
+                    placeholder={t('flow.node.approversPlaceholderShort')}
                     onChange={(ids: number[]) =>
                       onApproverFieldChange('approver_list', JSON.stringify(ids ?? []))
                     }
@@ -335,36 +339,36 @@ export default function NodeConfigPanel({ node, formType, formKey, onChange }: N
                 </Form.Item>
               )}
               <Form.Item
-                label="抄送人"
+                label={t('flow.node.ccLabel')}
                 name="cc_list"
-                tooltip="节点开始审批时通知这些人(仅知会,无需审批操作);清空则不抄送"
+                tooltip={t('flow.node.ccTooltip')}
               >
                 <UserSelect
                   mode="multiple"
-                  placeholder="选择抄送人(可空)"
+                  placeholder={t('flow.node.ccPlaceholder')}
                   onChange={(ids: number[]) => {
                     onApproverFieldChange('cc_list', JSON.stringify(ids ?? []))
                     onApproverFieldChange('cc_type', ids && ids.length > 0 ? 'MEMBER' : '')
                   }}
                 />
               </Form.Item>
-              <Form.Item label="空审批人处理" name="empty_approver_action">
+              <Form.Item label={t('flow.node.emptyActionLabel')} name="empty_approver_action">
                 <Select
-                  options={EMPTY_ACTION_OPTIONS}
+                  options={opt(EMPTY_ACTION_OPTIONS)}
                   onChange={(v) => onApproverFieldChange('empty_approver_action', v)}
                 />
               </Form.Item>
               {emptyAction === 'ASSIGN_SPECIFIC' && (
-                <Form.Item label="兜底审批人" name="fallback_approver">
+                <Form.Item label={t('flow.node.fallbackApprover')} name="fallback_approver">
                   <UserSelect
-                    placeholder="空审批人转交的用户"
+                    placeholder={t('flow.node.fallbackPlaceholderPanel')}
                     onChange={(v) => onApproverFieldChange('fallback_approver', v ?? undefined)}
                   />
                 </Form.Item>
               )}
-              <Form.Item label="提交人本人" name="same_submitter_action">
+              <Form.Item label={t('flow.node.sameSubmitterPanel')} name="same_submitter_action">
                 <Select
-                  options={SAME_SUBMITTER_OPTIONS}
+                  options={opt(SAME_SUBMITTER_OPTIONS)}
                   onChange={(v) => onApproverFieldChange('same_submitter_action', v)}
                 />
               </Form.Item>
@@ -375,14 +379,14 @@ export default function NodeConfigPanel({ node, formType, formKey, onChange }: N
           {isAIApprover && (
             <>
               <Form.Item
-                label="审批规则"
-                tooltip="描述通过/拒绝的评判标准,决策模型按此判断"
+                label={t('flow.node.aiRules')}
+                tooltip={t('flow.node.aiRulesHint')}
                 required
               >
                 <Input.TextArea
                   rows={4}
                   value={aiCfg.rules}
-                  placeholder="如:年假天数不超过剩余年假余额,且工作交接已完成,则通过;否则拒绝。可用「AI 优化」把随手写的规则改写为规范二值规则"
+                  placeholder={t('flow.node.aiRulesPlaceholder')}
                   onChange={(e) => onAIConfigChange({ rules: e.target.value })}
                 />
                 <Button
@@ -392,15 +396,15 @@ export default function NodeConfigPanel({ node, formType, formKey, onChange }: N
                   onClick={optimizeRule}
                   style={{ marginTop: 6 }}
                 >
-                  AI 优化规则
+                  {t('flow.node.aiOptimize')}
                 </Button>
                 {/转人工|人工审[核批]|需要复核|人工复核/.test(aiCfg.rules) && (
                   <div style={{ marginTop: 6, padding: '6px 10px', borderRadius: 6, background: 'var(--ant-color-warning-bg)', color: 'var(--ant-color-warning-text-hover)', fontSize: 12, lineHeight: 1.7 }}>
-                    检测到规则含「转人工」类表述:AI 节点现已支持 ESCALATE(转人工)输出,可直接用「AI 优化规则」改写为三值规则;或用条件分支节点按字段路由到大额人工分支。
+                    {t('flow.node.aiOptimizeWarning')}
                   </div>
                 )}
               </Form.Item>
-              <Form.Item label="置信度阈值" tooltip="低于阈值时不自动办理,按降级策略处理">
+              <Form.Item label={t('flow.node.confidence')} tooltip={t('flow.node.confidenceTooltip')}>
                 <InputNumber
                   style={{ width: '100%' }}
                   min={0.5}
@@ -410,21 +414,21 @@ export default function NodeConfigPanel({ node, formType, formKey, onChange }: N
                   onChange={(v) => onAIConfigChange({ confidence_threshold: typeof v === 'number' ? v : 0.8 })}
                 />
               </Form.Item>
-              <Form.Item label="降级策略">
+              <Form.Item label={t('flow.node.fallbackStrategy')}>
                 <Select
                   value={aiCfg.fallback_strategy}
-                  options={AI_FALLBACK_OPTIONS}
+                  options={opt(AI_FALLBACK_OPTIONS)}
                   onChange={(v) => onAIConfigChange({ fallback_strategy: v })}
                 />
               </Form.Item>
               {aiCfg.fallback_strategy === 'MANUAL' && (
                 <Form.Item
-                  label="降级审批人"
-                  tooltip="AI 降级/未启用时转交;未配置则走空审批人兜底"
+                  label={t('flow.node.fallbackApproverAi')}
+                  tooltip={t('flow.node.fallbackApproverAiHint')}
                 >
                   <UserSelect
                     mode="multiple"
-                    placeholder="选择降级接收人(可空)"
+                    placeholder={t('flow.node.fallbackPlaceholder')}
                     value={parseUserIds(apprCfg.approver_list as string)}
                     onChange={(ids: number[]) =>
                       onApproverFieldChange('approver_list', JSON.stringify(ids ?? []))
@@ -433,7 +437,7 @@ export default function NodeConfigPanel({ node, formType, formKey, onChange }: N
                 </Form.Item>
               )}
               <div style={{ background: 'var(--ant-color-fill-quaternary)', borderRadius: 8, padding: 10, fontSize: 12, color: 'var(--ant-color-text-secondary)' }}>
-                AI 审批由决策模型按规则自动判断(校准概率);全局开关 approval.ai_enabled 关闭时,本节点一律降级处理。
+                {t('flow.node.aiInfoPanel')}
               </div>
             </>
           )}
@@ -441,12 +445,12 @@ export default function NodeConfigPanel({ node, formType, formKey, onChange }: N
           {/* CONDITION:条件配置 */}
           {isCondition && (
             <>
-              <Form.Item label="条件关系">
+              <Form.Item label={t('flow.node.conditionLogic')}>
                 <Select
                   value={condCfg.logic}
                   options={[
-                    { label: '满足所有(AND)', value: 'AND' },
-                    { label: '满足任一(OR)', value: 'OR' },
+                    { label: t('flow.options.logicAndShort'), value: 'AND' },
+                    { label: t('flow.options.logicOrShort'), value: 'OR' },
                   ]}
                   onChange={(v) => onConditionChange({ ...condCfg, logic: v })}
                 />
@@ -460,7 +464,7 @@ export default function NodeConfigPanel({ node, formType, formKey, onChange }: N
                       <Select
                         size="small"
                         style={{ width: '100%' }}
-                        placeholder="选择字段"
+                        placeholder={t('flow.node.fieldPlaceholder')}
                         value={c.field || undefined}
                         options={fieldGroups}
                         onChange={(v) => onFieldChange(i, v)}
@@ -470,7 +474,7 @@ export default function NodeConfigPanel({ node, formType, formKey, onChange }: N
                           size="small"
                           style={{ width: 90 }}
                           value={c.op}
-                          options={fd ? OPS_BY_TYPE[fd.type] : OPS_BY_TYPE.string}
+                          options={opt(fd ? OPS_BY_TYPE[fd.type] : OPS_BY_TYPE.string)}
                           onChange={(v) => updateConditionItem(i, { op: v })}
                         />
                         <ConditionValueInput
@@ -503,16 +507,16 @@ export default function NodeConfigPanel({ node, formType, formKey, onChange }: N
                     })
                   }
                 >
-                  + 添加条件
+                  {t('flow.node.addConditionPanel')}
                 </Button>
                 {condCfg.conditions.length === 0 && (
                   <div style={{ color: '#faad14', fontSize: 12, marginTop: 6, textAlign: 'center' }}>
-                    条件分支必须至少配置一条规则才能保存
+                    {t('flow.node.emptyRulesPanel')}
                   </div>
                 )}
                 {!fieldsLoading && fields.length === 0 && (
                   <div style={{ color: 'var(--ant-color-text-tertiary)', fontSize: 12, marginTop: 6, textAlign: 'center' }}>
-                    该表单暂无可配置的字段
+                    {t('flow.node.noFieldsPanel')}
                   </div>
                 )}
               </div>
@@ -521,7 +525,7 @@ export default function NodeConfigPanel({ node, formType, formKey, onChange }: N
 
           {!isApprover && !isCondition && !isStart && (
             <div style={{ color: 'var(--ant-color-text-tertiary)', fontSize: 12, textAlign: 'center', padding: 12 }}>
-              该节点类型无可配置属性
+              {t('flow.node.noConfig')}
             </div>
           )}
         </Form>
@@ -540,10 +544,11 @@ function ConditionValueInput({
   value: string
   onChange: (val: string) => void
 }) {
+  const { t } = useTranslation('approval')
   // 未选字段时按文本兜底
   if (!field) {
     return (
-      <Input size="small" style={{ width: 160 }} placeholder="值" value={value} onChange={(e) => onChange(e.target.value)} />
+      <Input size="small" style={{ width: 160 }} placeholder={t('flow.node.valuePlaceholder')} value={value} onChange={(e) => onChange(e.target.value)} />
     )
   }
   switch (field.type) {
@@ -552,7 +557,7 @@ function ConditionValueInput({
         <InputNumber
           size="small"
           style={{ width: 160 }}
-          placeholder="数值"
+          placeholder={t('flow.node.numberPlaceholder')}
           value={value === '' ? null : Number(value)}
           onChange={(v) => onChange(v == null ? '' : String(v))}
         />
@@ -571,7 +576,7 @@ function ConditionValueInput({
         <Select
           size="small"
           style={{ width: 160 }}
-          placeholder="选择值"
+          placeholder={t('flow.node.selectValue')}
           value={value || undefined}
           options={field.options?.map((o) => ({ label: o.label, value: o.value }))}
           onChange={onChange}
@@ -579,7 +584,7 @@ function ConditionValueInput({
       )
     default:
       return (
-        <Input size="small" style={{ width: 160 }} placeholder="值" value={value} onChange={(e) => onChange(e.target.value)} />
+        <Input size="small" style={{ width: 160 }} placeholder={t('flow.node.valuePlaceholder')} value={value} onChange={(e) => onChange(e.target.value)} />
       )
   }
 }

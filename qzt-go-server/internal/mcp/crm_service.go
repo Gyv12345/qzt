@@ -3,8 +3,6 @@ package mcp
 import (
 	"context"
 
-	"github.com/shopspring/decimal"
-
 	crmmodel "qzt-go-server/internal/model/crm"
 	crmsvc "qzt-go-server/internal/module/crm/service"
 )
@@ -169,4 +167,3 @@ func (w *followupServiceWrapper) Timeline(ctx context.Context, field string, val
 }
 
 // 避免 unused(部分 wrapper 方法预留给后续工具使用)
-var _ = decimal.NewFromInt

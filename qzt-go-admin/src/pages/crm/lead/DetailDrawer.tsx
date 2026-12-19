@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Button, Descriptions, Drawer, Space, Tabs, Tag } from 'antd'
+import { useTranslation } from 'react-i18next'
 import AttachmentsPanel from '../../../components/AttachmentsPanel'
 import Auth from '../../../components/Auth'
 import { DictTag } from '../../../components/DictSelect'
 import FollowPanel from '../customer/FollowPanel'
+import { fieldName } from '../customer/CustomFields'
 import { getLead } from '../../../services/lead'
 import { listCustomFields } from '../../../services/crm'
 import { useUserStore } from '../../../stores/users'
@@ -20,6 +22,7 @@ interface DetailDrawerProps {
 
 /** 线索详情抽屉:基本信息(含自定义字段)/ 跟进记录 / 附件 */
 export default function LeadDetailDrawer({ lead, onClose, onEdit }: DetailDrawerProps) {
+  const { t } = useTranslation('crmLead')
   const nickname = useUserStore((s) => s.nickname)
   // 自定义字段定义与值(field_id -> value)
   const [customFields, setCustomFields] = useState<CrmCustomField[]>([])
@@ -49,7 +52,7 @@ export default function LeadDetailDrawer({ lead, onClose, onEdit }: DetailDrawer
 
   return (
     <Drawer
-      title="线索详情"
+      title={t('lead.detail.title')}
       open={!!detailTarget}
       onClose={onClose}
       width={560}
@@ -58,7 +61,7 @@ export default function LeadDetailDrawer({ lead, onClose, onEdit }: DetailDrawer
           <Space>
             <Auth perm="crm:lead:edit">
               <Button type="primary" size="small" onClick={() => onEdit(detailTarget)}>
-                编辑
+                {t('shared.edit')}
               </Button>
             </Auth>
           </Space>
@@ -70,66 +73,68 @@ export default function LeadDetailDrawer({ lead, onClose, onEdit }: DetailDrawer
           items={[
             {
               key: 'info',
-              label: '基本信息',
+              label: t('lead.detail.basicInfo'),
               children: (
                 <Descriptions column={2} bordered size="small">
-                  <Descriptions.Item label="线索编号">{detailTarget.lead_no || '-'}</Descriptions.Item>
-                  <Descriptions.Item label="状态">
+                  <Descriptions.Item label={t('shared.leadNo')}>{detailTarget.lead_no || '-'}</Descriptions.Item>
+                  <Descriptions.Item label={t('shared.status')}>
                     {(() => {
                       const m: Record<number, { text: string; color: string }> = {
-                        1: { text: '新建', color: 'blue' },
-                        2: { text: '跟进中', color: 'orange' },
-                        3: { text: '已转化', color: 'green' },
-                        4: { text: '无效', color: 'default' },
+                        1: { text: t('lead.status.new'), color: 'blue' },
+                        2: { text: t('lead.status.following'), color: 'orange' },
+                        3: { text: t('lead.status.converted'), color: 'green' },
+                        4: { text: t('lead.status.invalid'), color: 'default' },
                       }
                       const s = m[detailTarget.status]
                       return s ? <Tag color={s.color}>{s.text}</Tag> : '-'
                     })()}
                   </Descriptions.Item>
-                  <Descriptions.Item label="线索名称" span={2}>
+                  <Descriptions.Item label={t('shared.leadName')} span={2}>
                     <Space size={4}>
                       {detailTarget.name}
-                      {detailTarget.in_pool === 1 && <Tag color="orange">公海</Tag>}
+                      {detailTarget.in_pool === 1 && <Tag color="orange">{t('shared.pool')}</Tag>}
                     </Space>
                   </Descriptions.Item>
-                  <Descriptions.Item label="联系人">{detailTarget.contact_name || '-'}</Descriptions.Item>
-                  <Descriptions.Item label="电话">{detailTarget.phone || '-'}</Descriptions.Item>
-                  <Descriptions.Item label="邮箱" span={2}>{detailTarget.email || '-'}</Descriptions.Item>
-                  <Descriptions.Item label="公司" span={2}>{detailTarget.company || '-'}</Descriptions.Item>
-                  <Descriptions.Item label="级别">
+                  <Descriptions.Item label={t('shared.contact')}>{detailTarget.contact_name || '-'}</Descriptions.Item>
+                  <Descriptions.Item label={t('shared.phone')}>{detailTarget.phone || '-'}</Descriptions.Item>
+                  <Descriptions.Item label={t('shared.email')} span={2}>{detailTarget.email || '-'}</Descriptions.Item>
+                  <Descriptions.Item label={t('shared.company')} span={2}>{detailTarget.company || '-'}</Descriptions.Item>
+                  <Descriptions.Item label={t('shared.level')}>
                     <DictTag code="LEAD_LEVEL" value={detailTarget.level} />
                   </Descriptions.Item>
-                  <Descriptions.Item label="来源">
+                  <Descriptions.Item label={t('shared.source')}>
                     <DictTag code="LEAD_SOURCE" value={detailTarget.source} />
                   </Descriptions.Item>
-                  <Descriptions.Item label="行业">
+                  <Descriptions.Item label={t('shared.industry')}>
                     <DictTag code="INDUSTRY" value={detailTarget.industry} />
                   </Descriptions.Item>
-                  <Descriptions.Item label="负责人">
-                    {detailTarget.in_pool === 1 ? '公海' : nickname(detailTarget.owner_id)}
+                  <Descriptions.Item label={t('shared.owner')}>
+                    {detailTarget.in_pool === 1 ? t('shared.pool') : nickname(detailTarget.owner_id)}
                   </Descriptions.Item>
-                  <Descriptions.Item label="所属">{detailTarget.in_pool === 1 ? '公海池' : '私海'}</Descriptions.Item>
-                  <Descriptions.Item label="转化客户">
+                  <Descriptions.Item label={t('lead.detail.belongTo')}>
+                    {detailTarget.in_pool === 1 ? t('lead.detail.publicPool') : t('lead.detail.privatePool')}
+                  </Descriptions.Item>
+                  <Descriptions.Item label={t('lead.detail.convertedCustomer')}>
                     {detailTarget.converted_customer_id ? `#${detailTarget.converted_customer_id}` : '-'}
                   </Descriptions.Item>
                   {detailTarget.follow_time && (
-                    <Descriptions.Item label="最近跟进" span={2}>
+                    <Descriptions.Item label={t('lead.detail.lastFollow')} span={2}>
                       {detailTarget.follow_time}
                     </Descriptions.Item>
                   )}
                   {detailTarget.converted_at && (
-                    <Descriptions.Item label="转化时间" span={2}>
+                    <Descriptions.Item label={t('lead.detail.convertedAt')} span={2}>
                       {detailTarget.converted_at}
                     </Descriptions.Item>
                   )}
-                  <Descriptions.Item label="创建时间" span={2}>
+                  <Descriptions.Item label={t('shared.createdAt')} span={2}>
                     {detailTarget.created_at}
                   </Descriptions.Item>
-                  <Descriptions.Item label="更新时间" span={2}>
+                  <Descriptions.Item label={t('shared.updatedAt')} span={2}>
                     {detailTarget.updated_at}
                   </Descriptions.Item>
                   {customFields.map((f) => (
-                    <Descriptions.Item label={f.name} key={f.id}>
+                    <Descriptions.Item label={fieldName(f)} key={f.id}>
                       {detailFields[f.id] || '-'}
                     </Descriptions.Item>
                   ))}
@@ -138,12 +143,12 @@ export default function LeadDetailDrawer({ lead, onClose, onEdit }: DetailDrawer
             },
             {
               key: 'follow',
-              label: '跟进记录',
+              label: t('lead.detail.followUps'),
               children: <FollowPanel leadId={detailTarget.id} />,
             },
             {
               key: 'attachments',
-              label: '附件',
+              label: t('lead.detail.attachments'),
               children: (
                 <AttachmentsPanel
                   bizType="LEAD"

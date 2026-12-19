@@ -110,3 +110,26 @@ func TestBuildSummary(t *testing.T) {
 		t.Errorf("buildSummary = %q", s)
 	}
 }
+
+func TestLeadTopicName(t *testing.T) {
+	cases := []struct {
+		name      string
+		p         aibotmodel.Profile
+		want      string
+		wantEmpty bool
+	}{
+		{"topic优先", aibotmodel.Profile{Topic: "华为云部署OA", NeedDesc: "部署免费版"}, "咨询华为云部署OA", false},
+		{"无topic退需求描述", aibotmodel.Profile{NeedDesc: "部署免费版，运行稳定，数据不能丢失"}, "咨询部署免费版，运行稳定", false},
+		{"再退需求类型", aibotmodel.Profile{NeedType: "自用选型"}, "咨询自用选型", false},
+		{"全空返回空串", aibotmodel.Profile{}, "", true},
+	}
+	for _, tc := range cases {
+		got := leadTopicName(tc.p)
+		if tc.wantEmpty && got != "" {
+			t.Errorf("%s: leadTopicName = %q, 应为空", tc.name, got)
+		}
+		if !tc.wantEmpty && got != tc.want {
+			t.Errorf("%s: leadTopicName = %q, want %q", tc.name, got, tc.want)
+		}
+	}
+}

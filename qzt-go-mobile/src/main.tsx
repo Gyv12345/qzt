@@ -4,6 +4,7 @@ import { unstableSetRender } from 'antd-mobile'
 import dayjs from 'dayjs'
 import 'dayjs/locale/zh-cn'
 import './global.css'
+import './i18n'
 import App from './App'
 
 // React 19 移除了 react-dom 主入口的 render/createRoot,antd-mobile v5 官方兼容方案

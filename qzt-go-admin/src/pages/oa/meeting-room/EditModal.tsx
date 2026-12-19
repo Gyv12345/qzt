@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { App } from 'antd'
 import { ModalForm, ProForm, ProFormDigit, ProFormSelect, ProFormText, ProFormTextArea } from '@ant-design/pro-components'
 import { createMeetingRoom, getMeetingRoom, updateMeetingRoom } from '../../../services/oa'
@@ -21,6 +22,7 @@ interface FormValues {
 }
 
 export default function MeetingRoomEditModal({ open, editingId, onOpenChange, onSuccess }: EditModalProps) {
+  const { t } = useTranslation('oa')
   const { message } = App.useApp()
   const [form] = ProForm.useForm<FormValues>()
 
@@ -54,10 +56,10 @@ export default function MeetingRoomEditModal({ open, editingId, onOpenChange, on
     }
     if (editingId) {
       await updateMeetingRoom(editingId, payload)
-      message.success('已更新')
+      message.success(t('common.updated'))
     } else {
       await createMeetingRoom(payload)
-      message.success('已创建')
+      message.success(t('common.created'))
     }
     onSuccess()
     return true
@@ -65,7 +67,7 @@ export default function MeetingRoomEditModal({ open, editingId, onOpenChange, on
 
   return (
     <ModalForm<FormValues>
-      title={editingId ? '编辑会议室' : '新增会议室'}
+      title={editingId ? t('meeting.editTitle') : t('meeting.addTitle')}
       form={form}
       open={open}
       onOpenChange={onOpenChange}
@@ -74,12 +76,12 @@ export default function MeetingRoomEditModal({ open, editingId, onOpenChange, on
       width={560}
       grid
     >
-      <ProFormText name="name" label="会议室名称" rules={[{ required: true, message: '请输入' }]} colProps={{ span: 12 }} />
-      <ProFormText name="location" label="位置" colProps={{ span: 12 }} />
-      <ProFormDigit name="capacity" label="容纳人数" min={1} colProps={{ span: 12 }} />
-      <ProFormSelect name="status" label="状态" options={MEETING_ROOM_STATUS_OPTIONS} colProps={{ span: 12 }} />
-      <ProFormSelect name="equipment" label="设备" mode="multiple" options={EQUIPMENT_OPTIONS} colProps={{ span: 24 }} />
-      <ProFormTextArea name="remark" label="备注" colProps={{ span: 24 }} fieldProps={{ autoSize: { minRows: 2 } }} />
+      <ProFormText name="name" label={t('meeting.nameLabel')} rules={[{ required: true, message: t('common.required') }]} colProps={{ span: 12 }} />
+      <ProFormText name="location" label={t('meeting.colLocation')} colProps={{ span: 12 }} />
+      <ProFormDigit name="capacity" label={t('meeting.capacity')} min={1} colProps={{ span: 12 }} />
+      <ProFormSelect name="status" label={t('common.status')} options={MEETING_ROOM_STATUS_OPTIONS.map((o) => ({ label: t(o.labelKey), value: o.value }))} colProps={{ span: 12 }} />
+      <ProFormSelect name="equipment" label={t('meeting.colEquipment')} mode="multiple" options={EQUIPMENT_OPTIONS.map((o) => ({ label: t(o.labelKey), value: o.value }))} colProps={{ span: 24 }} />
+      <ProFormTextArea name="remark" label={t('common.remark')} colProps={{ span: 24 }} fieldProps={{ autoSize: { minRows: 2 } }} />
     </ModalForm>
   )
 }

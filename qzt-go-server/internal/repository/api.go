@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"qzt-go-server/internal/model"
+	"qzt-go-server/internal/pkg/dialect"
 )
 
 type ApiRepo struct {
@@ -22,7 +23,7 @@ func (d *ApiRepo) Update(ctx context.Context, api *model.SysAPI) error {
 
 func (d *ApiRepo) ListAll(ctx context.Context) ([]model.SysAPI, error) {
 	var apis []model.SysAPI
-	if err := dbFrom(ctx).Order("`group` ASC, id ASC").Find(&apis).Error; err != nil {
+	if err := dbFrom(ctx).Order(dialect.Quote("group") + " ASC, id ASC").Find(&apis).Error; err != nil {
 		return nil, err
 	}
 	return apis, nil

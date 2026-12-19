@@ -1,6 +1,8 @@
+import { dateTimeRender } from '../../../utils/datetime'
 import { useRef, useState, type Key } from 'react'
 import { Alert, App, Button, Popconfirm, Space, Tabs, Tag } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
+import { useTranslation } from 'react-i18next'
 import { ModalForm, ProForm, ProTable, type ActionType, type ProColumns } from '@ant-design/pro-components'
 import Auth from '../../../components/Auth'
 import DictSelect, { DictTag } from '../../../components/DictSelect'
@@ -17,6 +19,7 @@ import OwnerHistoryModal from './OwnerHistoryModal'
 import { pageIndexColumn } from '../../../components/IndexTag'
 
 export default function LeadPage() {
+  const { t } = useTranslation('crmLead')
   const { message } = App.useApp()
   const actionRef = useRef<ActionType>(null)
   const nickname = useUserStore((s) => s.nickname)
@@ -50,60 +53,64 @@ export default function LeadPage() {
 
   const handleDelete = async (record: CrmLead) => {
     await deleteLead(record.id)
-    message.success('线索已删除')
+    message.success(t('lead.list.deleted'))
     actionRef.current?.reload()
   }
 
   const handleConvert = async (record: CrmLead) => {
     const customer = await convertLead(record.id)
-    message.success(`已转化,客户ID:${customer.id}`)
+    message.success(t('lead.list.convertedSuccess', { id: customer.id }))
     actionRef.current?.reload()
   }
 
   // 批量分配:成功后清空勾选并刷新列表
   const handleBatchAssign = async (toUserId: number) => {
     const res = await batchAssignLeads({ ids: selectedRowKeys.map(Number), to_user_id: toUserId })
-    message.success(`已分配 ${res.assigned} 条${res.failed ? `,失败 ${res.failed} 条` : ''}`)
+    message.success(
+      res.failed
+        ? t('lead.list.assignedWithFailed', { assigned: res.assigned, failed: res.failed })
+        : t('lead.list.assigned', { assigned: res.assigned }),
+    )
     setSelectedRowKeys([])
     actionRef.current?.reload()
   }
 
   const columns: ProColumns<CrmLead>[] = [
     pageIndexColumn(actionRef),
-    { title: '线索名称', dataIndex: 'keyword', hideInTable: true },
+    { title: t('shared.leadName'), dataIndex: 'keyword', hideInTable: true },
     {
-      title: '级别',
+      title: t('shared.level'),
       dataIndex: 'level',
       hideInTable: true,
       renderFormItem: () => <DictSelect code="LEAD_LEVEL" />,
     },
     {
-      title: '来源',
+      title: t('shared.source'),
       dataIndex: 'source',
       hideInTable: true,
       renderFormItem: () => <DictSelect code="LEAD_SOURCE" />,
     },
     {
-      title: '状态',
+      title: t('shared.status'),
       dataIndex: 'status',
       hideInTable: true,
       valueType: 'select',
       valueEnum: {
-        1: { text: '新建' },
-        2: { text: '跟进中' },
-        3: { text: '已转化' },
-        4: { text: '无效' },
+        1: { text: t('lead.status.new') },
+        2: { text: t('lead.status.following') },
+        3: { text: t('lead.status.converted') },
+        4: { text: t('lead.status.invalid') },
       },
     },
     {
-      title: '行业',
+      title: t('shared.industry'),
       dataIndex: 'industry',
       hideInTable: true,
       renderFormItem: () => <DictSelect code="INDUSTRY" />,
     },
     // 可见列
     {
-      title: '编号',
+      title: t('lead.list.no'),
       dataIndex: 'lead_no',
       width: 140,
       search: false,
@@ -114,7 +121,7 @@ export default function LeadPage() {
       ),
     },
     {
-      title: '线索名称',
+      title: t('shared.leadName'),
       dataIndex: 'name',
       width: 200,
       search: false,
@@ -123,22 +130,22 @@ export default function LeadPage() {
           <Button type="link" size="small" style={{ padding: 0 }} onClick={() => setDetailTarget(r)}>
             {r.name}
           </Button>
-          {r.status === 3 && <Tag color="green">已转化</Tag>}
+          {r.status === 3 && <Tag color="green">{t('lead.status.converted')}</Tag>}
         </Space>
       ),
     },
-    { title: '联系人', dataIndex: 'contact_name', width: 100, search: false },
-    { title: '电话', dataIndex: 'phone', width: 130, search: false },
-    { title: '公司', dataIndex: 'company', width: 140, search: false, ellipsis: true },
+    { title: t('shared.contact'), dataIndex: 'contact_name', width: 100, search: false },
+    { title: t('shared.phone'), dataIndex: 'phone', width: 130, search: false },
+    { title: t('shared.company'), dataIndex: 'company', width: 140, search: false, ellipsis: true },
     {
-      title: '级别',
+      title: t('shared.level'),
       dataIndex: 'level',
       search: false,
       width: 80,
       render: (_, r) => <DictTag code="LEAD_LEVEL" value={r.level} />,
     },
     {
-      title: '评分',
+      title: t('lead.list.score'),
       dataIndex: 'score',
       search: false,
       width: 80,
@@ -150,40 +157,40 @@ export default function LeadPage() {
         ),
     },
     {
-      title: '来源',
+      title: t('shared.source'),
       dataIndex: 'source',
       search: false,
       width: 90,
       render: (_, r) => <DictTag code="LEAD_SOURCE" value={r.source} />,
     },
     {
-      title: '状态',
+      title: t('shared.status'),
       dataIndex: 'status',
       search: false,
       width: 80,
       valueEnum: {
-        1: { text: '新建', status: 'Processing' },
-        2: { text: '跟进中', status: 'Warning' },
-        3: { text: '已转化', status: 'Success' },
-        4: { text: '无效', status: 'Default' },
+        1: { text: t('lead.status.new'), status: 'Processing' },
+        2: { text: t('lead.status.following'), status: 'Warning' },
+        3: { text: t('lead.status.converted'), status: 'Success' },
+        4: { text: t('lead.status.invalid'), status: 'Default' },
       },
     },
     {
-      title: '负责人',
+      title: t('shared.owner'),
       dataIndex: 'owner_id',
       search: false,
       width: 90,
       render: (_, r) => nickname(r.owner_id) || '-',
     },
     {
-      title: '创建时间',
+      title: t('shared.createdAt'),
       dataIndex: 'created_at',
       search: false,
-      valueType: 'dateTime',
+      valueType: 'dateTime', render: dateTimeRender,
       width: 160,
     },
     {
-      title: '操作',
+      title: t('shared.actions'),
       valueType: 'option',
       width: 280,
       fixed: 'right',
@@ -193,51 +200,51 @@ export default function LeadPage() {
         return (
           <Space size={0} wrap>
             <Button type="link" size="small" onClick={() => setHistoryTarget(record)}>
-              记录
+              {t('lead.list.records')}
             </Button>
             <Auth perm="crm:lead:edit">
               <Button type="link" size="small" onClick={() => openEdit(record)}>
-                编辑
+                {t('shared.edit')}
               </Button>
             </Auth>
             {!converted && (
               <Auth perm="crm:lead:release">
                 <Button type="link" size="small" onClick={() => setReleaseTarget(record)}>
-                  释放
+                  {t('lead.list.release')}
                 </Button>
               </Auth>
             )}
             {!converted && (
               <Auth perm="crm:lead:transfer">
                 <Button type="link" size="small" onClick={() => setTransferTarget(record)}>
-                  转移
+                  {t('lead.list.transfer')}
                 </Button>
               </Auth>
             )}
             {!converted && record.converted_customer_id === null && record.status !== 3 && (
               <Auth perm="crm:lead:convert">
                 <Popconfirm
-                  title="确认将该线索转化为客户?"
-                  okText="转化"
-                  cancelText="取消"
+                  title={t('lead.list.convertConfirm')}
+                  okText={t('lead.list.convert')}
+                  cancelText={t('shared.cancel')}
                   onConfirm={() => handleConvert(record)}
                 >
                   <Button type="link" size="small">
-                    转客户
+                    {t('lead.list.toCustomer')}
                   </Button>
                 </Popconfirm>
               </Auth>
             )}
             <Auth perm="crm:lead:delete">
               <Popconfirm
-                title="确认删除该线索?"
-                okText="删除"
+                title={t('lead.list.deleteConfirm')}
+                okText={t('shared.delete')}
                 okButtonProps={{ danger: true }}
-                cancelText="取消"
+                cancelText={t('shared.cancel')}
                 onConfirm={() => handleDelete(record)}
               >
                 <Button type="link" size="small" danger>
-                  删除
+                  {t('shared.delete')}
                 </Button>
               </Popconfirm>
             </Auth>
@@ -257,11 +264,13 @@ export default function LeadPage() {
           actionRef.current?.reload()
         }}
         items={[
-          { key: 'active', label: '线索' },
-          { key: 'converted', label: '已转换' },
+          { key: 'active', label: t('lead.list.tabActive') },
+          { key: 'converted', label: t('lead.list.tabConverted') },
         ]}
       />
       <ProTable<CrmLead>
+        // 搜索条件快速变化时合并请求,减少无效后端压力
+        debounceTime={300}
         rowKey="id"
         actionRef={actionRef}
         rowSelection={{ selectedRowKeys, onChange: (keys) => setSelectedRowKeys(keys) }}
@@ -283,20 +292,20 @@ export default function LeadPage() {
           tab === 'active' && (
             <Auth key="add" perm="crm:lead:add">
               <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
-                新增线索
+                {t('lead.list.add')}
               </Button>
             </Auth>
           ),
           tab === 'active' && (
             <Auth key="batchAssign" perm="crm:lead:batch_assign">
               <Button disabled={selectedRowKeys.length === 0} onClick={() => setAssignOpen(true)}>
-                批量分配
+                {t('lead.list.batchAssign')}
               </Button>
             </Auth>
           ),
           <ExportButtons
             key="export"
-            fileName="线索列表"
+            fileName={t('lead.list.exportName')}
             columns={columns}
             fetchAll={async () => {
               const res = await listLeads({
@@ -309,7 +318,7 @@ export default function LeadPage() {
             }}
           />,
         ]}
-        headerTitle="线索列表"
+        headerTitle={t('lead.list.title')}
       />
 
       {/* 新增/编辑线索 */}
@@ -336,7 +345,7 @@ export default function LeadPage() {
 
       {/* 批量分配 */}
       <ModalForm<{ to_user_id: number }>
-        title="批量分配线索"
+        title={t('lead.list.batchAssignTitle')}
         open={assignOpen}
         onOpenChange={setAssignOpen}
         modalProps={{ destroyOnHidden: true, maskClosable: false }}
@@ -350,15 +359,17 @@ export default function LeadPage() {
           type="info"
           showIcon
           style={{ marginBottom: 16 }}
-          message="公海线索=领取式入私海;私海线索=直接转移负责人(仅本部门及以下/本人可见范围内的线索会成功)。"
+          message={t('lead.list.assignTip')}
         />
-        <div style={{ marginBottom: 16, color: '#888' }}>已选 {selectedRowKeys.length} 条线索</div>
+        <div style={{ marginBottom: 16, color: '#888' }}>
+          {t('lead.list.selectedCount', { count: selectedRowKeys.length })}
+        </div>
         <ProForm.Item
           name="to_user_id"
-          label="分配给"
-          rules={[{ required: true, message: '请选择分配用户' }]}
+          label={t('lead.list.assignTo')}
+          rules={[{ required: true, message: t('lead.list.assignUserRequired') }]}
         >
-          <UserSelect placeholder="选择分配用户" />
+          <UserSelect placeholder={t('lead.list.assignUserPlaceholder')} />
         </ProForm.Item>
       </ModalForm>
 

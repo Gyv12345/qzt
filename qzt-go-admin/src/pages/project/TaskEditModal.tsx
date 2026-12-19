@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { App } from 'antd'
 import dayjs, { type Dayjs } from 'dayjs'
 import {
@@ -45,6 +46,7 @@ const toDateStr = (v: unknown): string | undefined => {
 
 /** 任务新增/编辑弹窗(P33:支持开始日期/进度/里程碑) */
 export default function TaskEditModal({ open, projectId, task, onOpenChange, onSuccess }: TaskEditModalProps) {
+  const { t } = useTranslation('project')
   const { message } = App.useApp()
   const [form] = ProForm.useForm<FormValues>()
 
@@ -82,10 +84,10 @@ export default function TaskEditModal({ open, projectId, task, onOpenChange, onS
     }
     if (task) {
       await updateTask(task.id, payload)
-      message.success('任务已更新')
+      message.success(t('taskEdit.updated'))
     } else {
       await createTask({ project_id: projectId, ...payload })
-      message.success('任务已创建')
+      message.success(t('taskEdit.created'))
     }
     onSuccess()
     return true
@@ -93,7 +95,7 @@ export default function TaskEditModal({ open, projectId, task, onOpenChange, onS
 
   return (
     <ModalForm<FormValues>
-      title={task ? '编辑任务' : '新建任务'}
+      title={task ? t('taskEdit.editTitle') : t('taskEdit.createTitle')}
       form={form}
       open={open}
       onOpenChange={onOpenChange}
@@ -104,42 +106,42 @@ export default function TaskEditModal({ open, projectId, task, onOpenChange, onS
     >
       <ProFormText
         name="title"
-        label="任务标题"
-        rules={[{ required: true, message: '请输入任务标题' }]}
+        label={t('taskEdit.title')}
+        rules={[{ required: true, message: t('taskEdit.titleRequired') }]}
         colProps={{ span: 24 }}
       />
-      <ProForm.Item name="assignee_id" label="负责人" colProps={{ span: 12 }}>
-        <UserSelect placeholder="选择负责人" />
+      <ProForm.Item name="assignee_id" label={t('taskEdit.assignee')} colProps={{ span: 12 }}>
+        <UserSelect placeholder={t('taskEdit.assigneePlaceholder')} />
       </ProForm.Item>
       <ProFormSelect
         name="status"
-        label="状态"
-        options={Object.entries(TASK_STATUS).map(([k, v]) => ({ label: v.text, value: Number(k) }))}
+        label={t('taskEdit.status')}
+        options={Object.entries(TASK_STATUS).map(([k, v]) => ({ label: t(v.textKey), value: Number(k) }))}
         colProps={{ span: 12 }}
       />
       <ProFormSelect
         name="priority"
-        label="优先级"
-        options={Object.entries(PRIORITY_MAP).map(([k, v]) => ({ label: v.text, value: Number(k) }))}
+        label={t('taskEdit.priority')}
+        options={Object.entries(PRIORITY_MAP).map(([k, v]) => ({ label: t(v.textKey), value: Number(k) }))}
         colProps={{ span: 12 }}
       />
       <ProFormDatePicker
         name="start_date"
-        label="开始日期(可空)"
+        label={t('taskEdit.startDate')}
         fieldProps={{ style: { width: '100%' } }}
         transform={(v: unknown) => toDateStr(v)}
         colProps={{ span: 12 }}
       />
       <ProFormDatePicker
         name="due_date"
-        label="截止日期"
+        label={t('taskEdit.dueDate')}
         fieldProps={{ style: { width: '100%' } }}
         transform={(v: unknown) => toDateStr(v)}
         colProps={{ span: 12 }}
       />
       <ProFormDigit
         name="progress"
-        label="进度(%)"
+        label={t('taskEdit.progress')}
         min={0}
         max={100}
         precision={0}
@@ -148,12 +150,12 @@ export default function TaskEditModal({ open, projectId, task, onOpenChange, onS
       />
       <ProFormSwitch
         name="is_milestone"
-        label="里程碑"
-        checkedChildren="是"
-        unCheckedChildren="否"
+        label={t('taskEdit.milestone')}
+        checkedChildren={t('taskEdit.yes')}
+        unCheckedChildren={t('taskEdit.no')}
         colProps={{ span: 12 }}
       />
-      <ProFormTextArea name="description" label="任务描述" colProps={{ span: 24 }} />
+      <ProFormTextArea name="description" label={t('taskEdit.description')} colProps={{ span: 24 }} />
     </ModalForm>
   )
 }

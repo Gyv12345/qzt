@@ -9,6 +9,7 @@ import {
 } from '../../../services/psi'
 import type { PsiStockTransferDetail } from '../../../types/psi'
 import { STOCK_TRANSFER_STATUS } from '../../../types/psi'
+import { formatDateOnly } from '../../../utils/datetime'
 
 /** 调拨详情(移动端 P15):明细 + 执行/作废/删除 */
 export default function StockTransferDetailPage() {
@@ -69,7 +70,7 @@ export default function StockTransferDetailPage() {
         <List>
           <List.Item extra={detail.from_warehouse_name || `#${detail.from_warehouse_id}`}>调出仓库</List.Item>
           <List.Item extra={detail.to_warehouse_name || `#${detail.to_warehouse_id}`}>调入仓库</List.Item>
-          <List.Item extra={detail.transfer_date ? detail.transfer_date.slice(0, 10) : '-'}>调拨日期</List.Item>
+          <List.Item extra={formatDateOnly(detail.transfer_date)}>调拨日期</List.Item>
           {detail.remark && <List.Item extra={detail.remark}>说明</List.Item>}
         </List>
       </Card>

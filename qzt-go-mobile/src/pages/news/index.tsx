@@ -1,10 +1,10 @@
 import { useCallback } from 'react'
 import { Card, ErrorBlock, InfiniteScroll, NavBar, PullToRefresh, SpinLoading } from 'antd-mobile'
 import { useNavigate } from 'react-router-dom'
-import dayjs from 'dayjs'
 import { listPublicArticles } from '../../services/cms'
 import type { CmsArticle } from '../../types/cms'
 import { useInfiniteList } from '../../hooks/useInfiniteList'
+import { formatDateOnly } from '../../utils/datetime'
 
 export default function NewsList() {
   const navigate = useNavigate()
@@ -55,7 +55,7 @@ export default function NewsList() {
                 )}
                 <div style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>
                   {a.author_name ? `${a.author_name} · ` : ''}
-                  {dayjs(a.created_at).format('YYYY-MM-DD')}
+                  {formatDateOnly(a.created_at)}
                 </div>
               </Card>
             ))}

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   ReactFlow,
   Background,
@@ -29,6 +30,7 @@ interface DesignerProps {
 }
 
 function DesignerInner({ flowId, onClose }: DesignerProps) {
+  const { t } = useTranslation('approval')
   const { message } = App.useApp()
   const [nodes, setNodes, onNodesChange] = useNodesState<Node>([])
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([])
@@ -56,13 +58,13 @@ function DesignerInner({ flowId, onClose }: DesignerProps) {
             id: 'start',
             type: 'approval',
             position: { x: 0, y: 0 },
-            data: { name: '开始', nodeType: 'START', executeTiming: 'CREATE' },
+            data: { name: t('shared.nodeType.start'), nodeType: 'START', executeTiming: 'CREATE' },
           }
           const endNode: Node<ApprovalNodeData> = {
             id: 'end',
             type: 'approval',
             position: { x: 0, y: 280 },
-            data: { name: '结束', nodeType: 'END' },
+            data: { name: t('shared.nodeType.end'), nodeType: 'END' },
           }
           const seedEdge: Edge = { id: 'e_start_end', source: 'start', target: 'end', type: 'clickable' }
           const laid = layoutNodes([startNode, endNode], [seedEdge])
@@ -249,7 +251,7 @@ function DesignerInner({ flowId, onClose }: DesignerProps) {
       }
 
       await saveApprovalFlowDesign(flowId, payload)
-      message.success('流程设计已保存(新建版本)')
+      message.success(t('flow.designer.saved'))
     } finally {
       setSaving(false)
     }
@@ -284,18 +286,18 @@ function DesignerInner({ flowId, onClose }: DesignerProps) {
         }}
       >
         <Space>
-          <strong>{detail?.name || '流程设计'}</strong>
+          <strong>{detail?.name || t('flow.designer.titleFallback')}</strong>
           <span style={{ color: 'var(--ant-color-text-tertiary)', fontSize: 12 }}>
-            点击连线上的 + 插入节点;点击节点编辑属性;选中条件节点可 + 追加平行分支
+            {t('flow.designer.hintCanvas1')}
           </span>
           <span style={{ color: 'var(--ant-color-text-tertiary)', fontSize: 12 }}>
-            条件分支按从左到右顺序匹配,首个满足即走;都不满足走兜底分支(未连条件的分支)
+            {t('flow.designer.hintCanvas2')}
           </span>
         </Space>
         <Space>
-          <Button onClick={onClose}>关闭</Button>
+          <Button onClick={onClose}>{t('shared.actions.close')}</Button>
           <Button type="primary" loading={saving} onClick={handleSave}>
-            保存设计
+            {t('shared.actions.saveDesign')}
           </Button>
         </Space>
       </div>

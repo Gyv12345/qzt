@@ -1,4 +1,6 @@
+import { dateTimeRender } from '../../../utils/datetime'
 import { useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { App, Button, Popconfirm, Space, Tag, Typography } from 'antd'
 import { ProTable, type ActionType, type ProColumns } from '@ant-design/pro-components'
 import Auth from '../../../components/Auth'
@@ -8,6 +10,7 @@ import InstanceDrawer from '../InstanceDrawer'
 import { pageIndexColumn } from '../../../components/IndexTag'
 
 export default function ApprovalMinePage() {
+  const { t } = useTranslation('approval')
   const { message } = App.useApp()
   const actionRef = useRef<ActionType>(null)
   const [drawerOpen, setDrawerOpen] = useState(false)
@@ -20,21 +23,21 @@ export default function ApprovalMinePage() {
 
   const handleRevoke = async (record: ApprovalInstance) => {
     await revokeApprovalInstance(record.id)
-    message.success('已撤回')
+    message.success(t('shared.status.revoked'))
     actionRef.current?.reload()
   }
 
   const columns: ProColumns<ApprovalInstance>[] = [
     pageIndexColumn(actionRef),
     {
-      title: '类型',
+      title: t('shared.columns.type'),
       dataIndex: 'form_type_label',
       width: 100,
       search: false,
       render: (_, record) => record.form_type_label || record.type || '-',
     },
     {
-      title: '标题',
+      title: t('shared.columns.title'),
       dataIndex: 'resource_title',
       width: 240,
       search: false,
@@ -47,7 +50,7 @@ export default function ApprovalMinePage() {
         ),
     },
     {
-      title: '状态',
+      title: t('shared.columns.status'),
       dataIndex: 'approval_status',
       width: 100,
       search: false,
@@ -55,28 +58,28 @@ export default function ApprovalMinePage() {
         switch (record.approval_status) {
           case 'PENDING':
           case 'APPROVING':
-            return <Tag color="processing">审批中</Tag>
+            return <Tag color="processing">{t('shared.status.inApproval')}</Tag>
           case 'APPROVED':
-            return <Tag color="success">已通过</Tag>
+            return <Tag color="success">{t('shared.status.approved')}</Tag>
           case 'REJECTED':
           case 'UNAPPROVED':
-            return <Tag color="error">已驳回</Tag>
+            return <Tag color="error">{t('shared.status.rejected')}</Tag>
           case 'REVOKED':
-            return <Tag>已撤回</Tag>
+            return <Tag>{t('shared.status.revoked')}</Tag>
           default:
             return <Tag>{record.approval_status || '-'}</Tag>
         }
       },
     },
     {
-      title: '提交时间',
+      title: t('shared.columns.submitTime'),
       dataIndex: 'submit_time',
-      valueType: 'dateTime',
+      valueType: 'dateTime', render: dateTimeRender,
       width: 170,
       search: false,
     },
     {
-      title: '操作',
+      title: t('shared.columns.actions'),
       valueType: 'option',
       width: 140,
       fixed: 'right',
@@ -85,19 +88,19 @@ export default function ApprovalMinePage() {
           {(record.approval_status === 'PENDING' || record.approval_status === 'APPROVING') && (
             <Auth perm="approval:mine:revoke">
               <Popconfirm
-                title="确认撤回该审批?"
-                okText="撤回"
-                cancelText="取消"
+                title={t('mine.revokeConfirm')}
+                okText={t('shared.actions.revoke')}
+                cancelText={t('shared.actions.cancel')}
                 onConfirm={() => handleRevoke(record)}
               >
                 <Button type="link" size="small" danger>
-                  撤回
+                  {t('shared.actions.revoke')}
                 </Button>
               </Popconfirm>
             </Auth>
           )}
           <Button type="link" size="small" onClick={() => openDetail(record)}>
-            详情
+            {t('shared.actions.detail')}
           </Button>
         </Space>
       ),
@@ -107,6 +110,8 @@ export default function ApprovalMinePage() {
   return (
     <>
       <ProTable<ApprovalInstance>
+        // 搜索条件快速变化时合并请求,减少无效后端压力
+        debounceTime={300}
         rowKey="id"
         actionRef={actionRef}
         columns={columns}
@@ -116,7 +121,7 @@ export default function ApprovalMinePage() {
           return { data: res.list, total: res.total, success: true }
         }}
         pagination={{ defaultPageSize: 10, showSizeChanger: true }}
-        headerTitle="我发起的"
+        headerTitle={t('mine.title')}
       />
       <InstanceDrawer
         instanceId={drawerInstanceId}

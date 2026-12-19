@@ -11,6 +11,7 @@ import {
   type ActionType,
   type ProColumns,
 } from '@ant-design/pro-components'
+import { useTranslation } from 'react-i18next'
 import Auth from '../../../components/Auth'
 import MarkdownEditor from '../../../components/MarkdownEditor'
 import {
@@ -37,6 +38,7 @@ interface TemplateFormValues {
 
 export default function ContractTemplatePage() {
   const { message } = App.useApp()
+  const { t } = useTranslation('crmDeal')
   const actionRef = useRef<ActionType>(null)
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<CrmContractTemplate | null>(null)
@@ -78,13 +80,13 @@ export default function ContractTemplatePage() {
       const detail = await getContractTemplate(record.id)
       setContent(detail.content || '')
     } catch {
-      message.error('加载模板内容失败')
+      message.error(t('template.loadFailed'))
     }
   }
 
   const handleSubmit = async (values: TemplateFormValues) => {
     if (!content.trim()) {
-      message.warning('请输入模板正文')
+      message.warning(t('template.contentRequired'))
       return
     }
     const payload: CrmContractTemplatePayload = {
@@ -96,10 +98,10 @@ export default function ContractTemplatePage() {
     try {
       if (editing) {
         await updateContractTemplate(editing.id, payload)
-        message.success('修改成功')
+        message.success(t('template.updated'))
       } else {
         await createContractTemplate(payload)
-        message.success('新增成功')
+        message.success(t('template.created'))
       }
       setOpen(false)
       actionRef.current?.reload()
@@ -111,36 +113,36 @@ export default function ContractTemplatePage() {
 
   const columns: ProColumns<CrmContractTemplate>[] = [
     pageIndexColumn(actionRef),
-    { title: '模板名称', dataIndex: 'name', ellipsis: true },
+    { title: t('template.name'), dataIndex: 'name', ellipsis: true },
     {
-      title: '状态',
+      title: t('common.status'),
       dataIndex: 'enabled',
       width: 90,
       valueType: 'select',
-      valueEnum: { 1: { text: '启用' }, 0: { text: '停用' } },
-      render: (_, r) => (r.enabled === 1 ? '启用' : '停用'),
+      valueEnum: { 1: { text: t('common.enabled') }, 0: { text: t('common.disabled') } },
+      render: (_, r) => (r.enabled === 1 ? t('common.enabled') : t('common.disabled')),
     },
-    { title: '说明', dataIndex: 'remark', ellipsis: true, search: false },
-    { title: '创建时间', dataIndex: 'created_at', width: 170, search: false },
+    { title: t('template.remark'), dataIndex: 'remark', ellipsis: true, search: false },
+    { title: t('common.createdAt'), dataIndex: 'created_at', width: 170, search: false },
     {
-      title: '操作',
+      title: t('common.actions'),
       width: 150,
       search: false,
       render: (_, r) => (
         <Space>
           <Auth perm="crm:contractTemplate:edit">
-            <a onClick={() => openEdit(r)}>编辑</a>
+            <a onClick={() => openEdit(r)}>{t('common.edit')}</a>
           </Auth>
           <Auth perm="crm:contractTemplate:delete">
             <Popconfirm
-              title="确认删除该模板?"
+              title={t('template.deleteConfirm')}
               onConfirm={async () => {
                 await deleteContractTemplate(r.id)
-                message.success('删除成功')
+                message.success(t('template.deleted'))
                 actionRef.current?.reload()
               }}
             >
-              <a>删除</a>
+              <a>{t('common.delete')}</a>
             </Popconfirm>
           </Auth>
         </Space>
@@ -169,14 +171,14 @@ export default function ContractTemplatePage() {
         toolBarRender={() => [
           <Auth key="add" perm="crm:contractTemplate:add">
             <Button key="create" type="primary" icon={<PlusOutlined />} onClick={openCreate}>
-              新增模板
+              {t('template.add')}
             </Button>
           </Auth>,
         ]}
       />
 
       <ModalForm<TemplateFormValues>
-        title={editing ? '编辑模板' : '新增模板'}
+        title={editing ? t('template.editTitle') : t('template.addTitle')}
         open={open}
         onOpenChange={setOpen}
         initialValues={
@@ -191,11 +193,11 @@ export default function ContractTemplatePage() {
       >
         <ProFormText
           name="name"
-          label="模板名称"
-          rules={[{ required: true, message: '请输入模板名称' }]}
+          label={t('template.name')}
+          rules={[{ required: true, message: t('template.nameRequired') }]}
           colProps={{ span: 12 }}
         />
-        <ProForm.Item label="启用" name="enabled" valuePropName="checked" colProps={{ span: 6 }}>
+        <ProForm.Item label={t('template.enableLabel')} name="enabled" valuePropName="checked" colProps={{ span: 6 }}>
           <ProFormSwitch />
         </ProForm.Item>
 
@@ -203,7 +205,7 @@ export default function ContractTemplatePage() {
         <div style={{ display: 'flex', gap: 16, width: '100%' }}>
           {/* 左栏:变量面板 */}
           <div style={{ width: 220, flexShrink: 0, maxHeight: 460, overflowY: 'auto', borderRight: '1px solid #f0f0f0', paddingRight: 12 }}>
-            <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 8, color: 'var(--ant-color-text-secondary)' }}>📝 点击插入变量</div>
+            <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 8, color: 'var(--ant-color-text-secondary)' }}>{t('template.insertVars')}</div>
             {Object.entries(groupedVars).map(([group, vars]) => (
               <div key={group} style={{ marginBottom: 12 }}>
                 <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--ant-color-text-tertiary)', marginBottom: 4 }}>{group}</div>
@@ -226,7 +228,7 @@ export default function ContractTemplatePage() {
           {/* 右栏:编辑器 */}
           <div style={{ flex: 1, minWidth: 0 }}>
             <ProForm.Item
-              label="模板正文(Markdown)"
+              label={t('template.contentLabel')}
               required
               colProps={{ span: 24 }}
             >
@@ -234,7 +236,7 @@ export default function ContractTemplatePage() {
                 value={content}
                 onChange={setContent}
                 height={400}
-                placeholder="支持 Markdown 语法,点击左侧变量插入占位符,如 ${customerName} ${productTable}"
+                placeholder={t('template.contentPlaceholder')}
               />
             </ProForm.Item>
           </div>
@@ -242,9 +244,9 @@ export default function ContractTemplatePage() {
 
         <ProFormTextArea
           name="remark"
-          label="说明"
+          label={t('template.remark')}
           fieldProps={{ rows: 2 }}
-          placeholder="模板用途说明"
+          placeholder={t('template.remarkPlaceholder')}
           colProps={{ span: 24 }}
         />
       </ModalForm>

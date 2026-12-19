@@ -4,6 +4,7 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { getEmployee } from '../../../services/hrm'
 import type { HrmEmployee } from '../../../types/hrm'
 import { EMPLOYEE_STATUS } from '../../../types/hrm'
+import { formatDateOnly } from '../../../utils/datetime'
 
 export default function EmployeeDetail() {
   const { id } = useParams<{ id: string }>()
@@ -35,7 +36,7 @@ export default function EmployeeDetail() {
           <List.Item extra={emp.position_name || '-'}>岗位</List.Item>
           {emp.phone && <List.Item extra={emp.phone}>电话</List.Item>}
           {emp.email && <List.Item extra={emp.email}>邮箱</List.Item>}
-          {emp.hire_date && <List.Item extra={emp.hire_date?.slice(0, 10)}>入职日期</List.Item>}
+          {emp.hire_date && <List.Item extra={formatDateOnly(emp.hire_date)}>入职日期</List.Item>}
         </List>
       </Card>
     </div>

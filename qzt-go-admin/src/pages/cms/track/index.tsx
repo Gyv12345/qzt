@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Card, Col, Row, Segmented, Table } from 'antd'
+import { Card, Col, Row, Segmented, Table, Typography } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import Chart, { barOption, lineOption } from '../../../components/Chart'
 import {
@@ -30,7 +30,8 @@ const eventLabel = (e: string) => EVENT_LABELS[e] || e
 function Stat({ title, value }: { title: string; value?: number }) {
   return (
     <Card size="small">
-      <div style={{ fontSize: 13, color: 'rgba(0,0,0,0.45)' }}>{title}</div>
+      {/* secondary 走主题 token:暗色模式下自动切换,勿用 rgba(0,0,0,…) 硬编码(R81-D5) */}
+      <Typography.Text type="secondary" style={{ fontSize: 13 }}>{title}</Typography.Text>
       <div style={{ fontSize: 24, fontWeight: 600, marginTop: 4 }}>{value ?? 0}</div>
     </Card>
   )

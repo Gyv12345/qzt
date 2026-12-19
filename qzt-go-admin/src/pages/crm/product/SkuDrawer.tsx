@@ -14,6 +14,7 @@ import {
 } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import { ModalForm, ProFormText } from '@ant-design/pro-components'
+import { useTranslation } from 'react-i18next'
 import ImageUpload from '../../../components/ImageUpload'
 import { useMoney } from '../../../utils/format'
 import {
@@ -49,6 +50,7 @@ interface SkuFormValues {
  */
 export default function SkuDrawer({ product, open, onClose }: SkuDrawerProps) {
   const { message } = App.useApp()
+  const { t } = useTranslation('crmDeal')
   const money = useMoney()
   const [list, setList] = useState<CrmProductSku[]>([])
   const [loading, setLoading] = useState(false)
@@ -100,10 +102,10 @@ export default function SkuDrawer({ product, open, onClose }: SkuDrawerProps) {
     }
     if (editing) {
       await updateProductSku(product.id, editing.id, payload)
-      message.success('规格已更新')
+      message.success(t('sku.updated'))
     } else {
       await createProductSku(product.id, payload)
-      message.success('规格已新增')
+      message.success(t('sku.created'))
     }
     void load()
     return true
@@ -112,7 +114,7 @@ export default function SkuDrawer({ product, open, onClose }: SkuDrawerProps) {
   const handleDelete = async (record: CrmProductSku) => {
     if (!product) return
     await deleteProductSku(product.id, record.id)
-    message.success('规格已删除')
+    message.success(t('sku.deleted'))
     void load()
   }
 
@@ -120,7 +122,7 @@ export default function SkuDrawer({ product, open, onClose }: SkuDrawerProps) {
 
   return (
     <Drawer
-      title={product ? `规格管理 — ${product.name}` : '规格管理'}
+      title={product ? t('sku.title', { name: product.name }) : t('sku.titlePlain')}
       width={720}
       open={open}
       onClose={onClose}
@@ -128,8 +130,8 @@ export default function SkuDrawer({ product, open, onClose }: SkuDrawerProps) {
     >
       <Typography.Paragraph type="secondary" style={{ marginBottom: 16 }}>
         {isSingleSpec
-          ? '当前为单规格商品,「默认规格」的价格随产品主表自动同步。需要按颜色/尺码/型号分别定价和管库存时,点击下方「新增规格」。'
-          : '多规格商品:每个规格独立定价、独立库存;商城下单需选择规格。默认规格(规格名为空)是旧数据与移动端的兜底。'}
+          ? t('sku.singleSpecHint')
+          : t('sku.multiSpecHint')}
       </Typography.Paragraph>
       <Table<CrmProductSku>
         rowKey="id"
@@ -139,31 +141,31 @@ export default function SkuDrawer({ product, open, onClose }: SkuDrawerProps) {
         pagination={false}
         columns={[
           {
-            title: '规格',
+            title: t('sku.spec'),
             dataIndex: 'spec',
             width: 160,
             render: (_, r) =>
               r.spec ? (
                 r.spec
               ) : (
-                <Tag color="blue">默认规格</Tag>
+                <Tag color="blue">{t('common.defaultSpec')}</Tag>
               ),
           },
-          { title: 'SKU编号', dataIndex: 'sku_no', width: 140, render: (_, r) => r.sku_no || '-' },
+          { title: t('sku.skuNo'), dataIndex: 'sku_no', width: 140, render: (_, r) => r.sku_no || '-' },
           {
-            title: '售价',
+            title: t('sku.price'),
             dataIndex: 'price',
             width: 100,
             render: (_, r) => (r.price ? money(r.price) : '-'),
           },
           {
-            title: '成本价',
+            title: t('sku.costPrice'),
             dataIndex: 'cost_price',
             width: 100,
             render: (_, r) => (r.cost_price ? money(r.cost_price) : '-'),
           },
           {
-            title: '规格图',
+            title: t('sku.image'),
             dataIndex: 'image_url',
             width: 80,
             render: (_, r) =>
@@ -174,24 +176,24 @@ export default function SkuDrawer({ product, open, onClose }: SkuDrawerProps) {
               ),
           },
           {
-            title: '操作',
+            title: t('common.actions'),
             key: 'op',
             width: 120,
             render: (_, r) => (
               <Space>
                 <Button type="link" size="small" onClick={() => openEdit(r)}>
-                  编辑
+                  {t('common.edit')}
                 </Button>
                 <Popconfirm
-                  title="确认删除该规格?"
-                  description="已有库存记录的规格不可删除"
-                  okText="删除"
+                  title={t('sku.deleteConfirm')}
+                  description={t('sku.deleteDesc')}
+                  okText={t('common.delete')}
                   okButtonProps={{ danger: true }}
-                  cancelText="取消"
+                  cancelText={t('common.cancel')}
                   onConfirm={() => handleDelete(r)}
                 >
                   <Button type="link" size="small" danger disabled={list.length <= 1}>
-                    删除
+                    {t('common.delete')}
                   </Button>
                 </Popconfirm>
               </Space>
@@ -206,11 +208,11 @@ export default function SkuDrawer({ product, open, onClose }: SkuDrawerProps) {
         style={{ marginTop: 16 }}
         onClick={openCreate}
       >
-        新增规格
+        {t('sku.add')}
       </Button>
 
       <ModalForm<SkuFormValues>
-        title={editing ? '编辑规格' : '新增规格'}
+        title={editing ? t('sku.editTitle') : t('sku.addTitle')}
         form={form}
         open={modalOpen}
         onOpenChange={setModalOpen}
@@ -220,22 +222,22 @@ export default function SkuDrawer({ product, open, onClose }: SkuDrawerProps) {
       >
         <ProFormText
           name="spec"
-          label="规格名称"
-          placeholder="如 红色/M码;留空 = 默认规格"
-          tooltip="同一商品下规格名不能重复;留空表示默认规格(只能有一个)"
+          label={t('sku.specName')}
+          placeholder={t('sku.specPlaceholder')}
+          tooltip={t('sku.specTooltip')}
         />
         <ProFormText
           name="sku_no"
-          label="SKU编号"
-          placeholder="留空自动生成(默认规格=产品编号)"
+          label={t('sku.skuNo')}
+          placeholder={t('sku.skuNoPlaceholder')}
         />
-        <Form.Item name="price" label="售价">
-          <InputNumber min={0} precision={2} style={{ width: '100%' }} placeholder="商城/销售默认价" />
+        <Form.Item name="price" label={t('sku.price')}>
+          <InputNumber min={0} precision={2} style={{ width: '100%' }} placeholder={t('sku.pricePlaceholder')} />
         </Form.Item>
-        <Form.Item name="cost_price" label="成本价">
-          <InputNumber min={0} precision={2} style={{ width: '100%' }} placeholder="成本价" />
+        <Form.Item name="cost_price" label={t('sku.costPrice')}>
+          <InputNumber min={0} precision={2} style={{ width: '100%' }} placeholder={t('sku.costPrice')} />
         </Form.Item>
-        <Form.Item name="image_url" label="规格图">
+        <Form.Item name="image_url" label={t('sku.image')}>
           <ImageUpload folder="product" />
         </Form.Item>
       </ModalForm>

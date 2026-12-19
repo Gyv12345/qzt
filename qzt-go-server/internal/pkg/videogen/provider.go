@@ -4,13 +4,12 @@ import (
 	"context"
 	"strings"
 
-	"qzt-go-server/config"
 	"qzt-go-server/internal/pkg/videogen/ark"
 )
 
 // NewProvider 按配置构建视频生成 Provider；provider 未识别返回 nil
 // （调用方以 Enabled()/nil 判断降级跳过）。
-func NewProvider(cfg config.VideoGenConfig) Provider {
+func NewProvider(cfg Config) Provider {
 	if !Enabled(cfg) {
 		return nil
 	}
@@ -30,7 +29,7 @@ func NewProvider(cfg config.VideoGenConfig) Provider {
 }
 
 // Enabled 视频生成是否可用（api_key 已配置）。
-func Enabled(cfg config.VideoGenConfig) bool { return cfg.APIKey != "" }
+func Enabled(cfg Config) bool { return cfg.APIKey != "" }
 
 // arkProvider 火山方舟即梦 Seedance 适配（对齐 Provider 接口）。
 type arkProvider struct {

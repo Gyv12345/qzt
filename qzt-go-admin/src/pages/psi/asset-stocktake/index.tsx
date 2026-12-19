@@ -1,4 +1,6 @@
+import { dateTimeRender } from '../../../utils/datetime'
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { App, Button, Progress, Tag } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import {
@@ -26,6 +28,9 @@ import AssetStocktakeDetailDrawer from './StocktakeDetailDrawer'
 
 /** 资产盘点(P33):盘点单列表 + 新建(全部/按分类/按部门) + 详情(填报结果/完成盘点) */
 export default function AssetStocktakePage() {
+  const { t } = useTranslation('psi')
+  /** 资产分类(值为存量中文数据,仅显示名翻译) */
+  const categoryKey: Record<string, string> = { 电脑: 'computer', 设备: 'equipment', 家具: 'furniture', 车辆: 'vehicle', 其他: 'other' }
   const { message } = App.useApp()
   const actionRef = useRef<ActionType>(null)
   const [createOpen, setCreateOpen] = useState(false)
@@ -45,7 +50,7 @@ export default function AssetStocktakePage() {
   const deptName = (v?: string | null) => depts.find((d) => d.value === Number(v))?.label
 
   const scopeText = (r: PsiAssetStocktake) => {
-    const base = ASSET_STOCKTAKE_SCOPES[r.scope_type] || r.scope_type
+    const base = t(`assetStocktake.scope.${r.scope_type}`, { defaultValue: ASSET_STOCKTAKE_SCOPES[r.scope_type] || r.scope_type })
     if (r.scope_type === 'all') return base
     if (r.scope_type === 'category') return `${base}·${r.scope_value}`
     return `${base}·${deptName(r.scope_value) ?? r.scope_value}`
@@ -61,7 +66,7 @@ export default function AssetStocktakePage() {
       scope_value: values.scope_type === 'all' ? undefined : values.scope_value,
       remark: values.remark || undefined,
     })
-    message.success('盘点单已创建,已按范围冻结资产清单')
+    message.success(t('assetStocktake.created'))
     actionRef.current?.reload()
     return true
   }
@@ -73,16 +78,16 @@ export default function AssetStocktakePage() {
 
   const columns: ProColumns<PsiAssetStocktake>[] = [
     pageIndexColumn(actionRef, { width: 60 }),
-    { title: '盘点单号', dataIndex: 'stocktake_no', width: 180, search: false },
+    { title: t('assetStocktake.col.stocktakeNo'), dataIndex: 'stocktake_no', width: 180, search: false },
     {
-      title: '范围',
+      title: t('assetStocktake.col.scope'),
       dataIndex: 'scope_type',
       width: 160,
       search: false,
       render: (_, r) => scopeText(r),
     },
     {
-      title: '盘点进度',
+      title: t('assetStocktake.col.progress'),
       dataIndex: 'checked_count',
       width: 180,
       search: false,
@@ -94,31 +99,31 @@ export default function AssetStocktakePage() {
       },
     },
     {
-      title: '状态',
+      title: t('common.status'),
       dataIndex: 'status',
       width: 90,
       valueType: 'select',
       fieldProps: {
         allowClear: true,
-        placeholder: '选择状态',
-        options: Object.entries(ASSET_STOCKTAKE_STATUS).map(([v, s]) => ({ label: s.text, value: Number(v) })),
+        placeholder: t('common.statusPlaceholder'),
+        options: Object.entries(ASSET_STOCKTAKE_STATUS).map(([v, s]) => ({ label: t(s.textKey, { defaultValue: s.text }), value: Number(v) })),
       },
       render: (_, r) => {
         const s = ASSET_STOCKTAKE_STATUS[r.status]
-        return s ? <Tag color={s.color}>{s.text}</Tag> : r.status
+        return s ? <Tag color={s.color}>{t(s.textKey, { defaultValue: s.text })}</Tag> : r.status
       },
     },
-    { title: '盘点时间', dataIndex: 'stocktake_at', valueType: 'dateTime', width: 160, search: false },
-    { title: '完成时间', dataIndex: 'finished_at', valueType: 'dateTime', width: 160, search: false },
-    { title: '备注', dataIndex: 'remark', width: 160, search: false, ellipsis: true },
+    { title: t('assetStocktake.col.stocktakeAt'), dataIndex: 'stocktake_at', valueType: 'dateTime', render: dateTimeRender, width: 160, search: false },
+    { title: t('assetStocktake.col.finishedAt'), dataIndex: 'finished_at', valueType: 'dateTime', render: dateTimeRender, width: 160, search: false },
+    { title: t('common.remark'), dataIndex: 'remark', width: 160, search: false, ellipsis: true },
     {
-      title: '操作',
+      title: t('common.actions'),
       valueType: 'option',
       width: 90,
       fixed: 'right',
       render: (_, r) => (
         <Button type="link" size="small" onClick={() => openDetail(r)}>
-          详情
+          {t('common.detail')}
         </Button>
       ),
     },
@@ -139,11 +144,11 @@ export default function AssetStocktakePage() {
         toolBarRender={() => [
           <Auth perm="psi:asset-stocktake:add" key="add">
             <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreateOpen(true)}>
-              新建盘点
+              {t('assetStocktake.add')}
             </Button>
           </Auth>,
         ]}
-        headerTitle="资产盘点"
+        headerTitle={t('assetStocktake.listTitle')}
       />
 
       <ModalForm<{
@@ -151,7 +156,7 @@ export default function AssetStocktakePage() {
         scope_value?: string | number
         remark?: string
       }>
-        title="新建盘点(创建即冻结范围内资产清单)"
+        title={t('assetStocktake.addModalTitle')}
         open={createOpen}
         onOpenChange={setCreateOpen}
         modalProps={{ destroyOnHidden: true, maskClosable: false }}
@@ -162,9 +167,9 @@ export default function AssetStocktakePage() {
       >
         <ProFormRadio.Group
           name="scope_type"
-          label="盘点范围"
-          rules={[{ required: true, message: '请选择盘点范围' }]}
-          options={Object.entries(ASSET_STOCKTAKE_SCOPES).map(([v, text]) => ({ label: text, value: v }))}
+          label={t('assetStocktake.scopeLabel')}
+          rules={[{ required: true, message: t('assetStocktake.selectScope') }]}
+          options={Object.entries(ASSET_STOCKTAKE_SCOPES).map(([v, text]) => ({ label: t(`assetStocktake.scope.${v}`, { defaultValue: text }), value: v }))}
           colProps={{ span: 24 }}
         />
         <ProFormDependency name={['scope_type']}>
@@ -172,16 +177,16 @@ export default function AssetStocktakePage() {
             scope_type === 'category' ? (
               <ProFormSelect
                 name="scope_value"
-                label="资产分类"
-                rules={[{ required: true, message: '请选择分类' }]}
-                options={Object.keys(ASSET_CATEGORY).map((c) => ({ label: c, value: c }))}
+                label={t('assetStocktake.categoryLabel')}
+                rules={[{ required: true, message: t('assetStocktake.selectCategory') }]}
+                options={Object.keys(ASSET_CATEGORY).map((c) => ({ label: t(`asset.category.${categoryKey[c] ?? 'other'}`, { defaultValue: c }), value: c }))}
                 colProps={{ span: 24 }}
               />
             ) : scope_type === 'dept' ? (
               <ProFormSelect
                 name="scope_value"
-                label="所属部门"
-                rules={[{ required: true, message: '请选择部门' }]}
+                label={t('assetStocktake.deptLabel')}
+                rules={[{ required: true, message: t('assetStocktake.selectDept') }]}
                 options={depts}
                 fieldProps={{ showSearch: true, optionFilterProp: 'label' }}
                 colProps={{ span: 24 }}
@@ -191,7 +196,7 @@ export default function AssetStocktakePage() {
             )
           }
         </ProFormDependency>
-        <ProFormTextArea name="remark" label="备注" fieldProps={{ rows: 3 }} colProps={{ span: 24 }} />
+        <ProFormTextArea name="remark" label={t('common.remark')} fieldProps={{ rows: 3 }} colProps={{ span: 24 }} />
       </ModalForm>
 
       <AssetStocktakeDetailDrawer

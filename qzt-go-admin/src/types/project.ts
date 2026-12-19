@@ -55,26 +55,26 @@ export interface ProjectDetail {
   tasks: ProjTask[]
 }
 
-export const PROJECT_STATUS: Record<number, { text: string; color: string }> = {
-  1: { text: '规划中', color: 'default' },
-  2: { text: '进行中', color: 'processing' },
-  3: { text: '暂停', color: 'warning' },
-  4: { text: '已完成', color: 'success' },
-  5: { text: '已取消', color: 'error' },
+export const PROJECT_STATUS: Record<number, { text: string; textKey: string; color: string }> = {
+  1: { text: '规划中', textKey: 'status.1', color: 'default' },
+  2: { text: '进行中', textKey: 'status.2', color: 'processing' },
+  3: { text: '暂停', textKey: 'status.3', color: 'warning' },
+  4: { text: '已完成', textKey: 'status.4', color: 'success' },
+  5: { text: '已取消', textKey: 'status.5', color: 'error' },
 }
 
-export const PRIORITY_MAP: Record<number, { text: string; color: string }> = {
-  1: { text: '低', color: 'default' },
-  2: { text: '中', color: 'blue' },
-  3: { text: '高', color: 'orange' },
-  4: { text: '紧急', color: 'red' },
+export const PRIORITY_MAP: Record<number, { text: string; textKey: string; color: string }> = {
+  1: { text: '低', textKey: 'priority.1', color: 'default' },
+  2: { text: '中', textKey: 'priority.2', color: 'blue' },
+  3: { text: '高', textKey: 'priority.3', color: 'orange' },
+  4: { text: '紧急', textKey: 'priority.4', color: 'red' },
 }
 
-export const TASK_STATUS: Record<number, { text: string; color: string }> = {
-  1: { text: '待办', color: 'default' },
-  2: { text: '进行中', color: 'processing' },
-  3: { text: '已完成', color: 'success' },
-  4: { text: '已取消', color: 'error' },
+export const TASK_STATUS: Record<number, { text: string; textKey: string; color: string }> = {
+  1: { text: '待办', textKey: 'taskStatus.1', color: 'default' },
+  2: { text: '进行中', textKey: 'taskStatus.2', color: 'processing' },
+  3: { text: '已完成', textKey: 'taskStatus.3', color: 'success' },
+  4: { text: '已取消', textKey: 'taskStatus.4', color: 'error' },
 }
 
 /** 甘特图支持的时间视图 */

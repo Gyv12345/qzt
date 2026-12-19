@@ -13,15 +13,23 @@ import {
   type ProColumns,
 } from '@ant-design/pro-components'
 import Auth from '../../../components/Auth'
+import { useTranslation } from 'react-i18next'
 import MenuIcon, { iconOptions } from '../../../components/MenuIcon'
 import { fetchUserInfo } from '../../../services/auth'
 import { createMenu, deleteMenu, getMenuTree, listAllApis, updateMenu } from '../../../services/system'
 import type { MenuPayload, MenuType, SysMenu } from '../../../types'
+import { DEFAULT_LANGUAGE, LANGUAGES } from '../../../i18n/languages'
+import { menuName } from '../../../utils/menu'
+
+/** 除默认语言外的界面可选语言(每语言一个名称输入框;新增语言在 languages.ts 注册后自动出现) */
+const I18N_LANGS = LANGUAGES.filter((l) => l.code !== DEFAULT_LANGUAGE)
 
 interface MenuFormValues {
   parent_id?: number
   type: MenuType
   name: string
+  /** 多语言菜单名称:lang -> name */
+  i18n?: Record<string, string>
   icon?: string
   path?: string
   component?: string
@@ -38,31 +46,38 @@ interface MenuTreeNode {
   children?: MenuTreeNode[]
 }
 
-const typeMap: Record<MenuType, { color: string; text: string }> = {
-  0: { color: 'blue', text: '目录' },
-  1: { color: 'green', text: '菜单' },
-  2: { color: 'orange', text: '按钮' },
+const typeMap: Record<MenuType, { color: string; textKey: string }> = {
+  0: { color: 'blue', textKey: 'menu.type.directory' },
+  1: { color: 'green', textKey: 'menu.type.menu' },
+  2: { color: 'orange', textKey: 'menu.type.button' },
 }
 
-const toTreeData = (menus: SysMenu[]): MenuTreeNode[] =>
+const toTreeData = (menus: SysMenu[], typeText: Record<number, string>): MenuTreeNode[] =>
   menus.map((m) => ({
-    title: `${m.name}(${typeMap[m.type].text})`,
+    title: `${menuName(m)}(${typeText[m.type]})`,
     value: m.id,
-    children: m.children?.length ? toTreeData(m.children) : undefined,
+    children: m.children?.length ? toTreeData(m.children, typeText) : undefined,
   }))
 
 export default function MenuPage() {
   const { message } = App.useApp()
+  const { t } = useTranslation('sysCore')
   const actionRef = useRef<ActionType>(null)
   const [form] = Form.useForm<MenuFormValues>()
   const [modalOpen, setModalOpen] = useState(false)
   const [editing, setEditing] = useState<SysMenu | null>(null)
   const [treeData, setTreeData] = useState<MenuTreeNode[]>([])
   const [apiOptions, setApiOptions] = useState<{ label: string; value: number }[]>([])
+  // 类型文案(组件内构造,随语言切换)
+  const typeText: Record<number, string> = {
+    0: t('menu.type.directory'),
+    1: t('menu.type.menu'),
+    2: t('menu.type.button'),
+  }
 
   const loadOptions = async () => {
     const [tree, apis] = await Promise.all([getMenuTree(), listAllApis()])
-    setTreeData(toTreeData(tree))
+    setTreeData(toTreeData(tree, typeText))
     setApiOptions(apis.map((a) => ({ label: `${a.method} ${a.path} ${a.description}`, value: a.id })))
   }
 
@@ -85,6 +100,7 @@ export default function MenuPage() {
       parent_id: record.parent_id === 0 ? undefined : record.parent_id,
       type: record.type,
       name: record.name,
+      i18n: Object.fromEntries(I18N_LANGS.map((l) => [l.code, record.i18n?.find((x) => x.lang === l.code)?.name ?? ''])),
       icon: record.icon || undefined,
       path: record.path || undefined,
       component: record.component || undefined,
@@ -110,13 +126,14 @@ export default function MenuPage() {
       visible: values.visible,
       status: values.status,
       api_ids: values.api_ids,
+      i18n: I18N_LANGS.map((l) => ({ lang: l.code, name: values.i18n?.[l.code] ?? '' })).filter((x) => x.name),
     }
     if (editing) {
       await updateMenu(editing.id, payload)
-      message.success('菜单已更新')
+      message.success(t('menu.updated'))
     } else {
       await createMenu(payload)
-      message.success('菜单已创建')
+      message.success(t('menu.created'))
     }
     actionRef.current?.reload()
     fetchUserInfo().catch(() => {})
@@ -125,50 +142,50 @@ export default function MenuPage() {
 
   const handleDelete = async (record: SysMenu) => {
     await deleteMenu(record.id)
-    message.success('菜单已删除')
+    message.success(t('menu.deleted'))
     actionRef.current?.reload()
     fetchUserInfo().catch(() => {})
   }
 
   const columns: ProColumns<SysMenu>[] = [
     {
-      title: '菜单名称',
+      title: t('menu.colName'),
       dataIndex: 'name',
       width: 200,
       render: (_, r) => (
         <Space size={4}>
           <MenuIcon icon={r.icon} />
-          {r.name}
+          {menuName(r)}
         </Space>
       ),
     },
     {
-      title: '类型',
+      title: t('common.type'),
       dataIndex: 'type',
       width: 80,
-      render: (_, r) => <Tag color={typeMap[r.type].color}>{typeMap[r.type].text}</Tag>,
+      render: (_, r) => <Tag color={typeMap[r.type].color}>{typeText[r.type]}</Tag>,
     },
-    { title: '路由地址', dataIndex: 'path', width: 180, render: (_, r) => r.path || '-' },
-    { title: '前端组件', dataIndex: 'component', width: 180, render: (_, r) => r.component || '-' },
-    { title: '权限标识', dataIndex: 'permission', width: 180, render: (_, r) => r.permission || '-' },
-    { title: '排序', dataIndex: 'sort', width: 70 },
+    { title: t('menu.path'), dataIndex: 'path', width: 180, render: (_, r) => r.path || '-' },
+    { title: t('menu.component'), dataIndex: 'component', width: 180, render: (_, r) => r.component || '-' },
+    { title: t('menu.permission'), dataIndex: 'permission', width: 180, render: (_, r) => r.permission || '-' },
+    { title: t('common.sort'), dataIndex: 'sort', width: 70 },
     {
-      title: '可见',
+      title: t('menu.visible'),
       dataIndex: 'visible',
       width: 80,
-      render: (_, r) => (r.visible === 1 ? <Tag color="green">显示</Tag> : <Tag>隐藏</Tag>),
+      render: (_, r) => (r.visible === 1 ? <Tag color="green">{t('menu.show')}</Tag> : <Tag>{t('menu.hide')}</Tag>),
     },
     {
-      title: '状态',
+      title: t('common.status'),
       dataIndex: 'status',
       width: 80,
       valueEnum: {
-        1: { text: '正常', status: 'Success' },
-        0: { text: '停用', status: 'Default' },
+        1: { text: t('common.statusActive'), status: 'Success' },
+        0: { text: t('common.statusInactive'), status: 'Default' },
       },
     },
     {
-      title: '操作',
+      title: t('common.actions'),
       valueType: 'option',
       width: 190,
       fixed: 'right',
@@ -177,26 +194,26 @@ export default function MenuPage() {
           {record.type !== 2 && (
             <Auth perm="system:menu:add">
               <Button type="link" size="small" onClick={() => openCreate(record)}>
-                新增子项
+                {t('menu.addChild')}
               </Button>
             </Auth>
           )}
           <Auth perm="system:menu:edit">
             <Button type="link" size="small" onClick={() => openEdit(record)}>
-              编辑
+              {t('common.edit')}
             </Button>
           </Auth>
           <Auth perm="system:menu:delete">
             <Popconfirm
-              title="确认删除该菜单?"
-              description="删除后将级联删除其所有子菜单"
-              okText="删除"
+              title={t('menu.deleteConfirm')}
+              description={t('menu.deleteDesc')}
+              okText={t('common.delete')}
               okButtonProps={{ danger: true }}
-              cancelText="取消"
+              cancelText={t('common.cancel')}
               onConfirm={() => handleDelete(record)}
             >
               <Button type="link" size="small" danger>
-                删除
+                {t('common.delete')}
               </Button>
             </Popconfirm>
           </Auth>
@@ -222,14 +239,14 @@ export default function MenuPage() {
         toolBarRender={() => [
           <Auth perm="system:menu:add" key="add">
             <Button type="primary" icon={<PlusOutlined />} onClick={() => openCreate()}>
-              新增菜单
+              {t('menu.add')}
             </Button>
           </Auth>,
         ]}
-        headerTitle="菜单列表"
+        headerTitle={t('menu.listTitle')}
       />
       <ModalForm<MenuFormValues>
-        title={editing ? '编辑菜单' : '新增菜单'}
+        title={editing ? t('menu.editTitle') : t('menu.addTitle')}
         form={form}
         open={modalOpen}
         onOpenChange={(open) => {
@@ -242,45 +259,54 @@ export default function MenuPage() {
         grid
       >
         <Col span={24}>
-          <ProForm.Item name="parent_id" label="上级菜单">
+          <ProForm.Item name="parent_id" label={t('menu.parent')}>
             <TreeSelect
               treeData={treeData}
               treeDefaultExpandAll
               allowClear
-              placeholder="不选则为顶级菜单"
+              placeholder={t('menu.parentPlaceholder')}
             />
           </ProForm.Item>
         </Col>
         <ProFormRadio.Group
           name="type"
-          label="类型"
+          label={t('common.type')}
           initialValue={0}
-          rules={[{ required: true, message: '请选择类型' }]}
+          rules={[{ required: true, message: t('menu.typeRequired') }]}
           fieldProps={{ optionType: 'button' }}
           options={[
-            { label: '目录', value: 0 },
-            { label: '菜单', value: 1 },
-            { label: '按钮', value: 2 },
+            { label: t('menu.type.directory'), value: 0 },
+            { label: t('menu.type.menu'), value: 1 },
+            { label: t('menu.type.button'), value: 2 },
           ]}
           colProps={{ span: 24 }}
         />
         <ProFormText
           name="name"
-          label="名称"
-          rules={[{ required: true, message: '请输入名称' }]}
-          placeholder="菜单名称"
+          label={t('common.name')}
+          rules={[{ required: true, message: t('menu.nameRequired') }]}
+          placeholder={t('menu.namePlaceholder')}
           colProps={{ span: 12 }}
         />
+        {I18N_LANGS.map((l) => (
+          <ProFormText
+            key={l.code}
+            name={['i18n', l.code]}
+            label={l.label}
+            placeholder={t('menu.nameI18nPlaceholder', { lang: l.label })}
+            colProps={{ span: 12 }}
+          />
+        ))}
         <ProFormDependency name={['type']}>
           {({ type }) => (
             <>
               {type !== 2 && (
                 <Col span={12}>
-                  <ProForm.Item name="icon" label="图标">
+                  <ProForm.Item name="icon" label={t('menu.icon')}>
                     <Select
                       showSearch
                       allowClear
-                      placeholder="选择图标"
+                      placeholder={t('menu.iconPlaceholder')}
                       options={iconOptions}
                       optionRender={(option) => (
                         <Space size={4}>
@@ -295,31 +321,31 @@ export default function MenuPage() {
               {type !== 2 && (
                 <ProFormText
                   name="path"
-                  label="路由地址"
-                  placeholder="如 /system/user"
+                  label={t('menu.path')}
+                  placeholder={t('menu.pathPlaceholder')}
                   colProps={{ span: 12 }}
                 />
               )}
               {type === 1 && (
                 <ProFormText
                   name="component"
-                  label="前端组件"
-                  placeholder="如 system/user/index"
+                  label={t('menu.component')}
+                  placeholder={t('menu.componentPlaceholder')}
                   colProps={{ span: 12 }}
                 />
               )}
               {type !== 0 && (
                 <ProFormText
                   name="permission"
-                  label="权限标识"
-                  placeholder="如 system:user:list"
+                  label={t('menu.permission')}
+                  placeholder={t('menu.permissionPlaceholder')}
                   colProps={{ span: 12 }}
                 />
               )}
               {type === 1 && (
                 <Col span={24}>
-                  <ProForm.Item name="api_ids" label="关联 API">
-                    <Select mode="multiple" allowClear placeholder="选择关联的 API" options={apiOptions} />
+                  <ProForm.Item name="api_ids" label={t('menu.relatedApi')}>
+                    <Select mode="multiple" allowClear placeholder={t('menu.relatedApiPlaceholder')} options={apiOptions} />
                   </ProForm.Item>
                 </Col>
               )}
@@ -328,7 +354,7 @@ export default function MenuPage() {
         </ProFormDependency>
         <ProFormDigit
           name="sort"
-          label="排序"
+          label={t('common.sort')}
           initialValue={0}
           min={0}
           fieldProps={{ precision: 0 }}
@@ -336,21 +362,21 @@ export default function MenuPage() {
         />
         <ProFormRadio.Group
           name="visible"
-          label="可见"
+          label={t('menu.visible')}
           initialValue={1}
           options={[
-            { label: '显示', value: 1 },
-            { label: '隐藏', value: 0 },
+            { label: t('menu.show'), value: 1 },
+            { label: t('menu.hide'), value: 0 },
           ]}
           colProps={{ span: 12 }}
         />
         <ProFormRadio.Group
           name="status"
-          label="状态"
+          label={t('common.status')}
           initialValue={1}
           options={[
-            { label: '正常', value: 1 },
-            { label: '停用', value: 0 },
+            { label: t('common.statusActive'), value: 1 },
+            { label: t('common.statusInactive'), value: 0 },
           ]}
           colProps={{ span: 12 }}
         />

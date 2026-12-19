@@ -4,12 +4,12 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"mime"
 	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
-	"fmt"
 	"strings"
 	"time"
 
@@ -22,8 +22,8 @@ import (
 	"qzt-go-server/internal/middleware"
 	"qzt-go-server/internal/model"
 	"qzt-go-server/internal/module/api/service"
-	syssvc "qzt-go-server/internal/module/system/service"
 	"qzt-go-server/internal/module/system/errcode"
+	syssvc "qzt-go-server/internal/module/system/service"
 	"qzt-go-server/internal/pkg/storage"
 	"qzt-go-server/pkg/xlogger"
 	response "qzt-go-server/pkg/xresponse"
@@ -122,7 +122,7 @@ func (h *UploadHandler) Upload(c *gin.Context) {
 				middleware.GetUserID(c), result.OriginalName, rErr)
 		}
 		recordAudit(c, syssvc.AuditActionUpload, result.OriginalName)
-		resourceDomain := strings.TrimRight(strings.TrimSpace(config.Get().Storage.ResourceDomain), "/")
+		resourceDomain := strings.TrimRight(strings.TrimSpace(activeStorage().ResourceDomain), "/")
 		response.OK(c, &UploadResult{
 			UploadedFile:   result,
 			ResourceDomain: resourceDomain,
@@ -166,8 +166,8 @@ type STSResult struct {
 // @Success  200  {object}  xresponse.Response
 // @Router   /api/upload/sts [get]
 func (h *UploadHandler) STS(c *gin.Context) {
-	storageCfg := config.Get().Storage
-	if storageCfg.Driver != config.StorageDriverOSS {
+	storageCfg := activeStorage()
+	if storageCfg.Driver != model.StorageDriverOSS {
 		response.OK(c, &STSResult{Driver: "local"})
 		return
 	}
@@ -198,29 +198,29 @@ func (h *UploadHandler) STS(c *gin.Context) {
 	objectKey := strings.Trim(folder, "/") + "/" + now.Format("20060102") + "/" + randomHex(16) + ext
 
 	// 用 OSS SDK 签 PUT URL(15 分钟有效)
-	endpoint := storageCfg.OSS.Endpoint
+	endpoint := storageCfg.OSSEndpoint
 	// 阿里云新账号默认禁 V1 签名(V1 signature is forbidden),按配置启用 V4(需同时给 Region)
 	clientOpts := make([]oss.ClientOption, 0, 1)
-	if strings.EqualFold(storageCfg.OSS.SignatureVersion, "v4") {
+	if strings.EqualFold(storageCfg.OSSSignatureVersion, "v4") {
 		clientOpts = append(clientOpts, oss.AuthVersion(oss.AuthV4))
 	}
-	client, err := oss.New(endpoint, storageCfg.OSS.AccessKeyID, storageCfg.OSS.AccessKeySecret, clientOpts...)
+	client, err := oss.New(endpoint, storageCfg.OSSAccessKeyID, storageCfg.OSSAccessKeySecret, clientOpts...)
 	if err != nil {
 		// 不透传 err:含 endpoint/AK 信息,进日志即可
 		xlogger.ErrorfCtx(c.Request.Context(), "STS 创建 OSS 客户端失败: %v", err)
 		response.Fail(c, errcode.ErrServer, "存储服务暂不可用，请稍后重试")
 		return
 	}
-	if storageCfg.OSS.Region != "" {
-		client.SetRegion(storageCfg.OSS.Region)
+	if storageCfg.OSSRegion != "" {
+		client.SetRegion(storageCfg.OSSRegion)
 	}
 
-	bucketName := storageCfg.OSS.BucketName
+	bucketName := storageCfg.OSSBucketName
 	if usePrivate {
-		bucketName = storageCfg.OSS.PrivateBucketName
+		bucketName = storageCfg.OSSPrivateBucketName
 	}
 	if bucketName == "" {
-		response.Fail(c, errcode.ErrServer, "私有桶未配置,请在配置文件设置 oss.private_bucket_name")
+		response.Fail(c, errcode.ErrServer, "私有桶未配置,请在「文件存储」页配置私有桶名称")
 		return
 	}
 
@@ -257,8 +257,8 @@ func (h *UploadHandler) STS(c *gin.Context) {
 		}
 		if fileURL == "" {
 			// Uploader 未初始化的最后兜底(与历史行为一致,保持可用)
-			host := strings.TrimPrefix(strings.TrimPrefix(storageCfg.OSS.Endpoint, "https://"), "http://")
-			fileURL = fmt.Sprintf("https://%s.%s/%s", storageCfg.OSS.BucketName, host, objectKey)
+			host := strings.TrimPrefix(strings.TrimPrefix(storageCfg.OSSEndpoint, "https://"), "http://")
+			fileURL = fmt.Sprintf("https://%s.%s/%s", storageCfg.OSSBucketName, host, objectKey)
 		}
 	}
 
@@ -369,7 +369,7 @@ func (h *UploadHandler) Download(c *gin.Context) {
 	}
 
 	// 定位私有目录:从当前 Uploader 拿(OSS 模式不该走到这里,但防御性判断 driver)
-	storageCfg := config.Get().Storage
+	storageCfg := activeStorage()
 	privateDir := storageCfg.PrivatePath
 	if privateDir == "" {
 		privateDir = "./storage/private"
@@ -427,11 +427,11 @@ func (h *UploadHandler) Public(c *gin.Context) {
 		return
 	}
 
-	storageCfg := config.Get().Storage
+	storageCfg := activeStorage()
 	driver := strings.ToLower(strings.TrimSpace(storageCfg.Driver))
 
 	// local:公共目录直接 serve(key 已过 ValidObjectKey,无 .. 段;Abs 前缀校验双保险)
-	if driver == "" || driver == config.StorageDriverLocal {
+	if driver == "" || driver == model.StorageDriverLocal {
 		publicDir := storageCfg.LocalPath
 		if publicDir == "" {
 			publicDir = "./storage/public"
@@ -466,10 +466,10 @@ func (h *UploadHandler) Public(c *gin.Context) {
 		target = uploader.PublicURL(key)
 	}
 	if target == "" || strings.Contains(target, storage.PubEntryPath) {
-		if driver == config.StorageDriverOSS && storageCfg.OSS.BucketName != "" {
-			host := strings.TrimPrefix(strings.TrimPrefix(storageCfg.OSS.Endpoint, "https://"), "http://")
+		if driver == model.StorageDriverOSS && storageCfg.OSSBucketName != "" {
+			host := strings.TrimPrefix(strings.TrimPrefix(storageCfg.OSSEndpoint, "https://"), "http://")
 			host = strings.TrimSuffix(host, "/")
-			target = fmt.Sprintf("https://%s.%s/%s", storageCfg.OSS.BucketName, host, key)
+			target = fmt.Sprintf("https://%s.%s/%s", storageCfg.OSSBucketName, host, key)
 		} else {
 			response.Fail(c, errcode.ErrServer, "存储未配置 CDN 域名或资源域名,无法定位文件")
 			return
@@ -485,4 +485,13 @@ func randomHex(n int) string {
 	b := make([]byte, n)
 	rand.Read(b)
 	return hex.EncodeToString(b)
+}
+
+// activeStorage 当前生效的存储配置(后台「文件存储」管理;未初始化时返回空结构,
+// 驱动为空按 local 处理)。
+func activeStorage() *model.SysStorageConfig {
+	if cfg := app.ActiveStorageConfig(); cfg != nil {
+		return cfg
+	}
+	return &model.SysStorageConfig{}
 }

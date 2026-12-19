@@ -74,7 +74,6 @@ function PromptsTab() {
   }
 
   const columns: ProColumns<GeoPrompt>[] = [
-    { title: 'ID', dataIndex: 'id', width: 60 },
     { title: '问题', dataIndex: 'question' },
     {
       title: '分组',

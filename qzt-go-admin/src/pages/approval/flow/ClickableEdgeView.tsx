@@ -8,6 +8,7 @@ import {
   type EdgeProps,
 } from '@xyflow/react'
 import { Dropdown } from 'antd'
+import { useTranslation } from 'react-i18next'
 import { PlusOutlined } from '@ant-design/icons'
 import { genNumber, type ApprovalNodeData } from './graphShared'
 
@@ -22,6 +23,7 @@ function ClickableEdge({
   targetPosition,
   style,
 }: EdgeProps) {
+  const { t } = useTranslation('approval')
   const [edgePath, labelX, labelY] = getBezierPath({
     sourceX,
     sourceY,
@@ -141,9 +143,9 @@ function ClickableEdge({
           trigger={['click']}
           menu={{
             items: [
-              { key: 'APPROVER', label: '审批节点', icon: <PlusOutlined /> },
-              { key: 'AI_APPROVER', label: 'AI 审批节点', icon: <PlusOutlined /> },
-              { key: 'CONDITION', label: '条件节点', icon: <PlusOutlined /> },
+              { key: 'APPROVER', label: t('flow.insert.approverNode'), icon: <PlusOutlined /> },
+              { key: 'AI_APPROVER', label: t('flow.insert.aiApproverNode'), icon: <PlusOutlined /> },
+              { key: 'CONDITION', label: t('flow.insert.conditionNode'), icon: <PlusOutlined /> },
             ],
             onClick: ({ key }) => insertNode(key as 'APPROVER' | 'CONDITION' | 'AI_APPROVER'),
           }}

@@ -40,23 +40,23 @@ export interface OaExpenseDetail {
 }
 
 /** 审批状态映射 */
-export const APPROVAL_STATUS_MAP: Record<string, { text: string; color: string }> = {
-  NONE: { text: '未提交', color: 'default' },
-  PENDING: { text: '待提交', color: 'default' },
-  APPROVING: { text: '审批中', color: 'processing' },
-  APPROVED: { text: '已通过', color: 'success' },
-  REJECTED: { text: '已驳回', color: 'error' },
-  UNAPPROVED: { text: '已驳回', color: 'error' },
-  REVOKED: { text: '已撤回', color: 'warning' },
+export const APPROVAL_STATUS_MAP: Record<string, { text: string; textKey: string; color: string }> = {
+  NONE: { text: '未提交', textKey: 'approval.NONE', color: 'default' },
+  PENDING: { text: '待提交', textKey: 'approval.PENDING', color: 'default' },
+  APPROVING: { text: '审批中', textKey: 'approval.APPROVING', color: 'processing' },
+  APPROVED: { text: '已通过', textKey: 'approval.APPROVED', color: 'success' },
+  REJECTED: { text: '已驳回', textKey: 'approval.REJECTED', color: 'error' },
+  UNAPPROVED: { text: '已驳回', textKey: 'approval.UNAPPROVED', color: 'error' },
+  REVOKED: { text: '已撤回', textKey: 'approval.REVOKED', color: 'warning' },
 }
 
 /** 审批状态搜索下拉选项(后端驳回只写 UNAPPROVED,无 REJECTED 键)。 */
 export const APPROVAL_STATUS_OPTIONS = [
-  { label: '未提交', value: 'NONE' },
-  { label: '审批中', value: 'APPROVING' },
-  { label: '已通过', value: 'APPROVED' },
-  { label: '已驳回', value: 'UNAPPROVED' },
-  { label: '已撤回', value: 'REVOKED' },
+  { label: '未提交', labelKey: 'approval.NONE', value: 'NONE' },
+  { label: '审批中', labelKey: 'approval.APPROVING', value: 'APPROVING' },
+  { label: '已通过', labelKey: 'approval.APPROVED', value: 'APPROVED' },
+  { label: '已驳回', labelKey: 'approval.UNAPPROVED', value: 'UNAPPROVED' },
+  { label: '已撤回', labelKey: 'approval.REVOKED', value: 'REVOKED' },
 ] as const
 
 /** 该审批状态下是否允许编辑/重新提交(未提交、已驳回、已撤回)。 */
@@ -105,10 +105,10 @@ export interface OaLoan {
 
 /** 借款类型选项 */
 export const LOAN_TYPE_OPTIONS = [
-  { label: '备用金', value: '备用金' },
-  { label: '差旅借支', value: '差旅借支' },
-  { label: '个人借款', value: '个人借款' },
-  { label: '其他', value: '其他' },
+  { label: '备用金', labelKey: 'loan.type.pettyCash', value: '备用金' },
+  { label: '差旅借支', labelKey: 'loan.type.travelAdvance', value: '差旅借支' },
+  { label: '个人借款', labelKey: 'loan.type.personal', value: '个人借款' },
+  { label: '其他', labelKey: 'loan.type.other', value: '其他' },
 ]
 
 // ==================== 工作日志 ====================
@@ -132,15 +132,15 @@ export interface OaWorkLog {
 
 /** 日志类型选项 */
 export const LOG_TYPE_OPTIONS = [
-  { label: '日报', value: 'DAILY' },
-  { label: '周报', value: 'WEEKLY' },
-  { label: '月报', value: 'MONTHLY' },
+  { label: '日报', labelKey: 'workLog.type.daily', value: 'DAILY' },
+  { label: '周报', labelKey: 'workLog.type.weekly', value: 'WEEKLY' },
+  { label: '月报', labelKey: 'workLog.type.monthly', value: 'MONTHLY' },
 ]
 
-export const LOG_TYPE_MAP: Record<string, string> = {
-  DAILY: '日报',
-  WEEKLY: '周报',
-  MONTHLY: '月报',
+export const LOG_TYPE_MAP: Record<string, { text: string; textKey: string }> = {
+  DAILY: { text: '日报', textKey: 'workLog.type.daily' },
+  WEEKLY: { text: '周报', textKey: 'workLog.type.weekly' },
+  MONTHLY: { text: '月报', textKey: 'workLog.type.monthly' },
 }
 
 // ==================== 日程安排 ====================
@@ -167,42 +167,42 @@ export interface OaSchedule {
 
 /** 日程类型选项 */
 export const SCHEDULE_TYPE_OPTIONS = [
-  { label: '会议', value: 'MEETING' },
-  { label: '任务', value: 'TASK' },
-  { label: '提醒', value: 'REMINDER' },
-  { label: '外出', value: 'OUT' },
-  { label: '其他', value: 'OTHER' },
+  { label: '会议', labelKey: 'schedule.type.meeting', value: 'MEETING' },
+  { label: '任务', labelKey: 'schedule.type.task', value: 'TASK' },
+  { label: '提醒', labelKey: 'schedule.type.reminder', value: 'REMINDER' },
+  { label: '外出', labelKey: 'schedule.type.out', value: 'OUT' },
+  { label: '其他', labelKey: 'schedule.type.other', value: 'OTHER' },
 ]
 
-export const SCHEDULE_TYPE_MAP: Record<string, { text: string; color: string }> = {
-  MEETING: { text: '会议', color: 'blue' },
-  TASK: { text: '任务', color: 'orange' },
-  REMINDER: { text: '提醒', color: 'purple' },
-  OUT: { text: '外出', color: 'cyan' },
-  OTHER: { text: '其他', color: 'default' },
+export const SCHEDULE_TYPE_MAP: Record<string, { text: string; textKey: string; color: string }> = {
+  MEETING: { text: '会议', textKey: 'schedule.type.meeting', color: 'blue' },
+  TASK: { text: '任务', textKey: 'schedule.type.task', color: 'orange' },
+  REMINDER: { text: '提醒', textKey: 'schedule.type.reminder', color: 'purple' },
+  OUT: { text: '外出', textKey: 'schedule.type.out', color: 'cyan' },
+  OTHER: { text: '其他', textKey: 'schedule.type.other', color: 'default' },
 }
 
 /** 提醒类型选项 */
 export const REMIND_TYPE_OPTIONS = [
-  { label: '不提醒', value: 'NONE' },
-  { label: '提前5分钟', value: 'MIN5' },
-  { label: '提前15分钟', value: 'MIN15' },
-  { label: '提前30分钟', value: 'MIN30' },
-  { label: '提前1小时', value: 'HOUR1' },
-  { label: '提前1天', value: 'DAY1' },
+  { label: '不提醒', labelKey: 'schedule.remind.none', value: 'NONE' },
+  { label: '提前5分钟', labelKey: 'schedule.remind.min5', value: 'MIN5' },
+  { label: '提前15分钟', labelKey: 'schedule.remind.min15', value: 'MIN15' },
+  { label: '提前30分钟', labelKey: 'schedule.remind.min30', value: 'MIN30' },
+  { label: '提前1小时', labelKey: 'schedule.remind.hour1', value: 'HOUR1' },
+  { label: '提前1天', labelKey: 'schedule.remind.day1', value: 'DAY1' },
 ]
 
 /** 日程状态选项 */
 export const SCHEDULE_STATUS_OPTIONS = [
-  { label: '待处理', value: 'PENDING' },
-  { label: '已完成', value: 'DONE' },
-  { label: '已取消', value: 'CANCELED' },
+  { label: '待处理', labelKey: 'schedule.status.pending', value: 'PENDING' },
+  { label: '已完成', labelKey: 'schedule.status.done', value: 'DONE' },
+  { label: '已取消', labelKey: 'schedule.status.canceled', value: 'CANCELED' },
 ]
 
-export const SCHEDULE_STATUS_MAP: Record<string, { text: string; color: string }> = {
-  PENDING: { text: '待处理', color: 'processing' },
-  DONE: { text: '已完成', color: 'success' },
-  CANCELED: { text: '已取消', color: 'default' },
+export const SCHEDULE_STATUS_MAP: Record<string, { text: string; textKey: string; color: string }> = {
+  PENDING: { text: '待处理', textKey: 'schedule.status.pending', color: 'processing' },
+  DONE: { text: '已完成', textKey: 'schedule.status.done', color: 'success' },
+  CANCELED: { text: '已取消', textKey: 'schedule.status.canceled', color: 'default' },
 }
 
 // ==================== 统一日历(聚合各模块待办) ====================
@@ -220,19 +220,19 @@ export interface CalendarEvent {
 }
 
 /** 日历来源配置:标签 / antd Badge 颜色 / 点击跳转链接 */
-export const CALENDAR_SOURCE_CONFIG: Record<string, { label: string; color: string; link: (id: number) => string }> = {
-  schedule: { label: '日程', color: 'blue', link: () => '/oa/schedule' },
-  followup: { label: '跟进计划', color: 'gold', link: () => '/crm/follow' },
-  opportunity: { label: '商机', color: 'green', link: () => '/crm/opportunity' },
-  payment: { label: '回款', color: 'cyan', link: () => '/crm/contract' },
-  meeting: { label: '会议', color: 'purple', link: () => '/oa/meeting-booking' },
-  trip: { label: '出差', color: 'orange', link: () => '/oa/trip' },
-  leave: { label: '请假', color: 'red', link: () => '/oa/leave' },
-  worklog: { label: '工作日志', color: 'default', link: () => '/oa/work-log' },
-  project: { label: '项目', color: 'geekblue', link: () => '/project/list' },
-  task: { label: '任务', color: 'lime', link: () => '/project/list' },
-  receivable: { label: '应收应付', color: 'magenta', link: () => '/finance/receivable' },
-  performance: { label: '绩效', color: 'volcano', link: () => '/hrm/performance' },
+export const CALENDAR_SOURCE_CONFIG: Record<string, { label: string; labelKey: string; color: string; link: (id: number) => string }> = {
+  schedule: { label: '日程', labelKey: 'calendar.source.schedule', color: 'blue', link: () => '/oa/schedule' },
+  followup: { label: '跟进计划', labelKey: 'calendar.source.followup', color: 'gold', link: () => '/crm/follow' },
+  opportunity: { label: '商机', labelKey: 'calendar.source.opportunity', color: 'green', link: () => '/crm/opportunity' },
+  payment: { label: '回款', labelKey: 'calendar.source.payment', color: 'cyan', link: () => '/crm/contract' },
+  meeting: { label: '会议', labelKey: 'calendar.source.meeting', color: 'purple', link: () => '/oa/meeting-booking' },
+  trip: { label: '出差', labelKey: 'calendar.source.trip', color: 'orange', link: () => '/oa/trip' },
+  leave: { label: '请假', labelKey: 'calendar.source.leave', color: 'red', link: () => '/oa/leave' },
+  worklog: { label: '工作日志', labelKey: 'calendar.source.worklog', color: 'default', link: () => '/oa/work-log' },
+  project: { label: '项目', labelKey: 'calendar.source.project', color: 'geekblue', link: () => '/project/list' },
+  task: { label: '任务', labelKey: 'calendar.source.task', color: 'lime', link: () => '/project/list' },
+  receivable: { label: '应收应付', labelKey: 'calendar.source.receivable', color: 'magenta', link: () => '/finance/receivable' },
+  performance: { label: '绩效', labelKey: 'calendar.source.performance', color: 'volcano', link: () => '/hrm/performance' },
 }
 
 /** 全部来源 key(用于默认全选) */
@@ -256,26 +256,26 @@ export interface OaMeetingRoom {
 
 /** 会议室状态选项 */
 export const MEETING_ROOM_STATUS_OPTIONS = [
-  { label: '可用', value: 'ENABLED' },
-  { label: '停用', value: 'DISABLED' },
-  { label: '维护中', value: 'MAINTENANCE' },
+  { label: '可用', labelKey: 'meeting.status.enabled', value: 'ENABLED' },
+  { label: '停用', labelKey: 'meeting.status.disabled', value: 'DISABLED' },
+  { label: '维护中', labelKey: 'meeting.status.maintenance', value: 'MAINTENANCE' },
 ]
 
-export const MEETING_ROOM_STATUS_MAP: Record<string, { text: string; color: string }> = {
-  ENABLED: { text: '可用', color: 'success' },
-  DISABLED: { text: '停用', color: 'default' },
-  MAINTENANCE: { text: '维护中', color: 'warning' },
+export const MEETING_ROOM_STATUS_MAP: Record<string, { text: string; textKey: string; color: string }> = {
+  ENABLED: { text: '可用', textKey: 'meeting.status.enabled', color: 'success' },
+  DISABLED: { text: '停用', textKey: 'meeting.status.disabled', color: 'default' },
+  MAINTENANCE: { text: '维护中', textKey: 'meeting.status.maintenance', color: 'warning' },
 }
 
 /** 常见设备列表 */
 export const EQUIPMENT_OPTIONS = [
-  { label: '投影仪', value: '投影仪' },
-  { label: '白板', value: '白板' },
-  { label: '视频会议', value: '视频会议' },
-  { label: '电话', value: '电话' },
-  { label: '空调', value: '空调' },
-  { label: '电视', value: '电视' },
-  { label: '音响', value: '音响' },
+  { label: '投影仪', labelKey: 'meeting.equipment.projector', value: '投影仪' },
+  { label: '白板', labelKey: 'meeting.equipment.whiteboard', value: '白板' },
+  { label: '视频会议', labelKey: 'meeting.equipment.videoConf', value: '视频会议' },
+  { label: '电话', labelKey: 'meeting.equipment.phone', value: '电话' },
+  { label: '空调', labelKey: 'meeting.equipment.ac', value: '空调' },
+  { label: '电视', labelKey: 'meeting.equipment.tv', value: '电视' },
+  { label: '音响', labelKey: 'meeting.equipment.audio', value: '音响' },
 ]
 
 // ==================== 会议预订 ====================
@@ -486,30 +486,30 @@ export interface OaSeal {
 
 /** 印章类型选项 */
 export const SEAL_TYPE_OPTIONS = [
-  { label: '公章', value: 'OFFICIAL' },
-  { label: '合同章', value: 'CONTRACT' },
-  { label: '财务章', value: 'FINANCE' },
-  { label: '法人章', value: 'LEGAL' },
-  { label: '其他', value: 'OTHER' },
+  { label: '公章', labelKey: 'seal.type.official', value: 'OFFICIAL' },
+  { label: '合同章', labelKey: 'seal.type.contract', value: 'CONTRACT' },
+  { label: '财务章', labelKey: 'seal.type.finance', value: 'FINANCE' },
+  { label: '法人章', labelKey: 'seal.type.legal', value: 'LEGAL' },
+  { label: '其他', labelKey: 'seal.type.other', value: 'OTHER' },
 ]
 
-export const SEAL_TYPE_MAP: Record<string, { text: string; color: string }> = {
-  OFFICIAL: { text: '公章', color: 'red' },
-  CONTRACT: { text: '合同章', color: 'orange' },
-  FINANCE: { text: '财务章', color: 'blue' },
-  LEGAL: { text: '法人章', color: 'purple' },
-  OTHER: { text: '其他', color: 'default' },
+export const SEAL_TYPE_MAP: Record<string, { text: string; textKey: string; color: string }> = {
+  OFFICIAL: { text: '公章', textKey: 'seal.type.official', color: 'red' },
+  CONTRACT: { text: '合同章', textKey: 'seal.type.contract', color: 'orange' },
+  FINANCE: { text: '财务章', textKey: 'seal.type.finance', color: 'blue' },
+  LEGAL: { text: '法人章', textKey: 'seal.type.legal', color: 'purple' },
+  OTHER: { text: '其他', textKey: 'seal.type.other', color: 'default' },
 }
 
 /** 印章状态选项(1启用 2停用) */
 export const SEAL_STATUS_OPTIONS = [
-  { label: '启用', value: 1 },
-  { label: '停用', value: 2 },
+  { label: '启用', labelKey: 'seal.status.enabled', value: 1 },
+  { label: '停用', labelKey: 'seal.status.disabled', value: 2 },
 ]
 
-export const SEAL_STATUS_MAP: Record<number, { text: string; color: string }> = {
-  1: { text: '启用', color: 'success' },
-  2: { text: '停用', color: 'default' },
+export const SEAL_STATUS_MAP: Record<number, { text: string; textKey: string; color: string }> = {
+  1: { text: '启用', textKey: 'seal.status.enabled', color: 'success' },
+  2: { text: '停用', textKey: 'seal.status.disabled', color: 'default' },
 }
 
 /** 用印申请单 */

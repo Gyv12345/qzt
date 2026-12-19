@@ -5,6 +5,7 @@ import { getReceivable, settleReceivable } from '../../../services/finance'
 import type { FinReceivable } from '../../../types/finance'
 import { SETTLE_STATUS, DIRECTION_TEXT } from '../../../types/finance'
 import { money } from '../../../utils/money'
+import { formatDateOnly } from '../../../utils/datetime'
 
 export default function ReceivableDetail() {
   const { id } = useParams<{ id: string }>()
@@ -49,8 +50,8 @@ export default function ReceivableDetail() {
           <List.Item extra={money(rec.original_amount)}>原始金额</List.Item>
           <List.Item extra={money(rec.settled_amount)}>已结算</List.Item>
           <List.Item extra={<span style={{ color: '#ff4d4f', fontWeight: 600 }}>{money(remaining)}</span>}>剩余</List.Item>
-          <List.Item extra={rec.occur_date?.slice(0, 10)}>发生日期</List.Item>
-          {rec.due_date && <List.Item extra={rec.due_date.slice(0, 10)}>到期日期</List.Item>}
+          <List.Item extra={formatDateOnly(rec.occur_date)}>发生日期</List.Item>
+          {rec.due_date && <List.Item extra={formatDateOnly(rec.due_date)}>到期日期</List.Item>}
         </List>
       </Card>
       {rec.status !== 2 && remaining > 0 && (

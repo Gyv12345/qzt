@@ -286,11 +286,14 @@ func (s *StorageConfigService) Activate(ctx context.Context, id uint) error {
 		return err
 	}
 	app.ReloadStorage(newUploader)
-	// 同步上传请求体上限(与生效配置一致,热切换即生效)
+	// 同步生效配置行与上传请求体上限(与生效配置一致,热切换即生效)
 	var cfg *model.SysStorageConfig
 	cfg, err = s.repo.GetByID(ctx, id)
-	if err == nil && cfg.MaxUploadMB > 0 {
-		app.SetActiveMaxUploadMB(cfg.MaxUploadMB)
+	if err == nil {
+		app.SetActiveStorageConfig(cfg)
+		if cfg.MaxUploadMB > 0 {
+			app.SetActiveMaxUploadMB(cfg.MaxUploadMB)
+		}
 	}
 	return nil
 }

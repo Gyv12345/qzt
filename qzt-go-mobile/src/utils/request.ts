@@ -2,6 +2,7 @@ import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios'
 import { Toast } from 'antd-mobile'
 import type { ApiResponse, LoginResult } from '../types'
 import { useAuthStore } from '../stores/auth'
+import { errorText } from './errorCode'
 
 /** 不经过拦截器的裸实例,用于登录/刷新令牌 */
 export const rawRequest = axios.create({ baseURL: '/prod-api', timeout: 15000 })
@@ -60,8 +61,9 @@ request.interceptors.response.use(
     const body = response.data as ApiResponse
     if (body && typeof body.code === 'number') {
       if (body.code === 0) return body.data
-      Toast.show({ icon: 'fail', content: body.msg || '请求失败' })
-      return Promise.reject(new Error(body.msg || '请求失败'))
+      const text = errorText(body.code, body.msg)
+      Toast.show({ icon: 'fail', content: text })
+      return Promise.reject(new Error(text))
     }
     return response.data
   },
@@ -81,20 +83,20 @@ request.interceptors.response.use(
         retried.headers.Authorization = `Bearer ${accessToken}`
         return request(retried)
       }
-      Toast.show({ content: '登录已过期,请重新登录' })
+      Toast.show({ content: errorText(10105) })
       toLogin()
       return Promise.reject(error)
     }
 
     if (response?.status === 401) {
-      Toast.show({ content: '登录已过期,请重新登录' })
+      Toast.show({ content: errorText(10105) })
       toLogin()
     } else if (response?.status === 403) {
-      Toast.show({ icon: 'fail', content: response.data?.msg || '没有操作权限' })
+      Toast.show({ icon: 'fail', content: errorText(403, response.data?.msg) })
     } else {
       Toast.show({
         icon: 'fail',
-        content: response?.data?.msg || `请求失败(${response?.status ?? '网络错误'})`,
+        content: errorText(response?.status, response?.data?.msg),
       })
     }
     return Promise.reject(error)

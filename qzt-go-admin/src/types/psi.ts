@@ -348,12 +348,12 @@ export interface PsiAsset {
   updated_at: string
 }
 
-export const ASSET_STATUS: Record<number, { text: string; color: string }> = {
-  1: { text: '使用中', color: 'success' },
-  2: { text: '闲置', color: 'default' },
-  3: { text: '维修中', color: 'warning' },
-  4: { text: '已报废', color: 'error' },
-  5: { text: '丢失', color: 'error' },
+export const ASSET_STATUS: Record<number, { text: string; textKey: string; color: string }> = {
+  1: { text: '使用中', textKey: 'asset.status.inUse', color: 'success' },
+  2: { text: '闲置', textKey: 'asset.status.idle', color: 'default' },
+  3: { text: '维修中', textKey: 'asset.status.repairing', color: 'warning' },
+  4: { text: '已报废', textKey: 'asset.status.scrapped', color: 'error' },
+  5: { text: '丢失', textKey: 'asset.status.lost', color: 'error' },
 }
 
 export const ASSET_CATEGORY: Record<string, string> = {
@@ -363,9 +363,9 @@ export const ASSET_CATEGORY: Record<string, string> = {
 // ── 资产盘点/折旧(P33) ──
 
 /** 资产盘点单状态 */
-export const ASSET_STOCKTAKE_STATUS: Record<number, { text: string; color: string }> = {
-  1: { text: '进行中', color: 'processing' },
-  2: { text: '已完成', color: 'success' },
+export const ASSET_STOCKTAKE_STATUS: Record<number, { text: string; textKey: string; color: string }> = {
+  1: { text: '进行中', textKey: 'assetStocktake.status.ongoing', color: 'processing' },
+  2: { text: '已完成', textKey: 'assetStocktake.status.finished', color: 'success' },
 }
 
 /** 盘点范围类型 */
@@ -376,10 +376,10 @@ export const ASSET_STOCKTAKE_SCOPES: Record<string, string> = {
 }
 
 /** 盘点结果(1在库 2缺失 3损坏) */
-export const ASSET_CHECK_RESULT: Record<number, { text: string; color: string }> = {
-  1: { text: '在库', color: 'success' },
-  2: { text: '缺失', color: 'error' },
-  3: { text: '损坏', color: 'warning' },
+export const ASSET_CHECK_RESULT: Record<number, { text: string; textKey: string; color: string }> = {
+  1: { text: '在库', textKey: 'assetStocktake.result.inStock', color: 'success' },
+  2: { text: '缺失', textKey: 'assetStocktake.result.missing', color: 'error' },
+  3: { text: '损坏', textKey: 'assetStocktake.result.damaged', color: 'warning' },
 }
 
 /** 资产盘点单 */
@@ -456,10 +456,10 @@ export interface PsiDepreciationLog {
 // ── 库存盘点/调拨(P15) ──
 
 /** 盘点单状态 */
-export const STOCKTAKE_STATUS: Record<number, { text: string; color: string }> = {
-  1: { text: '盘点中', color: 'processing' },
-  2: { text: '已确认', color: 'success' },
-  3: { text: '已作废', color: 'default' },
+export const STOCKTAKE_STATUS: Record<number, { text: string; textKey: string; color: string }> = {
+  1: { text: '盘点中', textKey: 'stocktake.status.counting', color: 'processing' },
+  2: { text: '已确认', textKey: 'stocktake.status.confirmed', color: 'success' },
+  3: { text: '已作废', textKey: 'stocktake.status.cancelled', color: 'default' },
 }
 
 /** 盘点单 */
@@ -506,10 +506,10 @@ export interface PsiStocktakeActualPayload {
 }
 
 /** 调拨单状态 */
-export const STOCK_TRANSFER_STATUS: Record<number, { text: string; color: string }> = {
-  1: { text: '在途', color: 'processing' },
-  2: { text: '完成', color: 'success' },
-  3: { text: '已作废', color: 'default' },
+export const STOCK_TRANSFER_STATUS: Record<number, { text: string; textKey: string; color: string }> = {
+  1: { text: '在途', textKey: 'transfer.status.inTransit', color: 'processing' },
+  2: { text: '完成', textKey: 'transfer.status.completed', color: 'success' },
+  3: { text: '已作废', textKey: 'transfer.status.cancelled', color: 'default' },
 }
 
 /** 调拨单 */

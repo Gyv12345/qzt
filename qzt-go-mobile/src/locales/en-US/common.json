@@ -1,0 +1,34 @@
+{
+  "app": {
+    "name": "XingJian CRM",
+    "brand": "XingJian · Mobile",
+    "platform": "Enterprise Business Platform",
+    "foot": "XingJian · Enterprise Business Platform"
+  },
+  "tab": {
+    "home": "Workspace",
+    "messages": "Messages",
+    "mine": "Me"
+  },
+  "action": {
+    "ok": "OK",
+    "back": "Back",
+    "loading": "Loading…",
+    "noData": "No data"
+  },
+  "error": {
+    "requestFailed": "Request failed",
+    "unauthorized": "Session expired, please sign in again",
+    "forbidden": "You do not have permission for this action",
+    "notFound": "Resource not found",
+    "tooMany": "Too many requests, please try again later",
+    "server": "Server error, please try again later",
+    "tokenInvalid": "Invalid credentials, please sign in again",
+    "tokenExpired": "Session expired, please sign in again",
+    "loginLocked": "Too many failed sign-in attempts, please try again later",
+    "authFailed": "Incorrect username or password",
+    "userNotFound": "User not found",
+    "duplicate": "The record already exists",
+    "pwdError": "Invalid password format"
+  }
+}

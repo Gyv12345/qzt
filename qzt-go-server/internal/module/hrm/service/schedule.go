@@ -246,9 +246,28 @@ type ScheduleBatchItem struct {
 
 // BatchSchedule 整月批量排班(upsert:同员工同日期覆盖班次,source=MANUAL)。
 func (s *ScheduleService) BatchSchedule(ctx context.Context, req *ScheduleBatchRequest) (int, error) {
+	// 班次校验去重后一次查:整月排班通常只用 2~4 个班次,逐项查是 N+1
+	shiftIDs := make([]uint, 0, len(req.Items))
+	seen := make(map[uint]struct{}, len(req.Items))
 	for i := range req.Items {
-		if _, err := s.shiftRepo.GetByID(ctx, req.Items[i].ShiftID); err != nil {
-			return 0, errors.New("班次不存在: " + fmt.Sprint(req.Items[i].ShiftID))
+		if _, ok := seen[req.Items[i].ShiftID]; !ok {
+			seen[req.Items[i].ShiftID] = struct{}{}
+			shiftIDs = append(shiftIDs, req.Items[i].ShiftID)
+		}
+	}
+	shifts, err := s.shiftRepo.List(ctx, &repository.QueryOptions{
+		Conds: []repository.Cond{{Query: "id IN ?", Args: []any{shiftIDs}}},
+	})
+	if err != nil {
+		return 0, err
+	}
+	exist := make(map[uint]struct{}, len(shifts))
+	for _, sh := range shifts {
+		exist[sh.ID] = struct{}{}
+	}
+	for _, id := range shiftIDs {
+		if _, ok := exist[id]; !ok {
+			return 0, errors.New("班次不存在: " + fmt.Sprint(id))
 		}
 	}
 	rows := make([]hrmmodel.HrmSchedule, 0, len(req.Items))

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { App, Button, Card, Input, InputNumber, Select, Space, Switch, Table, Tag, Typography } from 'antd'
+import { useTranslation } from 'react-i18next'
 import Auth from '../../../components/Auth'
 import { listConfigs, batchUpdateConfigs } from '../../../services/system'
 import type { SysConfig } from '../../../types'
@@ -51,12 +52,13 @@ interface NumberRow {
 
 /** 日期格式选项 */
 const DATE_FORMATS = [
-  { label: '年月日 (20260806)', value: 'YYYYMMDD' },
-  { label: '年月 (202608)', value: 'YYYYMM' },
-  { label: '无日期', value: '' },
+  { key: 'yyyymmdd', value: 'YYYYMMDD' },
+  { key: 'yyyymm', value: 'YYYYMM' },
+  { key: 'none', value: '' },
 ]
 
 export default function NumberConfigPage() {
+  const { t } = useTranslation('sysCore')
   const { message } = App.useApp()
   const [rows, setRows] = useState<NumberRow[]>([])
   const [loading, setLoading] = useState(true)
@@ -135,7 +137,7 @@ export default function NumberConfigPage() {
   const handleSave = async () => {
     const keys = Object.keys(changes)
     if (keys.length === 0) {
-      message.info('没有需要保存的修改')
+      message.info(t('number.noChanges'))
       return
     }
     setSaving(true)
@@ -145,11 +147,11 @@ export default function NumberConfigPage() {
         .filter((k) => changes[k] !== (original[k] ?? ''))
         .map((key) => ({ key, value: changes[key] }))
       if (updates.length === 0) {
-        message.info('没有需要保存的修改')
+        message.info(t('number.noChanges'))
         return
       }
       await batchUpdateConfigs(updates)
-      message.success(`编号设置已保存(${updates.length} 项)`)
+      message.success(t('number.saved', { count: updates.length }))
       await loadConfigs()
     } finally {
       setSaving(false)
@@ -158,18 +160,18 @@ export default function NumberConfigPage() {
 
   const columns = [
     {
-      title: '业务',
+      title: t('number.colBusiness'),
       dataIndex: 'name',
       width: 100,
       render: (name: string, r: NumberRow) => (
         <Space>
-          <span>{name}</span>
-          {!r.enabled && <Tag>已停用</Tag>}
+          <span>{t(`number.modules.${r.module}`, { defaultValue: name })}</span>
+          {!r.enabled && <Tag>{t('number.disabledTag')}</Tag>}
         </Space>
       ),
     },
     {
-      title: '启用',
+      title: t('common.enabled'),
       dataIndex: 'enabled',
       width: 70,
       render: (enabled: boolean, r: NumberRow) => (
@@ -181,7 +183,7 @@ export default function NumberConfigPage() {
       ),
     },
     {
-      title: '前缀',
+      title: t('number.colPrefix'),
       dataIndex: 'prefix',
       width: 100,
       render: (prefix: string, r: NumberRow) => (
@@ -194,7 +196,7 @@ export default function NumberConfigPage() {
       ),
     },
     {
-      title: '日期格式',
+      title: t('number.colDateFormat'),
       dataIndex: 'dateFormat',
       width: 180,
       render: (df: string, r: NumberRow) => (
@@ -202,13 +204,13 @@ export default function NumberConfigPage() {
           size="small"
           style={{ width: 160 }}
           value={df}
-          options={DATE_FORMATS}
+          options={DATE_FORMATS.map((o) => ({ value: o.value, label: t(`number.dateFormat.${o.key}`) }))}
           onChange={(v) => updateField(r.module, 'date_format', v)}
         />
       ),
     },
     {
-      title: '序号位数',
+      title: t('number.colSeqWidth'),
       dataIndex: 'seqWidth',
       width: 100,
       render: (sw: number, r: NumberRow) => (
@@ -223,7 +225,7 @@ export default function NumberConfigPage() {
       ),
     },
     {
-      title: '编号示例',
+      title: t('number.colPreview'),
       dataIndex: 'preview',
       width: 160,
       render: (preview: string) => (
@@ -236,22 +238,22 @@ export default function NumberConfigPage() {
 
   return (
     <Card
-      title="业务编号设置"
+      title={t('number.title')}
       extra={
         <Space>
           <Button onClick={loadConfigs} disabled={loading || saving}>
-            重置
+            {t('common.reset')}
           </Button>
           <Auth perm="system:config:edit">
             <Button type="primary" loading={saving} onClick={handleSave} disabled={Object.keys(changes).length === 0}>
-              保存修改{Object.keys(changes).length > 0 ? `(${Object.keys(changes).length})` : ''}
+              {Object.keys(changes).length > 0 ? t('number.saveCount', { count: Object.keys(changes).length }) : t('number.save')}
             </Button>
           </Auth>
         </Space>
       }
     >
       <Typography.Paragraph type="secondary" style={{ marginBottom: 16 }}>
-        配置各业务模块的自动编号规则。编号格式 = 前缀 + 日期 + 序号(补零)。保存后立即生效。
+        {t('number.description')}
       </Typography.Paragraph>
       <Table<NumberRow>
         rowKey="module"

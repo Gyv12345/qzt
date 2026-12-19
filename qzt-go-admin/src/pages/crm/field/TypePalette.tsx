@@ -1,4 +1,5 @@
 import { Typography } from 'antd'
+import { useTranslation } from 'react-i18next'
 import { FIELD_META, GROUPS } from './fieldMeta'
 
 const { Text } = Typography
@@ -10,6 +11,7 @@ interface TypePaletteProps {
 
 /** 左栏:字段类型面板(点击类型新增字段) */
 export default function TypePalette({ loading, onAdd }: TypePaletteProps) {
+  const { t } = useTranslation('crmCustomer')
   return (
     <div
       style={{
@@ -21,19 +23,19 @@ export default function TypePalette({ loading, onAdd }: TypePaletteProps) {
       }}
     >
       <Text strong style={{ display: 'block', marginBottom: 12 }}>
-        字段类型
+        {t('field.palette.title')}
       </Text>
       {GROUPS.map((g) => (
-        <div key={g.title} style={{ marginBottom: 16 }}>
+        <div key={g.key} style={{ marginBottom: 16 }}>
           <Text type="secondary" style={{ fontSize: 12, display: 'block', marginBottom: 8 }}>
-            {g.title}
+            {t('fieldMeta.groups.' + g.key, { defaultValue: g.title })}
           </Text>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 8 }}>
-            {g.types.map((t) => (
+            {g.types.map((type) => (
               <div
-                key={t}
+                key={type}
                 className="field-type-tile"
-                onClick={() => onAdd(t)}
+                onClick={() => onAdd(type)}
                 style={{
                   display: 'flex',
                   alignItems: 'center',
@@ -47,8 +49,8 @@ export default function TypePalette({ loading, onAdd }: TypePaletteProps) {
                   opacity: loading ? 0.6 : 1,
                 }}
               >
-                <span style={{ fontSize: 14 }}>{FIELD_META[t]?.icon || '▫'}</span>
-                <span>{FIELD_META[t]?.label || t}</span>
+                <span style={{ fontSize: 14 }}>{FIELD_META[type]?.icon || '▫'}</span>
+                <span>{FIELD_META[type]?.label || type}</span>
               </div>
             ))}
           </div>

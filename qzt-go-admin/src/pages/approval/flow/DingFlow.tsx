@@ -26,6 +26,7 @@ import {
   UserOutlined,
 } from '@ant-design/icons'
 import dayjs from 'dayjs'
+import i18n from '../../../i18n'
 import type { Edge, Node } from '@xyflow/react'
 import UserSelect from '../../../components/UserSelect'
 import { runAiRuleOptimize } from '../../../services/ai'
@@ -201,83 +202,86 @@ function buildCtx(nodes: DingNode[], links: DingLink[]): GraphCtx {
 
 // ── 选项与文案常量(与 NodeConfigPanel 保持一致) ──
 
+const tr = (k: string, opts?: Record<string, unknown>) => i18n.t(k, { ns: 'approval', ...opts })
+const opts = (arr: { labelKey: string; value: string }[]) => arr.map((o) => ({ label: tr(o.labelKey), value: o.value }))
+
 const EXECUTE_TIMING_OPTIONS = [
-  { label: '创建时(CREATE)', value: 'CREATE' },
-  { label: '更新时(UPDATE)', value: 'UPDATE' },
-  { label: '删除时(DELETE)', value: 'DELETE' },
+  { labelKey: 'flow.options.timingCreate', value: 'CREATE' },
+  { labelKey: 'flow.options.timingUpdate', value: 'UPDATE' },
+  { labelKey: 'flow.options.timingDelete', value: 'DELETE' },
 ]
 
 const APPROVER_TYPE_OPTIONS = [
-  { label: '指定成员(MEMBER)', value: 'MEMBER' },
-  { label: '角色(ROLE)', value: 'ROLE' },
-  { label: '直属上级(SUPERIOR)', value: 'SUPERIOR' },
-  { label: '多级上级(MULTIPLE_SUPERIOR)', value: 'MULTIPLE_SUPERIOR' },
-  { label: '部门负责人(DEPT_HEAD)', value: 'DEPT_HEAD' },
-  { label: '多级部门负责人(MULTIPLE_DEPT_HEAD)', value: 'MULTIPLE_DEPT_HEAD' },
+  { labelKey: 'flow.options.approverMember', value: 'MEMBER' },
+  { labelKey: 'flow.options.approverRole', value: 'ROLE' },
+  { labelKey: 'flow.options.approverSuperior', value: 'SUPERIOR' },
+  { labelKey: 'flow.options.approverMultiSuperior', value: 'MULTIPLE_SUPERIOR' },
+  { labelKey: 'flow.options.approverDeptHead', value: 'DEPT_HEAD' },
+  { labelKey: 'flow.options.approverMultiDeptHead', value: 'MULTIPLE_DEPT_HEAD' },
 ]
 
 const MULTI_MODE_OPTIONS = [
-  { label: '会签(全员同意)', value: 'ALL' },
-  { label: '或签(任一同意)', value: 'ANY' },
-  { label: '依次审批', value: 'SEQUENTIAL' },
+  { labelKey: 'flow.options.multiAll', value: 'ALL' },
+  { labelKey: 'flow.options.multiAny', value: 'ANY' },
+  { labelKey: 'flow.options.multiSequential', value: 'SEQUENTIAL' },
 ]
 
 const EMPTY_ACTION_OPTIONS = [
-  { label: '自动通过(AUTO_PASS)', value: 'AUTO_PASS' },
-  { label: '转交指定人(ASSIGN_SPECIFIC)', value: 'ASSIGN_SPECIFIC' },
-  { label: '转交管理员(ASSIGN_ADMIN)', value: 'ASSIGN_ADMIN' },
+  { labelKey: 'flow.options.emptyAutoPass', value: 'AUTO_PASS' },
+  { labelKey: 'flow.options.emptyAssignSpecific', value: 'ASSIGN_SPECIFIC' },
+  { labelKey: 'flow.options.emptyAssignAdmin', value: 'ASSIGN_ADMIN' },
 ]
 
 const SAME_SUBMITTER_OPTIONS = [
-  { label: '自动跳过(SKIP)', value: 'SKIP' },
-  { label: '允许审批(ALLOW)', value: 'ALLOW' },
+  { labelKey: 'flow.options.sameSkip', value: 'SKIP' },
+  { labelKey: 'flow.options.sameAllow', value: 'ALLOW' },
 ]
 
-const OPS_BY_TYPE: Record<FormFieldType, { label: string; value: string }[]> = {
+const OPS_BY_TYPE: Record<FormFieldType, { labelKey: string; value: string }[]> = {
   number: [
-    { label: '等于', value: 'EQ' },
-    { label: '不等于', value: 'NE' },
-    { label: '大于', value: 'GT' },
-    { label: '大于等于', value: 'GTE' },
-    { label: '小于', value: 'LT' },
-    { label: '小于等于', value: 'LTE' },
+    { labelKey: 'flow.ops.eq', value: 'EQ' },
+    { labelKey: 'flow.ops.ne', value: 'NE' },
+    { labelKey: 'flow.ops.gt', value: 'GT' },
+    { labelKey: 'flow.ops.gte', value: 'GTE' },
+    { labelKey: 'flow.ops.lt', value: 'LT' },
+    { labelKey: 'flow.ops.lte', value: 'LTE' },
   ],
   date: [
-    { label: '等于', value: 'EQ' },
-    { label: '晚于', value: 'GT' },
-    { label: '早于', value: 'LT' },
+    { labelKey: 'flow.ops.eq', value: 'EQ' },
+    { labelKey: 'flow.ops.after', value: 'GT' },
+    { labelKey: 'flow.ops.before', value: 'LT' },
   ],
   enum: [
-    { label: '等于', value: 'EQ' },
-    { label: '不等于', value: 'NE' },
+    { labelKey: 'flow.ops.eq', value: 'EQ' },
+    { labelKey: 'flow.ops.ne', value: 'NE' },
   ],
   string: [
-    { label: '等于', value: 'EQ' },
-    { label: '不等于', value: 'NE' },
+    { labelKey: 'flow.ops.eq', value: 'EQ' },
+    { labelKey: 'flow.ops.ne', value: 'NE' },
   ],
 }
 
 const OP_LABEL: Record<string, string> = { EQ: '=', NE: '≠', GT: '>', GTE: '≥', LT: '<', LTE: '≤' }
 
-const APPROVER_TYPE_LABEL: Record<string, string> = {
-  MEMBER: '指定成员',
-  ROLE: '角色',
-  SUPERIOR: '直属上级',
-  MULTIPLE_SUPERIOR: '多级上级',
-  DEPT_HEAD: '部门负责人',
-  MULTIPLE_DEPT_HEAD: '多级部门负责人',
+const APPROVER_TYPE_KEY: Record<string, string> = {
+  MEMBER: 'flow.approverType.member',
+  ROLE: 'flow.approverType.role',
+  SUPERIOR: 'flow.approverType.superior',
+  MULTIPLE_SUPERIOR: 'flow.approverType.multiSuperior',
+  DEPT_HEAD: 'flow.approverType.deptHead',
+  MULTIPLE_DEPT_HEAD: 'flow.approverType.multiDeptHead',
 }
 
-const MULTI_MODE_LABEL: Record<string, string> = { ALL: '会签', ANY: '或签', SEQUENTIAL: '依次审批' }
+const MULTI_MODE_KEY: Record<string, string> = { ALL: 'flow.multiMode.all', ANY: 'flow.multiMode.any', SEQUENTIAL: 'flow.multiMode.sequential' }
 
-const TIMING_LABEL: Record<string, string> = { CREATE: '创建时', UPDATE: '更新时', DELETE: '删除时' }
+const TIMING_KEY: Record<string, string> = { CREATE: 'flow.timing.create', UPDATE: 'flow.timing.update', DELETE: 'flow.timing.delete' }
 
-const CARD_META: Record<string, { label: string; color: string; icon: ComponentType }> = {
-  START: { label: '发起人', color: '#52c41a', icon: UserOutlined },
-  APPROVER: { label: '审批', color: '#1890ff', icon: TeamOutlined },
-  CONDITION: { label: '条件', color: '#faad14', icon: ApartmentOutlined },
-  AI_APPROVER: { label: 'AI 审批', color: '#722ed1', icon: RobotOutlined },
-  END: { label: '结束', color: '#ff4d4f', icon: StopOutlined },
+const CARD_META: Record<string, { labelKey: string; color: string; icon: ComponentType }> = {
+  START: { labelKey: 'shared.nodeType.start', color: '#52c41a', icon: UserOutlined },
+  APPROVER: { labelKey: 'shared.nodeType.approver', color: '#1890ff', icon: TeamOutlined },
+  CONDITION: { labelKey: 'shared.nodeType.condition', color: '#faad14', icon: ApartmentOutlined },
+  AI_APPROVER: { labelKey: 'shared.nodeType.aiApprover', color: '#722ed1', icon: RobotOutlined },
+  END: { labelKey: 'shared.nodeType.end', color: '#ff4d4f', icon: StopOutlined },
 }
 
 // ── 条件配置解析/序列化 ──
@@ -319,23 +323,23 @@ function parseIds(json?: unknown): number[] {
 function approverSummary(n: DingNode): string {
   const cfg = n.approverConfig ?? {}
   const t = (cfg.approver_type as string) || 'MEMBER'
-  let s = APPROVER_TYPE_LABEL[t] ?? t
+  let s = APPROVER_TYPE_KEY[t] ? tr(APPROVER_TYPE_KEY[t]) : t
   if (t === 'MEMBER') {
     const ids = parseIds(cfg.approver_list)
-    s += ids.length ? `(${ids.length} 人)` : '(未选择)'
+    s += ids.length ? tr('flow.summary.memberCount', { num: ids.length }) : tr('flow.summary.memberEmpty')
   }
   const mode = (cfg.multi_approver_mode as string) || 'ANY'
-  s += ` · ${MULTI_MODE_LABEL[mode] ?? mode}`
+  s += ` · ${MULTI_MODE_KEY[mode] ? tr(MULTI_MODE_KEY[mode]) : mode}`
   const ccIds = parseIds(cfg.cc_list)
-  if (ccIds.length > 0) s += ` · 抄送 ${ccIds.length} 人`
+  if (ccIds.length > 0) s += ` · ${tr('flow.summary.ccCount', { num: ccIds.length })}`
   return s
 }
 
 function conditionSummary(n: DingNode, fields: FormField[]): string {
   const cfg = parseCondition(n.conditionConfig)
-  if (cfg.conditions.length === 0) return '未设置条件'
+  if (cfg.conditions.length === 0) return tr('flow.summary.noCondition')
   const label = (key: string) => fields.find((f) => f.key === key)?.label ?? key
-  const joiner = cfg.logic === 'OR' ? ' 或 ' : ' 且 '
+  const joiner = cfg.logic === 'OR' ? tr('flow.summary.or') : tr('flow.summary.and')
   return cfg.conditions
     .map((c) => `${label(c.field)} ${OP_LABEL[c.op] ?? c.op} ${c.value}`)
     .join(joiner)
@@ -345,7 +349,7 @@ function conditionSummary(n: DingNode, fields: FormField[]): string {
 function makeApproverNode(): DingNode {
   return {
     id: genNumber('n'),
-    name: '审批',
+    name: tr('shared.nodeType.approver'),
     nodeType: 'APPROVER',
     approverConfig: {
       approval_type: 'AUTO_PASS',
@@ -361,7 +365,7 @@ function makeApproverNode(): DingNode {
   }
 }
 
-function makeConditionNode(name = '条件分支'): DingNode {
+function makeConditionNode(name = tr('flow.insert.conditionBranch')): DingNode {
   return {
     id: genNumber('n'),
     name,
@@ -379,15 +383,15 @@ interface AIConfig {
 }
 
 const AI_FALLBACK_OPTIONS = [
-  { label: '转人工审批(推荐)', value: 'MANUAL' },
-  { label: '默认通过', value: 'DEFAULT_PASS' },
-  { label: '默认拒绝', value: 'DEFAULT_REJECT' },
+  { labelKey: 'flow.options.aiFallbackManual', value: 'MANUAL' },
+  { labelKey: 'flow.options.aiFallbackDefaultPass', value: 'DEFAULT_PASS' },
+  { labelKey: 'flow.options.aiFallbackDefaultReject', value: 'DEFAULT_REJECT' },
 ]
 
-const AI_FALLBACK_LABEL: Record<string, string> = {
-  MANUAL: '降级转人工',
-  DEFAULT_PASS: '降级默认通过',
-  DEFAULT_REJECT: '降级默认拒绝',
+const AI_FALLBACK_KEY: Record<string, string> = {
+  MANUAL: 'flow.aiFallback.manual',
+  DEFAULT_PASS: 'flow.aiFallback.defaultPass',
+  DEFAULT_REJECT: 'flow.aiFallback.defaultReject',
 }
 
 /** 解析 AI 配置 JSON(缺省阈值 0.8/策略 MANUAL,与后端 parseAINodeConfig 同规则) */
@@ -408,15 +412,15 @@ function parseAIConfig(json?: string): AIConfig {
 
 function aiSummary(n: DingNode): string {
   const cfg = parseAIConfig(n.aiConfig)
-  const s = cfg.rules ? cfg.rules.slice(0, 40) + (cfg.rules.length > 40 ? '…' : '') : '未设置审批规则'
-  return `${s} · 置信度≥${cfg.confidence_threshold} · ${AI_FALLBACK_LABEL[cfg.fallback_strategy] ?? cfg.fallback_strategy}`
+  const s = cfg.rules ? cfg.rules.slice(0, 40) + (cfg.rules.length > 40 ? '…' : '') : tr('flow.summary.aiNoRules')
+  return `${s} · ${tr('flow.summary.confidence', { value: cfg.confidence_threshold })} · ${AI_FALLBACK_KEY[cfg.fallback_strategy] ? tr(AI_FALLBACK_KEY[cfg.fallback_strategy]) : cfg.fallback_strategy}`
 }
 
 /** 新建 AI 审批节点(降级审批人配置复用 approverConfig,默认空) */
 function makeAINode(): DingNode {
   return {
     id: genNumber('n'),
-    name: 'AI 审批',
+    name: tr('shared.nodeType.aiApprover'),
     nodeType: 'AI_APPROVER',
     aiConfig: '{"rules":"","confidence_threshold":0.8,"fallback_strategy":"MANUAL"}',
     approverConfig: {
@@ -490,8 +494,8 @@ export default function DingFlow({ flowId, onClose }: DingFlowProps) {
           // 空流程:初始化 START → END 最小图
           setGraph({
             nodes: [
-              { id: 'start', name: '发起人', nodeType: 'START', executeTiming: 'CREATE' },
-              { id: 'end', name: '结束', nodeType: 'END' },
+              { id: 'start', name: tr('shared.nodeType.initiator'), nodeType: 'START', executeTiming: 'CREATE' },
+              { id: 'end', name: tr('shared.nodeType.end'), nodeType: 'END' },
             ],
             links: [{ from: 'start', to: 'end' }],
           })
@@ -677,7 +681,7 @@ export default function DingFlow({ flowId, onClose }: DingFlowProps) {
     const isCondTarget = (x: string) =>
       graph.nodes.find((n) => n.id === x)?.nodeType === 'CONDITION'
     if (outsL.length >= 2 && outsL.some((l) => isCondTarget(l.to))) {
-      message.warning('该节点下已挂条件分支,请先删除分支再删除节点')
+      message.warning(tr('flow.delete.nodeWithBranch'))
       return
     }
     const rest = graph.links.filter((l) => l.from !== id && l.to !== id)
@@ -774,7 +778,7 @@ export default function DingFlow({ flowId, onClose }: DingFlowProps) {
     setSaving(true)
     try {
       await saveApprovalFlowDesign(flowId, payload)
-      message.success('流程设计已保存(新建版本)')
+      message.success(tr('flow.designer.saved'))
     } finally {
       setSaving(false)
     }
@@ -791,8 +795,8 @@ export default function DingFlow({ flowId, onClose }: DingFlowProps) {
     else if (node.nodeType === 'AI_APPROVER') summary = aiSummary(node)
     else if (node.nodeType === 'CONDITION') summary = conditionSummary(node, fields)
     else if (node.nodeType === 'START')
-      summary = `提交人提交(${TIMING_LABEL[node.executeTiming ?? 'CREATE'] ?? '创建时'})`
-    else summary = '流程到此结束'
+      summary = tr('flow.summary.submitter', { timing: tr(TIMING_KEY[node.executeTiming ?? 'CREATE'] ?? TIMING_KEY.CREATE) })
+    else summary = tr('flow.summary.flowEnd')
     const clickable = node.nodeType !== 'END'
     return (
       <div
@@ -805,7 +809,7 @@ export default function DingFlow({ flowId, onClose }: DingFlowProps) {
             <Icon />
           </span>
           <span className="ding-card-badge" style={{ color: meta.color }}>
-            {meta.label}
+            {tr(meta.labelKey)}
           </span>
           <span className="ding-card-title">{node.name}</span>
         </div>
@@ -826,7 +830,7 @@ export default function DingFlow({ flowId, onClose }: DingFlowProps) {
           )}
           {deletable && (
             <Popconfirm
-              title={opts?.deleteTip ?? '删除该节点?前后的节点将自动相连'}
+              title={opts?.deleteTip ?? tr('flow.delete.nodeConfirm')}
               onConfirm={() => deleteNode(node.id)}
             >
               <Button
@@ -850,11 +854,11 @@ export default function DingFlow({ flowId, onClose }: DingFlowProps) {
           <BranchesOutlined />
         </span>
         <span className="ding-card-badge" style={{ color: '#8c8c8c' }}>
-          默认
+          {tr('shared.nodeType.default')}
         </span>
-        <span className="ding-card-title">其他情况</span>
+        <span className="ding-card-title">{tr('flow.branch.defaultTitle')}</span>
       </div>
-      <div className="ding-card-summary">上述条件都不满足时进入</div>
+      <div className="ding-card-summary">{tr('flow.branch.defaultDesc')}</div>
     </div>
   )
 
@@ -867,9 +871,9 @@ export default function DingFlow({ flowId, onClose }: DingFlowProps) {
         trigger={['click']}
         menu={{
           items: [
-            { key: 'approver', icon: <UserOutlined />, label: '审批节点' },
-            { key: 'ai_approver', icon: <RobotOutlined />, label: 'AI 审批节点' },
-            { key: 'branch', icon: <ApartmentOutlined />, label: '条件分支' },
+            { key: 'approver', icon: <UserOutlined />, label: tr('flow.insert.approverNode') },
+            { key: 'ai_approver', icon: <RobotOutlined />, label: tr('flow.insert.aiApproverNode') },
+            { key: 'branch', icon: <ApartmentOutlined />, label: tr('flow.insert.conditionBranch') },
           ],
           onClick: ({ key }) => {
             if (key === 'approver') insertNode(fromId, toId)
@@ -882,7 +886,7 @@ export default function DingFlow({ flowId, onClose }: DingFlowProps) {
           size="small"
           shape="circle"
           icon={<PlusOutlined />}
-          title="在此插入节点"
+          title={tr('flow.insert.title')}
           className="ding-conn-btn"
         />
       </Dropdown>
@@ -902,34 +906,34 @@ export default function DingFlow({ flowId, onClose }: DingFlowProps) {
             <div className="ding-col" key={col.edgeIdx}>
               <div className="ding-col-bar">
                 {isCondCol ? (
-                  <Tag color="orange">优先级 {condNo}</Tag>
+                  <Tag color="orange">{tr('flow.branch.priority', { num: condNo })}</Tag>
                 ) : (
-                  <Tag>默认分支</Tag>
+                  <Tag>{tr('flow.branch.default')}</Tag>
                 )}
                 <span className="ding-col-tools">
                   <Dropdown
                     trigger={['click']}
                     menu={{
                       items: [
-                        { key: 'condition', icon: <ApartmentOutlined />, label: '条件分支' },
+                        { key: 'condition', icon: <ApartmentOutlined />, label: tr('flow.insert.conditionBranch') },
                         {
                           key: 'default',
                           icon: <BranchesOutlined />,
-                          label: '默认分支(兜底)',
+                          label: tr('flow.branch.addMenuDefault'),
                           disabled: hasDefaultCol,
                         },
                       ],
                       onClick: ({ key }) => addBranch(it.forkId, key as 'condition' | 'default'),
                     }}
                   >
-                    <Button type="text" size="small" icon={<PlusOutlined />} title="添加分支" />
+                    <Button type="text" size="small" icon={<PlusOutlined />} title={tr('flow.branch.addBranch')} />
                   </Dropdown>
                   {it.cols.length > 1 && (
                     <Popconfirm
-                      title="删除该分支及其下所有节点?"
+                      title={tr('flow.branch.deleteBranchConfirm')}
                       onConfirm={() => deleteBranch(it.forkId, col)}
                     >
-                      <Button type="text" size="small" danger icon={<CloseOutlined />} title="删除分支" />
+                      <Button type="text" size="small" danger icon={<CloseOutlined />} title={tr('flow.branch.deleteBranch')} />
                     </Popconfirm>
                   )}
                 </span>
@@ -939,7 +943,7 @@ export default function DingFlow({ flowId, onClose }: DingFlowProps) {
                   renderNodeCard(condNode, { deletable: false })
                 ) : (
                   <div className="ding-card ding-card-muted" style={{ borderLeftColor: '#faad14' }}>
-                    条件节点缺失
+                    {tr('flow.branch.condMissing')}
                   </div>
                 )
               ) : (
@@ -1005,18 +1009,18 @@ export default function DingFlow({ flowId, onClose }: DingFlowProps) {
         }}
       >
         <Space>
-          <strong>{detail?.name || '流程设计'}</strong>
+          <strong>{detail?.name || tr('flow.designer.titleFallback')}</strong>
           <span style={{ color: 'var(--ant-color-text-tertiary)', fontSize: 12 }}>
-            点击卡片编辑属性;连线中点 ⊕ 可插入审批节点或条件分支
+            {tr('flow.designer.hintDing1')}
           </span>
           <span style={{ color: 'var(--ant-color-text-tertiary)', fontSize: 12 }}>
-            条件分支按从左到右顺序匹配,首个满足即走;都不满足走「默认分支」
+            {tr('flow.designer.hintDing2')}
           </span>
         </Space>
         <Space>
-          <Button onClick={onClose}>关闭</Button>
+          <Button onClick={onClose}>{tr('shared.actions.close')}</Button>
           <Button type="primary" loading={saving} onClick={handleSave}>
-            保存设计
+            {tr('shared.actions.saveDesign')}
           </Button>
         </Space>
       </div>
@@ -1031,7 +1035,7 @@ export default function DingFlow({ flowId, onClose }: DingFlowProps) {
           <div className="ding-flow-wrap">{renderItems(view.items)}</div>
         ) : (
           <div style={{ textAlign: 'center', color: 'var(--ant-color-text-tertiary)', paddingTop: 80 }}>
-            未找到开始节点,请检查流程设计
+            {tr('flow.designer.noStart')}
           </div>
         )}
       </div>
@@ -1086,14 +1090,14 @@ function DingNodeDrawer({
     const custom = fields.filter((f) => f.source === 'custom')
     const groups: { label: string; options: { label: string; value: string }[] }[] = []
     if (fixed.length > 0)
-      groups.push({ label: '固定字段', options: fixed.map((f) => ({ label: f.label, value: f.key })) })
+      groups.push({ label: tr('flow.node.fieldGroups.fixed'), options: fixed.map((f) => ({ label: f.label, value: f.key })) })
     if (custom.length > 0)
-      groups.push({ label: '自定义字段', options: custom.map((f) => ({ label: f.label, value: f.key })) })
+      groups.push({ label: tr('flow.node.fieldGroups.custom'), options: custom.map((f) => ({ label: f.label, value: f.key })) })
     return groups
   }, [fields])
 
   const meta = node ? CARD_META[node.nodeType] ?? CARD_META.APPROVER : null
-  const title = node ? `${meta?.label ?? '节点'}配置` : '节点配置'
+  const title = node ? tr('flow.node.configWithType', { type: meta ? tr(meta.labelKey) : tr('flow.node.node') }) : tr('flow.node.config')
   const approverCfg = (node?.approverConfig ?? {}) as Record<string, unknown>
   const approverType = (approverCfg.approver_type as string) || 'MEMBER'
   const emptyAction = (approverCfg.empty_approver_action as string) || 'AUTO_PASS'
@@ -1105,16 +1109,16 @@ function DingNodeDrawer({
     if (!node) return
     const cur = parseAIConfig(node.aiConfig)
     if (!cur.rules.trim()) {
-      message.warning('请先写下原始规则,再让 AI 优化')
+      message.warning(tr('flow.ai.optimizeFirst'))
       return
     }
     setAiOptLoading(true)
     try {
       const res = await runAiRuleOptimize({ rules: cur.rules })
       onAIConfig({ ...cur, rules: res.output })
-      message.success('规则已优化,请核对后保存')
+      message.success(tr('flow.ai.optimized'))
     } catch (e) {
-      message.error(e instanceof Error ? e.message : 'AI 优化失败,请稍后重试')
+      message.error(e instanceof Error ? e.message : tr('flow.ai.optimizeFailed'))
     } finally {
       setAiOptLoading(false)
     }
@@ -1153,21 +1157,21 @@ function DingNodeDrawer({
       {!node ? null : (
         <Space direction="vertical" size={16} style={{ display: 'flex' }}>
           <div>
-            <div style={{ marginBottom: 6, fontSize: 13, color: 'var(--ant-color-text-secondary)' }}>节点名称</div>
+            <div style={{ marginBottom: 6, fontSize: 13, color: 'var(--ant-color-text-secondary)' }}>{tr('flow.node.name')}</div>
             <Input
               value={node.name}
               onChange={(e) => onName(e.target.value)}
-              placeholder="节点名称"
+              placeholder={tr('flow.node.namePlaceholder')}
             />
           </div>
 
           {node.nodeType === 'START' && (
             <div>
-              <div style={{ marginBottom: 6, fontSize: 13, color: 'var(--ant-color-text-secondary)' }}>触发时机</div>
+              <div style={{ marginBottom: 6, fontSize: 13, color: 'var(--ant-color-text-secondary)' }}>{tr('flow.node.triggerTiming')}</div>
               <Select
                 style={{ width: '100%' }}
                 value={node.executeTiming || 'CREATE'}
-                options={EXECUTE_TIMING_OPTIONS}
+                options={opts(EXECUTE_TIMING_OPTIONS)}
                 onChange={(v) => onExecuteTiming(v as string)}
               />
             </div>
@@ -1176,44 +1180,44 @@ function DingNodeDrawer({
           {node.nodeType === 'APPROVER' && (
             <>
               <div>
-                <div style={{ marginBottom: 6, fontSize: 13, color: 'var(--ant-color-text-secondary)' }}>审批人类型</div>
+                <div style={{ marginBottom: 6, fontSize: 13, color: 'var(--ant-color-text-secondary)' }}>{tr('flow.node.approverTypeLabel')}</div>
                 <Select
                   style={{ width: '100%' }}
                   value={approverType}
-                  options={APPROVER_TYPE_OPTIONS}
+                  options={opts(APPROVER_TYPE_OPTIONS)}
                   onChange={(v) => onApproverField('approver_type', v)}
                 />
               </div>
               {approverType === 'MEMBER' && (
                 <div>
-                  <div style={{ marginBottom: 6, fontSize: 13, color: 'var(--ant-color-text-secondary)' }}>审批人</div>
+                  <div style={{ marginBottom: 6, fontSize: 13, color: 'var(--ant-color-text-secondary)' }}>{tr('flow.node.approvers')}</div>
                   <UserSelect
                     mode="multiple"
                     style={{ width: '100%' }}
-                    placeholder="选择一个或多个审批人"
+                    placeholder={tr('flow.node.approversPlaceholder')}
                     value={parseIds(approverCfg.approver_list)}
                     onChange={(ids) => onApproverField('approver_list', JSON.stringify(ids ?? []))}
                   />
                 </div>
               )}
               <div>
-                <div style={{ marginBottom: 6, fontSize: 13, color: 'var(--ant-color-text-secondary)' }}>多审批人模式</div>
+                <div style={{ marginBottom: 6, fontSize: 13, color: 'var(--ant-color-text-secondary)' }}>{tr('flow.node.multiModeLabel')}</div>
                 <Select
                   style={{ width: '100%' }}
                   value={(approverCfg.multi_approver_mode as string) || 'ANY'}
-                  options={MULTI_MODE_OPTIONS}
+                  options={opts(MULTI_MODE_OPTIONS)}
                   onChange={(v) => onApproverField('multi_approver_mode', v)}
                 />
               </div>
               <div>
                 <div style={{ marginBottom: 6, fontSize: 13, color: 'var(--ant-color-text-secondary)' }}>
-                  抄送人
-                  <span style={{ color: '#bbb', marginLeft: 6 }}>仅知会,无需审批;清空则不抄送</span>
+                  {tr('flow.node.ccLabel')}
+                  <span style={{ color: '#bbb', marginLeft: 6 }}>{tr('flow.node.ccHint')}</span>
                 </div>
                 <UserSelect
                   mode="multiple"
                   style={{ width: '100%' }}
-                  placeholder="选择抄送人(可空)"
+                  placeholder={tr('flow.node.ccPlaceholder')}
                   value={parseIds(approverCfg.cc_list)}
                   onChange={(ids) => {
                     onApproverField('cc_list', JSON.stringify(ids ?? []))
@@ -1222,31 +1226,31 @@ function DingNodeDrawer({
                 />
               </div>
               <div>
-                <div style={{ marginBottom: 6, fontSize: 13, color: 'var(--ant-color-text-secondary)' }}>空审批人处理</div>
+                <div style={{ marginBottom: 6, fontSize: 13, color: 'var(--ant-color-text-secondary)' }}>{tr('flow.node.emptyActionLabel')}</div>
                 <Select
                   style={{ width: '100%' }}
                   value={emptyAction}
-                  options={EMPTY_ACTION_OPTIONS}
+                  options={opts(EMPTY_ACTION_OPTIONS)}
                   onChange={(v) => onApproverField('empty_approver_action', v)}
                 />
               </div>
               {emptyAction === 'ASSIGN_SPECIFIC' && (
                 <div>
-                  <div style={{ marginBottom: 6, fontSize: 13, color: 'var(--ant-color-text-secondary)' }}>兜底审批人</div>
+                  <div style={{ marginBottom: 6, fontSize: 13, color: 'var(--ant-color-text-secondary)' }}>{tr('flow.node.fallbackApprover')}</div>
                   <UserSelect
                     style={{ width: '100%' }}
-                    placeholder="空审批人时转交的用户"
+                    placeholder={tr('flow.node.fallbackPlaceholderDing')}
                     value={(approverCfg.fallback_approver as number | undefined) ?? undefined}
                     onChange={(v) => onApproverField('fallback_approver', v ?? undefined)}
                   />
                 </div>
               )}
               <div>
-                <div style={{ marginBottom: 6, fontSize: 13, color: 'var(--ant-color-text-secondary)' }}>提交人本人为审批人时</div>
+                <div style={{ marginBottom: 6, fontSize: 13, color: 'var(--ant-color-text-secondary)' }}>{tr('flow.node.sameSubmitterDing')}</div>
                 <Select
                   style={{ width: '100%' }}
                   value={(approverCfg.same_submitter_action as string) || 'SKIP'}
-                  options={SAME_SUBMITTER_OPTIONS}
+                  options={opts(SAME_SUBMITTER_OPTIONS)}
                   onChange={(v) => onApproverField('same_submitter_action', v)}
                 />
               </div>
@@ -1257,13 +1261,13 @@ function DingNodeDrawer({
             <>
               <div>
                 <div style={{ marginBottom: 6, fontSize: 13, color: 'var(--ant-color-text-secondary)' }}>
-                  审批规则
-                  <span style={{ color: '#bbb', marginLeft: 6 }}>描述通过/拒绝的评判标准,决策模型按此判断</span>
+                  {tr('flow.node.aiRules')}
+                  <span style={{ color: '#bbb', marginLeft: 6 }}>{tr('flow.node.aiRulesHint')}</span>
                 </div>
                 <Input.TextArea
                   rows={4}
                   value={aiCfg.rules}
-                  placeholder="如:年假天数不超过剩余年假余额,且工作交接已完成,则通过;否则拒绝。可用「AI 优化」把随手写的规则改写为规范二值规则"
+                  placeholder={tr('flow.node.aiRulesPlaceholder')}
                   onChange={(e) => updateAIConfig({ rules: e.target.value })}
                 />
                 <Button
@@ -1273,18 +1277,18 @@ function DingNodeDrawer({
                   onClick={optimizeRules}
                   style={{ marginTop: 6 }}
                 >
-                  AI 优化规则
+                  {tr('flow.node.aiOptimize')}
                 </Button>
                 {/转人工|人工审[核批]|需要复核|人工复核/.test(aiCfg.rules) && (
                   <div style={{ marginTop: 6, padding: '6px 10px', borderRadius: 6, background: 'var(--ant-color-warning-bg)', color: 'var(--ant-color-warning-text-hover)', fontSize: 12, lineHeight: 1.7 }}>
-                    检测到规则含「转人工」类表述:AI 节点现已支持 ESCALATE(转人工)输出,可直接用「AI 优化规则」改写为三值规则;或用条件分支节点按字段路由到大额人工分支。
+                    {tr('flow.node.aiOptimizeWarning')}
                   </div>
                 )}
               </div>
               <div>
                 <div style={{ marginBottom: 6, fontSize: 13, color: 'var(--ant-color-text-secondary)' }}>
-                  置信度阈值
-                  <span style={{ color: '#bbb', marginLeft: 6 }}>低于阈值时不自动办理</span>
+                  {tr('flow.node.confidence')}
+                  <span style={{ color: '#bbb', marginLeft: 6 }}>{tr('flow.node.confidenceHint')}</span>
                 </div>
                 <InputNumber
                   style={{ width: '100%' }}
@@ -1296,31 +1300,31 @@ function DingNodeDrawer({
                 />
               </div>
               <div>
-                <div style={{ marginBottom: 6, fontSize: 13, color: 'var(--ant-color-text-secondary)' }}>降级策略</div>
+                <div style={{ marginBottom: 6, fontSize: 13, color: 'var(--ant-color-text-secondary)' }}>{tr('flow.node.fallbackStrategy')}</div>
                 <Select
                   style={{ width: '100%' }}
                   value={aiCfg.fallback_strategy}
-                  options={AI_FALLBACK_OPTIONS}
+                  options={opts(AI_FALLBACK_OPTIONS)}
                   onChange={(v) => updateAIConfig({ fallback_strategy: v })}
                 />
               </div>
               {aiCfg.fallback_strategy === 'MANUAL' && (
                 <div>
                   <div style={{ marginBottom: 6, fontSize: 13, color: 'var(--ant-color-text-secondary)' }}>
-                    降级审批人
-                    <span style={{ color: '#bbb', marginLeft: 6 }}>AI 降级/未启用时转交;未配置则走空审批人兜底</span>
+                    {tr('flow.node.fallbackApproverAi')}
+                    <span style={{ color: '#bbb', marginLeft: 6 }}>{tr('flow.node.fallbackApproverAiHint')}</span>
                   </div>
                   <UserSelect
                     mode="multiple"
                     style={{ width: '100%' }}
-                    placeholder="选择降级接收人(可空)"
+                    placeholder={tr('flow.node.fallbackPlaceholder')}
                     value={parseIds(approverCfg.approver_list)}
                     onChange={(ids) => onApproverField('approver_list', JSON.stringify(ids ?? []))}
                   />
                 </div>
               )}
               <div style={{ background: 'var(--ant-color-fill-quaternary)', borderRadius: 8, padding: 10, fontSize: 12, color: 'var(--ant-color-text-secondary)' }}>
-                AI 审批由决策模型按规则自动判断(校准概率),支持通过/拒绝/转人工三种输出;需在「系统管理 → AI 模型」启用决策模型档,全局开关 approval.ai_enabled 关闭时本节点一律降级处理。
+                {tr('flow.node.aiInfoDing')}
               </div>
             </>
           )}
@@ -1328,13 +1332,13 @@ function DingNodeDrawer({
           {isCondition && (
             <>
               <div>
-                <div style={{ marginBottom: 6, fontSize: 13, color: 'var(--ant-color-text-secondary)' }}>条件关系</div>
+                <div style={{ marginBottom: 6, fontSize: 13, color: 'var(--ant-color-text-secondary)' }}>{tr('flow.node.conditionLogic')}</div>
                 <Select
                   style={{ width: '100%' }}
                   value={condCfg.logic}
                   options={[
-                    { label: '满足所有条件(AND)', value: 'AND' },
-                    { label: '满足任一条件(OR)', value: 'OR' },
+                    { label: tr('flow.options.logicAnd'), value: 'AND' },
+                    { label: tr('flow.options.logicOr'), value: 'OR' },
                   ]}
                   onChange={(v) => onCondition({ ...condCfg, logic: v as 'AND' | 'OR' })}
                 />
@@ -1345,7 +1349,7 @@ function DingNodeDrawer({
                   <div key={i} style={{ border: '1px solid #f0f0f0', borderRadius: 8, padding: 10 }}>
                     <Select
                       style={{ width: '100%', marginBottom: 8 }}
-                      placeholder="选择字段"
+                      placeholder={tr('flow.node.fieldPlaceholder')}
                       value={c.field || undefined}
                       options={fieldGroups}
                       onChange={(v) => onFieldChange(i, v)}
@@ -1354,7 +1358,7 @@ function DingNodeDrawer({
                       <Select
                         style={{ width: 110 }}
                         value={c.op}
-                        options={fd ? OPS_BY_TYPE[fd.type] : OPS_BY_TYPE.string}
+                        options={opts(fd ? OPS_BY_TYPE[fd.type] : OPS_BY_TYPE.string)}
                         onChange={(v) => updateConditionItem(i, { op: v })}
                       />
                       <ConditionValueInput
@@ -1388,21 +1392,21 @@ function DingNodeDrawer({
                   })
                 }
               >
-                添加条件
+                {tr('flow.node.addCondition')}
               </Button>
               {condCfg.conditions.length === 0 && (
                 <div style={{ color: '#faad14', fontSize: 12 }}>
-                  该分支保存前必须至少配置一条条件规则,否则请改用「默认分支」
+                  {tr('flow.node.emptyRulesDing')}
                 </div>
               )}
               {fields.length === 0 && (
-                <div style={{ color: 'var(--ant-color-text-tertiary)', fontSize: 12 }}>该表单暂无可配置的条件字段</div>
+                <div style={{ color: 'var(--ant-color-text-tertiary)', fontSize: 12 }}>{tr('flow.node.noFieldsDing')}</div>
               )}
             </>
           )}
 
           {node.nodeType === 'END' && (
-            <div style={{ color: 'var(--ant-color-text-tertiary)', fontSize: 13 }}>结束节点无需配置</div>
+            <div style={{ color: 'var(--ant-color-text-tertiary)', fontSize: 13 }}>{tr('flow.node.endNoConfig')}</div>
           )}
         </Space>
       )}
@@ -1425,7 +1429,7 @@ function ConditionValueInput({
     return (
       <Input
         style={{ flex: 1, minWidth: 120 }}
-        placeholder="值"
+        placeholder={tr('flow.node.valuePlaceholder')}
         value={value}
         onChange={(e) => onChange(e.target.value)}
       />
@@ -1436,7 +1440,7 @@ function ConditionValueInput({
       return (
         <InputNumber
           style={{ flex: 1, minWidth: 120 }}
-          placeholder="数值"
+          placeholder={tr('flow.node.numberPlaceholder')}
           value={value === '' ? null : Number(value)}
           onChange={(v) => onChange(v == null ? '' : String(v))}
         />
@@ -1453,7 +1457,7 @@ function ConditionValueInput({
       return (
         <Select
           style={{ flex: 1, minWidth: 120 }}
-          placeholder="选择值"
+          placeholder={tr('flow.node.selectValue')}
           value={value || undefined}
           options={field.options?.map((o) => ({ label: o.label, value: o.value }))}
           onChange={onChange}
@@ -1463,7 +1467,7 @@ function ConditionValueInput({
       return (
         <Input
           style={{ flex: 1, minWidth: 120 }}
-          placeholder="值"
+          placeholder={tr('flow.node.valuePlaceholder')}
           value={value}
           onChange={(e) => onChange(e.target.value)}
         />

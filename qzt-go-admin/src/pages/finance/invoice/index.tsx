@@ -22,6 +22,7 @@ import { BizIdSelect, BizTypeSelect, bizTypeLabel } from '../../../components/Bi
 import { createInvoice, listInvoices, ocrInvoice } from '../../../services/finance'
 import type { CreateInvoicePayload, FinInvoice, InvoiceOcrResult } from '../../../types/finance'
 import { pageIndexColumn } from '../../../components/IndexTag'
+import { formatDateOnly, dateTimeRender } from '../../../utils/datetime'
 
 const INVOICE_TYPE_OPTIONS = [
   { label: '增值税专用发票', value: 'VAT_SPECIAL' },
@@ -184,7 +185,7 @@ export default function InvoicePage() {
       valueType: 'date',
       width: 130,
       search: false,
-      render: (_, r) => (r.invoice_date ? r.invoice_date.slice(0, 10) : '-'),
+      render: (_, r) => formatDateOnly(r.invoice_date),
     },
     { title: '金额', dataIndex: 'amount', width: 130, search: false, align: 'right' },
     { title: '税率', dataIndex: 'tax_rate', width: 90, search: false },
@@ -202,7 +203,7 @@ export default function InvoicePage() {
     {
       title: '创建时间',
       dataIndex: 'created_at',
-      valueType: 'dateTime',
+      valueType: 'dateTime', render: dateTimeRender,
       width: 170,
       search: false,
     },

@@ -1,0 +1,45 @@
+{
+  "hero": {
+    "tagline": "Customers · Deals · Contracts, all in one place"
+  },
+  "field": {
+    "username": "Username",
+    "usernamePlaceholder": "Enter your username",
+    "password": "Password",
+    "passwordPlaceholder": "Enter your password",
+    "captcha": "Captcha",
+    "captchaPlaceholder": "Enter the captcha",
+    "captchaAlt": "Captcha",
+    "totpCode": "Code",
+    "totpPlaceholder": "6-digit code"
+  },
+  "totp": {
+    "enabledNotice": "Account <b>{{username}}</b> has two-factor verification enabled. Enter the 6-digit code from your authenticator app"
+  },
+  "action": {
+    "login": "Sign in",
+    "loggingIn": "Signing in…",
+    "verify": "Verify and sign in",
+    "verifying": "Verifying…",
+    "backToLogin": "Back to account sign-in"
+  },
+  "other": {
+    "title": "Other sign-in options",
+    "wecom": "Sign in with WeCom",
+    "wecomJumping": "Redirecting…",
+    "wechat": "Sign in with WeChat",
+    "wechatJumping": "Redirecting…"
+  },
+  "required": {
+    "username": "Please enter your username",
+    "password": "Please enter your password",
+    "captcha": "Please enter the captcha",
+    "totp": "Enter the 6-digit code"
+  },
+  "error": {
+    "totpForced": "Two-factor verification is enforced. Please sign in on the desktop site (admin.devlovecode.com) first to bind your authenticator, then sign in here.",
+    "loginFailed": "Sign-in failed",
+    "totpFailed": "Two-factor verification failed",
+    "linkFailed": "Failed to get the sign-in link"
+  }
+}

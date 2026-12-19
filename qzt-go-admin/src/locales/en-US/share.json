@@ -1,0 +1,16 @@
+{
+  "errInvalid": "This share does not exist or has expired",
+  "errRateLimited": "Too many requests, please try again later",
+  "errCode": "Enter a 4-12 character access code (letters or digits)",
+  "errDownload": "Failed to get the download link, please try again later",
+  "invalidTitle": "This share is unavailable",
+  "reload": "Reload",
+  "size": "Size: {{size}}",
+  "expireAt": "Valid until: {{time}}",
+  "downloadCount": "Downloaded {{count}} times",
+  "codePlaceholder": "Enter access code",
+  "getLinkWithCode": "Verify code and get download link",
+  "getLink": "Get download link",
+  "downloadStarted": "Download started",
+  "downloadRetry": "If it did not start automatically, click here to retry"
+}

@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { App } from 'antd'
 import { ModalForm, ProForm, ProFormDatePicker, ProFormDigit, ProFormSelect, ProFormText, ProFormTextArea } from '@ant-design/pro-components'
 import { createAsset, listAssets, updateAsset } from '../../../services/psi'
@@ -11,19 +12,19 @@ interface EditModalProps {
 }
 
 const CATEGORY_OPTIONS = [
-  { label: '电脑', value: '电脑' },
-  { label: '设备', value: '设备' },
-  { label: '家具', value: '家具' },
-  { label: '车辆', value: '车辆' },
-  { label: '其他', value: '其他' },
+  { labelKey: 'asset.category.computer', value: '电脑' },
+  { labelKey: 'asset.category.equipment', value: '设备' },
+  { labelKey: 'asset.category.furniture', value: '家具' },
+  { labelKey: 'asset.category.vehicle', value: '车辆' },
+  { labelKey: 'asset.category.other', value: '其他' },
 ]
 
 const STATUS_OPTIONS = [
-  { label: '使用中', value: 1 },
-  { label: '闲置', value: 2 },
-  { label: '维修中', value: 3 },
-  { label: '已报废', value: 4 },
-  { label: '丢失', value: 5 },
+  { labelKey: 'asset.status.inUse', value: 1 },
+  { labelKey: 'asset.status.idle', value: 2 },
+  { labelKey: 'asset.status.repairing', value: 3 },
+  { labelKey: 'asset.status.scrapped', value: 4 },
+  { labelKey: 'asset.status.lost', value: 5 },
 ]
 
 interface FormValues {
@@ -40,6 +41,7 @@ interface FormValues {
 }
 
 export default function AssetEditModal({ open, editingId, onOpenChange, onSuccess }: EditModalProps) {
+  const { t } = useTranslation('psi')
   const { message } = App.useApp()
   const [form] = ProForm.useForm<FormValues>()
 
@@ -84,10 +86,10 @@ export default function AssetEditModal({ open, editingId, onOpenChange, onSucces
     }
     if (editingId) {
       await updateAsset(editingId, payload)
-      message.success('已更新')
+      message.success(t('common.updated'))
     } else {
       await createAsset(payload)
-      message.success('已创建')
+      message.success(t('common.created'))
     }
     onSuccess()
     return true
@@ -95,7 +97,7 @@ export default function AssetEditModal({ open, editingId, onOpenChange, onSucces
 
   return (
     <ModalForm<FormValues>
-      title={editingId ? '编辑资产' : '新增资产'}
+      title={editingId ? t('asset.editTitle') : t('asset.add')}
       form={form}
       open={open}
       onOpenChange={onOpenChange}
@@ -104,16 +106,16 @@ export default function AssetEditModal({ open, editingId, onOpenChange, onSucces
       width={640}
       grid
     >
-      <ProFormText name="name" label="资产名称" rules={[{ required: true, message: '请输入' }]} colProps={{ span: 12 }} />
-      <ProFormSelect name="category" label="类别" options={CATEGORY_OPTIONS} colProps={{ span: 12 }} />
-      <ProFormText name="spec" label="规格型号" colProps={{ span: 12 }} />
-      <ProFormText name="serial_no" label="SN/序列号" colProps={{ span: 12 }} />
-      <ProFormDatePicker name="purchase_date" label="采购日期" colProps={{ span: 12 }} />
-      <ProFormDigit name="purchase_price" label="采购价格" min={0} precision={2} fieldProps={{ addonBefore: '¥' }} colProps={{ span: 12 }} />
-      <ProFormDigit name="useful_life" label="使用年限(月)" min={0} fieldProps={{ precision: 0 }} colProps={{ span: 12 }} />
-      <ProFormSelect name="status" label="状态" options={STATUS_OPTIONS} colProps={{ span: 12 }} />
-      <ProFormText name="location" label="存放位置" colProps={{ span: 24 }} />
-      <ProFormTextArea name="remark" label="备注" colProps={{ span: 24 }} />
+      <ProFormText name="name" label={t('asset.edit.name')} rules={[{ required: true, message: t('asset.edit.nameRequired') }]} colProps={{ span: 12 }} />
+      <ProFormSelect name="category" label={t('asset.col.category')} options={CATEGORY_OPTIONS.map((o) => ({ label: t(o.labelKey), value: o.value }))} colProps={{ span: 12 }} />
+      <ProFormText name="spec" label={t('asset.edit.specModel')} colProps={{ span: 12 }} />
+      <ProFormText name="serial_no" label={t('asset.edit.serialNo')} colProps={{ span: 12 }} />
+      <ProFormDatePicker name="purchase_date" label={t('asset.edit.purchaseDate')} colProps={{ span: 12 }} />
+      <ProFormDigit name="purchase_price" label={t('asset.edit.purchasePrice')} min={0} precision={2} fieldProps={{ addonBefore: '¥' }} colProps={{ span: 12 }} />
+      <ProFormDigit name="useful_life" label={t('asset.edit.usefulLife')} min={0} fieldProps={{ precision: 0 }} colProps={{ span: 12 }} />
+      <ProFormSelect name="status" label={t('common.status')} options={STATUS_OPTIONS.map((o) => ({ label: t(o.labelKey), value: o.value }))} colProps={{ span: 12 }} />
+      <ProFormText name="location" label={t('asset.edit.location')} colProps={{ span: 24 }} />
+      <ProFormTextArea name="remark" label={t('common.remark')} colProps={{ span: 24 }} />
     </ModalForm>
   )
 }

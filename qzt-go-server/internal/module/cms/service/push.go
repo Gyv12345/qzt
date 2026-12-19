@@ -8,9 +8,9 @@ import (
 	"strings"
 	"time"
 
-	"qzt-go-server/config"
 	cmsmodel "qzt-go-server/internal/model/cms"
 	"qzt-go-server/internal/pkg/searchpush"
+	"qzt-go-server/internal/repository"
 	cmsrepo "qzt-go-server/internal/repository/cms"
 	"qzt-go-server/pkg/xlogger"
 )
@@ -24,6 +24,28 @@ import (
 
 // pushDedupWindow 同 URL 同通道的推送去重窗口。
 const pushDedupWindow = 24 * time.Hour
+
+// seoPushConfig 搜索引擎推送配置(官网设置页维护,存 sys_site_config)。
+type seoPushConfig struct {
+	Site        string
+	BaiduToken  string
+	IndexNowKey string
+	DailyQuota  int
+}
+
+// loadSeoPushConfig 读官网设置的推送配置;读取失败返回零值(推送静默关闭,不影响业务)。
+func loadSeoPushConfig(ctx context.Context) seoPushConfig {
+	cfg, err := repository.NewSiteConfigRepo().Get(ctx)
+	if err != nil || cfg == nil {
+		return seoPushConfig{}
+	}
+	return seoPushConfig{
+		Site:        strings.TrimRight(strings.TrimSpace(cfg.SeoSite), "/"),
+		BaiduToken:  cfg.SeoBaiduToken,
+		IndexNowKey: cfg.SeoIndexnowKey,
+		DailyQuota:  cfg.SeoDailyQuota,
+	}
+}
 
 // PushService 搜索引擎推送服务。
 type PushService struct {
@@ -55,9 +77,9 @@ type PushResult struct {
 // Push 按通道推送 URL 与文章(文章按 slug 拼公开链接)。
 // 百度逐条调用、配额耗尽即停;IndexNow 单次批量提交。
 func (s *PushService) Push(ctx context.Context, channel string, urls []string, articleIDs []uint) (*PushResult, error) {
-	seo := config.Get().SEO
+	seo := loadSeoPushConfig(ctx)
 	if seo.Site == "" {
-		return nil, errors.New("未配置站点域名(config seo.site)")
+		return nil, errors.New("未配置站点域名(官网内容→官网设置→搜索引擎推送)")
 	}
 	// 文章 ID 解析为公开链接(无 slug 的跳过——公开链接会 404,推了无意义)
 	for _, id := range articleIDs {
@@ -171,9 +193,9 @@ func (s *PushService) pushIndexNow(ctx context.Context, client *searchpush.Clien
 // PushRecentArticles 每日兜底:近 7 天发布/更新的文章推送两个通道。
 // 百度按 DailyQuota(默认 10)截断;IndexNow 无配额但同样只取前 50 条防失控。
 func (s *PushService) PushRecentArticles(ctx context.Context) ([]*PushResult, error) {
-	seo := config.Get().SEO
+	seo := loadSeoPushConfig(ctx)
 	if seo.Site == "" {
-		return nil, errors.New("未配置站点域名(config seo.site)")
+		return nil, errors.New("未配置站点域名(官网内容→官网设置→搜索引擎推送)")
 	}
 	articles, err := s.articleRepo.ListRecentlyUpdatedPublished(ctx, time.Now().Add(-7*24*time.Hour), 50)
 	if err != nil {
@@ -214,7 +236,7 @@ func (s *PushService) ListLogs(ctx context.Context, page, pageSize int, channel 
 // cms.scheduling.push 定时任务补推)。best-effort,失败只记日志,不阻塞文章保存;
 // 未配置推送时静默返回。
 func TriggerArticlePush(a *cmsmodel.CmsArticle) {
-	seo := config.Get().SEO
+	seo := loadSeoPushConfig(context.Background())
 	if seo.Site == "" || a.Slug == "" || !articleVisibleNow(a, time.Now()) {
 		return
 	}

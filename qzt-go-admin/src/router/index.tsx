@@ -4,16 +4,19 @@ import { Button, Result, Spin } from 'antd'
 import { useAuthStore } from '../stores/auth'
 import { useDictStore } from '../stores/dict'
 import { useUserStore } from '../stores/users'
+import { useCurrencyStore } from '../stores/currency'
 import { fetchUserInfo } from '../services/auth'
 import type { SysMenu } from '../types'
 import BasicLayout from '../layouts/BasicLayout'
 import Login from '../pages/login'
-import OauthCallback from '../pages/oauth/callback'
-import ShareReceive from '../pages/share'
-import Profile from '../pages/profile'
-import WecomBind from '../pages/wecom-bind'
 import NotFound from '../pages/error/404'
 import { Dashboard, extraRoutes, getPage } from './pages'
+
+// 非首屏页面懒加载,避免把 pro-components 等拖进主包
+const OauthCallback = lazy(() => import('../pages/oauth/callback'))
+const ShareReceive = lazy(() => import('../pages/share'))
+const Profile = lazy(() => import('../pages/profile'))
+const WecomBind = lazy(() => import('../pages/wecom-bind'))
 
 /**
  * 后端第三方扫码登录回调 302 到 `/#/oauth/callback?token=...`(hash 形式)。
@@ -69,15 +72,17 @@ export default function AppRoutes() {
   useEffect(() => {
     if (needUserInfo) {
       setLoadError(false)
-      Promise.all([
-        fetchUserInfo(),
-        // 字典/用户缓存失败不阻塞主流程
-        useDictStore.getState().load().catch(() => {}),
-        useUserStore.getState().load().catch(() => {}),
-      ]).catch(() => {
-        // 401 由拦截器跳转登录页;其他错误给出重试入口
-        setLoadError(true)
-      })
+      fetchUserInfo()
+        .then(() => {
+          // 字典/用户/币种下拉是次要数据:首屏放行后再加载,失败不阻塞主流程
+          useDictStore.getState().load().catch(() => {})
+          useUserStore.getState().load().catch(() => {})
+          useCurrencyStore.getState().load().catch(() => {})
+        })
+        .catch(() => {
+          // 401 由拦截器跳转登录页;其他错误给出重试入口
+          setLoadError(true)
+        })
     }
   }, [needUserInfo])
 

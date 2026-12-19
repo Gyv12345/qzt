@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { App, Button, Descriptions, Drawer, Form, Space, Table, Tag } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import {
@@ -34,21 +35,22 @@ import type {
   PsiWarehouse,
 } from '../../../types/psi'
 import { pageIndexColumn } from '../../../components/IndexTag'
+import { formatDateTime, dateTimeRender } from '../../../utils/datetime'
 
 export type Direction = 'in' | 'out'
 
-const BIZ_TYPE_OPTIONS: Record<Direction, { label: string; value: string }[]> = {
+const BIZ_TYPE_OPTIONS: Record<Direction, { labelKey: string; value: string }[]> = {
   in: [
-    { label: '初始化', value: 'INIT' },
-    { label: '盘盈', value: 'PROFIT' },
-    { label: '赠品', value: 'GIFT' },
-    { label: '其他', value: 'OTHER' },
+    { labelKey: 'stockOrder.bizType.INIT', value: 'INIT' },
+    { labelKey: 'stockOrder.bizType.PROFIT', value: 'PROFIT' },
+    { labelKey: 'stockOrder.bizType.GIFT', value: 'GIFT' },
+    { labelKey: 'stockOrder.bizType.OTHER', value: 'OTHER' },
   ],
   out: [
-    { label: '盘亏', value: 'LOSS' },
-    { label: '报废', value: 'SCRAP' },
-    { label: '领用', value: 'USE' },
-    { label: '其他', value: 'OTHER' },
+    { labelKey: 'stockOrder.bizType.LOSS', value: 'LOSS' },
+    { labelKey: 'stockOrder.bizType.SCRAP', value: 'SCRAP' },
+    { labelKey: 'stockOrder.bizType.USE', value: 'USE' },
+    { labelKey: 'stockOrder.bizType.OTHER', value: 'OTHER' },
   ],
 }
 
@@ -80,6 +82,7 @@ interface StockOrderFormValues {
 
 /** 其他出入库单列表 + 新增弹窗 + 详情抽屉(按 direction 区分入库/出库) */
 export default function StockOrderTable({ direction }: { direction: Direction }) {
+  const { t } = useTranslation('psi')
   const { message } = App.useApp()
   const actionRef = useRef<ActionType>(null)
   const [form] = Form.useForm<StockOrderFormValues>()
@@ -99,11 +102,12 @@ export default function StockOrderTable({ direction }: { direction: Direction })
       .catch(() => {})
   }
 
-  const directionName = direction === 'in' ? '入库' : '出库'
-  const bizOptions = BIZ_TYPE_OPTIONS[direction]
+  const directionName = direction === 'in' ? t('stockOrder.direction.in') : t('stockOrder.direction.out')
+  const bizOptions = BIZ_TYPE_OPTIONS[direction].map((o) => ({ label: t(o.labelKey), value: o.value }))
   const bizLabelMap = useMemo(
-    () => new Map(bizOptions.map((o) => [o.value, o.label])),
-    [bizOptions],
+    () => new Map(BIZ_TYPE_OPTIONS[direction].map((o) => [o.value, t(o.labelKey)])),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [direction, t],
   )
 
   useEffect(() => {
@@ -158,7 +162,7 @@ export default function StockOrderTable({ direction }: { direction: Direction })
     } else {
       await createStockOutOrder(payload)
     }
-    message.success(`${directionName}单已创建`)
+    message.success(t('stockOrder.created', { direction: directionName }))
     actionRef.current?.reload()
     return true
   }
@@ -172,13 +176,13 @@ export default function StockOrderTable({ direction }: { direction: Direction })
 
   const columns: ProColumns<PsiStockOrder>[] = [
     pageIndexColumn(actionRef),
-    { title: '单号', dataIndex: 'order_no', width: 180, search: false },
+    { title: t('common.orderNo'), dataIndex: 'order_no', width: 180, search: false },
     {
-      title: '业务类型',
+      title: t('common.bizType'),
       dataIndex: 'biz_type',
       width: 110,
       valueType: 'select',
-      fieldProps: { allowClear: true, placeholder: '选择业务类型', options: bizOptions },
+      fieldProps: { allowClear: true, placeholder: t('common.selectBizType'), options: bizOptions },
       render: (_, record) => (
         <Tag color={BIZ_TYPE_COLORS[record.biz_type] ?? 'default'}>
           {bizLabelMap.get(record.biz_type) ?? record.biz_type}
@@ -186,35 +190,35 @@ export default function StockOrderTable({ direction }: { direction: Direction })
       ),
     },
     {
-      title: '仓库',
+      title: t('common.warehouse'),
       dataIndex: 'warehouse_id',
       width: 140,
       valueType: 'select',
       fieldProps: {
         allowClear: true,
-        placeholder: '选择仓库',
+        placeholder: t('common.warehousePlaceholder'),
         options: warehouses.map((w) => ({ label: w.name, value: w.id })),
       },
       render: (_, record) => warehouseMap.get(record.warehouse_id) ?? `#${record.warehouse_id}`,
     },
-    { title: '日期', dataIndex: 'order_date', valueType: 'date', width: 110, search: false },
-    { title: '总数量', dataIndex: 'total_quantity', width: 100, search: false },
-    { title: '备注', dataIndex: 'remark', width: 160, search: false },
+    { title: t('common.date'), dataIndex: 'order_date', valueType: 'date', width: 110, search: false },
+    { title: t('common.totalQuantity'), dataIndex: 'total_quantity', width: 100, search: false },
+    { title: t('common.remark'), dataIndex: 'remark', width: 160, search: false },
     {
-      title: '创建时间',
+      title: t('common.createdAt'),
       dataIndex: 'created_at',
-      valueType: 'dateTime',
+      valueType: 'dateTime', render: dateTimeRender,
       width: 170,
       search: false,
     },
     {
-      title: '操作',
+      title: t('common.actions'),
       valueType: 'option',
       width: 100,
       fixed: 'right',
       render: (_, record) => (
         <Button type="link" size="small" onClick={() => openDetail(record)}>
-          详情
+          {t('common.detail')}
         </Button>
       ),
     },
@@ -222,27 +226,29 @@ export default function StockOrderTable({ direction }: { direction: Direction })
 
   const detailItemColumns = [
     {
-      title: '商品',
+      title: t('common.product'),
       dataIndex: 'product_id',
       width: 140,
       render: (v: number) => productMap.get(v) ?? `#${v}`,
     },
     {
-      title: '规格',
+      title: t('common.spec'),
       dataIndex: 'sku_spec',
       width: 100,
-      render: (v?: string) => v || '默认规格',
+      render: (v?: string) => v || t('common.defaultSpec'),
     },
-    { title: '数量', dataIndex: 'quantity', width: 100 },
+    { title: t('common.quantity'), dataIndex: 'quantity', width: 100 },
     ...(direction === 'in'
-      ? [{ title: '单价成本', dataIndex: 'unit_cost', width: 110 }]
+      ? [{ title: t('common.unitCost'), dataIndex: 'unit_cost', width: 110 }]
       : []),
-    { title: '备注', dataIndex: 'remark' },
+    { title: t('common.remark'), dataIndex: 'remark' },
   ]
 
   return (
     <>
       <ProTable<PsiStockOrder>
+        // 搜索条件快速变化时合并请求,减少无效后端压力
+        debounceTime={300}
         rowKey="id"
         actionRef={actionRef}
         columns={columns}
@@ -259,14 +265,14 @@ export default function StockOrderTable({ direction }: { direction: Direction })
         toolBarRender={() => [
           <Auth perm="psi:stock-order:add" key="add">
             <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
-              新增{directionName}
+              {t('stockOrder.add', { direction: directionName })}
             </Button>
           </Auth>,
         ]}
-        headerTitle={`其他${directionName}单`}
+        headerTitle={t('stockOrder.listTitle', { direction: directionName })}
       />
       <ModalForm<StockOrderFormValues>
-        title={`新增${directionName}单`}
+        title={t('stockOrder.addTitle', { direction: directionName })}
         form={form}
         open={modalOpen}
         onOpenChange={setModalOpen}
@@ -277,33 +283,33 @@ export default function StockOrderTable({ direction }: { direction: Direction })
       >
         <ProFormSelect
           name="warehouse_id"
-          label="仓库"
-          rules={[{ required: true, message: '请选择仓库' }]}
+          label={t('common.warehouse')}
+          rules={[{ required: true, message: t('common.selectWarehouse') }]}
           options={warehouses.map((w) => ({ label: w.name, value: w.id }))}
-          placeholder="选择仓库"
+          placeholder={t('common.warehousePlaceholder')}
           colProps={{ span: 12 }}
         />
         <ProFormRadio.Group
           name="biz_type"
-          label="业务类型"
-          rules={[{ required: true, message: '请选择业务类型' }]}
+          label={t('common.bizType')}
+          rules={[{ required: true, message: t('common.selectBizType') }]}
           options={bizOptions}
           colProps={{ span: 12 }}
         />
-        <ProFormDatePicker name="order_date" label="日期" colProps={{ span: 12 }} />
-        <ProFormTextArea name="remark" label="备注" colProps={{ span: 12 }} />
+        <ProFormDatePicker name="order_date" label={t('common.date')} colProps={{ span: 12 }} />
+        <ProFormTextArea name="remark" label={t('common.remark')} colProps={{ span: 12 }} />
         <ProFormList
           name="items"
-          label="明细"
+          label={t('common.items')}
           min={1}
           creatorRecord={{ quantity: 1 }}
-          creatorButtonProps={{ creatorButtonText: '添加明细' }}
+          creatorButtonProps={{ creatorButtonText: t('common.addItem') }}
           colProps={{ span: 24 }}
         >
           <ProFormSelect
             name="product_id"
-            label="商品"
-            rules={[{ required: true, message: '请选择商品' }]}
+            label={t('common.product')}
+            rules={[{ required: true, message: t('common.selectProduct') }]}
             options={productOptions}
             showSearch
             fieldProps={{ optionFilterProp: 'label', onChange: (v) => ensureSkus(v as number) }}
@@ -316,10 +322,10 @@ export default function StockOrderTable({ direction }: { direction: Direction })
               return (
                 <ProFormSelect
                   name="sku_id"
-                  label="规格"
-                  rules={[{ required: true, message: '请选择规格' }]}
-                  options={skus.map((s) => ({ label: s.spec || '默认规格', value: s.id }))}
-                  placeholder="选择规格"
+                  label={t('common.spec')}
+                  rules={[{ required: true, message: t('common.selectSpec') }]}
+                  options={skus.map((s) => ({ label: s.spec || t('common.defaultSpec'), value: s.id }))}
+                  placeholder={t('common.specPlaceholder')}
                   width="sm"
                 />
               )
@@ -327,8 +333,8 @@ export default function StockOrderTable({ direction }: { direction: Direction })
           </ProFormDependency>
           <ProFormDigit
             name="quantity"
-            label="数量"
-            rules={[{ required: true, message: '请输入数量' }]}
+            label={t('common.quantity')}
+            rules={[{ required: true, message: t('common.inputQuantity') }]}
             min={1}
             fieldProps={{ precision: 0 }}
             width="sm"
@@ -336,37 +342,37 @@ export default function StockOrderTable({ direction }: { direction: Direction })
           {direction === 'in' && (
             <ProFormDigit
               name="unit_cost"
-              label="单价成本"
+              label={t('common.unitCost')}
               min={0}
               fieldProps={{ precision: 2 }}
               width="sm"
             />
           )}
-          <ProFormText name="remark" label="备注" width="sm" />
+          <ProFormText name="remark" label={t('common.remark')} width="sm" />
         </ProFormList>
       </ModalForm>
       <Drawer
         width={720}
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
-        title={detail ? `${directionName}单详情:${detail.order_no}` : `${directionName}单详情`}
+        title={detail ? t('stockOrder.detailTitle', { direction: directionName, no: detail.order_no }) : t('stockOrder.detailTitlePlain', { direction: directionName })}
       >
         {detail && (
           <Space direction="vertical" size="large" style={{ width: '100%' }}>
             <Descriptions column={2} size="small" bordered>
-              <Descriptions.Item label="单号">{detail.order_no}</Descriptions.Item>
-              <Descriptions.Item label="业务类型">
+              <Descriptions.Item label={t('common.orderNo')}>{detail.order_no}</Descriptions.Item>
+              <Descriptions.Item label={t('common.bizType')}>
                 <Tag color={BIZ_TYPE_COLORS[detail.biz_type] ?? 'default'}>
                   {bizLabelMap.get(detail.biz_type) ?? detail.biz_type}
                 </Tag>
               </Descriptions.Item>
-              <Descriptions.Item label="仓库">
+              <Descriptions.Item label={t('common.warehouse')}>
                 {warehouseMap.get(detail.warehouse_id) ?? `#${detail.warehouse_id}`}
               </Descriptions.Item>
-              <Descriptions.Item label="日期">{detail.order_date}</Descriptions.Item>
-              <Descriptions.Item label="总数量">{detail.total_quantity}</Descriptions.Item>
-              <Descriptions.Item label="创建时间">{detail.created_at}</Descriptions.Item>
-              <Descriptions.Item label="备注" span={2}>
+              <Descriptions.Item label={t('common.date')}>{formatDateTime(detail.order_date)}</Descriptions.Item>
+              <Descriptions.Item label={t('common.totalQuantity')}>{detail.total_quantity}</Descriptions.Item>
+              <Descriptions.Item label={t('common.createdAt')}>{formatDateTime(detail.created_at)}</Descriptions.Item>
+              <Descriptions.Item label={t('common.remark')} span={2}>
                 {detail.remark || '-'}
               </Descriptions.Item>
             </Descriptions>

@@ -1,8 +1,10 @@
+import { dateTimeRender } from '../../../utils/datetime'
 import { useRef, useState } from 'react'
 import { App, Badge, Button, Descriptions, Drawer, Popconfirm, Space, Tag, Typography } from 'antd'
 import { ClearOutlined } from '@ant-design/icons'
 import { ProTable, type ActionType, type ProColumns } from '@ant-design/pro-components'
 import dayjs from 'dayjs'
+import { useTranslation } from 'react-i18next'
 import Auth from '../../../components/Auth'
 import {
   clearOperationLogs,
@@ -31,6 +33,7 @@ const LongText = ({ text }: { text: string }) =>
   )
 
 export default function OperLogPage() {
+  const { t } = useTranslation('sysCore')
   const { message } = App.useApp()
   const actionRef = useRef<ActionType>(null)
   const [detailOpen, setDetailOpen] = useState(false)
@@ -43,49 +46,49 @@ export default function OperLogPage() {
 
   const handleDelete = async (record: SysOperationLog) => {
     await deleteOperationLog(record.id)
-    message.success('日志已删除')
+    message.success(t('operlog.deleted'))
     actionRef.current?.reload()
   }
 
   const handleClear = async () => {
     await clearOperationLogs()
-    message.success('操作日志已清空')
+    message.success(t('operlog.cleared'))
     actionRef.current?.reload()
   }
 
   const columns: ProColumns<SysOperationLog>[] = [
     pageIndexColumn(actionRef),
-    { title: '用户名', dataIndex: 'username', hideInTable: true },
-    { title: '模块', dataIndex: 'module', hideInTable: true },
+    { title: t('operlog.username'), dataIndex: 'username', hideInTable: true },
+    { title: t('operlog.module'), dataIndex: 'module', hideInTable: true },
     { title: 'IP', dataIndex: 'client_ip', hideInTable: true },
-    { title: '关键字', dataIndex: 'keyword', hideInTable: true },
+    { title: t('operlog.keyword'), dataIndex: 'keyword', hideInTable: true },
     {
-      title: '结果',
+      title: t('operlog.result'),
       dataIndex: 'success',
       hideInTable: true,
       valueType: 'select',
       valueEnum: {
-        true: { text: '成功' },
-        false: { text: '失败' },
+        true: { text: t('common.success') },
+        false: { text: t('common.failure') },
       },
     },
     {
-      title: '操作时间',
+      title: t('operlog.time'),
       dataIndex: 'time_range',
       hideInTable: true,
       valueType: 'dateTimeRange',
     },
-    { title: '用户名', dataIndex: 'username', width: 100, search: false },
+    { title: t('operlog.username'), dataIndex: 'username', width: 100, search: false },
     {
-      title: '模块',
+      title: t('operlog.module'),
       dataIndex: 'module',
       width: 110,
       search: false,
       render: (_, r) => <Tag>{r.module}</Tag>,
     },
-    { title: '操作', dataIndex: 'action', width: 160, search: false },
+    { title: t('operlog.action'), dataIndex: 'action', width: 160, search: false },
     {
-      title: '请求',
+      title: t('operlog.request'),
       dataIndex: 'method',
       width: 200,
       search: false,
@@ -98,50 +101,50 @@ export default function OperLogPage() {
     },
     { title: 'IP', dataIndex: 'client_ip', width: 120, search: false },
     {
-      title: '归属地',
+      title: t('operlog.region'),
       dataIndex: 'region',
       width: 180,
       search: false,
       render: (_, r) => r.region || '-',
     },
     {
-      title: '结果',
+      title: t('operlog.result'),
       dataIndex: 'success',
       search: false,
       width: 80,
       render: (_, r) =>
-        r.success ? <Badge status="success" text="成功" /> : <Badge status="error" text="失败" />,
+        r.success ? <Badge status="success" text={t('common.success')} /> : <Badge status="error" text={t('common.failure')} />,
     },
-    { title: 'HTTP 状态', dataIndex: 'status', search: false, width: 80 },
-    { title: '业务码', dataIndex: 'biz_code', search: false, width: 80 },
+    { title: t('operlog.httpStatus'), dataIndex: 'status', search: false, width: 80 },
+    { title: t('operlog.bizCode'), dataIndex: 'biz_code', search: false, width: 80 },
     {
-      title: '耗时',
+      title: t('operlog.latency'),
       dataIndex: 'latency_ms',
       search: false,
       width: 90,
       render: (_, r) => `${r.latency_ms} ms`,
     },
-    { title: '操作时间', dataIndex: 'created_at', valueType: 'dateTime', search: false, width: 170 },
+    { title: t('operlog.time'), dataIndex: 'created_at', valueType: 'dateTime', render: dateTimeRender, search: false, width: 170 },
     {
-      title: '操作',
+      title: t('operlog.action'),
       valueType: 'option',
       width: 130,
       fixed: 'right',
       render: (_, record) => (
         <Space>
           <Button type="link" size="small" onClick={() => openDetail(record)}>
-            详情
+            {t('operlog.detail')}
           </Button>
           <Auth perm="system:operlog:delete">
             <Popconfirm
-              title="确认删除该日志?"
-              okText="删除"
+              title={t('operlog.deleteConfirm')}
+              okText={t('common.delete')}
               okButtonProps={{ danger: true }}
-              cancelText="取消"
+              cancelText={t('common.cancel')}
               onConfirm={() => handleDelete(record)}
             >
               <Button type="link" size="small" danger>
-                删除
+                {t('common.delete')}
               </Button>
             </Popconfirm>
           </Auth>
@@ -153,6 +156,8 @@ export default function OperLogPage() {
   return (
     <>
       <ProTable<SysOperationLog, OperationLogQuery & { time_range?: string[] }>
+        // 搜索条件快速变化时合并请求,减少无效后端压力
+        debounceTime={300}
         rowKey="id"
         actionRef={actionRef}
         columns={columns}
@@ -170,22 +175,22 @@ export default function OperLogPage() {
         toolBarRender={() => [
           <Auth perm="system:operlog:clear" key="clear">
             <Popconfirm
-              title="确认清空全部操作日志?"
-              okText="清空"
+              title={t('operlog.clearConfirm')}
+              okText={t('operlog.clear')}
               okButtonProps={{ danger: true }}
-              cancelText="取消"
+              cancelText={t('common.cancel')}
               onConfirm={handleClear}
             >
               <Button danger icon={<ClearOutlined />}>
-                清空日志
+                {t('operlog.clearLogs')}
               </Button>
             </Popconfirm>
           </Auth>,
         ]}
-        headerTitle="操作日志"
+        headerTitle={t('operlog.title')}
       />
       <Drawer
-        title="日志详情"
+        title={t('operlog.detailTitle')}
         width={640}
         open={detailOpen}
         onClose={() => setDetailOpen(false)}
@@ -198,43 +203,43 @@ export default function OperLogPage() {
               <Descriptions.Item label="Trace ID">
                 <Typography.Text copyable>{current.trace_id}</Typography.Text>
               </Descriptions.Item>
-              <Descriptions.Item label="用户">
+              <Descriptions.Item label={t('operlog.user')}>
                 {current.username} (ID: {current.user_id})
               </Descriptions.Item>
-              <Descriptions.Item label="模块/操作">
+              <Descriptions.Item label={t('operlog.moduleAction')}>
                 {current.module} / {current.action}
               </Descriptions.Item>
-              <Descriptions.Item label="请求">
+              <Descriptions.Item label={t('operlog.request')}>
                 <Tag color="blue">{current.method}</Tag>
                 {current.route}
               </Descriptions.Item>
-              <Descriptions.Item label="路径">{current.path}</Descriptions.Item>
+              <Descriptions.Item label={t('operlog.path')}>{current.path}</Descriptions.Item>
               <Descriptions.Item label="IP">{current.client_ip}</Descriptions.Item>
-              <Descriptions.Item label="归属地">{current.region || '-'}</Descriptions.Item>
+              <Descriptions.Item label={t('operlog.region')}>{current.region || '-'}</Descriptions.Item>
               <Descriptions.Item label="User-Agent">{current.user_agent || '-'}</Descriptions.Item>
-              <Descriptions.Item label="结果">
+              <Descriptions.Item label={t('operlog.result')}>
                 {current.success ? (
-                  <Badge status="success" text="成功" />
+                  <Badge status="success" text={t('common.success')} />
                 ) : (
-                  <Badge status="error" text="失败" />
+                  <Badge status="error" text={t('common.failure')} />
                 )}
               </Descriptions.Item>
-              <Descriptions.Item label="HTTP 状态">{current.status}</Descriptions.Item>
-              <Descriptions.Item label="业务码">{current.biz_code}</Descriptions.Item>
-              <Descriptions.Item label="耗时">{current.latency_ms} ms</Descriptions.Item>
-              <Descriptions.Item label="目标 ID">{current.target_id || '-'}</Descriptions.Item>
-              <Descriptions.Item label="操作时间">{current.created_at}</Descriptions.Item>
+              <Descriptions.Item label={t('operlog.httpStatus')}>{current.status}</Descriptions.Item>
+              <Descriptions.Item label={t('operlog.bizCode')}>{current.biz_code}</Descriptions.Item>
+              <Descriptions.Item label={t('operlog.latency')}>{current.latency_ms} ms</Descriptions.Item>
+              <Descriptions.Item label={t('operlog.targetId')}>{current.target_id || '-'}</Descriptions.Item>
+              <Descriptions.Item label={t('operlog.time')}>{current.created_at}</Descriptions.Item>
             </Descriptions>
             <Typography.Title level={5} style={{ marginTop: 16 }}>
-              请求参数
+              {t('operlog.reqParams')}
             </Typography.Title>
             <LongText text={current.req_params} />
             <Typography.Title level={5} style={{ marginTop: 16 }}>
-              响应参数
+              {t('operlog.respParams')}
             </Typography.Title>
             <LongText text={current.resp_params} />
             <Typography.Title level={5} style={{ marginTop: 16 }}>
-              错误信息
+              {t('operlog.errorMsg')}
             </Typography.Title>
             <LongText text={current.error_msg} />
           </>

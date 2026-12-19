@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom'
 import { createKbDocument, deleteKbDocument, listKbCategories, listKbDocuments, updateKbDocument } from '../../services/oa'
 import { useInfiniteList } from '../../hooks/useInfiniteList'
 import FormSheet from '../../components/FormSheet'
+import { formatDateTime } from '../../utils/datetime'
 
 export default function KbDocumentList() {
   const navigate = useNavigate()
@@ -40,7 +41,7 @@ export default function KbDocumentList() {
             <List.Item
               key={doc.id}
               onClick={() => navigate(`/kb/${doc.id}`)}
-              description={<span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>{doc.updated_at?.slice(0, 16)}</span>}
+              description={<span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>{formatDateTime(doc.updated_at)}</span>}
               extra={
                 <span style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                   <Tag color={doc.status === 'published' ? 'success' : 'default'} fill="outline">{doc.status === 'published' ? '已发布' : '草稿'}</Tag>

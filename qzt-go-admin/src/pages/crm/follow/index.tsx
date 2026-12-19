@@ -1,3 +1,4 @@
+import { dateTimeRender } from '../../../utils/datetime'
 import { useEffect, useRef, useState } from 'react'
 import {
   App,
@@ -216,15 +217,15 @@ export default function CrmFollowPage() {
       render: (_, r) => <DictTag code="FOLLOW_UP_TYPE" value={r.type} />,
     },
     { title: '内容', dataIndex: 'content', width: 240, ellipsis: true },
-    { title: '计划时间', dataIndex: 'plan_time', valueType: 'dateTime', width: 170 },
-    { title: '提醒时间', dataIndex: 'remind_time', valueType: 'dateTime', width: 170 },
+    { title: '计划时间', dataIndex: 'plan_time', valueType: 'dateTime', render: dateTimeRender, width: 170 },
+    { title: '提醒时间', dataIndex: 'remind_time', valueType: 'dateTime', render: dateTimeRender, width: 170 },
     {
       title: '关联客户',
       dataIndex: 'customer_id',
       width: 140,
       render: (_, r) => (r.customer_id ? (customerMap[r.customer_id] ?? `#${r.customer_id}`) : '-'),
     },
-    { title: '创建时间', dataIndex: 'created_at', valueType: 'dateTime', width: 170 },
+    { title: '创建时间', dataIndex: 'created_at', valueType: 'dateTime', render: dateTimeRender, width: 170 },
     {
       title: '操作',
       valueType: 'option',

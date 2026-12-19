@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from 'react'
 import { App, Button, Descriptions, Drawer, Form, Input, Modal, Select, Spin, Tag, Timeline } from 'antd'
+import { useTranslation } from 'react-i18next'
 import { getTicket, changeTicketStatus } from '../../../services/crm'
 import { TICKET_STATUS, TICKET_PRIORITY, type TicketDetail } from '../../../types/crm'
 
@@ -11,6 +12,7 @@ interface DetailDrawerProps {
 }
 
 export default function TicketDetailDrawer({ open, ticketId, onOpenChange, onSuccess }: DetailDrawerProps) {
+  const { t } = useTranslation('crmLead')
   const { message } = App.useApp()
   const [detail, setDetail] = useState<TicketDetail | null>(null)
   const [loading, setLoading] = useState(false)
@@ -35,47 +37,47 @@ export default function TicketDetailDrawer({ open, ticketId, onOpenChange, onSuc
     if (!ticketId) return
     const values = await statusForm.validateFields()
     await changeTicketStatus(ticketId, values.status, values.solution, values.comment)
-    message.success('状态已更新')
+    message.success(t('ticket.statusUpdated'))
     setStatusModal(false)
     load()
     onSuccess()
   }
 
-  const t = detail?.ticket
-  const statusInfo = t ? TICKET_STATUS[t.status] || TICKET_STATUS[1] : TICKET_STATUS[1]
+  const ticket = detail?.ticket
+  const statusInfo = ticket ? TICKET_STATUS[ticket.status] || TICKET_STATUS[1] : TICKET_STATUS[1]
 
   return (
-    <Drawer title="工单详情" open={open} onClose={() => onOpenChange(false)} width={680} destroyOnHidden>
+    <Drawer title={t('ticket.detailTitle')} open={open} onClose={() => onOpenChange(false)} width={680} destroyOnHidden>
       {loading ? (
         <div style={{ textAlign: 'center', paddingTop: 80 }}><Spin size="large" /></div>
-      ) : detail && t ? (
+      ) : detail && ticket ? (
         <>
           <Descriptions column={2} bordered size="small">
-            <Descriptions.Item label="工单号">{t.ticket_no}</Descriptions.Item>
-            <Descriptions.Item label="状态"><Tag color={statusInfo.color}>{statusInfo.text}</Tag></Descriptions.Item>
-            <Descriptions.Item label="标题" span={2}>{t.title}</Descriptions.Item>
-            <Descriptions.Item label="客户">{t.customer_name || '-'}</Descriptions.Item>
-            <Descriptions.Item label="联系人">{t.contact_name || '-'}</Descriptions.Item>
-            <Descriptions.Item label="电话">{t.contact_phone || '-'}</Descriptions.Item>
-            <Descriptions.Item label="优先级"><Tag color={(TICKET_PRIORITY[t.priority] || TICKET_PRIORITY[2]).color}>{(TICKET_PRIORITY[t.priority] || TICKET_PRIORITY[2]).text}</Tag></Descriptions.Item>
-            <Descriptions.Item label="类型">{t.category || '-'}</Descriptions.Item>
-            <Descriptions.Item label="创建时间">{t.created_at}</Descriptions.Item>
-            {t.description && <Descriptions.Item label="描述" span={2}>{t.description}</Descriptions.Item>}
-            {t.solution && <Descriptions.Item label="解决方案" span={2}>{t.solution}</Descriptions.Item>}
+            <Descriptions.Item label={t('ticket.no')}>{ticket.ticket_no}</Descriptions.Item>
+            <Descriptions.Item label={t('shared.status')}><Tag color={statusInfo.color}>{statusInfo.text}</Tag></Descriptions.Item>
+            <Descriptions.Item label={t('shared.title')} span={2}>{ticket.title}</Descriptions.Item>
+            <Descriptions.Item label={t('shared.customer')}>{ticket.customer_name || '-'}</Descriptions.Item>
+            <Descriptions.Item label={t('shared.contact')}>{ticket.contact_name || '-'}</Descriptions.Item>
+            <Descriptions.Item label={t('shared.phone')}>{ticket.contact_phone || '-'}</Descriptions.Item>
+            <Descriptions.Item label={t('shared.priority')}><Tag color={(TICKET_PRIORITY[ticket.priority] || TICKET_PRIORITY[2]).color}>{t((TICKET_PRIORITY[ticket.priority] || TICKET_PRIORITY[2]).textKey, { defaultValue: (TICKET_PRIORITY[ticket.priority] || TICKET_PRIORITY[2]).text })}</Tag></Descriptions.Item>
+            <Descriptions.Item label={t('ticket.type')}>{ticket.category || '-'}</Descriptions.Item>
+            <Descriptions.Item label={t('shared.createdAt')}>{ticket.created_at}</Descriptions.Item>
+            {ticket.description && <Descriptions.Item label={t('ticket.desc')} span={2}>{ticket.description}</Descriptions.Item>}
+            {ticket.solution && <Descriptions.Item label={t('ticket.solution')} span={2}>{ticket.solution}</Descriptions.Item>}
           </Descriptions>
 
           <div style={{ margin: '16px 0 8px' }}>
-            <Button type="primary" onClick={openStatusModal}>处理 / 变更状态</Button>
+            <Button type="primary" onClick={openStatusModal}>{t('ticket.changeStatus')}</Button>
           </div>
 
-          <h3>处理日志</h3>
+          <h3>{t('ticket.logs')}</h3>
           <Timeline
             items={(detail.logs || []).map((log) => ({
               children: (
                 <div>
                   <div style={{ fontWeight: 500 }}>{log.content}</div>
                   <div style={{ fontSize: 12, color: 'var(--ant-color-text-tertiary)' }}>
-                    {TICKET_STATUS[log.old_status]?.text || '-'} → {TICKET_STATUS[log.new_status]?.text || '-'} · {log.created_at}
+                    {TICKET_STATUS[log.old_status] ? t(TICKET_STATUS[log.old_status].textKey, { defaultValue: TICKET_STATUS[log.old_status].text }) : '-'} → {TICKET_STATUS[log.new_status] ? t(TICKET_STATUS[log.new_status].textKey, { defaultValue: TICKET_STATUS[log.new_status].text }) : '-'} · {log.created_at}
                   </div>
                 </div>
               ),
@@ -83,18 +85,18 @@ export default function TicketDetailDrawer({ open, ticketId, onOpenChange, onSuc
           />
         </>
       ) : (
-        <div style={{ textAlign: 'center', paddingTop: 80, color: 'var(--ant-color-text-tertiary)' }}>无数据</div>
+        <div style={{ textAlign: 'center', paddingTop: 80, color: 'var(--ant-color-text-tertiary)' }}>{t('ticket.noData')}</div>
       )}
 
-      <Modal title="变更状态" open={statusModal} onOk={handleStatusChange} onCancel={() => setStatusModal(false)} destroyOnHidden>
+      <Modal title={t('ticket.changeStatusTitle')} open={statusModal} onOk={handleStatusChange} onCancel={() => setStatusModal(false)} destroyOnHidden>
         <Form form={statusForm} layout="vertical">
-          <Form.Item name="status" label="目标状态" rules={[{ required: true }]}>
-            <Select options={Object.entries(TICKET_STATUS).map(([k, v]) => ({ label: v.text, value: Number(k) }))} />
+          <Form.Item name="status" label={t('ticket.targetStatus')} rules={[{ required: true }]}>
+            <Select options={Object.entries(TICKET_STATUS).map(([k, v]) => ({ label: t(v.textKey, { defaultValue: v.text }), value: Number(k) }))} />
           </Form.Item>
-          <Form.Item name="solution" label="解决方案(解决/关闭时填写)">
+          <Form.Item name="solution" label={t('ticket.solutionLabel')}>
             <Input.TextArea rows={2} />
           </Form.Item>
-          <Form.Item name="comment" label="处理备注">
+          <Form.Item name="comment" label={t('ticket.comment')}>
             <Input.TextArea rows={2} />
           </Form.Item>
         </Form>

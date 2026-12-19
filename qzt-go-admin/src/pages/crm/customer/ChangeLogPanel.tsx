@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Empty, Spin, Tag, Timeline, Typography } from 'antd'
+import { useTranslation } from 'react-i18next'
 import request from '../../../utils/request'
 import { useUserStore } from '../../../stores/users'
 
@@ -41,6 +42,7 @@ export default function ChangeLogPanel({
   bizType: string
   resourceId: number
 }) {
+  const { t } = useTranslation('crmCustomer')
   const [loading, setLoading] = useState(true)
   const [changes, setChanges] = useState<FieldChange[]>([])
   const nickname = useUserStore((s) => s.nickname)
@@ -66,7 +68,7 @@ export default function ChangeLogPanel({
   }
 
   if (changes.length === 0) {
-    return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无变更记录" />
+    return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('customer.changelog.empty')} />
   }
 
   const groups = groupByTime(changes)
@@ -90,10 +92,10 @@ export default function ChangeLogPanel({
                   <Typography.Text strong>{c.field_label || c.field}</Typography.Text>
                   <span style={{ margin: '0 8px' }}>
                     <Typography.Text type="secondary" delete>
-                      {c.old_value || '(空)'}
+                      {c.old_value || t('customer.changelog.emptyValue')}
                     </Typography.Text>
                     <span style={{ margin: '0 4px', color: 'var(--ant-color-text-tertiary)' }}>→</span>
-                    <Typography.Text>{c.new_value || '(空)'}</Typography.Text>
+                    <Typography.Text>{c.new_value || t('customer.changelog.emptyValue')}</Typography.Text>
                   </span>
                 </div>
               ))}

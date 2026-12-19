@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { ReactNode } from 'react'
 import { Modal, Tour } from 'antd'
 import type { TourStepProps } from 'antd'
+import { useTranslation } from 'react-i18next'
 import { pageGuides } from '../../guides'
 import type { PageGuide } from '../../guides'
 import { useAuthStore } from '../../stores/auth'
@@ -29,14 +30,14 @@ export function useGuide(): GuideContextValue {
   return ctx
 }
 
-/** 过滤掉当前 DOM 中不存在的步骤(如无权限按钮未渲染),避免 Tour 空挂 */
-function filterVisibleSteps(guide: PageGuide): TourStepProps[] {
+/** 过滤掉当前 DOM 中不存在的步骤(如无权限按钮未渲染),避免 Tour 空挂;步骤文案为 i18n key,在此翻译 */
+function filterVisibleSteps(guide: PageGuide, t: (key: string) => string): TourStepProps[] {
   return guide.tour
     .filter((step) => document.querySelector(step.selector))
     .map((step) => ({
       selector: step.selector,
-      title: step.title,
-      description: step.description,
+      title: t(step.title),
+      description: t(step.description),
     }))
 }
 
@@ -45,6 +46,7 @@ function filterVisibleSteps(guide: PageGuide): TourStepProps[] {
  * 自动触发:登录后首次弹 global;之后进入带向导的页面且未看过时弹本页向导。
  */
 export function GuideProvider({ children }: { children: ReactNode }) {
+  const { t } = useTranslation('layout')
   const [pageKey, setPageKey] = useState('')
   const [tourKey, setTourKey] = useState<string | null>(null)
   const [helpKey, setHelpKey] = useState<string | null>(null)
@@ -98,7 +100,7 @@ export function GuideProvider({ children }: { children: ReactNode }) {
     [pageKey, startTour, openHelp, resetAll],
   )
 
-  const tourSteps = useMemo(() => (tourGuide ? filterVisibleSteps(tourGuide) : []), [tourGuide])
+  const tourSteps = useMemo(() => (tourGuide ? filterVisibleSteps(tourGuide, t) : []), [tourGuide, t])
 
   return (
     <GuideContext.Provider value={ctx}>
@@ -117,15 +119,19 @@ export function GuideProvider({ children }: { children: ReactNode }) {
       />
       <Modal
         open={!!helpGuide}
-        title={helpGuide ? `${helpGuide.title} · 使用帮助` : ''}
+        title={helpGuide ? t('guides.helpModalTitle', { title: t(helpGuide.title) }) : ''}
         footer={null}
         width={560}
         onCancel={() => setHelpKey(null)}
       >
         {helpGuide?.help.map((section) => (
           <div key={section.title} style={{ marginBottom: 16 }}>
-            <h4 style={{ marginBottom: 8 }}>{section.title}</h4>
-            {section.body}
+            <h4 style={{ marginBottom: 8 }}>{t(section.title)}</h4>
+            <ul style={{ paddingLeft: 18, margin: 0 }}>
+              {section.items.map((item) => (
+                <li key={item}>{t(item)}</li>
+              ))}
+            </ul>
           </div>
         ))}
       </Modal>

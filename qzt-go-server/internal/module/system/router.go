@@ -26,6 +26,7 @@ func (m *Module) RegisterRoutes(rg *gin.RouterGroup) {
 	menuHandler := handler.NewMenuHandler()
 	apiHandler := handler.NewAPIHandler()
 	dictHandler := handler.NewDictHandler()
+	currencyHandler := handler.NewCurrencyHandler()
 	operationLogHandler := handler.NewOperationLogHandler()
 	loginLogHandler := handler.NewLoginLogHandler()
 	resetHandler := handler.NewResetHandler()
@@ -109,6 +110,9 @@ func (m *Module) RegisterRoutes(rg *gin.RouterGroup) {
 		authenticated.GET("/users/options", userHandler.ListOptions)
 		authenticated.GET("/apis/all", apiHandler.ListAll)
 		authenticated.GET("/dicts/all", dictHandler.ListAll)
+		// 启用币种简表(仅 JWT,不进 RBAC):显示层金额换算用,与 dicts/all 同级;
+		// 挂进 Casbin 组会让未授权角色每次首屏加载都吃 403
+		authenticated.GET("/currencies/enabled", currencyHandler.ListEnabled)
 
 		// 行为审计上报(截图/前端下载;仅 JWT 全角色可调,不进 RBAC)
 		authenticated.POST("/audit-logs", auditLogHandler.Report)
@@ -147,6 +151,9 @@ func (m *Module) RegisterRoutes(rg *gin.RouterGroup) {
 		// 字典管理（只读）
 		auth.GET("/dicts", dictHandler.List)
 		auth.GET("/dicts/:id", dictHandler.GetByID)
+
+		// 币种与汇率（管理列表:受 RBAC;启用币种简表在上方 authenticated 组;写操作在下方 frozen 组）
+		auth.GET("/currencies", currencyHandler.List)
 
 		// 操作日志（审计，只读）
 		auth.GET("/operation-logs", operationLogHandler.List)
@@ -219,6 +226,11 @@ func (m *Module) RegisterRoutes(rg *gin.RouterGroup) {
 			frozen.POST("/dicts", dictHandler.Create)
 			frozen.PUT("/dicts/:id", dictHandler.Update)
 			frozen.DELETE("/dicts/:id", dictHandler.Delete)
+
+			// 币种与汇率（写操作,演示模式冻结）
+			frozen.POST("/currencies", currencyHandler.Create)
+			frozen.PUT("/currencies/:id", currencyHandler.Update)
+			frozen.DELETE("/currencies/:id", currencyHandler.Delete)
 
 			// 操作日志（审计清空也冻结，保住演示期间的取证能力）
 			frozen.DELETE("/operation-logs/:id", operationLogHandler.Delete)

@@ -9,6 +9,7 @@ import { SETTLE_STATUS, type FinReceivable } from '../../../types/finance'
 import ReceivableEditModal from './EditModal'
 import { pageIndexColumn } from '../../../components/IndexTag'
 import { useMoney } from '../../../utils/format'
+import { formatDateOnly } from '../../../utils/datetime'
 
 const DIRECTION_TEXT: Record<string, { text: string; color: string }> = {
   RECEIVABLE: { text: '应收', color: 'blue' },
@@ -53,8 +54,8 @@ export default function ReceivablePage() {
       },
     },
     { title: '往来方', dataIndex: 'party_name', width: 160, ellipsis: true },
-    { title: '发生日期', dataIndex: 'occur_date', width: 110, search: false, render: (_, r) => r.occur_date?.slice(0, 10) },
-    { title: '到期', dataIndex: 'due_date', width: 110, search: false, render: (_, r) => r.due_date?.slice(0, 10) || '-' },
+    { title: '发生日期', dataIndex: 'occur_date', width: 110, search: false, render: (_, r) => formatDateOnly(r.occur_date) },
+    { title: '到期', dataIndex: 'due_date', width: 110, search: false, render: (_, r) => formatDateOnly(r.due_date) },
     { title: '原始金额', dataIndex: 'original_amount', width: 110, search: false, render: (_, r) => money(r.original_amount) },
     { title: '已结算', dataIndex: 'settled_amount', width: 110, search: false, render: (_, r) => money(r.settled_amount) },
     {

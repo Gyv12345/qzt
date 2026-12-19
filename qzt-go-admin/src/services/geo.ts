@@ -21,8 +21,10 @@ import type { PageResult } from '../types'
 
 // ---------- 提示词库 ----------
 
-export const listPrompts = (params?: PageParams & { group_type?: string; keyword?: string }) =>
-  request.get<unknown, PageResult<GeoPrompt>>('/geo/prompts', { params })
+export const listPrompts = (
+  params?: PageParams & { group_type?: string; keyword?: string },
+  options?: { silent?: boolean },
+) => request.get<unknown, PageResult<GeoPrompt>>('/geo/prompts', { params, silent: options?.silent })
 
 export const createPrompt = (data: GeoPromptPayload) => request.post('/geo/prompts', data)
 
@@ -33,8 +35,8 @@ export const deletePrompt = (id: number) => request.delete(`/geo/prompts/${id}`)
 
 // ---------- 监测平台 ----------
 
-export const listPlatforms = () =>
-  request.get<unknown, PageResult<GeoPlatform>>('/geo/platforms')
+export const listPlatforms = (params?: PageParams, options?: { silent?: boolean }) =>
+  request.get<unknown, PageResult<GeoPlatform>>('/geo/platforms', { params, silent: options?.silent })
 
 export const createPlatform = (data: GeoPlatformPayload) => request.post('/geo/platforms', data)
 
@@ -71,8 +73,10 @@ export const exportRun = async (id: number) => {
 
 // ---------- 信源产线:选题池 ----------
 
-export const listTopics = (params?: PageParams & { status?: string; origin?: string }) =>
-  request.get<unknown, PageResult<GeoTopic>>('/geo/topics', { params })
+export const listTopics = (
+  params?: PageParams & { status?: string; origin?: string },
+  options?: { silent?: boolean },
+) => request.get<unknown, PageResult<GeoTopic>>('/geo/topics', { params, silent: options?.silent })
 
 export const createTopic = (data: GeoTopicPayload) => request.post('/geo/topics', data)
 
@@ -92,7 +96,8 @@ export const generateTopics = () =>
 
 export const listSources = (
   params?: PageParams & { content_type?: string; platform?: string; status?: string; qc_status?: string },
-) => request.get<unknown, PageResult<GeoSource>>('/geo/sources', { params })
+  options?: { silent?: boolean },
+) => request.get<unknown, PageResult<GeoSource>>('/geo/sources', { params, silent: options?.silent })
 
 export const createSource = (data: GeoSourcePayload) => request.post('/geo/sources', data)
 

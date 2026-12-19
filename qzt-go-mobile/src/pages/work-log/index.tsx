@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom'
 import { createWorkLog, deleteWorkLog, listWorkLogs, updateWorkLog } from '../../services/oa'
 import { useInfiniteList } from '../../hooks/useInfiniteList'
 import FormSheet, { type FormField } from '../../components/FormSheet'
+import { formatDateOnly } from '../../utils/datetime'
 
 const LOG_TYPE: Record<string, string> = { DAILY: '日报', WEEKLY: '周报', MONTHLY: '月报' }
 
@@ -45,7 +46,7 @@ export default function WorkLogList() {
           {list.map((log) => (
             <Card key={log.id} style={{ marginBottom: 8 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-                <span style={{ fontWeight: 600 }}>{log.log_date?.slice(0, 10)}</span>
+                <span style={{ fontWeight: 600 }}>{formatDateOnly(log.log_date)}</span>
                 <Tag color="primary" fill="outline">{LOG_TYPE[log.log_type] || log.log_type}</Tag>
               </div>
               {log.content && <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 4 }}>✅ {log.content?.slice(0, 50)}</div>}

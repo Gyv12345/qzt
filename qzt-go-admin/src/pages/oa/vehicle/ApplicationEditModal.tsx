@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { App } from 'antd'
 import dayjs from 'dayjs'
 import { ModalForm, ProForm, ProFormDateTimeRangePicker, ProFormDigit, ProFormSelect, ProFormText, ProFormTextArea } from '@ant-design/pro-components'
@@ -27,6 +28,7 @@ const fmtTime = (v: unknown) => {
 }
 
 export default function VehicleApplicationEditModal({ open, editingId, onOpenChange, onSuccess }: EditModalProps) {
+  const { t } = useTranslation('oa')
   const { message } = App.useApp()
   const [form] = ProForm.useForm<FormValues>()
   const [vehicleOptions, setVehicleOptions] = useState<{ label: string; value: number }[]>([])
@@ -41,7 +43,7 @@ export default function VehicleApplicationEditModal({ open, editingId, onOpenCha
         getVehicleApplication(editingId).then((a) => {
           const cur = res.list.find((v) => v.id === a.vehicle_id)
           if (cur && !idle.some((v) => v.id === cur.id)) {
-            options.unshift({ label: cur.vehicle_model ? `${cur.plate_no}（${cur.vehicle_model}·当前占用）` : cur.plate_no, value: cur.id })
+            options.unshift({ label: cur.vehicle_model ? `${cur.plate_no}（${cur.vehicle_model}${t('vehicle.currentlyOccupied')}）` : cur.plate_no, value: cur.id })
           }
           setVehicleOptions(options)
         })
@@ -79,10 +81,10 @@ export default function VehicleApplicationEditModal({ open, editingId, onOpenCha
     }
     if (editingId) {
       await updateVehicleApplication(editingId, payload)
-      message.success('已更新')
+      message.success(t('common.updated'))
     } else {
       await createVehicleApplication(payload)
-      message.success('已创建')
+      message.success(t('common.created'))
     }
     onSuccess()
     return true
@@ -90,7 +92,7 @@ export default function VehicleApplicationEditModal({ open, editingId, onOpenCha
 
   return (
     <ModalForm<FormValues>
-      title={editingId ? '编辑用车申请' : '发起用车申请'}
+      title={editingId ? t('vehicle.editAppTitle') : t('vehicle.newApplication')}
       form={form}
       open={open}
       onOpenChange={onOpenChange}
@@ -99,36 +101,36 @@ export default function VehicleApplicationEditModal({ open, editingId, onOpenCha
       width={640}
       grid
     >
-      <ProFormText name="title" label="申请标题" rules={[{ required: true, message: '请输入' }]} colProps={{ span: 24 }} />
+      <ProFormText name="title" label={t('vehicle.form.appTitle')} rules={[{ required: true, message: t('vehicle.form.required') }]} colProps={{ span: 24 }} />
       <ProFormSelect
         name="vehicle_id"
-        label="申请车辆"
-        rules={[{ required: true, message: '请选择车辆' }]}
+        label={t('vehicle.form.vehicleLabel')}
+        rules={[{ required: true, message: t('vehicle.form.vehicleRequired') }]}
         options={vehicleOptions}
         fieldProps={{ showSearch: true, optionFilterProp: 'label' }}
-        placeholder="仅显示空闲车辆"
+        placeholder={t('vehicle.form.idleOnly')}
         colProps={{ span: 12 }}
       />
-      <ProFormDigit name="passengers" label="随行人数" min={1} precision={0} fieldProps={{ precision: 0 }} colProps={{ span: 12 }} />
+      <ProFormDigit name="passengers" label={t('vehicle.col.passengers')} min={1} precision={0} fieldProps={{ precision: 0 }} colProps={{ span: 12 }} />
       <ProFormDateTimeRangePicker
         name="time_range"
-        label="出发 ~ 归还时间"
+        label={t('vehicle.form.timeRange')}
         rules={[
-          { required: true, message: '请选择时间' },
+          { required: true, message: t('vehicle.form.timeRequired') },
           {
             validator: (_rule, value: [unknown, unknown] | undefined) => {
               if (!value?.[0] || !value?.[1]) return Promise.resolve()
               return fmtTime(value[0]) <= fmtTime(value[1])
                 ? Promise.resolve()
-                : Promise.reject(new Error('归还时间不能早于出发时间'))
+                : Promise.reject(new Error(t('vehicle.form.returnBeforeStart')))
             },
           },
         ]}
         fieldProps={{ format: 'YYYY-MM-DD HH:mm:ss', showTime: { format: 'HH:mm' } }}
         colProps={{ span: 24 }}
       />
-      <ProFormText name="destination" label="目的地" colProps={{ span: 24 }} />
-      <ProFormTextArea name="reason" label="用车事由" rules={[{ required: true, message: '请输入' }]} colProps={{ span: 24 }} />
+      <ProFormText name="destination" label={t('vehicle.col.destination')} colProps={{ span: 24 }} />
+      <ProFormTextArea name="reason" label={t('vehicle.col.reason')} rules={[{ required: true, message: t('vehicle.form.required') }]} colProps={{ span: 24 }} />
     </ModalForm>
   )
 }

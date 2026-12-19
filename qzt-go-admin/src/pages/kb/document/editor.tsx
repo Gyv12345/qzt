@@ -1,3 +1,4 @@
+import { formatDateTime } from '../../../utils/datetime'
 import { useEffect, useState, useRef, useCallback } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { App, Button, Card, Drawer, Space, Timeline, Input, Select } from 'antd'
@@ -297,7 +298,7 @@ export default function DocumentEditorPage() {
             children: (
               <div>
                 <div style={{ fontWeight: 600 }}>版本 {v.version_number}</div>
-                <div style={{ color: 'var(--ant-color-text-tertiary)', fontSize: 12 }}>{v.created_at?.slice(0, 16)}</div>
+                <div style={{ color: 'var(--ant-color-text-tertiary)', fontSize: 12 }}>{formatDateTime(v.created_at)}</div>
                 <Button type="link" size="small" onClick={() => handleRestore(v.id)}>回滚到此版本</Button>
               </div>
             ),

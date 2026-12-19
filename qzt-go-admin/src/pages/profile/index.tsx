@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Avatar, Button, Card, Col, Descriptions, Row, Space, Spin, Statistic, Tabs, Tag, Typography } from 'antd'
 import { ArrowLeftOutlined, CheckCircleOutlined, EditOutlined } from '@ant-design/icons'
 import { Link, useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { useAuthStore } from '../../stores/auth'
 import { getDashboardOverview } from '../../services/dashboard'
 import { BasicInfoTab, PasswordTab, TwoFactorTab, WecomTab, ApiKeyTab } from '../../components/layout/ProfileCenter'
@@ -10,6 +11,7 @@ import type { DashboardOverview } from '../../types/dashboard'
 export default function ProfilePage() {
   const profile = useAuthStore((s) => s.profile)
   const navigate = useNavigate()
+  const { t } = useTranslation('profile')
   const [overview, setOverview] = useState<DashboardOverview | null>(null)
   const [loading, setLoading] = useState(true)
   const [activeTab, setActiveTab] = useState('basic')
@@ -32,10 +34,10 @@ export default function ProfilePage() {
 
   const stats = overview
     ? [
-        { title: '客户总数', value: overview.customer_total, path: '/crm/customer' },
-        { title: '商机总数', value: overview.opportunity_total, path: '/crm/opportunity' },
-        { title: '合同总数', value: overview.contract_total, path: '/crm/contract' },
-        { title: '待审批', value: overview.approval_pending, path: '/approval/todo' },
+        { title: t('stats.customers'), value: overview.customer_total, path: '/crm/customer' },
+        { title: t('stats.opportunities'), value: overview.opportunity_total, path: '/crm/opportunity' },
+        { title: t('stats.contracts'), value: overview.contract_total, path: '/crm/contract' },
+        { title: t('stats.approvalPending'), value: overview.approval_pending, path: '/approval/todo' },
       ]
     : []
 
@@ -62,7 +64,7 @@ export default function ProfilePage() {
           style={{ fontSize: 16 }}
         />
         <Typography.Title level={5} style={{ margin: 0 }}>
-          个人中心
+          {t('title')}
         </Typography.Title>
       </div>
 
@@ -76,7 +78,7 @@ export default function ProfilePage() {
             <div style={{ flex: 1, minWidth: 200 }}>
               <Space align="center" size={12}>
                 <Typography.Title level={4} style={{ margin: 0 }}>
-                  {profile?.nickname || '用户'}
+                  {profile?.nickname || t('fallbackUser')}
                 </Typography.Title>
                 <Typography.Text type="secondary">@{profile?.username}</Typography.Text>
               </Space>
@@ -86,11 +88,11 @@ export default function ProfilePage() {
                     <Tag color="blue" key={r.id}>{r.name}</Tag>
                   ))}
                   {profile?.wecom_user_id ? (
-                    <Tag color="green" icon={<CheckCircleOutlined />}>企微已绑定</Tag>
+                    <Tag color="green" icon={<CheckCircleOutlined />}>{t('wecomLinked')}</Tag>
                   ) : (
-                    <Tag>企微未绑定</Tag>
+                    <Tag>{t('wecomUnlinked')}</Tag>
                   )}
-                  {joinDate && <Tag>{joinDate} 年加入</Tag>}
+                  {joinDate && <Tag>{t('joinedIn', { year: joinDate })}</Tag>}
                 </Space>
               </div>
             </div>
@@ -99,7 +101,7 @@ export default function ProfilePage() {
               icon={<EditOutlined />}
               onClick={focusEdit}
             >
-              编辑资料
+              {t('editProfile')}
             </Button>
           </div>
         </Card>
@@ -107,37 +109,37 @@ export default function ProfilePage() {
         <Row gutter={[16, 16]}>
           {/* ── 左栏 ── */}
           <Col xs={24} lg={8}>
-            <Card title="个人信息" style={{ marginBottom: 16 }}>
+            <Card title={t('info.title')} style={{ marginBottom: 16 }}>
               <Descriptions column={1} size="small">
-                <Descriptions.Item label="昵称">{profile?.nickname || '-'}</Descriptions.Item>
-                <Descriptions.Item label="用户名">{profile?.username || '-'}</Descriptions.Item>
-                <Descriptions.Item label="邮箱">{profile?.email || '-'}</Descriptions.Item>
-                <Descriptions.Item label="手机">{profile?.phone || '-'}</Descriptions.Item>
-                <Descriptions.Item label="角色">
+                <Descriptions.Item label={t('info.nickname')}>{profile?.nickname || '-'}</Descriptions.Item>
+                <Descriptions.Item label={t('info.username')}>{profile?.username || '-'}</Descriptions.Item>
+                <Descriptions.Item label={t('info.email')}>{profile?.email || '-'}</Descriptions.Item>
+                <Descriptions.Item label={t('info.phone')}>{profile?.phone || '-'}</Descriptions.Item>
+                <Descriptions.Item label={t('info.roles')}>
                   {profile?.roles?.map((r) => r.name).join('、') || '-'}
                 </Descriptions.Item>
-                <Descriptions.Item label="企微">
-                  {profile?.wecom_user_id || '未绑定'}
+                <Descriptions.Item label={t('info.wecom')}>
+                  {profile?.wecom_user_id || t('info.unbound')}
                 </Descriptions.Item>
-                <Descriptions.Item label="加入时间">
+                <Descriptions.Item label={t('info.joinedAt')}>
                   {profile?.created_at?.slice(0, 10) || '-'}
                 </Descriptions.Item>
               </Descriptions>
             </Card>
 
             {profile?.employee && (
-              <Card title="员工档案" style={{ marginBottom: 16 }}>
+              <Card title={t('employee.title')} style={{ marginBottom: 16 }}>
                 <Descriptions column={1} size="small">
-                  <Descriptions.Item label="工号">{profile.employee.emp_no || '-'}</Descriptions.Item>
-                  <Descriptions.Item label="真实姓名">{profile.employee.name || '-'}</Descriptions.Item>
-                  <Descriptions.Item label="部门">{profile.employee.dept_name || '-'}</Descriptions.Item>
-                  <Descriptions.Item label="岗位">{profile.employee.pos_name || '-'}</Descriptions.Item>
-                  <Descriptions.Item label="入职日期">{profile.employee.entry_date?.slice(0, 10) || '-'}</Descriptions.Item>
+                  <Descriptions.Item label={t('employee.empNo')}>{profile.employee.emp_no || '-'}</Descriptions.Item>
+                  <Descriptions.Item label={t('employee.name')}>{profile.employee.name || '-'}</Descriptions.Item>
+                  <Descriptions.Item label={t('employee.dept')}>{profile.employee.dept_name || '-'}</Descriptions.Item>
+                  <Descriptions.Item label={t('employee.position')}>{profile.employee.pos_name || '-'}</Descriptions.Item>
+                  <Descriptions.Item label={t('employee.entryDate')}>{profile.employee.entry_date?.slice(0, 10) || '-'}</Descriptions.Item>
                 </Descriptions>
               </Card>
             )}
 
-            <Card title="我的数据">
+            <Card title={t('myData')}>
               {loading ? (
                 <div style={{ textAlign: 'center', padding: 24 }}><Spin /></div>
               ) : (
@@ -166,10 +168,10 @@ export default function ProfilePage() {
                 activeKey={activeTab}
                 onChange={setActiveTab}
                 items={[
-                  { key: 'basic', label: '基本信息', children: <BasicInfoTab /> },
-                  { key: 'password', label: '修改密码', children: <PasswordTab /> },
-                  { key: 'twofa', label: '双重验证', children: <TwoFactorTab /> },
-                  { key: 'wecom', label: '企业微信', children: <WecomTab /> },
+                  { key: 'basic', label: t('tabs.basic'), children: <BasicInfoTab /> },
+                  { key: 'password', label: t('tabs.password'), children: <PasswordTab /> },
+                  { key: 'twofa', label: t('tabs.twofa'), children: <TwoFactorTab /> },
+                  { key: 'wecom', label: t('tabs.wecom'), children: <WecomTab /> },
                   { key: 'apikey', label: 'API Key', children: <ApiKeyTab /> },
                 ]}
               />

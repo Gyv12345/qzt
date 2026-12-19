@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ProTable, type ActionType, type ProColumns } from '@ant-design/pro-components'
+import { useTranslation } from 'react-i18next'
 import { listEnabledWarehouses, listStock } from '../../../services/psi'
 import type { PsiStock, PsiWarehouse } from '../../../types/psi'
 import { pageIndexColumn } from '../../../components/IndexTag'
 
 export default function StockPage() {
+  const { t } = useTranslation('psi')
   const actionRef = useRef<ActionType>(null)
   const [warehouses, setWarehouses] = useState<PsiWarehouse[]>([])
 
@@ -22,36 +24,36 @@ export default function StockPage() {
   const columns: ProColumns<PsiStock>[] = [
     pageIndexColumn(actionRef),
     {
-      title: '商品',
+      title: t('common.product'),
       dataIndex: 'product_name',
       width: 180,
       search: false,
       render: (_, record) => record.product_name || `#${record.product_id}`,
     },
     {
-      title: '规格',
+      title: t('common.spec'),
       dataIndex: 'sku_spec',
       width: 110,
       search: false,
-      render: (_, record) => record.sku_spec || '默认规格',
+      render: (_, record) => record.sku_spec || t('common.defaultSpec'),
     },
-    { title: '商品编号', dataIndex: 'product_no', width: 140, search: false },
-    { title: '分类', dataIndex: 'category', width: 120, search: false },
-    { title: '单位', dataIndex: 'unit', width: 80, search: false },
+    { title: t('stock.col.productNo'), dataIndex: 'product_no', width: 140, search: false },
+    { title: t('stock.col.category'), dataIndex: 'category', width: 120, search: false },
+    { title: t('stock.col.unit'), dataIndex: 'unit', width: 80, search: false },
     {
-      title: '仓库',
+      title: t('common.warehouse'),
       dataIndex: 'warehouse_id',
       width: 140,
       valueType: 'select',
       fieldProps: {
         allowClear: true,
-        placeholder: '选择仓库',
+        placeholder: t('common.warehousePlaceholder'),
         options: warehouses.map((w) => ({ label: w.name, value: w.id })),
       },
       render: (_, record) => record.warehouse_name || warehouseMap.get(record.warehouse_id) || `#${record.warehouse_id}`,
     },
     {
-      title: '数量',
+      title: t('common.quantity'),
       dataIndex: 'quantity',
       width: 110,
       search: false,
@@ -62,15 +64,15 @@ export default function StockPage() {
           record.quantity
         ),
     },
-    { title: '安全库存', dataIndex: 'safety_stock', width: 100, search: false },
+    { title: t('stock.col.safetyStock'), dataIndex: 'safety_stock', width: 100, search: false },
     {
-      title: '关键词',
+      title: t('common.keyword'),
       dataIndex: 'keyword',
       hideInTable: true,
-      fieldProps: { placeholder: '商品名称/编号' },
+      fieldProps: { placeholder: t('stock.keywordPlaceholder') },
     },
     {
-      title: '只看低库存',
+      title: t('stock.lowStockOnly'),
       dataIndex: 'low_stock',
       valueType: 'switch',
       hideInTable: true,
@@ -93,7 +95,7 @@ export default function StockPage() {
         return { data: res.list, total: res.total, success: true }
       }}
       pagination={{ defaultPageSize: 10, showSizeChanger: true }}
-      headerTitle="库存结余"
+      headerTitle={t('stock.listTitle')}
     />
   )
 }

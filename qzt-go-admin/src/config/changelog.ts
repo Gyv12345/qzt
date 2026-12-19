@@ -266,7 +266,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: 'v1.2.0',
     date: '2026-09-18',
-    title: '品牌升级: 企智通更名行简',
+    title: '品牌升级: 全站更名「行简」',
     features: [
       '产品全站更名为行简, 品牌与官网结构化数据同步升级',
       '新增智能外呼: 线索自动外呼、结果回流与状态流转',

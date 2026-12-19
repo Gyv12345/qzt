@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"fmt"
+	"qzt-go-server/internal/pkg/dialect"
 )
 
 // reset.go 业务数据重置 repository(系统管理高危操作)。
@@ -11,7 +12,7 @@ import (
 
 // TruncateTable 清空指定业务表并重置自增 ID(TRUNCATE TABLE)。
 func TruncateTable(ctx context.Context, table string) error {
-	return dbFrom(ctx).Exec(fmt.Sprintf("TRUNCATE TABLE `%s`", table)).Error
+	return dbFrom(ctx).Exec(fmt.Sprintf("TRUNCATE TABLE %s", dialect.Quote(table))).Error
 }
 
 // ResetFileKey 数据重置时待删除的存储文件标识。
@@ -37,7 +38,7 @@ func ListResetAttachments(ctx context.Context) ([]ResetFileKey, error) {
 func ListResetColumnValues(ctx context.Context, table, column string) ([]string, error) {
 	var vals []string
 	err := dbFrom(ctx).Table(table).
-		Where("`"+column+"` != ''").Pluck("`"+column+"`", &vals).Error
+		Where(dialect.Quote(column)+" != ''").Pluck(dialect.Quote(column), &vals).Error
 	if err != nil {
 		return nil, fmt.Errorf("scan %s.%s: %w", table, column, err)
 	}

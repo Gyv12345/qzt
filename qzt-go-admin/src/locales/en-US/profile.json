@@ -1,0 +1,30 @@
+{
+  "title": "Profile",
+  "editProfile": "Edit profile",
+  "joinedIn": "Joined in {{year}}",
+  "wecomLinked": "WeCom Linked",
+  "wecomUnlinked": "WeCom Not Linked",
+  "fallbackUser": "User",
+  "stats": { "customers": "Total Customers", "opportunities": "Total Opportunities", "contracts": "Total Contracts", "approvalPending": "Pending Approval" },
+  "info": {
+    "title": "Personal Info",
+    "nickname": "Nickname",
+    "username": "Username",
+    "email": "Email",
+    "phone": "Phone",
+    "roles": "Roles",
+    "wecom": "WeCom",
+    "unbound": "Not linked",
+    "joinedAt": "Joined at"
+  },
+  "employee": {
+    "title": "Employee Profile",
+    "empNo": "Employee No.",
+    "name": "Full Name",
+    "dept": "Department",
+    "position": "Position",
+    "entryDate": "Entry Date"
+  },
+  "myData": "My Data",
+  "tabs": { "basic": "Basic Info", "password": "Change Password", "twofa": "Two-Factor", "wecom": "WeCom", "apikey": "API Key" }
+}

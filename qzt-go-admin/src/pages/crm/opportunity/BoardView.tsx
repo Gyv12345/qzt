@@ -1,4 +1,5 @@
 import { Button, Card, Col, Dropdown, Empty, Row, Space, Spin, Tag } from 'antd'
+import { useTranslation } from 'react-i18next'
 import Auth from '../../../components/Auth'
 import { useMoney } from '../../../utils/format'
 import type { CrmOpportunity, StageDef } from '../../../types/crm'
@@ -21,6 +22,7 @@ interface BoardViewProps {
 
 /** 商机看板视图:按阶段分列,卡片支持点击编辑与快捷流转 */
 export default function BoardView({ stages, board, loading, customerMap, onEdit, onStageChange, onConvert }: BoardViewProps) {
+  const { t } = useTranslation('crmDeal')
   const money = useMoney()
   return (
     <Spin spinning={loading}>
@@ -71,7 +73,7 @@ export default function BoardView({ stages, board, loading, customerMap, onEdit,
                                 onConvert(o)
                               }}
                             >
-                              转合同
+                              {t('opp.board.toContract')}
                             </Button>
                           </Auth>
                         )}
@@ -80,7 +82,7 @@ export default function BoardView({ stages, board, loading, customerMap, onEdit,
                             menu={{
                               items: stages
                                 .filter((s) => s.key !== o.stage)
-                                .map((s) => ({ key: s.key, label: `流转到 ${s.label}` })),
+                                .map((s) => ({ key: s.key, label: t('opp.board.flowTo', { stage: s.label }) })),
                               onClick: ({ key, domEvent }) => {
                                 domEvent.stopPropagation()
                                 onStageChange(o, key)
@@ -93,7 +95,7 @@ export default function BoardView({ stages, board, loading, customerMap, onEdit,
                               style={{ padding: 0 }}
                               onClick={(e) => e.stopPropagation()}
                             >
-                              流转
+                              {t('opp.board.flow')}
                             </Button>
                           </Dropdown>
                         </Auth>
@@ -109,11 +111,11 @@ export default function BoardView({ stages, board, loading, customerMap, onEdit,
                         }}
                       >
                         <span>
-                          停留 {o.days_in_stage === null || o.days_in_stage === undefined
-                            ? '未记录'
-                            : `${o.days_in_stage} 天`}
+                          {t('opp.board.stay')} {o.days_in_stage === null || o.days_in_stage === undefined
+                            ? t('opp.notRecorded')
+                            : t('opp.daysUnit', { days: o.days_in_stage })}
                         </span>
-                        {o.is_stagnant ? <Tag color="warning" style={{ marginInlineEnd: 0 }}>停滞</Tag> : <span>-</span>}
+                        {o.is_stagnant ? <Tag color="warning" style={{ marginInlineEnd: 0 }}>{t('opp.stagnant')}</Tag> : <span>-</span>}
                       </div>
                     </Card>
                   ))}

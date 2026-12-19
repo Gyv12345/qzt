@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { App } from 'antd'
 import dayjs from 'dayjs'
 import { ModalForm, ProForm, ProFormDatePicker, ProFormDigit, ProFormSelect, ProFormText, ProFormTextArea } from '@ant-design/pro-components'
@@ -27,6 +28,7 @@ const fmtDate = (v: unknown) => {
 }
 
 export default function SealApplicationEditModal({ open, editingId, onOpenChange, onSuccess }: EditModalProps) {
+  const { t } = useTranslation('oa')
   const { message } = App.useApp()
   const [form] = ProForm.useForm<FormValues>()
   const [sealOptions, setSealOptions] = useState<{ label: string; value: number }[]>([])
@@ -41,7 +43,7 @@ export default function SealApplicationEditModal({ open, editingId, onOpenChange
         getSealApplication(editingId).then((a) => {
           const cur = res.list.find((s) => s.id === a.seal_id)
           if (cur && !enabled.some((s) => s.id === cur.id)) {
-            options.unshift({ label: `${cur.name}（已停用）`, value: cur.id })
+            options.unshift({ label: `${cur.name}${t('seal.form.disabledSuffix')}`, value: cur.id })
           }
           setSealOptions(options)
         })
@@ -78,10 +80,10 @@ export default function SealApplicationEditModal({ open, editingId, onOpenChange
     }
     if (editingId) {
       await updateSealApplication(editingId, payload)
-      message.success('已更新')
+      message.success(t('common.updated'))
     } else {
       await createSealApplication(payload)
-      message.success('已创建')
+      message.success(t('common.created'))
     }
     onSuccess()
     return true
@@ -89,7 +91,7 @@ export default function SealApplicationEditModal({ open, editingId, onOpenChange
 
   return (
     <ModalForm<FormValues>
-      title={editingId ? '编辑用印申请' : '发起用印申请'}
+      title={editingId ? t('seal.editApp') : t('seal.addApp')}
       form={form}
       open={open}
       onOpenChange={onOpenChange}
@@ -98,20 +100,20 @@ export default function SealApplicationEditModal({ open, editingId, onOpenChange
       width={640}
       grid
     >
-      <ProFormText name="title" label="申请标题" rules={[{ required: true, message: '请输入' }]} colProps={{ span: 24 }} />
+      <ProFormText name="title" label={t('seal.form.appTitle')} rules={[{ required: true, message: t('seal.form.required') }]} colProps={{ span: 24 }} />
       <ProFormSelect
         name="seal_id"
-        label="申请印章"
-        rules={[{ required: true, message: '请选择印章' }]}
+        label={t('seal.form.sealLabel')}
+        rules={[{ required: true, message: t('seal.form.sealRequired') }]}
         options={sealOptions}
         fieldProps={{ showSearch: true, optionFilterProp: 'label' }}
-        placeholder="仅显示启用中的印章"
+        placeholder={t('seal.form.enabledOnly')}
         colProps={{ span: 12 }}
       />
-      <ProFormDatePicker name="seal_date" label="用印日期" rules={[{ required: true, message: '请选择日期' }]} fieldProps={{ format: 'YYYY-MM-DD' }} colProps={{ span: 12 }} />
-      <ProFormText name="document_name" label="文件名称" colProps={{ span: 12 }} />
-      <ProFormDigit name="copies" label="份数" min={1} precision={0} fieldProps={{ precision: 0 }} colProps={{ span: 12 }} />
-      <ProFormTextArea name="reason" label="用印事由" rules={[{ required: true, message: '请输入' }]} colProps={{ span: 24 }} />
+      <ProFormDatePicker name="seal_date" label={t('seal.colSealDate')} rules={[{ required: true, message: t('seal.form.dateRequired') }]} fieldProps={{ format: 'YYYY-MM-DD' }} colProps={{ span: 12 }} />
+      <ProFormText name="document_name" label={t('seal.colDocName')} colProps={{ span: 12 }} />
+      <ProFormDigit name="copies" label={t('seal.colCopies')} min={1} precision={0} fieldProps={{ precision: 0 }} colProps={{ span: 12 }} />
+      <ProFormTextArea name="reason" label={t('seal.form.reason')} rules={[{ required: true, message: t('seal.form.required') }]} colProps={{ span: 24 }} />
     </ModalForm>
   )
 }

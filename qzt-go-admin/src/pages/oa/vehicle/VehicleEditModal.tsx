@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { App } from 'antd'
 import { ModalForm, ProForm, ProFormDigit, ProFormSelect, ProFormText, ProFormTextArea } from '@ant-design/pro-components'
 import { createVehicle, getVehicle, updateVehicle } from '../../../services/oa'
@@ -22,6 +23,7 @@ interface FormValues {
 }
 
 export default function VehicleEditModal({ open, editingId, onOpenChange, onSuccess }: EditModalProps) {
+  const { t } = useTranslation('oa')
   const { message } = App.useApp()
   const [form] = ProForm.useForm<FormValues>()
   const [userOptions, setUserOptions] = useState<{ label: string; value: number }[]>([])
@@ -60,10 +62,10 @@ export default function VehicleEditModal({ open, editingId, onOpenChange, onSucc
     }
     if (editingId) {
       await updateVehicle(editingId, payload)
-      message.success('已更新')
+      message.success(t('common.updated'))
     } else {
       await createVehicle(payload)
-      message.success('已创建')
+      message.success(t('common.created'))
     }
     onSuccess()
     return true
@@ -71,7 +73,7 @@ export default function VehicleEditModal({ open, editingId, onOpenChange, onSucc
 
   return (
     <ModalForm<FormValues>
-      title={editingId ? '编辑车辆' : '新增车辆'}
+      title={editingId ? t('vehicle.editVehicleTitle') : t('vehicle.addVehicle')}
       form={form}
       open={open}
       onOpenChange={onOpenChange}
@@ -80,19 +82,19 @@ export default function VehicleEditModal({ open, editingId, onOpenChange, onSucc
       width={560}
       grid
     >
-      <ProFormText name="plate_no" label="车牌号" rules={[{ required: true, message: '请输入车牌号' }]} placeholder="如 京A12345" colProps={{ span: 12 }} />
-      <ProFormText name="vehicle_model" label="车型" placeholder="如 别克GL8" colProps={{ span: 12 }} />
-      <ProFormDigit name="seats" label="座位数" min={1} max={60} precision={0} fieldProps={{ precision: 0 }} colProps={{ span: 12 }} />
-      <ProFormSelect name="status" label="状态" options={VEHICLE_STATUS_OPTIONS} colProps={{ span: 12 }} />
+      <ProFormText name="plate_no" label={t('vehicle.col.plateNo')} rules={[{ required: true, message: t('vehicle.form.plateRequired') }]} placeholder={t('vehicle.form.platePlaceholder')} colProps={{ span: 12 }} />
+      <ProFormText name="vehicle_model" label={t('vehicle.col.vehicleModel')} placeholder={t('vehicle.form.modelPlaceholder')} colProps={{ span: 12 }} />
+      <ProFormDigit name="seats" label={t('vehicle.col.seats')} min={1} max={60} precision={0} fieldProps={{ precision: 0 }} colProps={{ span: 12 }} />
+      <ProFormSelect name="status" label={t('vehicle.col.status')} options={VEHICLE_STATUS_OPTIONS.map((o) => ({ value: o.value, label: t(`vehicle.status.${o.value}`, { defaultValue: o.label }) }))} colProps={{ span: 12 }} />
       <ProFormSelect
         name="owner_id"
-        label="责任人"
+        label={t('vehicle.col.owner')}
         options={userOptions}
         fieldProps={{ showSearch: true, optionFilterProp: 'label' }}
         allowClear
         colProps={{ span: 12 }}
       />
-      <ProFormTextArea name="remark" label="备注" colProps={{ span: 24 }} />
+      <ProFormTextArea name="remark" label={t('vehicle.col.remark')} colProps={{ span: 24 }} />
     </ModalForm>
   )
 }

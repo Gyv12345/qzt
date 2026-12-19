@@ -1,4 +1,5 @@
 import { Button, Descriptions, Drawer, Tabs, Tag } from 'antd'
+import { useTranslation } from 'react-i18next'
 import AttachmentsPanel from '../../../components/AttachmentsPanel'
 import type { CrmContactListItem } from '../../../services/crm'
 
@@ -10,10 +11,11 @@ interface DetailDrawerProps {
 
 /** 联系人详情抽屉:基本信息 / 附件 */
 export default function DetailDrawer({ contact, open, onClose }: DetailDrawerProps) {
+  const { t } = useTranslation('crmCustomer')
   return (
     <>
       <Drawer
-        title={contact ? `联系人详情:${contact.name}` : '联系人详情'}
+        title={contact ? t('contact.detail.titleWithName', { name: contact.name }) : t('contact.detail.title')}
         width={640}
         open={open}
         onClose={onClose}
@@ -24,14 +26,14 @@ export default function DetailDrawer({ contact, open, onClose }: DetailDrawerPro
           items={[
             {
               key: 'info',
-              label: '基本信息',
+              label: t('contact.detail.tabInfo'),
               children: (
                 <Descriptions bordered size="small" column={2}>
-                  <Descriptions.Item label="姓名">{contact.name}</Descriptions.Item>
-                  <Descriptions.Item label="联系人编号">
+                  <Descriptions.Item label={t('contact.detail.name')}>{contact.name}</Descriptions.Item>
+                  <Descriptions.Item label={t('contact.detail.no')}>
                     {contact.contact_no || '-'}
                   </Descriptions.Item>
-                  <Descriptions.Item label="所属客户" span={2}>
+                  <Descriptions.Item label={t('contact.detail.customer')} span={2}>
                     <Button
                       type="link"
                       size="small"
@@ -43,24 +45,24 @@ export default function DetailDrawer({ contact, open, onClose }: DetailDrawerPro
                       {contact.customer_name || `#${contact.customer_id}`}
                     </Button>
                   </Descriptions.Item>
-                  <Descriptions.Item label="职务">{contact.position || '-'}</Descriptions.Item>
-                  <Descriptions.Item label="部门">{contact.department || '-'}</Descriptions.Item>
-                  <Descriptions.Item label="电话">{contact.phone || '-'}</Descriptions.Item>
-                  <Descriptions.Item label="邮箱">{contact.email || '-'}</Descriptions.Item>
-                  <Descriptions.Item label="关键决策人">
-                    {contact.is_key_decision_maker === 1 ? <Tag color="gold">是</Tag> : '否'}
+                  <Descriptions.Item label={t('contact.detail.position')}>{contact.position || '-'}</Descriptions.Item>
+                  <Descriptions.Item label={t('contact.detail.department')}>{contact.department || '-'}</Descriptions.Item>
+                  <Descriptions.Item label={t('contact.detail.phone')}>{contact.phone || '-'}</Descriptions.Item>
+                  <Descriptions.Item label={t('contact.detail.email')}>{contact.email || '-'}</Descriptions.Item>
+                  <Descriptions.Item label={t('contact.detail.keyDecisionMaker')}>
+                    {contact.is_key_decision_maker === 1 ? <Tag color="gold">{t('common.yes')}</Tag> : t('common.no')}
                   </Descriptions.Item>
-                  <Descriptions.Item label="状态">
+                  <Descriptions.Item label={t('common.status')}>
                     {contact.status === 1 ? (
-                      <Tag color="success">正常</Tag>
+                      <Tag color="success">{t('common.normal')}</Tag>
                     ) : (
-                      <Tag>停用</Tag>
+                      <Tag>{t('common.disabled')}</Tag>
                     )}
                   </Descriptions.Item>
-                  <Descriptions.Item label="备注" span={2}>
+                  <Descriptions.Item label={t('contact.detail.remark')} span={2}>
                     {contact.remark || '-'}
                   </Descriptions.Item>
-                  <Descriptions.Item label="创建时间" span={2}>
+                  <Descriptions.Item label={t('contact.detail.createdAt')} span={2}>
                     {contact.created_at}
                   </Descriptions.Item>
                 </Descriptions>
@@ -68,7 +70,7 @@ export default function DetailDrawer({ contact, open, onClose }: DetailDrawerPro
             },
             {
               key: 'attachments',
-              label: '附件',
+              label: t('contact.detail.tabAttachments'),
               children: (
                 <AttachmentsPanel
                   bizType="CONTACT"

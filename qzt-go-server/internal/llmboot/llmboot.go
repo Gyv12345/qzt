@@ -11,14 +11,16 @@ package llmboot
 import (
 	"context"
 	"errors"
+	"os"
+	"time"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"qzt-go-server/config"
 	"qzt-go-server/internal/app"
 	"qzt-go-server/internal/model"
 	"qzt-go-server/internal/pkg/llm"
+	"qzt-go-server/internal/pkg/setting"
 	"qzt-go-server/internal/repository"
 )
 
@@ -85,13 +87,12 @@ func loadDefaultAIModel(ctx context.Context) (*model.AIModel, string, error) {
 // seedFromEnv 把 config.LLM(yaml+.env 的 LLM_API_KEY)播种为 ai_model 首条生效档案,
 // 幂等:固定 ID + ON DUPLICATE DO NOTHING。仅表空时由 InitLLM 调用。
 func seedFromEnv(ctx context.Context) (*model.AIModel, error) {
-	cfg := config.Get().LLM
 	seed := &model.AIModel{
 		ID:        seedAIModelID,
 		Name:      "初始配置(env 播种)",
-		BaseURL:   cfg.BaseURL,
-		APIKey:    cfg.APIKey,
-		Model:     cfg.Model,
+		BaseURL:   envOr("LLM_BASE_URL", "https://api.deepseek.com"),
+		APIKey:    os.Getenv("LLM_API_KEY"),
+		Model:     envOr("LLM_MODEL", "deepseek-chat"),
 		IsDefault: 1,
 		Enabled:   1,
 		Remark:    "首次启动由 LLM_API_KEY 环境配置自动播种,可在后台修改",
@@ -105,25 +106,50 @@ func seedFromEnv(ctx context.Context) (*model.AIModel, error) {
 	return seed, nil
 }
 
-// initLLMFromEnv 按 env/yaml 配置装配(启动兜底路径,与 P26 之前的行为一致)。
+// initLLMFromEnv 按 .env 配置装配(启动兜底路径)。
 func initLLMFromEnv() {
-	llm.Init(llm.OptionsFromConfig(config.Get().LLM))
-	app.Log.Infof("LLM 网关已初始化: source=env model=%s", config.Get().LLM.Model)
+	o := chatRuntimeOptions()
+	o.BaseURL = envOr("LLM_BASE_URL", "https://api.deepseek.com")
+	o.APIKey = os.Getenv("LLM_API_KEY")
+	o.Model = envOr("LLM_MODEL", "deepseek-chat")
+	llm.Init(o)
+	app.Log.Infof("LLM 网关已初始化: source=env model=%s", o.Model)
 }
 
 // BuildLLMOptionsFromProfile 按 ai_model 档案行装配 llm.Options。
-// 超时/重试/限流/缓存沿用 config.LLM 的全局运行参数(档案只负责供应商三元组)。
+// 超时/重试/限流/缓存读 sys_config(llm.*),档案只负责供应商三元组。
 func BuildLLMOptionsFromProfile(p *model.AIModel) llm.Options {
-	cfg := config.Get().LLM
+	o := chatRuntimeOptions()
+	o.BaseURL, o.APIKey, o.Model = p.BaseURL, p.APIKey, p.Model
+	return o
+}
+
+// chatRuntimeOptions 聊天网关运行参数(sys_config,迁移自 config.llm,缺省值与迁移前一致)。
+func chatRuntimeOptions() llm.Options {
+	ctx := context.Background()
 	return llm.Options{
-		BaseURL:    p.BaseURL,
-		APIKey:     p.APIKey,
-		Model:      p.Model,
-		Timeout:    cfg.Timeout,
-		MaxRetries: cfg.MaxRetries,
-		RPM:        cfg.RPM,
-		CacheTTL:   cfg.CacheTTL,
+		Timeout:    setting.Duration(ctx, "llm.timeout", 60*time.Second),
+		MaxRetries: setting.Int(ctx, "llm.max_retries", 2),
+		RPM:        setting.Int(ctx, "llm.rpm", 120),
+		CacheTTL:   setting.Duration(ctx, "llm.cache_ttl", 0),
 	}
+}
+
+// embeddingRuntimeOptions 嵌入客户端运行参数(sys_config)。
+func embeddingRuntimeOptions() llm.EmbeddingOptions {
+	ctx := context.Background()
+	return llm.EmbeddingOptions{
+		Timeout:    setting.Duration(ctx, "llm.embedding.timeout", 30*time.Second),
+		MaxRetries: setting.Int(ctx, "llm.embedding.max_retries", 2),
+	}
+}
+
+// envOr 环境变量优先,缺失用默认值。
+func envOr(key, def string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
+	}
+	return def
 }
 
 // InitEmbedding 初始化嵌入客户端(启动时调用):优先 ai_model kind=embedding 生效档案,
@@ -160,22 +186,21 @@ func ReloadEmbedding(p *model.AIModel) {
 }
 
 // BuildEmbeddingOptionsFromProfile 按 ai_model 嵌入档案行装配 EmbeddingOptions。
-// 超时/重试沿用 config.LLM.Embedding 的全局运行参数(档案只负责供应商三元组)。
+// 超时/重试读 sys_config,档案只负责供应商三元组。
 func BuildEmbeddingOptionsFromProfile(p *model.AIModel) llm.EmbeddingOptions {
-	emb := config.Get().LLM.Embedding
-	return llm.EmbeddingOptions{
-		BaseURL:    p.BaseURL,
-		APIKey:     p.APIKey,
-		Model:      p.Model,
-		Timeout:    emb.Timeout,
-		MaxRetries: emb.MaxRetries,
-	}
+	o := embeddingRuntimeOptions()
+	o.BaseURL, o.APIKey, o.Model = p.BaseURL, p.APIKey, p.Model
+	return o
 }
 
-// initEmbeddingFromEnv 按 env/yaml 配置装配嵌入客户端(存量兜底路径,行为不变)。
+// initEmbeddingFromEnv 按 .env 配置装配嵌入客户端(存量兜底路径)。
 func initEmbeddingFromEnv() {
-	llm.InitEmbedding(llm.EmbeddingConfigToOptions(config.Get().LLM.Embedding))
-	app.Log.Infof("嵌入客户端已初始化: source=env model=%s", config.Get().LLM.Embedding.Model)
+	o := embeddingRuntimeOptions()
+	o.BaseURL = envOr("KB_EMBEDDING_BASE_URL", "https://dashscope.aliyuncs.com/compatible-mode/v1")
+	o.APIKey = os.Getenv("KB_EMBEDDING_API_KEY")
+	o.Model = envOr("KB_EMBEDDING_MODEL", "text-embedding-v3")
+	llm.InitEmbedding(o)
+	app.Log.Infof("嵌入客户端已初始化: source=env model=%s", o.Model)
 }
 
 // InitDecision 初始化决策模型客户端(启动时调用):读 ai_model kind=decision 生效档案。
@@ -216,13 +241,13 @@ func ReloadDecision(p *model.AIModel) {
 // BuildDecisionOptionsFromProfile 按 ai_model 决策档案行装配 DecisionOptions。
 // 档案只负责供应商三元组(base_url 存 workspace apiHost);超时/重试沿用 config.LLM 全局值。
 func BuildDecisionOptionsFromProfile(p *model.AIModel) llm.DecisionOptions {
-	cfg := config.Get().LLM
+	ctx := context.Background()
 	return llm.DecisionOptions{
 		BaseURL:    p.BaseURL,
 		APIKey:     p.APIKey,
 		Model:      p.Model,
-		Timeout:    cfg.Timeout,
-		MaxRetries: cfg.MaxRetries,
+		Timeout:    setting.Duration(ctx, "llm.timeout", 60*time.Second),
+		MaxRetries: setting.Int(ctx, "llm.max_retries", 2),
 	}
 }
 

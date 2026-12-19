@@ -31,7 +31,7 @@ INSERT INTO crm_product (name, product_no, category, unit, standard_price, statu
 - **技术栈**：Java（Spring Boot）
 - **我的参与**：270 次提交，2026-02 ~ 2026-06
 - **范围**：权限模型、业务基座、AI 协作适配层', NOW(), NOW()),
-('企智通 CRM（Spring 私有化版）', 'PRJ-20261016-005', '全栈', '项目', 0, 2, '**项目定位**：基于 AiPerm 权限框架、功能对标 CordysCRM 的私有化部署 CRM 系统。
+('行简 CRM（Spring 私有化版）', 'PRJ-20261016-005', '全栈', '项目', 0, 2, '**项目定位**：基于 AiPerm 权限框架、功能对标 CordysCRM 的私有化部署 CRM 系统。
 
 - **技术栈**：Spring Boot 后端 + 前端
 - **我的参与**：184 次提交，2026-07 集中交付
@@ -176,7 +176,7 @@ INSERT INTO crm_product (name, product_no, category, unit, standard_price, statu
 - **技术栈**：NestJS
 - **我的参与**：35 次提交，2026-03
 - **范围**：授权租赁核心流程', NOW(), NOW()),
-('企智通 SaaS 版（单仓多租户）', 'PRJ-20261016-034', '全栈', '项目', 0, 2, '**项目定位**：行简/企智通企业管理平台的 SaaS 版，单仓多租户架构。
+('行简 SaaS 版（单仓多租户）', 'PRJ-20261016-034', '全栈', '项目', 0, 2, '**项目定位**：行简企业管理平台的 SaaS 版，单仓多租户架构。
 
 - **技术栈**：与行简主仓同架构（Go 单体 + 多端）
 - **我的参与**：7 次提交，2026-09

@@ -3,6 +3,7 @@ import { ErrorBlock, NavBar, SpinLoading, Tag } from 'antd-mobile'
 import { useNavigate, useParams } from 'react-router-dom'
 import { getNotice } from '../../services/notice'
 import type { OaNotice } from '../../types/crm'
+import { formatDateTime } from '../../utils/datetime'
 
 export default function NoticeDetail() {
   const { id } = useParams<{ id: string }>()
@@ -46,7 +47,7 @@ export default function NoticeDetail() {
             {data.type === 1 ? '通知' : '公告'}
           </Tag>
           <span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>
-            {data.publish_time?.slice(0, 16) || ''}
+            {formatDateTime(data.publish_time)}
           </span>
         </div>
         <div style={{ fontSize: 14, lineHeight: 1.8, color: 'var(--text)', whiteSpace: 'pre-wrap' }}>

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import {
   Alert,
   Badge,
@@ -7,7 +8,7 @@ import {
   Descriptions,
   Drawer,
   Input,
-  message,
+  App,
   Progress,
   Space,
   Spin,
@@ -38,21 +39,9 @@ import { pageIndexColumn } from '../../components/IndexTag'
 import Auth from '../../components/Auth'
 
 // aibot/index.tsx AI助手主页面。
-// 三个 Tab:访客列表(四渠道访客画像+三连问+对话记录)、未知问题(模板降级/知识库未命中明细+LLM聚类归因)、
-// 检索测试(与机器人对话同链路的向量召回试查);留资线索自动转「营销→线索池」AI助手渠道,人工再查重转 CRM。
-
-/** 渠道中文名与 Tag 颜色(不同渠道不同色) */
-const CHANNEL_META: Record<string, { text: string; color: string }> = {
-  web: { text: '官网挂件', color: 'purple' },
-  mp_sub: { text: '订阅号', color: 'green' },
-  mp_svc: { text: '服务号', color: 'blue' },
-  wecom_kf: { text: '企微客服', color: 'orange' },
-}
-
-const channelTag = (v: string) => {
-  const meta = CHANNEL_META[v]
-  return meta ? <Tag color={meta.color}>{meta.text}</Tag> : <Tag>{v || '-'}</Tag>
-}
+// 三个 Tab:访客列表(官网挂件访客画像+三连问+对话记录)、未知问题(模板降级/知识库未命中明细+LLM聚类归因)、
+// 检索测试(与机器人对话同链路的向量召回试查);留资线索自动入「CRM→线索公海」,人工再查重转客户。
+// 渠道接入已下线(2026-12-15),公众号/企微客服渠道从访客与未知问题 UI 移除,仅保留官网挂件单渠道。
 
 /** 意向等级:A红高意向/B橙培育/C蓝低意向/D灰非目标/空=未定级 */
 const intentTag = (v: string) => {
@@ -131,6 +120,7 @@ function MessageBubble({ m }: { m: AibotMessage }) {
 // ---------- Tab1 访客列表 ----------
 
 function VisitorTab() {
+  const navigate = useNavigate()
   const actionRef = useRef<ActionType | undefined>(undefined)
   const [detailID, setDetailID] = useState<number | null>(null)
   const [detail, setDetail] = useState<AibotVisitorDetail | null>(null)
@@ -155,19 +145,7 @@ function VisitorTab() {
   const columns: ProColumns<AibotVisitor>[] = [
     // 序号列(同其他列表惯例:IndexTag 跨页连续编号,不展示裸 ID)
     pageIndexColumn(actionRef, { title: '序号' }),
-    {
-      title: '渠道',
-      dataIndex: 'channel',
-      width: 110,
-      valueType: 'select',
-      valueEnum: {
-        web: { text: '官网挂件' },
-        mp_sub: { text: '订阅号' },
-        mp_svc: { text: '服务号' },
-        wecom_kf: { text: '企微客服' },
-      },
-      render: (_, r) => channelTag(r.channel),
-    },
+    // 渠道列已撤:渠道接入下线后仅剩官网挂件单一渠道,订阅号/服务号/企微客服从 UI 移除
     { title: '称呼', dataIndex: 'name', width: 110, search: false, render: (_, r) => r.name || '-' },
     {
       title: '公司',
@@ -227,7 +205,20 @@ function VisitorTab() {
         type="info"
         showIcon
         style={{ marginBottom: 16 }}
-        message="机器人基于知识库回答,请先在『知识库』上传产品文档;留资线索自动进入『营销→线索池』AI助手渠道。"
+        message="AI 客服首次配置顺序"
+        description={
+          <Space direction="vertical" size={8} style={{ width: '100%' }}>
+            <Typography.Text>1. 在「AI 模型」配置聊天模型；使用知识库时还需要配置嵌入模型。</Typography.Text>
+            <Typography.Text>2. 在「知识库」上传并解析产品资料，再用本页「检索测试」检查召回。</Typography.Text>
+            <Typography.Text>3. 在「AI助手设置」维护话术/红线并开启对话，再复制官网挂件脚本、发布官网。</Typography.Text>
+            <Typography.Text>4. 官网访客对话和留资会出现在本页；线索自动进入「营销→线索池」。检索测试只验证资料召回，不等于真实网站端到端测试。</Typography.Text>
+            <Space wrap>
+              <Button size="small" onClick={() => navigate('/ai/models')}>配置 AI 模型</Button>
+              <Button size="small" onClick={() => navigate('/kb/document')}>打开知识库</Button>
+              <Button size="small" onClick={() => navigate('/aibot/setting')}>话术与挂件</Button>
+            </Space>
+          </Space>
+        }
       />
       <ProTable<AibotVisitor, VisitorQuery>
         headerTitle="AI助手访客"
@@ -317,6 +308,7 @@ function VisitorTab() {
 // ---------- Tab2 未知问题 ----------
 
 function UnknownTab() {
+  const { message } = App.useApp()
   const { token } = theme.useToken()
   const [clusters, setClusters] = useState<AibotClusterResult | null>(null)
   const [clustersLoading, setClustersLoading] = useState(true)
@@ -342,13 +334,6 @@ function UnknownTab() {
 
   const columns: ProColumns<AibotUnknownItem>[] = [
     { title: '时间', dataIndex: 'created_at', width: 170, search: false },
-    {
-      title: '渠道',
-      dataIndex: 'channel',
-      width: 110,
-      search: false,
-      render: (_, r) => channelTag(r.channel),
-    },
     {
       title: '问题内容',
       dataIndex: 'content',
@@ -446,6 +431,7 @@ function UnknownTab() {
 // ---------- Tab3 检索测试 ----------
 
 function RetrievalTab() {
+  const { message } = App.useApp()
   const [query, setQuery] = useState('')
   const [hits, setHits] = useState<AibotRetrievalHit[] | null>(null)
   const [testing, setTesting] = useState(false)

@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { App, Button, Popconfirm, Select, Space, Tag } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import { ProTable, type ActionType, type ProColumns } from '@ant-design/pro-components'
@@ -11,50 +12,51 @@ import LeaveEditModal from './EditModal'
 import { pageIndexColumn } from '../../../components/IndexTag'
 
 export default function LeavePage() {
+  const { t } = useTranslation('oa')
   const { message } = App.useApp()
   const actionRef = useRef<ActionType>(null)
   const [editOpen, setEditOpen] = useState(false)
 
   const handleSubmitApproval = async (record: HrmLeave) => {
     await submitLeaveApproval(record.id)
-    message.success('已提交审批')
+    message.success(t('common.submitted'))
     actionRef.current?.reload()
   }
 
   const handleQuickApprove = async (record: HrmLeave) => {
-    await approveLeave(record.id, true, '快速通过')
-    message.success('已通过')
+    await approveLeave(record.id, true, t('leave.quickApprove'))
+    message.success(t('approval.APPROVED'))
     actionRef.current?.reload()
   }
 
   const columns: ProColumns<HrmLeave>[] = [
     pageIndexColumn(actionRef, { width: 60 }),
-    { title: '单号', dataIndex: 'leave_no', width: 150 },
+    { title: t('common.orderNo'), dataIndex: 'leave_no', width: 150 },
     {
-      title: '请假类型',
+      title: t('leave.colType'),
       dataIndex: 'leave_type',
       width: 100,
-      renderFormItem: () => <DictSelect code="LEAVE_TYPE" placeholder="全部" />,
+      renderFormItem: () => <DictSelect code="LEAVE_TYPE" placeholder={t('common.all')} />,
       render: (_, r) => <DictTag code="LEAVE_TYPE" value={r.leave_type} />,
     },
-    { title: '开始', dataIndex: 'start_date', width: 160, search: false },
-    { title: '结束', dataIndex: 'end_date', width: 160, search: false },
-    { title: '天数', dataIndex: 'duration_days', width: 80, search: false },
-    { title: '事由', dataIndex: 'reason', width: 180, ellipsis: true, search: false },
+    { title: t('leave.colStart'), dataIndex: 'start_date', width: 160, search: false },
+    { title: t('leave.colEnd'), dataIndex: 'end_date', width: 160, search: false },
+    { title: t('leave.colDays'), dataIndex: 'duration_days', width: 80, search: false },
+    { title: t('leave.colReason'), dataIndex: 'reason', width: 180, ellipsis: true, search: false },
     {
-      title: '审批状态',
+      title: t('common.approvalStatus'),
       dataIndex: 'approval_status',
       width: 100,
       valueType: 'select',
-      renderFormItem: () => <Select options={[...APPROVAL_STATUS_OPTIONS]} placeholder="全部" allowClear />,
+      renderFormItem: () => <Select options={APPROVAL_STATUS_OPTIONS.map((o) => ({ label: t(o.labelKey), value: o.value }))} placeholder={t('common.all')} allowClear />,
       render: (_, r) => {
         const s = LEAVE_APPROVAL_STATUS[r.approval_status] ?? LEAVE_APPROVAL_STATUS.NONE
-        return <Tag color={s.color}>{s.text}</Tag>
+        return <Tag color={s.color}>{t(`approval.${r.approval_status ?? 'NONE'}`, { defaultValue: s.text })}</Tag>
       },
     },
-    { title: '创建时间', dataIndex: 'created_at', width: 160, search: false },
+    { title: t('common.createdAt'), dataIndex: 'created_at', width: 160, search: false },
     {
-      title: '操作',
+      title: t('common.actions'),
       valueType: 'option',
       width: 160,
       fixed: 'right',
@@ -62,19 +64,19 @@ export default function LeavePage() {
         <Space>
           {record.approval_status === 'NONE' && (
             <Popconfirm
-              title="提交审批?"
-              okText="提交"
-              cancelText="取消"
+              title={t('common.submitConfirm')}
+              okText={t('common.submit')}
+              cancelText={t('common.cancel')}
               onConfirm={() => handleSubmitApproval(record)}
             >
               <Button type="link" size="small">
-                提交审批
+                {t('common.submitApproval')}
               </Button>
             </Popconfirm>
           )}
           {record.approval_status === 'NONE' && (
             <Button type="link" size="small" onClick={() => handleQuickApprove(record)}>
-              快速通过
+              {t('leave.quickApprove')}
             </Button>
           )}
         </Space>
@@ -101,11 +103,11 @@ export default function LeavePage() {
         toolBarRender={() => [
           <Auth perm="oa:leave:add" key="add">
             <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditOpen(true)}>
-              申请请假
+              {t('leave.apply')}
             </Button>
           </Auth>,
         ]}
-        headerTitle="请假管理"
+        headerTitle={t('leave.listTitle')}
       />
       <LeaveEditModal
         open={editOpen}

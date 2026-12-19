@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { App } from 'antd'
 import { ModalForm, ProForm, ProFormDatePicker, ProFormSelect, ProFormTextArea } from '@ant-design/pro-components'
 import { createWorkLog, getWorkLog, updateWorkLog } from '../../../services/oa'
@@ -22,6 +23,7 @@ interface FormValues {
 }
 
 export default function WorkLogEditModal({ open, editingId, onOpenChange, onSuccess, prefill }: EditModalProps) {
+  const { t } = useTranslation('oa')
   const { message } = App.useApp()
   const [form] = ProForm.useForm<FormValues>()
 
@@ -57,10 +59,10 @@ export default function WorkLogEditModal({ open, editingId, onOpenChange, onSucc
     }
     if (editingId) {
       await updateWorkLog(editingId, payload)
-      message.success('已更新')
+      message.success(t('common.updated'))
     } else {
       await createWorkLog(payload)
-      message.success('已创建')
+      message.success(t('common.created'))
     }
     onSuccess()
     return true
@@ -68,7 +70,7 @@ export default function WorkLogEditModal({ open, editingId, onOpenChange, onSucc
 
   return (
     <ModalForm<FormValues>
-      title={editingId ? '编辑工作日志' : '新增工作日志'}
+      title={editingId ? t('workLog.editTitle') : t('workLog.addTitle')}
       form={form}
       open={open}
       onOpenChange={onOpenChange}
@@ -77,11 +79,11 @@ export default function WorkLogEditModal({ open, editingId, onOpenChange, onSucc
       width={640}
       grid
     >
-      <ProFormSelect name="log_type" label="类型" options={LOG_TYPE_OPTIONS} colProps={{ span: 12 }} />
-      <ProFormDatePicker name="log_date" label="日期" rules={[{ required: true, message: '请选择' }]} colProps={{ span: 12 }} />
-      <ProFormTextArea name="content" label="今日完成" colProps={{ span: 24 }} fieldProps={{ autoSize: { minRows: 3 } }} />
-      <ProFormTextArea name="plan" label="明日计划" colProps={{ span: 24 }} fieldProps={{ autoSize: { minRows: 3 } }} />
-      <ProFormTextArea name="problems" label="遇到问题" colProps={{ span: 24 }} fieldProps={{ autoSize: { minRows: 2 } }} />
+      <ProFormSelect name="log_type" label={t('common.type')} options={LOG_TYPE_OPTIONS.map((o) => ({ label: t(o.labelKey), value: o.value }))} colProps={{ span: 12 }} />
+      <ProFormDatePicker name="log_date" label={t('common.date')} rules={[{ required: true, message: t('common.requiredSelect') }]} colProps={{ span: 12 }} />
+      <ProFormTextArea name="content" label={t('workLog.colToday')} colProps={{ span: 24 }} fieldProps={{ autoSize: { minRows: 3 } }} />
+      <ProFormTextArea name="plan" label={t('workLog.colPlan')} colProps={{ span: 24 }} fieldProps={{ autoSize: { minRows: 3 } }} />
+      <ProFormTextArea name="problems" label={t('workLog.colProblems')} colProps={{ span: 24 }} fieldProps={{ autoSize: { minRows: 2 } }} />
     </ModalForm>
   )
 }

@@ -3,7 +3,7 @@ import * as echarts from 'echarts/core'
 import { BarChart, FunnelChart, LineChart, PieChart } from 'echarts/charts'
 import { GridComponent, LegendComponent, TooltipComponent } from 'echarts/components'
 import { CanvasRenderer } from 'echarts/renderers'
-import { Spin } from 'antd'
+import { Spin, theme } from 'antd'
 import type { EChartsOption } from 'echarts'
 
 // 按需注册:仅引入实际用到的图表(pie/bar/line/funnel)与组件,避免全量打包 echarts 进首屏
@@ -15,11 +15,49 @@ interface ChartProps {
   loading?: boolean
 }
 
+/** ECharts 文字/轴线所需的 antd token 子集(结构化类型,useToken().token 天然兼容) */
+interface ChartThemeTokens {
+  colorText: string
+  colorBorderSecondary: string
+  colorSplit: string
+}
+
+/**
+ * 暗色适配:轴/图例文字与分割线取 antd token,调用方显式配置优先(R81-D5。
+ * 此前 ECharts 默认深色轴文字,暗色模式下 dashboard/访问统计/大屏等图表轴全部不可读)。
+ */
+function withTheme(option: EChartsOption, token: ChartThemeTokens): EChartsOption {
+  const themedAxis = (a: unknown) => {
+    const o = (a && typeof a === 'object' ? a : {}) as Record<string, unknown>
+    const merge = (key: string, fallback: Record<string, unknown>) => ({
+      ...fallback,
+      ...((o[key] as Record<string, unknown>) || {}),
+    })
+    return {
+      ...o,
+      axisLabel: merge('axisLabel', { color: token.colorText }),
+      axisLine: merge('axisLine', { lineStyle: { color: token.colorBorderSecondary } }),
+      axisTick: merge('axisTick', { lineStyle: { color: token.colorBorderSecondary } }),
+      splitLine: merge('splitLine', { lineStyle: { color: token.colorSplit } }),
+      nameTextStyle: merge('nameTextStyle', { color: token.colorText }),
+    }
+  }
+  const legend = (option.legend && typeof option.legend === 'object' ? option.legend : {}) as Record<string, unknown>
+  return {
+    ...option,
+    textStyle: { color: token.colorText, ...((option.textStyle as Record<string, unknown>) || {}) },
+    legend: { ...legend, textStyle: { color: token.colorText, ...((legend.textStyle as Record<string, unknown>) || {}) } },
+    xAxis: Array.isArray(option.xAxis) ? option.xAxis.map(themedAxis) : option.xAxis ? themedAxis(option.xAxis) : option.xAxis,
+    yAxis: Array.isArray(option.yAxis) ? option.yAxis.map(themedAxis) : option.yAxis ? themedAxis(option.yAxis) : option.yAxis,
+  }
+}
+
 /**
  * ECharts 封装组件,自动初始化/resize/销毁。
- * 统一主题色,与 antd 蓝色主色一致。
+ * 统一主题色,与 antd 蓝色主色一致;文字/轴线随 antd 暗色 token 切换。
  */
 export default function Chart({ option, height = 320, loading = false }: ChartProps) {
+  const { token } = theme.useToken()
   const ref = useRef<HTMLDivElement>(null)
   const chartRef = useRef<echarts.ECharts | null>(null)
 
@@ -37,9 +75,9 @@ export default function Chart({ option, height = 320, loading = false }: ChartPr
 
   useEffect(() => {
     if (chartRef.current && option) {
-      chartRef.current.setOption(option, true)
+      chartRef.current.setOption(withTheme(option, token), true)
     }
-  }, [option])
+  }, [option, token])
 
   return (
     <Spin spinning={loading}>

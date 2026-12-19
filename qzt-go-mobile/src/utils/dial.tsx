@@ -42,7 +42,7 @@ export async function dialWithDedup(phone: string, opts: DialOptions = {}) {
     return
   }
 
-  let result: DedupResult | null = null
+  let result: DedupResult | null
   try {
     result = await dedup({ name: name || undefined, phone })
   } catch {

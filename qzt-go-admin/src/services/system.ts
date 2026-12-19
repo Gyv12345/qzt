@@ -33,8 +33,7 @@ import type {
   UpdateRoleRequest,
   UpdateSiteConfigRequest,
   UpdateUserRequest,
-  UserOption,
-} from '../types'
+  UserOption, SysCurrency } from '../types'
 import type { BucketInfo, StorageConfig, StorageConfigPayload } from '../types/storage'
 import type { AiCurrentModel, AiModel, AiModelKind, AiModelPayload } from '../types/ai'
 
@@ -289,3 +288,14 @@ export const activateAiModel = (id: number) => request.post(`/system/ai/models/$
 /** 当前生效模型(kind 默认 chat;source=env 表示仍走环境变量配置) */
 export const getCurrentAiModel = (kind: AiModelKind = 'chat') =>
   request.get<unknown, AiCurrentModel>('/system/ai/models/current', { params: { kind } })
+
+// ── 币种与汇率 ──
+export const listCurrencies = (params?: { page?: number; page_size?: number }) =>
+  request.get<unknown, PageResult<SysCurrency>>('/system/currencies', { params })
+/** 启用币种简表:首屏异步预载的次要数据,失败静默回落基准币种(与 currency store 的降级语义一致) */
+export const listEnabledCurrencies = () =>
+  request.get<unknown, SysCurrency[]>('/system/currencies/enabled', { silent: true })
+export const createCurrency = (data: Partial<SysCurrency>) => request.post('/system/currencies', data)
+export const updateCurrency = (id: number, data: Partial<SysCurrency>) =>
+  request.put(`/system/currencies/${id}`, data)
+export const deleteCurrency = (id: number) => request.delete(`/system/currencies/${id}`)

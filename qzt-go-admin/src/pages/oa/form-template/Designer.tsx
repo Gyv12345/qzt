@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { App, Button, Col, Form, Input, Row, Select, Steps } from 'antd'
+import { useTranslation } from 'react-i18next'
 import { createFormTemplate, getFormTemplate, updateFormTemplate } from '../../../services/oa'
 import type { FormField } from '../../../types/oa'
 import FieldDesignPanel from './FieldDesignPanel'
@@ -20,6 +21,7 @@ interface BasicFormValues {
 
 /** OA 自定义表单模板设计器:步骤 1 基础信息 + 步骤 2 表单设计(三栏) */
 export default function FormTemplateDesigner({ open, editingId, onClose, onSuccess }: DesignerProps) {
+  const { t } = useTranslation('oa')
   const { message } = App.useApp()
   const [current, setCurrent] = useState(0)
   const [basicForm] = Form.useForm<BasicFormValues>()
@@ -55,7 +57,7 @@ export default function FormTemplateDesigner({ open, editingId, onClose, onSucce
 
   const handleSave = async () => {
     const basic = await basicForm.validateFields().catch(() => {
-      message.error('请先完善第一步的基础信息')
+      message.error(t('formTemplate.completeBasicFirst'))
       setCurrent(0)
       return null
     })
@@ -63,7 +65,7 @@ export default function FormTemplateDesigner({ open, editingId, onClose, onSucce
     // 校验字段
     for (const f of fields) {
       if (!f.key?.trim() || !f.title?.trim()) {
-        message.error(`字段"${f.title || '未命名'}"缺少标识或标题`)
+        message.error(t('formTemplate.fieldMissing', { title: f.title || t('formTemplate.unnamed') }))
         setCurrent(1)
         return
       }
@@ -80,10 +82,10 @@ export default function FormTemplateDesigner({ open, editingId, onClose, onSucce
       }
       if (editingId) {
         await updateFormTemplate(editingId, payload)
-        message.success('表单已更新')
+        message.success(t('formTemplate.savedUpdate'))
       } else {
         await createFormTemplate(payload)
-        message.success('表单已创建')
+        message.success(t('formTemplate.savedCreate'))
       }
       onSuccess()
     } finally {
@@ -104,7 +106,7 @@ export default function FormTemplateDesigner({ open, editingId, onClose, onSucce
       <Steps
         current={current}
         onChange={setCurrent}
-        items={[{ title: '基础信息' }, { title: '表单设计' }]}
+        items={[{ title: t('formTemplate.stepBasic') }, { title: t('formTemplate.stepDesign') }]}
         style={{ marginBottom: 24 }}
       />
 
@@ -115,32 +117,32 @@ export default function FormTemplateDesigner({ open, editingId, onClose, onSucce
             <Col span={12}>
               <Form.Item
                 name="form_key"
-                label="表单标识"
-                rules={[{ required: true, message: '请输入表单标识' }]}
+                label={t('formTemplate.formKey')}
+                rules={[{ required: true, message: t('formTemplate.formKeyRequired') }]}
               >
-                <Input placeholder="如 seal_apply(英文唯一)" />
+                <Input placeholder={t('formTemplate.formKeyPlaceholderDesigner')} />
               </Form.Item>
             </Col>
             <Col span={12}>
               <Form.Item
                 name="name"
-                label="表单名称"
-                rules={[{ required: true, message: '请输入表单名称' }]}
+                label={t('formTemplate.formName')}
+                rules={[{ required: true, message: t('formTemplate.formNameRequired') }]}
               >
-                <Input placeholder="如 用印申请" />
+                <Input placeholder={t('formTemplate.formNamePlaceholder')} />
               </Form.Item>
             </Col>
           </Row>
-          <Form.Item name="category" label="分类">
+          <Form.Item name="category" label={t('formTemplate.category')}>
             <Select
               options={[
-                { label: '非业务审批', value: 'non-business' },
-                { label: '业务审批', value: 'business' },
+                { label: t('formTemplate.categoryNonBusiness'), value: 'non-business' },
+                { label: t('formTemplate.categoryBusiness'), value: 'business' },
               ]}
             />
           </Form.Item>
-          <Form.Item name="description" label="描述">
-            <Input.TextArea rows={3} placeholder="表单用途说明(选填)" />
+          <Form.Item name="description" label={t('formTemplate.description')}>
+            <Input.TextArea rows={3} placeholder={t('formTemplate.descriptionPlaceholder')} />
           </Form.Item>
         </Form>
       </div>
@@ -155,18 +157,18 @@ export default function FormTemplateDesigner({ open, editingId, onClose, onSucce
 
       {/* 底部按钮 */}
       <div style={{ marginTop: 16, display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-        {current > 0 && <Button onClick={() => setCurrent(current - 1)}>上一步</Button>}
+        {current > 0 && <Button onClick={() => setCurrent(current - 1)}>{t('formTemplate.prevStep')}</Button>}
         {current < 1 && (
           <Button type="primary" onClick={() => basicForm.validateFields().then(() => setCurrent(1))}>
-            下一步
+            {t('formTemplate.nextStep')}
           </Button>
         )}
         {current === 1 && (
           <Button type="primary" loading={saving} onClick={handleSave}>
-            保存表单
+            {t('formTemplate.saveForm')}
           </Button>
         )}
-        <Button onClick={onClose}>取消</Button>
+        <Button onClick={onClose}>{t('formTemplate.cancel')}</Button>
       </div>
     </div>
   )

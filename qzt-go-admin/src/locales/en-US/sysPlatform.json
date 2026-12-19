@@ -1,0 +1,615 @@
+{
+  "oauth": {
+    "platform": {
+      "wecom": {
+        "name": "WeCom",
+        "desc": "QR login · SCRM · notifications",
+        "title": "WeCom Credentials",
+        "letter": "W"
+      },
+      "dingtalk": {
+        "name": "DingTalk",
+        "desc": "QR login · directory sync",
+        "title": "DingTalk Configuration (QR Login + Directory Sync)",
+        "letter": "D"
+      },
+      "feishu": {
+        "name": "Feishu",
+        "desc": "QR login · directory sync",
+        "title": "Feishu Configuration (QR Login + Directory Sync)",
+        "letter": "F"
+      },
+      "wechat": {
+        "name": "WeChat Official Account",
+        "desc": "In-app login · template messages",
+        "title": "WeChat Official Account Configuration (Notifications + In-App Login)",
+        "letter": "M"
+      },
+      "tianyancha": {
+        "name": "Tianyancha",
+        "desc": "CRM company registry lookup",
+        "title": "Tianyancha MCP Configuration (Company Registry Lookup)",
+        "letter": "T"
+      }
+    },
+    "notify": {
+      "name": "Notifications",
+      "desc": "External push channel · event list",
+      "title": "Features & Notification Guide",
+      "letter": "N"
+    },
+    "channel": {
+      "wecom": "WeCom app messages",
+      "dingtalk": "DingTalk app messages",
+      "feishu": "Feishu app messages",
+      "none": "No push (in-app only)"
+    },
+    "status": {
+      "on": "Enabled",
+      "off": "Disabled",
+      "unset": "Not configured",
+      "configured": "Configured"
+    },
+    "tip": {
+      "scanLogin": "1. QR login",
+      "contactSync": "2. Directory sync"
+    },
+    "saveConfig": "Save Configuration",
+    "saveChannel": "Save Channel",
+    "sync": {
+      "button": "Sync Directory Now",
+      "lastSuccess": "Last sync succeeded",
+      "running": "Syncing",
+      "lastFailed": "Last sync failed",
+      "lastSyncAt": "Last sync: {{time}}",
+      "never": "Never synced",
+      "started": "Sync job started; see the latest sync status for the result"
+    },
+    "saved": {
+      "tianyancha": "Tianyancha configuration saved",
+      "wecom": "WeCom configuration saved",
+      "wechat": "WeChat Official Account configuration saved",
+      "dingtalk": "DingTalk configuration saved",
+      "feishu": "Feishu configuration saved",
+      "channel": "External push channel saved"
+    },
+    "field": {
+      "enabled": "Enabled",
+      "disabled": "Disabled",
+      "name": "Configuration Name",
+      "namePlaceholder": "e.g. WeCom",
+      "remark": "Remarks",
+      "remarkPlaceholder": "Remarks",
+      "leaveBlank": "Leave blank to keep unchanged"
+    },
+    "wecom": {
+      "enabledTooltip": "Once enabled, QR login / SCRM / notifications all rely on these credentials",
+      "corpId": "CorpID (Company ID)",
+      "corpIdPlaceholder": "WeCom → My Company → Company Info → Company ID",
+      "corpIdRequired": "Please enter CorpID",
+      "secret": "Secret (App Secret)",
+      "secretPlaceholder": "Custom app → Secret",
+      "agentId": "AgentID (App ID)",
+      "agentIdPlaceholder": "Custom app → AgentId",
+      "redirect": "QR Login Redirect URL",
+      "redirectExtra": "WeCom redirects here with a code after authorization; must match a trusted domain",
+      "extra": "Advanced Configuration",
+      "extraTooltip": "JSON format for extra parameters in custom development; if Customer Contact is not authorized to the custom app, put the standalone secret in the external_secret field",
+      "tip1Title": "1. QR login",
+      "tip1Pre": ": Employees scan the WeCom QR code to log in to the admin console and mobile app; the redirect URL is in the form above. The WeCom admin console \"Web Authorization & JS-SDK → Trusted Domain\" must include m.devlovecode.com",
+      "tip1Post": " (domain only).",
+      "tip2Title": "2. SCRM customer sync",
+      "tip2Pre": ": After Customer Contact is authorized to this custom app, call the external contact API directly with this Secret (daily sync on the WeCom customers page + automatic phone number binding); if your company uses a separate customer-contact secret, put it in the external_secret field of the advanced configuration",
+      "tip2Post": " field."
+    },
+    "dingtalk": {
+      "enabledTooltip": "Once enabled, DingTalk QR login and directory sync take effect",
+      "appKey": "AppKey",
+      "appKeyPlaceholder": "DingTalk Open Platform → App Info → AppKey",
+      "appKeyRequired": "Please enter AppKey",
+      "appSecret": "AppSecret (App Secret)",
+      "appSecretPlaceholder": "DingTalk Open Platform → App Credentials → AppSecret",
+      "agentId": "AgentId (App AgentId)",
+      "agentIdPlaceholder": "DingTalk Open Platform → App Info → AgentId",
+      "agentIdTooltip": "Used for directory sync and message push",
+      "tip1Body": ": Employees scan the DingTalk QR code to log in to the console and are signed in automatically after the callback (configure the login callback domain on the DingTalk Open Platform).",
+      "tip2Body": ": Pull departments and employees from the DingTalk directory and create system accounts automatically (same scope as the existing WeCom sync)."
+    },
+    "feishu": {
+      "enabledTooltip": "Once enabled, Feishu QR login and directory sync take effect",
+      "appId": "App ID",
+      "appIdPlaceholder": "Feishu Open Platform → Credentials & Basic Info → App ID",
+      "appIdRequired": "Please enter App ID",
+      "appSecret": "App Secret (App Secret)",
+      "appSecretPlaceholder": "Feishu Open Platform → Credentials & Basic Info → App Secret",
+      "tip1Body": ": Employees scan the Feishu QR code to log in to the console and are signed in automatically after the callback (configure the redirect URL on the Feishu Open Platform).",
+      "tip2Body": ": Pull departments and employees from the Feishu directory and create system accounts automatically (same scope as the existing WeCom sync)."
+    },
+    "wechat": {
+      "enabledTooltip": "Once enabled, in-WeChat login and template message notifications take effect",
+      "appId": "AppID (App ID)",
+      "appIdPlaceholder": "Official Platform → Settings & Development → Basic Configuration → AppID",
+      "appIdRequired": "Please enter AppID",
+      "appSecret": "AppSecret (App Secret)",
+      "appSecretPlaceholder": "Basic Configuration → AppSecret",
+      "redirect": "Web Authorization Redirect URL",
+      "redirectExtra": "Configure m.devlovecode.com under \"Web Authorization Domain\" on the Official Platform and add the server IP to the IP allowlist",
+      "templateId": "Notification Template ID",
+      "templateIdTooltip": "Official Platform → Features → Template Messages → add a \"To-do/Approval reminder\" template and copy the ID; leave blank to enable login only without pushing notifications",
+      "templateIdPlaceholder": "Leave blank = no template messages",
+      "tip1Title": "1. In-WeChat login",
+      "tip1Body": ": Employees opening the mobile app inside WeChat can sign in with one tap (binding required); the binding entry is in the mobile app under \"Me → Notifications\".",
+      "tip2Title": "2. Template message notifications",
+      "tip2Pre": ": Requires a ",
+      "tip2Bold": "verified service account",
+      "tip2Post": " with a template ID configured; approval to-dos, follow-up reminders, etc. are pushed to employees' WeChat with one-tap access."
+    },
+    "tianyancha": {
+      "currentEndpoint": "Current endpoint: {{endpoint}}",
+      "todayUsage": "{{used}}/{{limit}} used today",
+      "endpoint": "MCP Endpoint URL",
+      "endpointRequired": "Please enter the Tianyancha MCP endpoint URL",
+      "endpointExtra": "Tianyancha MCP service URL; shown masked when configured — enter the full URL to change it",
+      "apiKey": "API Key",
+      "apiKeyConfiguredPlaceholder": "Configured (last 4 digits shown); leave blank to keep unchanged",
+      "apiKeyPlaceholder": "Please enter the Tianyancha API Key",
+      "dailyLimit": "Daily Query Limit",
+      "dailyLimitPlaceholder": "Leave blank for the default",
+      "tipTitle": "Purpose",
+      "tipBody": ": The \"Tianyancha lookup\" button on the CRM customer detail page calls the Tianyancha MCP for company registry info (legal representative / registered capital / founding date / operating status / unified social credit code / insured headcount / registered address), which can be written into follow-up notes in one tap.",
+      "tipNote": "Note: the API Key is masked after saving (only the last 4 digits are shown); each user's daily queries are limited by the \"Daily Query Limit\", and exceeding it shows \"Daily query limit reached\"."
+    },
+    "notifyTab": {
+      "channelLabel": "External push channel:",
+      "channelNote": "System events such as approval to-dos, approval results, follow-up reminders and customer messages are pushed via this channel; DingTalk/Feishu require the corresponding platform credentials to be configured and enabled first",
+      "tipTitle": "3. Message notifications",
+      "tipBody": ": Once enabled, the following system events are automatically pushed to employees' WeCom (employees must have bound WeCom):",
+      "itemApprovalTodo": "Approval to-dos — when a new approval task is assigned to an employee",
+      "itemApprovalResult": "Approval results — when a submitted approval reaches a decision",
+      "itemFollowUp": "Follow-up reminders — owned customers/leads/opportunities not followed up in time (scanned daily at 09:00)",
+      "itemCustomerMsg": "Customer messages — when the website contact form is submitted (notifies admins)",
+      "tipNote": "Note: in-app messages (SSE real-time popups) are always sent; WeCom push requires the credentials above to be enabled and the employee to have bound WeCom in the mobile app under \"Me\"."
+    }
+  },
+  "storage": {
+    "driver": {
+      "local": "Local disk",
+      "oss": "Alibaba Cloud OSS",
+      "s3": "S3-compatible"
+    },
+    "driverOption": {
+      "local": "Local disk (local)",
+      "oss": "Alibaba Cloud OSS",
+      "s3": "S3-compatible (MinIO/Qiniu/Tencent COS etc.)"
+    },
+    "bucketLoadFailed": "Query failed",
+    "activateSuccess": "Enabled \"{{name}}\"; new uploads go to the new storage immediately",
+    "testSuccess": "\"{{name}}\" connection test passed",
+    "deleted": "Configuration deleted",
+    "secretExtra": "Saved (last 4 digits {{tail}}); leave blank or keep the **** prefix to keep unchanged",
+    "columns": {
+      "name": "Name",
+      "driver": "Driver",
+      "summary": "Key Parameters",
+      "maxUpload": "Max File Size",
+      "isActive": "Active",
+      "actions": "Actions",
+      "active": "Active",
+      "inactive": "Inactive",
+      "edit": "Edit",
+      "test": "Test Connection",
+      "activate": "Activate",
+      "delete": "Delete",
+      "activateConfirm": "Activate this configuration?",
+      "activateDesc": "New uploads go to the new storage immediately after switching; existing file URLs are unaffected and no restart is needed",
+      "deleteDisabled": "The active configuration cannot be deleted",
+      "deleteConfirm": "Delete this configuration?",
+      "deleteDesc": "Deletion cannot be undone; uploaded files are not affected"
+    },
+    "alert": {
+      "title": "About storage configurations",
+      "description": "Only one configuration is active at a time; switching only affects new uploads — existing file URLs are unaffected and no restart is needed. The S3-compatible protocol works with Qiniu / MinIO / RustFS / Tencent COS / Alibaba Cloud OSS (S3 endpoint) and other object storage."
+    },
+    "table": {
+      "title": "Storage Configurations",
+      "create": "New Configuration",
+      "refresh": "Refresh"
+    },
+    "bucket": {
+      "title": "Bucket Overview",
+      "subtitle": "Details of the active storage bucket (object count/usage; OSS official stats are previous-day figures)",
+      "detailTitle": "Bucket Details",
+      "unavailable": "Bucket overview unavailable: {{reason}}",
+      "storageType": "Storage Type",
+      "publicBucket": "Public Bucket",
+      "privateBucket": "Private Bucket",
+      "enabled": "Enabled",
+      "notEnabled": "Not enabled",
+      "extranetEndpoint": "Extranet Endpoint",
+      "intranetEndpoint": "Intranet Endpoint",
+      "region": "Region",
+      "createdAt": "Created At",
+      "objectCount": "Object Count",
+      "storageUsage": "Storage Usage",
+      "statNote": "({{date}} stats)",
+      "noteLabel": "Notes"
+    },
+    "form": {
+      "editTitle": "Edit Configuration: {{name}}",
+      "createTitle": "New Storage Configuration",
+      "updated": "Configuration updated",
+      "created": "Configuration created",
+      "name": "Configuration Name",
+      "namePlaceholder": "e.g. Production-OSS / Local dev disk",
+      "nameRequired": "Please enter the configuration name",
+      "maxUpload": "Max File Size (MB)",
+      "maxUploadRequired": "Please enter the max file size",
+      "driver": "Storage Driver",
+      "leaveBlank": "Leave blank to keep unchanged",
+      "localPath": "Public Directory",
+      "localPathTooltip": "Root directory for public files, served statically by nginx",
+      "privatePath": "Private Directory",
+      "privatePathTooltip": "Root directory for private files, accessed through the backend with authentication",
+      "resourceDomain": "Resource Domain",
+      "resourceDomainTooltip": "Domain for accessing public files; leave blank to use the backend download API",
+      "downloadPrefix": "Download Prefix",
+      "downloadPrefixTooltip": "URL prefix for proxied downloads of private files",
+      "endpointRequired": "Please enter the Endpoint",
+      "publicBucket": "Public Bucket",
+      "publicBucketPlaceholder": "public-read bucket name",
+      "publicBucketRequired": "Please enter the public bucket name",
+      "accessKeyIdPlaceholder": "Alibaba Cloud AccessKey ID",
+      "accessKeyIdRequired": "Please enter AccessKeyID",
+      "accessKeySecretPlaceholder": "Alibaba Cloud AccessKey Secret",
+      "accessKeySecretRequired": "Please enter AccessKeySecret",
+      "publicCdn": "Public Bucket CDN Domain",
+      "publicCdnTooltip": "Takes effect on save: direct links for public files automatically use this CDN domain; leave blank to use the default OSS bucket domain (extranet Endpoint)",
+      "publicCdnExtra": "With CDN: edge cache hits do not return to origin, CDN traffic starts at about 0.24 CNY/GB (0-10TB mainland China; traffic packages are cheaper), origin fetch is OSS-side only at 0.15 CNY/GB; set TTL rules in the CDN console \"Cache Configuration\" — by default it follows the origin Cache-Control and can be set up to 3 years, 30 days or more is recommended for images. Without CDN: every download bills OSS extranet egress traffic (0.50 CNY/GB peak / 0.25 off-peak) with no cache acceleration. Prices are subject to the Alibaba Cloud pricing page.",
+      "privateBucket": "Private Bucket",
+      "privateBucketPlaceholder": "private bucket name",
+      "privateBucketTooltip": "Leave blank to disable private attachments",
+      "privateDomain": "Private Bucket Domain",
+      "privateDomainPlaceholder": "Usually left blank",
+      "privateDomainTooltip": "Custom domain for the private bucket; usually left blank",
+      "regionTooltip": "OSS region; required with signature version v4 (participates in V4 signing)",
+      "regionPlaceholder": "e.g. cn-guangzhou",
+      "signatureVersion": "Signature Version",
+      "sigV1": "v1 (legacy default)",
+      "sigV4": "v4 (required for new accounts)",
+      "sigTooltip": "Alibaba Cloud accounts opened after 2025 disable V1 signing by default — choose v4 and fill in Region",
+      "remark": "Remarks",
+      "remarkPlaceholder": "Remarks",
+      "endpointLabel": "Endpoint",
+      "region": "Region",
+      "accessKeyId": "AccessKeyID",
+      "accessKeySecret": "AccessKeySecret",
+      "accessKey": "AccessKey",
+      "secretKey": "SecretKey"
+    },
+    "s3": {
+      "regionPlaceholder": "e.g. us-east-1 / ap-guangzhou",
+      "domainPublicTooltip": "Leave blank to build URLs from endpoint/bucket",
+      "accessKeyRequired": "Please enter AccessKey",
+      "secretKeyRequired": "Please enter SecretKey",
+      "privateDomainTooltip": "Custom domain for the private bucket (for signed URLs); usually left blank",
+      "pathStyle": "PathStyle",
+      "pathStyleTooltip": "Self-hosted S3 such as MinIO/RustFS/Qiniu requires enabling this",
+      "accessKeyPlaceholder": "S3 AccessKey",
+      "secretKeyPlaceholder": "S3 SecretKey"
+    }
+  },
+  "security": {
+    "action": {
+      "upload": "Upload",
+      "download": "Download",
+      "screenshot": "Screenshot"
+    },
+    "columns": {
+      "time": "Time",
+      "type": "Type",
+      "operator": "Operator",
+      "anonymous": "Anonymous",
+      "detail": "Detail"
+    },
+    "tabs": {
+      "watermark": "Page Watermark",
+      "captcha": "Login Captcha",
+      "aiApproval": "AI Approval Nodes",
+      "aiChat": "AI Assistant",
+      "twofa": "Two-Factor Authentication",
+      "audit": "Behavior Audit"
+    },
+    "cards": {
+      "watermark": "Page Watermark",
+      "captcha": "Login Captcha",
+      "aiApproval": "AI Approval Nodes",
+      "aiChat": "AI Assistant (Floating Ball)",
+      "twofa": "Two-Factor Authentication (2FA)",
+      "audit": "Behavior Audit"
+    },
+    "state": {
+      "on": "On",
+      "off": "Off"
+    },
+    "twofa": {
+      "forceAll": "Require all users to bind",
+      "confirmTitle": "Force-enable two-factor authentication?",
+      "confirmContent": "Once enabled, all users without 2FA bound (including admins) will be required to complete binding after login and cannot use the system before binding. Make sure admins have bound already — if none of the admins have bound, you can only unlock by setting system.2fa.required to 0 in the database and restarting the service.",
+      "confirmOk": "I understand, enable",
+      "on": "Two-factor enforcement enabled: users without 2FA bound will be required to complete binding after login",
+      "off": "Two-factor enforcement disabled: binding is optional for each user",
+      "tip1Pre": "Switch ",
+      "tip1Bold1": "off",
+      "tip1Mid": " (default): binding is voluntary; each user can bind an authenticator app (Google Authenticator / WeCom token etc.) under ",
+      "tip1Bold2": "Profile Center → Two-Factor",
+      "tip1Post": ", then login requires a 6-digit dynamic code; during re-verification you can check \"Do not verify again on this device for 30 days\" to skip repeat input on the same device.",
+      "tip2Pre": "Switch ",
+      "tip2Bold": "on",
+      "tip2Post": ": all users are required to bind — users without binding are guided to the binding page immediately after login (the backend intercepts non-binding APIs) and cannot use the system until binding is complete; make sure users can receive the binding instructions after enabling.",
+      "tip3Pre": "When a user loses their authenticator, an admin runs \"Reset Two-Factor\" on them in ",
+      "tip3Bold": "User Management",
+      "tip3Post": " (visible to enabled users only), clearing the binding and invalidating all sessions and trusted devices."
+    },
+    "watermark": {
+      "on": "Page watermark enabled for all users",
+      "off": "Page watermark disabled",
+      "opacitySaved": "Watermark opacity saved for all users",
+      "opacity": "Opacity",
+      "save": "Save",
+      "tip1Pre": "Once enabled, the admin content area is tiled with a watermark showing the ",
+      "tip1Bold": "currently signed-in user",
+      "tip1Post": " (nickname (username)) so screenshots leaked outside can be traced.",
+      "tip2Pre": "The \"Behavior Audit\" tab records the operator and IP of three behaviors: ",
+      "tip2Bold": "screenshot / download / upload",
+      "tip2Post": ". Uploads (general upload / drive registration / knowledge base) and downloads (private file links / drive share downloads) are recorded automatically by the backend; screenshots rely on browser key listening (PrintScreen key) — system-level screenshot tools cannot be detected, so this is best-effort."
+    },
+    "captcha": {
+      "on": "Login captcha enabled; the login page will now require a captcha",
+      "off": "Login captcha disabled",
+      "tipPre": "Once enabled, the admin and mobile login pages require a graphic captcha (4 digits, single use) to prevent credential brute-forcing; disabled by default.",
+      "tipBold": "Note",
+      "tipPost": ": automation tools will not be able to log in once enabled; if you lock yourself out of the login page, an admin can set `system.login.captcha.enabled` to 0 and restart the service to restore access."
+    },
+    "aiApproval": {
+      "on": "AI approval nodes enabled: approvals matching rules will be handled by AI automatically",
+      "off": "AI approval nodes disabled: AI nodes in workflows all fall back to human handling",
+      "tipPre": "Once enabled, ",
+      "tipBold": "AI approval nodes",
+      "tipPost": " configured in approval workflows handle automatically per node rules (insufficient confidence falls back to the downgrade policy); when disabled, AI nodes all fall back to human handling and changes take effect immediately.",
+      "tip2Pre": "Configure nodes at: ",
+      "tip2Bold": "Approval Center → Workflow Design",
+      "tip2Post": ", insert an \"AI approval node\" from the ⊕ menu on connectors and set approval rules, confidence threshold and downgrade policy."
+    },
+    "aiChat": {
+      "on": "AI assistant enabled: the bottom-right floating ball and AI features are available to everyone (configure a chat model on the AI Models page first)",
+      "off": "AI assistant disabled: the floating ball and AI features are hidden from everyone",
+      "tipPre": "Once enabled, all signed-in users see the ",
+      "tipBold": "AI floating ball",
+      "tipPost": " in the bottom-right corner (chat + business data queries + write proposals reviewed by humans), and AI features such as workspace insights/daily reports and follow-up AI analysis/drafts/profiles become available; disabled hides them from everyone. Off by default to control cost.",
+      "tip2Pre": "Model configuration is centralized in ",
+      "tip2Bold": "System Management → AI Models",
+      "tip2Post": " (chat/embedding/decision types separately, consumed automatically); the aibot customer service (Marketing → AI Assistant) is configured independently and unaffected by this switch."
+    },
+    "audit": {
+      "allTypes": "All types",
+      "operatorPlaceholder": "Operator username",
+      "keywordPlaceholder": "Detail keyword",
+      "query": "Query",
+      "refresh": "Refresh"
+    }
+  },
+  "config": {
+    "messages": {
+      "updated": "Configuration updated",
+      "created": "Configuration created",
+      "deleted": "Configuration deleted",
+      "nothingToSave": "No pending changes to save",
+      "saved": "Changes saved",
+      "cacheRefreshed": "Cache refreshed"
+    },
+    "columns": {
+      "name": "Name",
+      "key": "Key",
+      "value": "Value",
+      "type": "Type",
+      "group": "Group",
+      "public": "Public",
+      "private": "Private",
+      "builtin": "Built-in",
+      "yes": "Yes",
+      "no": "No",
+      "sort": "Sort",
+      "remark": "Remarks",
+      "actions": "Actions",
+      "edit": "Edit",
+      "delete": "Delete",
+      "deleteConfirm": "Delete this configuration?",
+      "okDelete": "Delete",
+      "cancel": "Cancel"
+    },
+    "toolbar": {
+      "allGroups": "All groups",
+      "add": "Add Configuration",
+      "save": "Save Changes",
+      "refresh": "Refresh Cache",
+      "title": "System Configurations"
+    },
+    "modal": {
+      "edit": "Edit Configuration",
+      "create": "Add Configuration"
+    },
+    "form": {
+      "name": "Name",
+      "nameRequired": "Please enter the configuration name",
+      "key": "Key",
+      "keyRequired": "Please enter the configuration key",
+      "keyPlaceholder": "e.g. site.name",
+      "type": "Type",
+      "typePlaceholder": "Value type",
+      "group": "Group",
+      "groupPlaceholder": "e.g. system",
+      "value": "Value",
+      "valuePlaceholder": "Configuration value",
+      "options": "Options",
+      "optionsPlaceholder": "Option definitions (optional)",
+      "public": "Public",
+      "private": "Private",
+      "sort": "Sort",
+      "remark": "Remarks"
+    }
+  },
+  "currency": {
+    "messages": {
+      "updated": "Currency updated",
+      "created": "Currency created",
+      "deleted": "Currency deleted"
+    },
+    "columns": {
+      "code": "Code",
+      "name": "Name",
+      "symbol": "Symbol",
+      "rate": "Rate to Base",
+      "baseRate": "Base currency (always 1)",
+      "base": "Base",
+      "baseYes": "Yes",
+      "status": "Status",
+      "enabled": "Enabled",
+      "disabled": "Disabled",
+      "sort": "Sort",
+      "actions": "Actions",
+      "edit": "Edit",
+      "delete": "Delete",
+      "deleteConfirm": "Delete this currency?",
+      "okDelete": "Delete",
+      "cancel": "Cancel"
+    },
+    "toolbar": {
+      "add": "Add Currency",
+      "title": "Currencies & Exchange Rates"
+    },
+    "modal": {
+      "edit": "Edit Currency: {{code}}",
+      "create": "Add Currency"
+    },
+    "form": {
+      "code": "Code",
+      "codeRequired": "Please enter an ISO 4217 code",
+      "codePlaceholder": "e.g. USD",
+      "name": "Name",
+      "nameRequired": "Please enter the currency name",
+      "namePlaceholder": "e.g. US Dollar",
+      "symbol": "Symbol",
+      "symbolPlaceholder": "e.g. $",
+      "rate": "Rate to Base",
+      "rateRequired": "Please enter the rate (1 of this currency = N base currency)",
+      "rateExtra": "1 unit of this currency = N units of the base currency (CNY); the system keeps accounts in the base currency and converts for display",
+      "sort": "Sort",
+      "status": "Enabled"
+    }
+  },
+  "reset": {
+    "card": {
+      "title": "Data Reset"
+    },
+    "items": {
+      "irreversible": "I understand this operation is irreversible and cleared data cannot be recovered",
+      "oss": "I understand business attachment files will be permanently deleted from OSS/local storage (including article images and resumes)",
+      "scope": "I confirm the cleanup scope (knowledge base/drive/assets are kept; all other business data is cleared)"
+    },
+    "step1": "Step 1: Acknowledge each consequence below",
+    "step2Pre": "Step 2: Type ",
+    "step2Post": " in the input box below to activate the button:",
+    "step3": "Step 3: Click the button and confirm again",
+    "inputPlaceholder": "Type RESET",
+    "button": "Clear All Business Data",
+    "dangerAlert": {
+      "title": "Dangerous operation — super admin only",
+      "desc1": "This operation clears all business data (CRM customers/leads/opportunities/contracts/follow-ups/tickets, project tasks, approval instances, employees/attendance/payroll/performance/candidates, vouchers/invoices/receivables, PSI documents, website articles/pages, expense/travel/loans/schedule/work logs/form data/meeting room bookings/messages/announcements) and permanently deletes business attachment files from OSS/local storage (including article images and resumes), and clears attachments and operation logs.",
+      "desc2": "System configurations (users/roles/menus/dictionaries/approval workflow definitions/departments/positions/suppliers/warehouses/products/finance accounts), the knowledge base, drive and assets are not affected.",
+      "desc3": "This operation is irreversible! Deleted data and files cannot be recovered!"
+    },
+    "noPerm": {
+      "title": "Not authorized",
+      "desc": "Data reset can only be performed by a super admin; the current account does not have super admin privileges."
+    },
+    "confirmModal": {
+      "title": "Permanently clear all business data?",
+      "listTitle": "All business data and their attachment files will be permanently deleted, including:",
+      "itemCrm": "· CRM (customers/leads/opportunities/contracts/follow-ups/tickets) and project tasks",
+      "itemHrm": "· Employees/attendance/payroll/performance/candidates, approval instances",
+      "itemFinance": "· Vouchers/invoices/receivables, PSI documents",
+      "itemCms": "· Website articles/pages, expense/travel/loans/schedule/messages/announcements",
+      "itemFiles": "· All business attachment files (permanently deleted from OSS) and operation logs",
+      "irreversible": "This operation is irreversible; deleted files cannot be recovered!",
+      "okText": "Clear anyway (5s)",
+      "okCountdown": "Clear anyway ({{s}}s)",
+      "okFinal": "Confirm Permanent Clear",
+      "cancel": "Cancel"
+    },
+    "success": {
+      "message": "Business data cleared",
+      "title": "Business data cleared",
+      "content": "Please refresh the page to reload business data."
+    }
+  },
+  "dict": {
+    "messages": {
+      "updated": "Dictionary updated",
+      "created": "Dictionary created",
+      "deleted": "Dictionary deleted"
+    },
+    "columns": {
+      "keyword": "Dictionary Name",
+      "name": "Name",
+      "code": "Code",
+      "items": "Items",
+      "itemsCount": "{{n}} items",
+      "status": "Status",
+      "normal": "Normal",
+      "disabled": "Disabled",
+      "sort": "Sort",
+      "remark": "Remarks",
+      "createdAt": "Created At",
+      "actions": "Actions",
+      "edit": "Edit",
+      "delete": "Delete",
+      "deleteConfirm": "Delete this dictionary?",
+      "okDelete": "Delete",
+      "cancel": "Cancel"
+    },
+    "toolbar": {
+      "add": "Add Dictionary",
+      "title": "Dictionaries"
+    },
+    "modal": {
+      "edit": "Edit Dictionary",
+      "create": "Add Dictionary"
+    },
+    "form": {
+      "name": "Name",
+      "nameRequired": "Please enter the dictionary name",
+      "namePlaceholder": "Dictionary name",
+      "nameI18nPlaceholder": "Dictionary name ({{lang}})",
+      "code": "Code",
+      "codeRequired": "Please enter the dictionary code",
+      "codePlaceholder": "Dictionary code",
+      "sort": "Sort",
+      "status": "Status",
+      "normal": "Normal",
+      "disabled": "Disabled",
+      "remark": "Remarks",
+      "remarkPlaceholder": "Remarks",
+      "items": "Items"
+    },
+    "item": {
+      "displayRequired": "Please enter the display name",
+      "displayPlaceholder": "Display name",
+      "i18nPlaceholder": "{{lang}} display name",
+      "valueRequired": "Please enter the value",
+      "valuePlaceholder": "Value",
+      "sortPlaceholder": "Sort",
+      "remarkPlaceholder": "Remarks",
+      "add": "Add Item"
+    }
+  }
+}

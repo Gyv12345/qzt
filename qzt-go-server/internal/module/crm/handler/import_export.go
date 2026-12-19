@@ -4,7 +4,6 @@ package handler
 
 import (
 	"net/http"
-	"strconv"
 
 	"github.com/gin-gonic/gin"
 
@@ -69,4 +68,3 @@ func (h *ImportExportHandler) Import(c *gin.Context) {
 }
 
 // 防止 unused
-var _ = strconv.Atoi

@@ -1,4 +1,5 @@
 import { useRef, useState, useEffect, useCallback } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { App, Button, Calendar, Card, Checkbox, Popconfirm, Space, Tag } from 'antd'
 import dayjs, { type Dayjs } from 'dayjs'
@@ -17,8 +18,10 @@ import {
 } from '../../../types/oa'
 import ScheduleEditModal from './EditModal'
 import { pageIndexColumn } from '../../../components/IndexTag'
+import { formatDateTime } from '../../../utils/datetime'
 
 export default function SchedulePage() {
+  const { t } = useTranslation('oa')
   const { message } = App.useApp()
   const navigate = useNavigate()
   const actionRef = useRef<ActionType>(null)
@@ -61,7 +64,7 @@ export default function SchedulePage() {
 
   const handleDelete = async (id: number) => {
     await deleteSchedule(id)
-    message.success('已删除')
+    message.success(t('common.deleted'))
     if (viewMode === 'calendar' && calendarMonth) {
       loadCalendar(calendarMonth, sources)
     }
@@ -81,56 +84,56 @@ export default function SchedulePage() {
 
   const columns: ProColumns<OaSchedule>[] = [
     pageIndexColumn(actionRef, { width: 60 }),
-    { title: '单号', dataIndex: 'schedule_no', width: 150, search: false },
-    { title: '标题', dataIndex: 'title', width: 200, ellipsis: true },
+    { title: t('schedule.colNo'), dataIndex: 'schedule_no', width: 150, search: false },
+    { title: t('common.title'), dataIndex: 'title', width: 200, ellipsis: true },
     {
-      title: '类型',
+      title: t('common.type'),
       dataIndex: 'event_type',
       width: 80,
       valueType: 'select',
       valueEnum: {
-        MEETING: { text: '会议' },
-        TASK: { text: '任务' },
-        REMINDER: { text: '提醒' },
-        OUT: { text: '外出' },
-        OTHER: { text: '其他' },
+        MEETING: { text: t('schedule.type.meeting') },
+        TASK: { text: t('schedule.type.task') },
+        REMINDER: { text: t('schedule.type.reminder') },
+        OUT: { text: t('schedule.type.out') },
+        OTHER: { text: t('schedule.type.other') },
       },
       render: (_, r) => {
         const m = SCHEDULE_TYPE_MAP[r.event_type] ?? SCHEDULE_TYPE_MAP.OTHER
-        return <Tag color={m.color}>{m.text}</Tag>
+        return <Tag color={m.color}>{t(m.textKey, { defaultValue: m.text })}</Tag>
       },
     },
-    { title: '开始时间', dataIndex: 'start_time', width: 170, search: false, render: (_, r) => r.start_time?.slice(0, 16) },
-    { title: '结束时间', dataIndex: 'end_time', width: 170, search: false, render: (_, r) => r.end_time?.slice(0, 16) },
-    { title: '地点', dataIndex: 'location', width: 120, ellipsis: true, search: false },
+    { title: t('schedule.colStart'), dataIndex: 'start_time', width: 170, search: false, render: (_, r) => formatDateTime(r.start_time) },
+    { title: t('schedule.colEnd'), dataIndex: 'end_time', width: 170, search: false, render: (_, r) => formatDateTime(r.end_time) },
+    { title: t('schedule.colLocation'), dataIndex: 'location', width: 120, ellipsis: true, search: false },
     {
-      title: '状态',
+      title: t('common.status'),
       dataIndex: 'status',
       width: 80,
       valueType: 'select',
       valueEnum: {
-        PENDING: { text: '待处理' },
-        DONE: { text: '已完成' },
-        CANCELED: { text: '已取消' },
+        PENDING: { text: t('schedule.status.pending') },
+        DONE: { text: t('schedule.status.done') },
+        CANCELED: { text: t('schedule.status.canceled') },
       },
       render: (_, r) => {
         const m = SCHEDULE_STATUS_MAP[r.status] ?? SCHEDULE_STATUS_MAP.PENDING
-        return <Tag color={m.color}>{m.text}</Tag>
+        return <Tag color={m.color}>{t(m.textKey, { defaultValue: m.text })}</Tag>
       },
     },
     {
-      title: '操作',
+      title: t('common.actions'),
       valueType: 'option',
       width: 140,
       fixed: 'right',
       render: (_, record) => (
         <Space>
           <Auth perm="oa:schedule:edit">
-            <Button type="link" size="small" onClick={() => { setEditingId(record.id); setEditOpen(true) }}>编辑</Button>
+            <Button type="link" size="small" onClick={() => { setEditingId(record.id); setEditOpen(true) }}>{t('common.edit')}</Button>
           </Auth>
           <Auth perm="oa:schedule:delete">
-            <Popconfirm title="确认删除?" okText="删除" okButtonProps={{ danger: true }} cancelText="取消" onConfirm={() => handleDelete(record.id)}>
-              <Button type="link" size="small" danger>删除</Button>
+            <Popconfirm title={t('common.deleteConfirm')} okText={t('common.delete')} okButtonProps={{ danger: true }} cancelText={t('common.cancel')} onConfirm={() => handleDelete(record.id)}>
+              <Button type="link" size="small" danger>{t('common.delete')}</Button>
             </Popconfirm>
           </Auth>
         </Space>
@@ -181,7 +184,7 @@ export default function SchedulePage() {
             </div>
           )
         })}
-        {list.length > 3 && <span style={{ fontSize: 11, color: 'var(--ant-color-text-tertiary)' }}>+{list.length - 3} 更多</span>}
+        {list.length > 3 && <span style={{ fontSize: 11, color: 'var(--ant-color-text-tertiary)' }}>{t('schedule.more', { n: list.length - 3 })}</span>}
       </div>
     )
   }
@@ -201,7 +204,7 @@ export default function SchedulePage() {
   return (
     <>
       <Card
-        title="日程安排"
+        title={t('schedule.title')}
         extra={
           <Space wrap>
             <Button
@@ -209,17 +212,17 @@ export default function SchedulePage() {
               icon={<CalendarOutlined />}
               onClick={() => setViewMode('calendar')}
             >
-              日历视图
+              {t('schedule.calendarView')}
             </Button>
             <Button
               type={viewMode === 'list' ? 'primary' : 'default'}
               icon={<TableOutlined />}
               onClick={() => setViewMode('list')}
             >
-              列表视图
+              {t('schedule.listView')}
             </Button>
             <Auth perm="oa:schedule:add">
-              <Button type="primary" icon={<PlusOutlined />} onClick={onOpenEdit}>新增日程</Button>
+              <Button type="primary" icon={<PlusOutlined />} onClick={onOpenEdit}>{t('schedule.add')}</Button>
             </Auth>
           </Space>
         }
@@ -234,7 +237,7 @@ export default function SchedulePage() {
                   label: (
                     <span>
                       <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', background: dotColor(CALENDAR_SOURCE_CONFIG[k].color), marginRight: 6, verticalAlign: 'middle' }} />
-                      {CALENDAR_SOURCE_CONFIG[k].label}
+                      {t(CALENDAR_SOURCE_CONFIG[k].labelKey, { defaultValue: CALENDAR_SOURCE_CONFIG[k].label })}
                     </span>
                   ),
                   value: k,

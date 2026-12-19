@@ -9,7 +9,6 @@ import (
 	"sync/atomic"
 
 	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
 
 	"qzt-go-server/config"
 	"qzt-go-server/internal/model"
@@ -49,6 +48,16 @@ func setUploader(u storage.Uploader) {
 // 上传/签名等运行期路径请用 GetUploader() 取最新实例(热切换后旧快照失效)。
 var Uploader storage.Uploader
 
+// activeStorageConfig 当前生效的存储配置行(上传/下载/MCP/公众号图片绝对化共用;
+// 后台热切换时与 Uploader 一起更新)。
+var activeStorageConfig atomic.Pointer[model.SysStorageConfig]
+
+// ActiveStorageConfig 返回当前生效的存储配置(未初始化时为 nil)。
+func ActiveStorageConfig() *model.SysStorageConfig { return activeStorageConfig.Load() }
+
+// SetActiveStorageConfig 记录当前生效配置(InitStorage / 后台启用成功后调用)。
+func SetActiveStorageConfig(cfg *model.SysStorageConfig) { activeStorageConfig.Store(cfg) }
+
 // defaultAllowedTypes 默认允许上传的扩展名 → MIME 映射。
 var defaultAllowedTypes = map[string]string{
 	"jpg":  "image/jpeg",
@@ -58,9 +67,9 @@ var defaultAllowedTypes = map[string]string{
 	"webp": "image/webp",
 	"pdf":  "application/pdf",
 	"doc":  "application/msword",
-	"docx":  "application/vnd.openxmlformats.wordprocessingml.document",
-	"pptx":  "application/vnd.openxmlformats.presentationml.presentation",
-	"xls":   "application/vnd.ms-excel",
+	"docx": "application/vnd.openxmlformats.wordprocessingml.document",
+	"pptx": "application/vnd.openxmlformats.presentationml.presentation",
+	"xls":  "application/vnd.ms-excel",
 	"xlsx": "application/vnd.openxmlformats.spreadsheetml.sheet",
 	"zip":  "application/zip",
 	"mp4":  "video/mp4",
@@ -81,15 +90,12 @@ func IsAllowedFileExt(ext string) bool {
 // 表为空时才插入,ON DUPLICATE 幂等;后台后续管理的配置不受影响)。
 const seedStorageConfigID = 1
 
-// InitStorage 初始化全局文件存储(启动时调用一次)。
-// 顺序:读 sys_storage_config 生效行 → 表为空则从 yaml 播种一行 → 构建 setUploader。
-// 需在 InitDatabase 之后调用(DB 配置是数据源);yaml storage 节保留为播种来源与
-// DB 异常时的兜底,不再作为唯一配置入口。
+// InitStorage 初始化全局文件存储(启动时调用一次,需在 InitDatabase 之后)。
+// 读 sys_storage_config 生效行构建 Uploader;无生效行时用本地默认目录兜底并告警,
+// 一切存储配置均在后台「文件存储」页维护(原 config.storage 分节已收口)。
 func InitStorage() error {
-	var (
-		active *model.SysStorageConfig
-		driver string // 日志用:生效配置来源
-	)
+	var active *model.SysStorageConfig
+	driver := ""
 	if DB != nil {
 		row, err := loadActiveStorageConfig(context.Background())
 		switch {
@@ -97,22 +103,7 @@ func InitStorage() error {
 			active = row
 			driver = "db:" + row.Driver
 		case errors.Is(err, gorm.ErrRecordNotFound):
-			// 无生效行:表为空才从 yaml 播种(有配置但无 active 属后台数据异常,
-			// 不静默改数据,落 yaml 兜底并告警,提示去后台启用一条)。
-			total, cntErr := countStorageConfigs(context.Background())
-			if cntErr != nil {
-				return fmt.Errorf("count storage configs: %w", cntErr)
-			}
-			if total == 0 {
-				seeded, seedErr := seedStorageConfigFromYaml(context.Background())
-				if seedErr != nil {
-					return fmt.Errorf("seed storage config from yaml: %w", seedErr)
-				}
-				active = seeded
-				driver = "yaml-seed:" + seeded.Driver
-			} else {
-				Log.Warnf("sys_storage_config 存在 %d 条配置但无生效行(is_active=1),本次回退 yaml 存储配置;请在后台「文件存储」启用一条", total)
-			}
+			Log.Warnf("sys_storage_config 无生效行(is_active=1):本次使用本地默认存储,请在后台「文件存储」配置并启用")
 		default:
 			return fmt.Errorf("load active storage config: %w", err)
 		}
@@ -123,10 +114,16 @@ func InitStorage() error {
 	if active != nil {
 		u, err = BuildUploaderFromStorageConfig(active)
 	} else {
-		// DB 不可用(理论不发生:InitStorage 已移至 InitDatabase 之后)或无生效行的兜底。
-		u, err = buildUploader(config.Get().Storage)
+		// 无 DB 配置:本地默认目录兜底(后台随时可切换)
+		u, err = storage.NewLocal(storage.LocalConfig{
+			Directory:        "./storage/public",
+			PrivateDirectory: "./storage/private",
+			SignSecret:       config.Get().JWT.JwtSecret,
+			MaxBytes:         int64(50) * bytesPerMegabyte,
+			AllowedTypes:     defaultAllowedTypes,
+		})
 		if driver == "" {
-			driver = "yaml-fallback:" + config.Get().Storage.Driver
+			driver = "local-default"
 		}
 	}
 	if err != nil {
@@ -134,14 +131,17 @@ func InitStorage() error {
 	}
 	setUploader(u)
 	Uploader = u
-	if active != nil && active.MaxUploadMB > 0 {
-		SetActiveMaxUploadMB(active.MaxUploadMB)
+	if active != nil {
+		SetActiveStorageConfig(active)
+		if active.MaxUploadMB > 0 {
+			SetActiveMaxUploadMB(active.MaxUploadMB)
+		}
 	}
 	Log.Infof("文件存储已初始化: source=%s", driver)
 	return nil
 }
 
-// loadActiveStorageConfig / countStorageConfigs / seedStorageConfigFromYaml 直接走
+// loadActiveStorageConfig 直接走
 // app.DB 而非 repository 包——repository 依赖 app(取全局 DB),app 启动期自举
 // sys_storage_config 时反向引用会成环;此处为 app 层例外,仅供存储启动初始化使用。
 
@@ -152,49 +152,6 @@ func loadActiveStorageConfig(ctx context.Context) (*model.SysStorageConfig, erro
 		return nil, err
 	}
 	return &row, nil
-}
-
-// countStorageConfigs 统计配置条数(含软删除,Unscoped)。
-func countStorageConfigs(ctx context.Context) (int64, error) {
-	var total int64
-	err := DB.WithContext(ctx).Unscoped().Model(&model.SysStorageConfig{}).Count(&total).Error
-	return total, err
-}
-
-// seedStorageConfigFromYaml 把 config.Storage(yaml+.env)播种为 sys_storage_config
-// 首条生效配置(密钥随 yaml 读入 DB,幂等:固定 ID + ON DUPLICATE DO NOTHING)。
-// 仅在表为空时由 InitStorage 调用。
-func seedStorageConfigFromYaml(ctx context.Context) (*model.SysStorageConfig, error) {
-	cfg := config.Get().Storage
-	driver := cfg.Driver
-	if driver == "" {
-		driver = model.StorageDriverLocal
-	}
-	if driver != model.StorageDriverLocal && driver != model.StorageDriverOSS {
-		return nil, fmt.Errorf("yaml storage.driver 不支持播种: %q(仅 local/oss)", driver)
-	}
-	seed := &model.SysStorageConfig{
-		ID:                     seedStorageConfigID,
-		Name:                   "初始配置(yaml 播种)",
-		Driver:                 driver,
-		IsActive:               1,
-		LocalPath:              cfg.LocalPath,
-		PrivatePath:            cfg.PrivatePath,
-		ResourceDomain:         cfg.ResourceDomain,
-		DownloadPrefix:         cfg.DownloadPrefix,
-		OSSEndpoint:            cfg.OSS.Endpoint,
-		OSSAccessKeyID:         cfg.OSS.AccessKeyID,
-		OSSAccessKeySecret:     cfg.OSS.AccessKeySecret,
-		OSSBucketName:          cfg.OSS.BucketName,
-		OSSCustomDomain:        cfg.OSS.CustomDomain,
-		OSSPrivateBucketName:   cfg.OSS.PrivateBucketName,
-		OSSPrivateCustomDomain: cfg.OSS.PrivateCustomDomain,
-		Remark:                 "首次启动由 config storage 节自动播种,可在后台修改",
-	}
-	if err := DB.WithContext(ctx).Clauses(gormclauseOnConflictDoNothing()).Create(seed).Error; err != nil {
-		return nil, err
-	}
-	return seed, nil
 }
 
 // ReloadStorage 热切换全局 Uploader(后台启用新配置且构建成功后调用)。
@@ -216,15 +173,9 @@ func SetActiveMaxUploadMB(maxMB int64) {
 	activeMaxUploadMB.Store(maxMB)
 }
 
-// GetActiveMaxUploadMB 取当前生效配置的单文件上限(MB);未初始化时回退 yaml 配置值。
+// GetActiveMaxUploadMB 取当前生效配置的单文件上限(MB);未初始化时返回 0(调用方不设上限)。
 func GetActiveMaxUploadMB() int64 {
-	if v := activeMaxUploadMB.Load(); v > 0 {
-		return v
-	}
-	if mb := config.Get().Storage.MaxUploadMB; mb > 0 {
-		return int64(mb)
-	}
-	return 0
+	return activeMaxUploadMB.Load()
 }
 
 // BuildUploaderFromStorageConfig 按 sys_storage_config 行构建 Uploader(双桶)。
@@ -270,9 +221,9 @@ func BuildUploaderFromStorageConfig(cfg *model.SysStorageConfig) (storage.Upload
 			PublicEntryBase:     cfg.ResourceDomain,
 			MaxBytes:            maxBytes,
 			AllowedTypes:        defaultAllowedTypes,
-			// 签名版本/地域为账号级属性,统一从 yaml(.env 注入)取,后台存储配置页无需 UI 字段。
-			Region:           config.Get().Storage.OSS.Region,
-			SignatureVersion: config.Get().Storage.OSS.SignatureVersion,
+			// 签名版本/地域为账号级属性,由「文件存储」页维护
+			Region:           cfg.OSSRegion,
+			SignatureVersion: cfg.OSSSignatureVersion,
 		})
 		return u, err
 
@@ -296,62 +247,4 @@ func BuildUploaderFromStorageConfig(cfg *model.SysStorageConfig) (storage.Upload
 	default:
 		return nil, fmt.Errorf("unsupported storage driver: %q (use local/oss/s3)", cfg.Driver)
 	}
-}
-
-// buildUploader 根据 yaml 存储配置构建 Uploader(播种来源与 DB 异常兜底)。
-func buildUploader(cfg config.StorageConfig) (storage.Uploader, error) {
-	maxBytes := int64(20) * bytesPerMegabyte
-	if cfg.MaxUploadMB > 0 {
-		maxBytes = int64(cfg.MaxUploadMB) * bytesPerMegabyte
-	}
-
-	switch cfg.Driver {
-	case "", "local":
-		localPath := cfg.LocalPath
-		if localPath == "" {
-			localPath = "./storage/public"
-		}
-		privatePath := cfg.PrivatePath
-		if privatePath == "" {
-			privatePath = "./storage/private"
-		}
-		// local 私有文件代理下载 URL 的签名密钥复用 JWT secret(已在启动时校验非空)。
-		signSecret := config.Get().JWT.JwtSecret
-		u, err := storage.NewLocal(storage.LocalConfig{
-			Directory:        localPath,
-			PrivateDirectory: privatePath,
-			PublicURL:        cfg.ResourceDomain,
-			PublicEntryBase:  cfg.ResourceDomain,
-			SignSecret:       signSecret,
-			DownloadPrefix:   cfg.DownloadPrefix,
-			MaxBytes:         maxBytes,
-			AllowedTypes:     defaultAllowedTypes,
-		})
-		return u, err
-
-	case "oss":
-		u, err := storage.NewOSS(storage.OSSConfig{
-			Endpoint:            cfg.OSS.Endpoint,
-			AccessKeyID:         cfg.OSS.AccessKeyID,
-			AccessKeySecret:     cfg.OSS.AccessKeySecret,
-			BucketName:          cfg.OSS.BucketName,
-			CustomDomain:        cfg.OSS.CustomDomain,
-			PrivateBucketName:   cfg.OSS.PrivateBucketName,
-			PrivateCustomDomain: cfg.OSS.PrivateCustomDomain,
-			PublicEntryBase:     cfg.ResourceDomain,
-			MaxBytes:            maxBytes,
-			AllowedTypes:        defaultAllowedTypes,
-			Region:              cfg.OSS.Region,
-			SignatureVersion:    cfg.OSS.SignatureVersion,
-		})
-		return u, err
-
-	default:
-		return nil, fmt.Errorf("unsupported storage driver: %q (use local or oss)", cfg.Driver)
-	}
-}
-
-// gormclauseOnConflictDoNothing INSERT ... ON DUPLICATE KEY UPDATE id=id(幂等播种)。
-func gormclauseOnConflictDoNothing() clause.Expression {
-	return clause.OnConflict{Columns: []clause.Column{{Name: "id"}}, DoUpdates: clause.Assignments(map[string]any{"id": gorm.Expr("id")})}
 }

@@ -1,7 +1,6 @@
 package mcp
 
 import (
-	"qzt-go-server/internal/model"
 	syservice "qzt-go-server/internal/module/system/service"
 )
 
@@ -93,4 +92,3 @@ func (r *siteUpdateReq) toService() *syservice.UpdateSiteConfigRequest {
 }
 
 // _ 避免 model unused
-var _ = model.SysOauthConfig{}

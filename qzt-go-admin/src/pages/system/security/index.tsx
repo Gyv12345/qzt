@@ -12,6 +12,7 @@ import {
   listAuditLogs,
   refreshConfigCache,
 } from '../../../services/system'
+import { useTranslation } from 'react-i18next'
 import type { SysAuditLog } from '../../../types'
 
 /**
@@ -32,17 +33,17 @@ const TWOFa_REQUIRED_KEY = 'system.2fa.required'
 const WATERMARK_KEY = 'system.watermark.enabled'
 const WATERMARK_OPACITY_KEY = 'system.watermark.opacity'
 
-/** 审计行为类型 → 展示文案/颜色 */
-const ACTION_META: Record<string, { label: string; color: string }> = {
-  upload: { label: '上传', color: 'blue' },
-  download: { label: '下载', color: 'geekblue' },
-  screenshot: { label: '截图', color: 'orange' },
+/** 审计行为类型 → 颜色(文案走 security.action.* 词条) */
+const ACTION_META: Record<string, { color: string }> = {
+  upload: { color: 'blue' },
+  download: { color: 'geekblue' },
+  screenshot: { color: 'orange' },
 }
 
 const ACTION_OPTIONS = [
-  { value: 'upload', label: '上传' },
-  { value: 'download', label: '下载' },
-  { value: 'screenshot', label: '截图' },
+  { value: 'upload', labelKey: 'security.action.upload' },
+  { value: 'download', labelKey: 'security.action.download' },
+  { value: 'screenshot', labelKey: 'security.action.screenshot' },
 ]
 
 /** Card 统一头(图标+标题) */
@@ -56,6 +57,7 @@ function cardTitle(text: string) {
 }
 
 export default function SecurityPage() {
+  const { t } = useTranslation('sysPlatform')
   const { message, modal } = App.useApp()
   const [wmEnabled, setWmEnabled] = useState(false)
   const [wmSaving, setWmSaving] = useState(false)
@@ -105,7 +107,7 @@ export default function SecurityPage() {
       await batchUpdateConfigs([{ key: CAPTCHA_KEY, value: checked ? '1' : '0' }])
       await refreshConfigCache().catch(() => {})
       setCaptchaEnabled(checked)
-      message.success(checked ? '登录验证码已开启,登录页将要求输入验证码' : '登录验证码已关闭')
+      message.success(checked ? t('security.captcha.on') : t('security.captcha.off'))
     } finally {
       setCaptchaSaving(false)
     }
@@ -117,11 +119,7 @@ export default function SecurityPage() {
       await batchUpdateConfigs([{ key: AI_CHAT_KEY, value: checked ? '1' : '0' }])
       await refreshConfigCache().catch(() => {})
       setAiChatEnabled(checked)
-      message.success(
-        checked
-          ? 'AI 助手已开启:全员右下角悬浮球与 AI 场景可用(需先在 AI 模型页配置聊天模型)'
-          : 'AI 助手已关闭:悬浮球与 AI 场景对全员隐藏',
-      )
+      message.success(checked ? t('security.aiChat.on') : t('security.aiChat.off'))
     } finally {
       setAiChatSaving(false)
     }
@@ -133,11 +131,7 @@ export default function SecurityPage() {
       await batchUpdateConfigs([{ key: AI_APPROVAL_KEY, value: checked ? '1' : '0' }])
       await refreshConfigCache().catch(() => {})
       setAiApprovalEnabled(checked)
-      message.success(
-        checked
-          ? 'AI 审批节点已开启,命中规则的审批将由 AI 自动办理'
-          : 'AI 审批节点已关闭,流程中的 AI 节点一律降级转人工',
-      )
+      message.success(checked ? t('security.aiApproval.on') : t('security.aiApproval.off'))
     } finally {
       setAiApprovalSaving(false)
     }
@@ -147,11 +141,9 @@ export default function SecurityPage() {
     // 开启前强制确认:强拦对管理员同样生效,若管理员均未绑定将把自己锁在系统外
     if (checked) {
       modal.confirm({
-        title: '强制开启双重验证?',
-        content:
-          '开启后所有未绑定 2FA 的用户(包括管理员)登录后将被要求完成绑定,绑定前无法使用系统。' +
-          '请确认管理员已完成绑定——若管理员均未绑定,开启后只能通过数据库将 system.2fa.required 置 0 并重启服务解锁。',
-        okText: '我已确认,开启',
+        title: t('security.twofa.confirmTitle'),
+        content: t('security.twofa.confirmContent'),
+        okText: t('security.twofa.confirmOk'),
         okButtonProps: { danger: true },
         onOk: () => doToggleTwofa(true),
       })
@@ -166,11 +158,7 @@ export default function SecurityPage() {
       await batchUpdateConfigs([{ key: TWOFa_REQUIRED_KEY, value: checked ? '1' : '0' }])
       await refreshConfigCache().catch(() => {})
       setTwofaRequired(checked)
-      message.success(
-        checked
-          ? '强制双重验证已开启:未绑定 2FA 的用户登录后将被要求完成绑定'
-          : '强制双重验证已关闭:绑定与否由用户自愿',
-      )
+      message.success(checked ? t('security.twofa.on') : t('security.twofa.off'))
     } finally {
       setTwofaSaving(false)
     }
@@ -182,7 +170,7 @@ export default function SecurityPage() {
       await batchUpdateConfigs([{ key: WATERMARK_KEY, value: checked ? '1' : '0' }])
       await refreshConfigCache().catch(() => {})
       setWmEnabled(checked)
-      message.success(checked ? '页面水印已开启,全用户生效' : '页面水印已关闭')
+      message.success(checked ? t('security.watermark.on') : t('security.watermark.off'))
     } finally {
       setWmSaving(false)
     }
@@ -193,7 +181,7 @@ export default function SecurityPage() {
     try {
       await batchUpdateConfigs([{ key: WATERMARK_OPACITY_KEY, value: String(wmOpacity) }])
       await refreshConfigCache().catch(() => {})
-      message.success('水印透明度已保存,全用户生效')
+      message.success(t('security.watermark.opacitySaved'))
     } finally {
       setOpacitySaving(false)
     }
@@ -201,24 +189,24 @@ export default function SecurityPage() {
 
   const columns: ProColumns<SysAuditLog>[] = [
     {
-      title: '时间',
+      title: t('security.columns.time'),
       dataIndex: 'created_at',
       width: 170,
     },
     {
-      title: '类型',
+      title: t('security.columns.type'),
       dataIndex: 'action',
       width: 90,
       render: (_, r) => {
         const meta = ACTION_META[r.action]
-        return <Tag color={meta?.color ?? 'default'}>{meta?.label ?? r.action}</Tag>
+        return <Tag color={meta?.color ?? 'default'}>{meta ? t(`security.action.${r.action}`) : r.action}</Tag>
       },
     },
     {
-      title: '操作人',
+      title: t('security.columns.operator'),
       dataIndex: 'username',
       width: 130,
-      render: (v) => v || <Tag>免登录</Tag>,
+      render: (v) => v || <Tag>{t('security.columns.anonymous')}</Tag>,
     },
     {
       title: 'IP',
@@ -233,7 +221,7 @@ export default function SecurityPage() {
       ),
     },
     {
-      title: '详情',
+      title: t('security.columns.detail'),
       dataIndex: 'detail',
       ellipsis: { showTitle: true },
       render: (v) => <span>{(v as string) || '-'}</span>,
@@ -264,19 +252,19 @@ export default function SecurityPage() {
         items={[
           {
             key: 'watermark',
-            label: '页面水印',
+            label: t('security.tabs.watermark'),
             children: (
-              <Card title={cardTitle('页面水印')}>
+              <Card title={cardTitle(t('security.cards.watermark'))}>
                 <Row gutter={16} align="middle">
                   <Col span={12}>
                     <Space size={12}>
                       <Switch checked={wmEnabled} loading={wmSaving} onChange={handleToggleWatermark} />
-                      <span style={{ fontSize: 14 }}>{wmEnabled ? '已开启' : '已关闭'}</span>
+                      <span style={{ fontSize: 14 }}>{wmEnabled ? t('security.state.on') : t('security.state.off')}</span>
                     </Space>
                   </Col>
                 </Row>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12, maxWidth: 460, marginTop: 16 }}>
-                  <span style={{ fontSize: 13, color: 'var(--ant-color-text-secondary)', flexShrink: 0 }}>透明度</span>
+                  <span style={{ fontSize: 13, color: 'var(--ant-color-text-secondary)', flexShrink: 0 }}>{t('security.watermark.opacity')}</span>
                   <Slider
                     min={0.01}
                     max={0.3}
@@ -288,16 +276,14 @@ export default function SecurityPage() {
                   />
                   <span style={{ fontSize: 13, width: 44, flexShrink: 0 }}>{(wmOpacity * 100).toFixed(0)}%</span>
                   <Button size="small" loading={opacitySaving} onClick={handleSaveOpacity}>
-                    保存
+                    {t('security.watermark.save')}
                   </Button>
                 </div>
                 {tip(
                   <>
-                    开启后 admin 内容区平铺水印,内容为<b>当前登录用户</b>(昵称(用户名)),页面被截屏外传时可溯源。
+                    {t('security.watermark.tip1Pre')}<b>{t('security.watermark.tip1Bold')}</b>{t('security.watermark.tip1Post')}
                     <br />
-                    「行为审计」Tab 会记录<b>截图 / 下载 / 上传</b>三类行为的操作人与 IP:
-                    上传(通用上传 / 网盘登记 / 知识库)与下载(私有文件取链 / 网盘分享下载)由后端自动记录;
-                    截图依赖浏览器按键监听(PrintScreen 键),系统级截图工具无法感知,属尽力而为。
+                    {t('security.watermark.tip2Pre')}<b>{t('security.watermark.tip2Bold')}</b>{t('security.watermark.tip2Post')}
                   </>,
                 )}
               </Card>
@@ -305,23 +291,22 @@ export default function SecurityPage() {
           },
           {
             key: 'captcha',
-            label: '登录验证码',
+            label: t('security.tabs.captcha'),
             children: (
-              <Card title={cardTitle('登录验证码')}>
+              <Card title={cardTitle(t('security.cards.captcha'))}>
                 <Row gutter={16} align="middle">
                   <Col span={12}>
                     <Space size={12}>
                       <Switch checked={captchaEnabled} loading={captchaSaving} onChange={handleToggleCaptcha} />
-                      <span style={{ fontSize: 14 }}>{captchaEnabled ? '已开启' : '已关闭'}</span>
+                      <span style={{ fontSize: 14 }}>{captchaEnabled ? t('security.state.on') : t('security.state.off')}</span>
                     </Space>
                   </Col>
                 </Row>
                 {tip(
                   <>
-                    开启后,后台与移动端登录页需输入图形验证码(4 位数字,一次性有效),防账号密码暴力破解;默认关闭。
+                    {t('security.captcha.tipPre')}
                     <br />
-                    <b>注意</b>:开启后自动化工具将无法登录;若误把自己锁在登录页之外,可由管理员将配置
-                    `system.login.captcha.enabled` 置 0 并重启服务恢复。
+                    <b>{t('security.captcha.tipBold')}</b>{t('security.captcha.tipPost')}
                   </>,
                 )}
               </Card>
@@ -329,23 +314,22 @@ export default function SecurityPage() {
           },
           {
             key: 'ai-approval',
-            label: 'AI 审批节点',
+            label: t('security.tabs.aiApproval'),
             children: (
-              <Card title={cardTitle('AI 审批节点')}>
+              <Card title={cardTitle(t('security.cards.aiApproval'))}>
                 <Row gutter={16} align="middle">
                   <Col span={12}>
                     <Space size={12}>
                       <Switch checked={aiApprovalEnabled} loading={aiApprovalSaving} onChange={handleToggleAiApproval} />
-                      <span style={{ fontSize: 14 }}>{aiApprovalEnabled ? '已开启' : '已关闭'}</span>
+                      <span style={{ fontSize: 14 }}>{aiApprovalEnabled ? t('security.state.on') : t('security.state.off')}</span>
                     </Space>
                   </Col>
                 </Row>
                 {tip(
                   <>
-                    开启后,审批流中配置的 <b>AI 审批节点</b>按节点规则自动办理(置信度不足自动按降级策略处理);关闭时 AI
-                    节点一律降级转人工,改动即时生效。
+                    {t('security.aiApproval.tipPre')}<b>{t('security.aiApproval.tipBold')}</b>{t('security.aiApproval.tipPost')}
                     <br />
-                    节点配置入口:<b>审批中心 → 流程设计</b>,在连线 ⊕ 菜单插入「AI 审批节点」,配置审批规则、置信度阈值与降级策略。
+                    {t('security.aiApproval.tip2Pre')}<b>{t('security.aiApproval.tip2Bold')}</b>{t('security.aiApproval.tip2Post')}
                   </>,
                 )}
               </Card>
@@ -353,24 +337,22 @@ export default function SecurityPage() {
           },
           {
             key: 'ai-chat',
-            label: 'AI 助手',
+            label: t('security.tabs.aiChat'),
             children: (
-              <Card title={cardTitle('AI 助手(悬浮球)')}>
+              <Card title={cardTitle(t('security.cards.aiChat'))}>
                 <Row gutter={16} align="middle">
                   <Col span={12}>
                     <Space size={12}>
                       <Switch checked={aiChatEnabled} loading={aiChatSaving} onChange={handleToggleAiChat} />
-                      <span style={{ fontSize: 14 }}>{aiChatEnabled ? '已开启' : '已关闭'}</span>
+                      <span style={{ fontSize: 14 }}>{aiChatEnabled ? t('security.state.on') : t('security.state.off')}</span>
                     </Space>
                   </Col>
                 </Row>
                 {tip(
                   <>
-                    开启后,所有登录用户右下角显示 <b>AI 悬浮球</b>(对话+查业务数据+写操作提案人审),
-                    工作台洞察/日报、跟进 AI 解析/草稿/画像等 AI 场景同步可用;关闭则全员隐藏。默认关闭控成本。
+                    {t('security.aiChat.tipPre')}<b>{t('security.aiChat.tipBold')}</b>{t('security.aiChat.tipPost')}
                     <br />
-                    模型配置集中在<b>系统管理 → AI 模型</b>(聊天/嵌入/决策三型分开,各消费方自动取用);
-                    aibot 客服(营销→AI助手)独立配置,不受本开关影响。
+                    {t('security.aiChat.tip2Pre')}<b>{t('security.aiChat.tip2Bold')}</b>{t('security.aiChat.tip2Post')}
                   </>,
                 )}
               </Card>
@@ -378,27 +360,24 @@ export default function SecurityPage() {
           },
           {
             key: '2fa',
-            label: '双重验证',
+            label: t('security.tabs.twofa'),
             children: (
-              <Card title={cardTitle('双重验证(2FA)')}>
+              <Card title={cardTitle(t('security.cards.twofa'))}>
                 <Row gutter={16} align="middle">
                   <Col span={12}>
                     <Space size={12}>
                       <Switch checked={twofaRequired} loading={twofaSaving} onChange={handleToggleTwofa} />
-                      <span style={{ fontSize: 14 }}>强制要求所有用户绑定</span>
+                      <span style={{ fontSize: 14 }}>{t('security.twofa.forceAll')}</span>
                     </Space>
                   </Col>
                 </Row>
                 {tip(
                   <>
-                    开关<b>关闭</b>(默认):绑定与否由用户自愿,每个用户可在<b>个人中心 → 双重验证</b>
-                    绑定验证器 App(Google Authenticator / 企微令牌等),绑定后登录需输入 6 位动态码;
-                    二次验证时可勾选「这台设备 30 天内不再验证」,同设备免重复输入。
+                    {t('security.twofa.tip1Pre')}<b>{t('security.twofa.tip1Bold1')}</b>{t('security.twofa.tip1Mid')}<b>{t('security.twofa.tip1Bold2')}</b>{t('security.twofa.tip1Post')}
                     <br />
-                    开关<b>开启</b>:强制要求所有用户绑定——未绑定用户登录后立即被引导至绑定页(后端拦截非绑定相关接口),
-                    完成绑定前无法使用系统;注意开启后请确保用户能收到绑定指引。
+                    {t('security.twofa.tip2Pre')}<b>{t('security.twofa.tip2Bold')}</b>{t('security.twofa.tip2Post')}
                     <br />
-                    用户丢失验证器时,管理员在<b>用户管理</b>对其执行「重置双重验证」(仅已开启用户可见),清除绑定并使全部会话与信任设备失效。
+                    {t('security.twofa.tip3Pre')}<b>{t('security.twofa.tip3Bold')}</b>{t('security.twofa.tip3Post')}
                   </>,
                 )}
               </Card>
@@ -406,41 +385,41 @@ export default function SecurityPage() {
           },
           {
             key: 'audit',
-            label: '行为审计',
+            label: t('security.tabs.audit'),
             children: (
               <Card
-                title={cardTitle('行为审计')}
+                title={cardTitle(t('security.cards.audit'))}
                 extra={
                   <Button size="small" icon={<ReloadOutlined />} onClick={() => tableRef.current?.reload()}>
-                    刷新
+                    {t('security.audit.refresh')}
                   </Button>
                 }
               >
                 <Space wrap style={{ marginBottom: 12 }}>
                   <Select
                     allowClear
-                    placeholder="全部类型"
+                    placeholder={t('security.audit.allTypes')}
                     style={{ width: 130 }}
-                    options={ACTION_OPTIONS}
+                    options={ACTION_OPTIONS.map((o) => ({ value: o.value, label: t(o.labelKey) }))}
                     value={action}
                     onChange={(v) => setAction(v)}
                   />
                   <Input
                     allowClear
-                    placeholder="操作人用户名"
+                    placeholder={t('security.audit.operatorPlaceholder')}
                     style={{ width: 160 }}
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
                   />
                   <Input
                     allowClear
-                    placeholder="详情关键词"
+                    placeholder={t('security.audit.keywordPlaceholder')}
                     style={{ width: 200 }}
                     value={keyword}
                     onChange={(e) => setKeyword(e.target.value)}
                   />
                   <Button type="primary" onClick={() => tableRef.current?.reload()}>
-                    查询
+                    {t('security.audit.query')}
                   </Button>
                 </Space>
                 <ProTable<SysAuditLog>

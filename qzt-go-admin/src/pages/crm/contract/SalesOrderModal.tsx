@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { App, Alert, DatePicker, Form, Input, Modal, Select, Space, Tag } from 'antd'
+import { useTranslation } from 'react-i18next'
 import dayjs, { type Dayjs } from 'dayjs'
 import { createSalesOrder, listSalesOrders, listWarehouses } from '../../../services/psi'
 import { listContractItems, listProductSkus } from '../../../services/crm'
@@ -35,6 +36,7 @@ interface LineItem {
  */
 export default function SalesOrderModal({ contract, customerName, open, onOpenChange, onSuccess }: SalesOrderModalProps) {
   const { message } = App.useApp()
+  const { t } = useTranslation('crmDeal')
   const money = useMoney()
   const [form] = Form.useForm<{ warehouse_id: number; order_date: Dayjs; remark?: string }>()
   const [items, setItems] = useState<LineItem[]>([])
@@ -43,6 +45,14 @@ export default function SalesOrderModal({ contract, customerName, open, onOpenCh
   const [submitting, setSubmitting] = useState(false)
   /** 同合同已关联的销售单(防重提示) */
   const [existing, setExisting] = useState<{ id: number; order_no?: string }[]>([])
+
+  const ensureSkus = (productId: number) => {
+    if (skuMap[productId]) return
+    setSkuMap((prev) => ({ ...prev, [productId]: [] })) // 占位防重复请求
+    listProductSkus(productId)
+      .then((res) => setSkuMap((prev) => ({ ...prev, [productId]: res.list ?? [] })))
+      .catch(() => setSkuMap((prev) => ({ ...prev, [productId]: [] })))
+  }
 
   // 打开时:仓库下拉、合同明细带入、已有销售单查询
   useEffect(() => {
@@ -75,14 +85,6 @@ export default function SalesOrderModal({ contract, customerName, open, onOpenCh
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, contract?.id])
 
-  const ensureSkus = (productId: number) => {
-    if (skuMap[productId]) return
-    setSkuMap((prev) => ({ ...prev, [productId]: [] })) // 占位防重复请求
-    listProductSkus(productId)
-      .then((res) => setSkuMap((prev) => ({ ...prev, [productId]: res.list ?? [] })))
-      .catch(() => setSkuMap((prev) => ({ ...prev, [productId]: [] })))
-  }
-
   /** 商品缺失(合同自由文本行)、无规格或多规格未选的行不可提交 */
   const invalidRows = useMemo(
     () =>
@@ -103,11 +105,11 @@ export default function SalesOrderModal({ contract, customerName, open, onOpenCh
   const onSubmit = async () => {
     if (!contract) return
     if (items.length === 0) {
-      message.warning('至少保留一行明细')
+      message.warning(t('contract.salesOrder.atLeastOne'))
       return
     }
     if (invalidRows.length > 0) {
-      message.warning('存在未选商品或未选规格的明细行,请补全后再提交')
+      message.warning(t('contract.salesOrder.invalidRows'))
       return
     }
     const v = await form.validateFields()
@@ -126,7 +128,7 @@ export default function SalesOrderModal({ contract, customerName, open, onOpenCh
           unit_price: it.unit_price,
         })),
       })
-      message.success('销售单已创建,可在进销存→销售单中查看')
+      message.success(t('contract.salesOrder.created'))
       onOpenChange(false)
       onSuccess()
     } finally {
@@ -136,12 +138,12 @@ export default function SalesOrderModal({ contract, customerName, open, onOpenCh
 
   return (
     <Modal
-      title={`转销售单:${contract?.contract_no || contract?.name || ''}`}
+      title={t('contract.salesOrder.title', { no: contract?.contract_no || contract?.name || '' })}
       open={open}
       onCancel={() => onOpenChange(false)}
       onOk={onSubmit}
       confirmLoading={submitting}
-      okText="创建销售单"
+      okText={t('contract.salesOrder.okText')}
       width={760}
       destroyOnHidden
     >
@@ -150,31 +152,37 @@ export default function SalesOrderModal({ contract, customerName, open, onOpenCh
           type="info"
           showIcon
           style={{ marginBottom: 12 }}
-          message={`客户:${customerName ?? `#${contract?.customer_id}`} · 合同金额:${money(contract?.total_amount)}`}
+          message={t('contract.salesOrder.info', {
+            customer: customerName ?? `#${contract?.customer_id}`,
+            amount: money(contract?.total_amount),
+          })}
           description={
             existing.length > 0
-              ? `该合同已关联 ${existing.length} 张销售单(${existing.map((o) => o.order_no || `#${o.id}`).join('、')});分批出货可继续创建。`
+              ? t('contract.salesOrder.existingOrders', {
+                  count: existing.length,
+                  orders: existing.map((o) => o.order_no || `#${o.id}`).join('、'),
+                })
               : undefined
           }
         />
       )}
       <Form form={form} layout="vertical">
         <Space size={16} style={{ display: 'flex' }}>
-          <Form.Item name="warehouse_id" label="出货仓库" rules={[{ required: true, message: '请选择仓库' }]} style={{ width: 220 }}>
+          <Form.Item name="warehouse_id" label={t('contract.salesOrder.warehouse')} rules={[{ required: true, message: t('contract.salesOrder.warehouseRequired') }]} style={{ width: 220 }}>
             <Select
-              placeholder="选择仓库"
+              placeholder={t('contract.salesOrder.selectWarehouse')}
               options={warehouses.map((w) => ({ label: w.name, value: w.id }))}
             />
           </Form.Item>
-          <Form.Item name="order_date" label="订单日期" style={{ width: 180 }}>
+          <Form.Item name="order_date" label={t('contract.salesOrder.orderDate')} style={{ width: 180 }}>
             <DatePicker style={{ width: '100%' }} />
           </Form.Item>
-          <Form.Item name="remark" label="备注" style={{ flex: 1 }}>
-            <Input placeholder="可空" maxLength={200} />
+          <Form.Item name="remark" label={t('common.remark')} style={{ flex: 1 }}>
+            <Input placeholder={t('contract.salesOrder.remarkPlaceholder')} maxLength={200} />
           </Form.Item>
         </Space>
       </Form>
-      <div style={{ fontWeight: 600, margin: '8px 0' }}>产品明细(自动带入合同,可调整)</div>
+      <div style={{ fontWeight: 600, margin: '8px 0' }}>{t('contract.salesOrder.itemsTitle')}</div>
       {items.map((it) => {
         const skus = it.product_id ? (skuMap[it.product_id] ?? []) : []
         const noSku = !!it.product_id && skus.length === 0
@@ -182,31 +190,31 @@ export default function SalesOrderModal({ contract, customerName, open, onOpenCh
         return (
           <Space key={it.key} size={8} style={{ display: 'flex', marginBottom: 8 }} align="baseline">
             <Tag color={it.product_id ? 'blue' : 'red'} style={{ minWidth: 110, maxWidth: 220, whiteSpace: 'normal' }}>
-              {it.product_name || '(未命名商品)'}
+              {it.product_name || t('contract.salesOrder.unnamedProduct')}
             </Tag>
             {it.product_id ? (
               <Select
                 size="small"
                 style={{ width: 150 }}
                 disabled={noSku}
-                placeholder={noSku ? '无规格(商品未配置)' : skus.length > 1 ? '选择规格' : skus.length === 1 ? '默认规格' : '加载规格…'}
+                placeholder={noSku ? t('contract.salesOrder.noSku') : skus.length > 1 ? t('contract.salesOrder.selectSku') : skus.length === 1 ? t('common.defaultSpec') : t('contract.salesOrder.loadingSku')}
                 value={it.sku_id ?? (skus.length === 1 ? skus[0].id : undefined)}
-                options={skus.map((s) => ({ label: s.spec || '默认规格', value: s.id }))}
+                options={skus.map((s) => ({ label: s.spec || t('common.defaultSpec'), value: s.id }))}
                 onChange={(v) => updateItem(it.key, { sku_id: v })}
                 status={noSku || (needSku && !it.sku_id) ? 'error' : undefined}
               />
             ) : (
-              <Tag color="red">需在合同中关联商品后才能出货</Tag>
+              <Tag color="red">{t('contract.salesOrder.needProduct')}</Tag>
             )}
             <span>×{it.quantity}</span>
             <span style={{ color: 'var(--ant-color-text-secondary)' }}>{money(it.unit_price)}</span>
             <a onClick={() => removeItem(it.key)} style={{ color: 'var(--ant-color-error)', fontSize: 12 }}>
-              删除
+              {t('contract.salesOrder.remove')}
             </a>
           </Space>
         )
       })}
-      {items.length === 0 && <div style={{ color: 'var(--ant-color-text-tertiary)' }}>合同无产品明细,请先在合同中补充明细</div>}
+      {items.length === 0 && <div style={{ color: 'var(--ant-color-text-tertiary)' }}>{t('contract.salesOrder.noItems')}</div>}
     </Modal>
   )
 }

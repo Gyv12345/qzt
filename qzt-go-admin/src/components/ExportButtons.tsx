@@ -15,6 +15,7 @@
 import { Button, Dropdown, type ButtonProps } from 'antd'
 import { DownloadOutlined } from '@ant-design/icons'
 import type { ProColumns } from '@ant-design/pro-components'
+import { useTranslation } from 'react-i18next'
 
 interface ExportButtonsProps<T = any> {
   fileName: string
@@ -110,6 +111,7 @@ export default function ExportButtons<T extends Record<string, any>>({
   fetchAll,
   buttonProps,
 }: ExportButtonsProps<T>) {
+  const { t } = useTranslation()
   const handleExport = async (format: 'csv' | 'excel') => {
     let data: T[] = dataSource || []
     // 如果没有 dataSource 或者有 fetchAll,拉全量
@@ -136,14 +138,14 @@ export default function ExportButtons<T extends Record<string, any>>({
       key="export"
       menu={{
         items: [
-          { key: 'csv', label: '导出 CSV' },
-          { key: 'excel', label: '导出 Excel' },
+          { key: 'csv', label: t('action.exportCsv') },
+          { key: 'excel', label: t('action.exportExcel') },
         ],
         onClick: ({ key }) => handleExport(key as 'csv' | 'excel'),
       }}
     >
       <Button icon={<DownloadOutlined />} {...buttonProps}>
-        导出
+        {t('action.export')}
       </Button>
     </Dropdown>
   )

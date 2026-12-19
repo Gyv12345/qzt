@@ -7,6 +7,7 @@ import (
 	"gorm.io/gorm"
 
 	cmsmodel "qzt-go-server/internal/model/cms"
+	"qzt-go-server/internal/pkg/dialect"
 	"qzt-go-server/internal/repository"
 )
 
@@ -54,9 +55,9 @@ func (r *TrackRepo) CountRange(ctx context.Context, start, end time.Time) (pv, u
 func (r *TrackRepo) DailySeries(ctx context.Context, start, end time.Time) ([]TrackDatePoint, error) {
 	var rows []TrackDatePoint
 	err := repository.DBFrom(ctx).Model(&cmsmodel.CmsTrackEvent{}).
-		Select("DATE_FORMAT(created_at, '%Y-%m-%d') AS date, COUNT(*) AS pv, COUNT(DISTINCT visitor_id) AS uv").
+		Select(dialect.DateFormat("created_at", "%Y-%m-%d")+" AS date, COUNT(*) AS pv, COUNT(DISTINCT visitor_id) AS uv").
 		Where("created_at >= ? AND created_at < ?", start, end).
-		Group("DATE_FORMAT(created_at, '%Y-%m-%d')").Order("date ASC").
+		Group(dialect.DateFormat("created_at", "%Y-%m-%d")).Order("date ASC").
 		Scan(&rows).Error
 	return rows, err
 }

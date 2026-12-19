@@ -4,6 +4,7 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { listLeaves, submitLeaveApproval } from '../../../services/hrm'
 import type { HrmLeave } from '../../../types/hrm'
 import { LEAVE_TYPE, LEAVE_APPROVAL_STATUS } from '../../../types/hrm'
+import { formatDateOnly } from '../../../utils/datetime'
 
 export default function LeaveDetail() {
   const { id } = useParams<{ id: string }>()
@@ -48,8 +49,8 @@ export default function LeaveDetail() {
         </div>
         <List>
           <List.Item extra={leave.leave_no}>单号</List.Item>
-          <List.Item extra={leave.start_date?.slice(0, 10)}>开始</List.Item>
-          <List.Item extra={leave.end_date?.slice(0, 10)}>结束</List.Item>
+          <List.Item extra={formatDateOnly(leave.start_date)}>开始</List.Item>
+          <List.Item extra={formatDateOnly(leave.end_date)}>结束</List.Item>
           <List.Item extra={`${leave.duration_days}天`}>天数</List.Item>
           {leave.reason && <List.Item extra={leave.reason}>事由</List.Item>}
         </List>

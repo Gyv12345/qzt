@@ -20,6 +20,7 @@ import { BizIdSelect, BizTypeSelect, bizTypeLabel } from '../../../components/Bi
 import { confirmVoucher, createVoucher, listAccounts, listVouchers } from '../../../services/finance'
 import type { CreateVoucherPayload, FinAccount, FinVoucher } from '../../../types/finance'
 import { pageIndexColumn } from '../../../components/IndexTag'
+import { formatDateOnly, dateTimeRender } from '../../../utils/datetime'
 
 const DIRECTION_OPTIONS = [
   { label: '借方', value: 'DEBIT' },
@@ -98,7 +99,7 @@ export default function VoucherPage() {
       valueType: 'date',
       width: 130,
       search: false,
-      render: (_, r) => (r.voucher_date ? r.voucher_date.slice(0, 10) : '-'),
+      render: (_, r) => formatDateOnly(r.voucher_date),
     },
     {
       title: '科目',
@@ -140,7 +141,7 @@ export default function VoucherPage() {
     {
       title: '创建时间',
       dataIndex: 'created_at',
-      valueType: 'dateTime',
+      valueType: 'dateTime', render: dateTimeRender,
       width: 170,
       search: false,
     },

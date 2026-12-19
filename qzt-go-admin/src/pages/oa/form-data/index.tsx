@@ -1,4 +1,6 @@
+import { dateTimeRender } from '../../../utils/datetime'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { App, Button, Card, Col, Modal, Popconfirm, Row, Space, Tag } from 'antd'
 import { PlusOutlined, FormOutlined } from '@ant-design/icons'
 import { ProTable, type ActionType, type ProColumns } from '@ant-design/pro-components'
@@ -10,6 +12,7 @@ import DynamicFormFillModal from './FillModal'
 import { pageIndexColumn } from '../../../components/IndexTag'
 
 export default function FormDataPage() {
+  const { t } = useTranslation('oa')
   const { message } = App.useApp()
   const actionRef = useRef<ActionType>(null)
   const [fillOpen, setFillOpen] = useState(false)
@@ -24,11 +27,11 @@ export default function FormDataPage() {
   )
   const approvalStatusEnum = useMemo(
     () => ({
-      NONE: { text: '未提交' },
-      APPROVING: { text: '审批中' },
-      APPROVED: { text: '已通过' },
-      UNAPPROVED: { text: '已驳回' },
-      REVOKED: { text: '已撤回' },
+      NONE: { text: t('approval.NONE') },
+      APPROVING: { text: t('approval.APPROVING') },
+      APPROVED: { text: t('approval.APPROVED') },
+      UNAPPROVED: { text: t('approval.UNAPPROVED') },
+      REVOKED: { text: t('approval.REVOKED') },
     }),
     [],
   )
@@ -40,19 +43,19 @@ export default function FormDataPage() {
 
   const handleSubmitApproval = async (record: OaFormData) => {
     await submitFormDataApproval(record.id)
-    message.success('已提交审批')
+    message.success(t('common.submitted'))
     actionRef.current?.reload()
   }
 
   const handleDelete = async (id: number) => {
     await deleteFormData(id)
-    message.success('已删除')
+    message.success(t('common.deleted'))
     actionRef.current?.reload()
   }
 
   const handleAddClick = () => {
     if (templates.length === 0) {
-      message.warning('暂无可用表单,请联系管理员创建')
+      message.warning(t('formData.noTemplate'))
       return
     }
     if (templates.length === 1) {
@@ -66,10 +69,10 @@ export default function FormDataPage() {
 
   const columns: ProColumns<OaFormData>[] = [
     pageIndexColumn(actionRef, { width: 60 }),
-    { title: '单号', dataIndex: 'data_no', width: 160, search: false },
-    { title: '表单', dataIndex: 'template_name', width: 140 },
+    { title: t('common.orderNo'), dataIndex: 'data_no', width: 160, search: false },
+    { title: t('formData.colTemplate'), dataIndex: 'template_name', width: 140 },
     {
-      title: '标识',
+      title: t('formData.colKey'),
       dataIndex: 'template_key',
       width: 120,
       valueType: 'select',
@@ -77,27 +80,27 @@ export default function FormDataPage() {
       hideInTable: true,
     },
     {
-      title: '审批状态',
+      title: t('common.approvalStatus'),
       dataIndex: 'approval_status',
       width: 100,
       valueType: 'select',
       valueEnum: approvalStatusEnum,
       render: (_, r) => {
         const s = APPROVAL_STATUS_MAP[r.approval_status] ?? APPROVAL_STATUS_MAP.NONE
-        return <Tag color={s.color}>{s.text}</Tag>
+        return <Tag color={s.color}>{t(s.textKey, { defaultValue: s.text })}</Tag>
       },
     },
-    { title: '提交时间', dataIndex: 'created_at', valueType: 'dateTime', width: 170, search: false },
+    { title: t('common.submitTime'), dataIndex: 'created_at', valueType: 'dateTime', render: dateTimeRender, width: 170, search: false },
     {
-      title: '操作',
+      title: t('common.actions'),
       valueType: 'option',
       width: 200,
       fixed: 'right',
       render: (_, record) => (
         <Space>
           {canResubmitApproval(record.approval_status) && (
-            <Popconfirm title="提交审批?" okText="提交" cancelText="取消" onConfirm={() => handleSubmitApproval(record)}>
-              <Button type="link" size="small">提交审批</Button>
+            <Popconfirm title={t('common.submitConfirm')} okText={t('common.submit')} cancelText={t('common.cancel')} onConfirm={() => handleSubmitApproval(record)}>
+              <Button type="link" size="small">{t('common.submitApproval')}</Button>
             </Popconfirm>
           )}
           {canResubmitApproval(record.approval_status) && (
@@ -109,15 +112,15 @@ export default function FormDataPage() {
                   setEditingId(record.id)
                   setFillOpen(true)
                 } else {
-                  message.warning('表单模板不存在')
+                  message.warning(t('formData.templateMissing'))
                 }
-              }}>编辑</Button>
+              }}>{t('common.edit')}</Button>
             </Auth>
           )}
           {record.approval_status === 'NONE' && (
             <Auth perm="oa:formdata:delete">
-              <Popconfirm title="确认删除?" okText="删除" okButtonProps={{ danger: true }} cancelText="取消" onConfirm={() => handleDelete(record.id)}>
-                <Button type="link" size="small" danger>删除</Button>
+              <Popconfirm title={t('common.deleteConfirm')} okText={t('common.delete')} okButtonProps={{ danger: true }} cancelText={t('common.cancel')} onConfirm={() => handleDelete(record.id)}>
+                <Button type="link" size="small" danger>{t('common.delete')}</Button>
               </Popconfirm>
             </Auth>
           )}
@@ -140,15 +143,15 @@ export default function FormDataPage() {
         }}
         toolBarRender={() => [
           <Auth perm="oa:formdata:add" key="add">
-            <Button type="primary" icon={<PlusOutlined />} onClick={handleAddClick}>填写表单</Button>
+            <Button type="primary" icon={<PlusOutlined />} onClick={handleAddClick}>{t('formData.fill')}</Button>
           </Auth>,
         ]}
-        headerTitle="表单提交"
+        headerTitle={t('formData.listTitle')}
       />
 
       {/* 选择表单模板 */}
       <Modal
-        title="选择表单"
+        title={t('formData.chooseTitle')}
         open={chooseOpen}
         onCancel={() => setChooseOpen(false)}
         footer={null}

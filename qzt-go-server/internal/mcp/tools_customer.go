@@ -7,8 +7,6 @@ import (
 
 	"github.com/mark3labs/mcp-go/mcp"
 	"github.com/mark3labs/mcp-go/server"
-
-	syservice "qzt-go-server/internal/module/system/service"
 )
 
 // tools_customer.go CRM 客户相关 MCP tools。
@@ -138,4 +136,3 @@ func parseUint(s string) uint {
 }
 
 // 引用避免 unused
-var _ = syservice.GetPagination

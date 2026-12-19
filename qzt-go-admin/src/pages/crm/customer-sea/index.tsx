@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { App, Button, Select } from 'antd'
+import { useTranslation } from 'react-i18next'
 import { ProTable, type ActionType, type ProColumns } from '@ant-design/pro-components'
 import Auth from '../../../components/Auth'
 import DictSelect, { DictTag } from '../../../components/DictSelect'
@@ -12,6 +13,7 @@ import { useUserStore } from '../../../stores/users'
  * 公海池配置(建池/规则/容量)在「CRM 配置 → 公海池」。
  */
 export default function CustomerSeaPage() {
+  const { t } = useTranslation('crmLead')
   const { message } = App.useApp()
   const actionRef = useRef<ActionType>(null)
   const nickname = useUserStore((s) => s.nickname)
@@ -25,14 +27,14 @@ export default function CustomerSeaPage() {
 
   const handlePick = async (id: number) => {
     await pickCustomer(id)
-    message.success('已领取到我的客户')
+    message.success(t('customerSea.picked'))
     actionRef.current?.reload()
   }
 
   const columns: ProColumns<CrmCustomer>[] = [
     // ---- 搜索列(表格内不展示) ----
     {
-      title: '所属公海池',
+      title: t('customerSea.poolFilter'),
       dataIndex: 'pool_id',
       hideInTable: true,
       renderFormItem: () => (
@@ -40,69 +42,69 @@ export default function CustomerSeaPage() {
           showSearch
           optionFilterProp="label"
           allowClear
-          placeholder="全部公海池"
+          placeholder={t('customerSea.allPools')}
           options={pools.map((p) => ({ label: p.name, value: p.id }))}
         />
       ),
     },
-    { title: '客户名称', dataIndex: 'keyword', hideInTable: true },
+    { title: t('shared.customerName'), dataIndex: 'keyword', hideInTable: true },
     {
-      title: '级别',
+      title: t('shared.level'),
       dataIndex: 'level',
       hideInTable: true,
       renderFormItem: () => <DictSelect code="CUSTOMER_LEVEL" />,
     },
     {
-      title: '来源',
+      title: t('shared.source'),
       dataIndex: 'source',
       hideInTable: true,
       renderFormItem: () => <DictSelect code="CUSTOMER_SOURCE" />,
     },
     {
-      title: '行业',
+      title: t('shared.industry'),
       dataIndex: 'industry',
       hideInTable: true,
       renderFormItem: () => <DictSelect code="INDUSTRY" />,
     },
     // ---- 展示列(不参与搜索) ----
-    { title: '客户名称', dataIndex: 'name', width: 220, search: false },
-    { title: '客户编号', dataIndex: 'customer_no', width: 140, search: false },
+    { title: t('shared.customerName'), dataIndex: 'name', width: 220, search: false },
+    { title: t('shared.customerNo'), dataIndex: 'customer_no', width: 140, search: false },
     {
-      title: '级别',
+      title: t('shared.level'),
       dataIndex: 'level',
       width: 90,
       search: false,
       render: (_, r) => <DictTag code="CUSTOMER_LEVEL" value={r.level} />,
     },
     {
-      title: '来源',
+      title: t('shared.source'),
       dataIndex: 'source',
       width: 100,
       search: false,
       render: (_, r) => <DictTag code="CUSTOMER_SOURCE" value={r.source} />,
     },
     {
-      title: '行业',
+      title: t('shared.industry'),
       dataIndex: 'industry',
       width: 110,
       search: false,
       render: (_, r) => <DictTag code="INDUSTRY" value={r.industry} />,
     },
     {
-      title: '原负责人',
+      title: t('shared.prevOwner'),
       dataIndex: 'owner_id',
       width: 110,
       search: false,
       render: (_, r) => (r.owner_id ? nickname(r.owner_id) : '-'),
     },
     {
-      title: '操作',
+      title: t('shared.actions'),
       valueType: 'option',
       width: 100,
       render: (_, r) => (
         <Auth perm="crm:customer:pick">
           <Button type="link" size="small" onClick={() => handlePick(r.id)}>
-            领取
+            {t('shared.pick')}
           </Button>
         </Auth>
       ),
@@ -126,7 +128,7 @@ export default function CustomerSeaPage() {
         return { data: res.list, total: res.total, success: true }
       }}
       pagination={{ defaultPageSize: 10, showSizeChanger: true }}
-      headerTitle="客户公海"
+      headerTitle={t('customerSea.title')}
       options={false}
     />
   )

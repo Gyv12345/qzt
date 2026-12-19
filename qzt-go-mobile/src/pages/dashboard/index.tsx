@@ -40,6 +40,8 @@ const fmtMoney = (v?: string | number) => {
 
 type TabKey = 'crm' | 'finance' | 'hrm' | 'psi'
 
+const Empty = () => <div style={{ color: 'var(--text-tertiary)', fontSize: 13, padding: 16 }}>暂无数据</div>
+
 export default function DashboardPage() {
   const navigate = useNavigate()
   const [tab, setTab] = useState<TabKey>('crm')
@@ -114,8 +116,6 @@ export default function DashboardPage() {
         { label: '库存预警', value: String(overview.stock_warning), num: overview.stock_warning },
       ]
     : []
-
-  const Empty = () => <div style={{ color: 'var(--text-tertiary)', fontSize: 13, padding: 16 }}>暂无数据</div>
 
   return (
     <div style={{ background: 'var(--bg)', minHeight: '100%', paddingBottom: 24 }}>

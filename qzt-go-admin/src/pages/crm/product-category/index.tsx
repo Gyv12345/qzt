@@ -22,6 +22,7 @@ import {
   ProFormText,
   ProFormTreeSelect,
 } from '@ant-design/pro-components'
+import { useTranslation } from 'react-i18next'
 import Auth from '../../../components/Auth'
 import {
   createProductCategory,
@@ -73,6 +74,7 @@ const collectExpandKeys = (list: ProductCategory[], acc: number[] = []): number[
 
 export default function ProductCategoryPage() {
   const { message } = App.useApp()
+  const { t } = useTranslation('crmDeal')
   const [form] = Form.useForm<PCFormValues>()
   const [tree, setTree] = useState<ProductCategory[]>([])
   const [selectedId, setSelectedId] = useState<number | null>(null)
@@ -106,7 +108,7 @@ export default function ProductCategoryPage() {
 
   const openCreateChild = () => {
     if (!selected) {
-      message.warning('请先在左侧树中选中一个分类')
+      message.warning(t('category.selectFirst'))
       return
     }
     setEditing(null)
@@ -118,7 +120,7 @@ export default function ProductCategoryPage() {
 
   const openEdit = () => {
     if (!selected) {
-      message.warning('请先在左侧树中选中一个分类')
+      message.warning(t('category.selectFirst'))
       return
     }
     setEditing(selected)
@@ -141,10 +143,10 @@ export default function ProductCategoryPage() {
     }
     if (editing) {
       await updateProductCategory(editing.id, payload)
-      message.success('分类已更新')
+      message.success(t('category.updated'))
     } else {
       await createProductCategory(payload)
-      message.success('分类已创建')
+      message.success(t('category.created'))
       setSelectedId(null)
     }
     await loadTree()
@@ -153,15 +155,15 @@ export default function ProductCategoryPage() {
 
   const handleDelete = async (node: ProductCategory) => {
     await deleteProductCategory(node.id)
-    message.success('分类已删除')
+    message.success(t('category.deleted'))
     setSelectedId(null)
     await loadTree()
   }
 
   // 编辑时排除自身及子孙节点防止成环
   const parentOptions = useMemo(
-    () => [{ title: '一级分类(无父级)', value: 0 }, ...buildParentOptions(tree, editing?.id)],
-    [tree, editing],
+    () => [{ title: t('category.rootOption'), value: 0 }, ...buildParentOptions(tree, editing?.id)],
+    [tree, editing, t],
   )
 
   const treeData: TreeProps['treeData'] = useMemo(() => {
@@ -171,54 +173,54 @@ export default function ProductCategoryPage() {
         title: (
           <span style={n.status === 0 ? { color: 'var(--ant-color-text-tertiary)' } : undefined}>
             {n.name}
-            {n.status === 0 ? '(停用)' : ''}
+            {n.status === 0 ? t('category.disabledSuffix') : ''}
           </span>
         ),
         children: n.children?.length ? build(n.children) : undefined,
       }))
     return build(tree)
-  }, [tree])
+  }, [tree, t])
 
   const selectedParent = selected?.parent_id ? findNode(tree, selected.parent_id) : null
 
   return (
     <Row gutter={16}>
       <Col xs={24} md={10} xl={8}>
-        <Card title="产品分类树">
+        <Card title={t('category.treeTitle')}>
           <Space wrap style={{ marginBottom: 12 }}>
             <Auth perm="crm:productCategory:edit">
               <Button type="primary" icon={<PlusOutlined />} onClick={openCreateRoot}>
-                新增一级分类
+                {t('category.addRoot')}
               </Button>
             </Auth>
             <Auth perm="crm:productCategory:edit">
               <Button disabled={!selected} onClick={openCreateChild}>
-                新增子分类
+                {t('category.addChild')}
               </Button>
             </Auth>
             <Auth perm="crm:productCategory:edit">
               <Button disabled={!selected} onClick={openEdit}>
-                编辑
+                {t('common.edit')}
               </Button>
             </Auth>
             <Auth perm="crm:productCategory:delete">
               <Popconfirm
-                title="确认删除该分类?"
-                description="存在子分类或已被商品引用时后端将拒绝删除"
-                okText="删除"
+                title={t('category.deleteConfirm')}
+                description={t('category.deleteDesc')}
+                okText={t('common.delete')}
                 okButtonProps={{ danger: true }}
-                cancelText="取消"
+                cancelText={t('common.cancel')}
                 disabled={!selected}
                 onConfirm={() => selected && handleDelete(selected)}
               >
                 <Button danger disabled={!selected}>
-                  删除
+                  {t('common.delete')}
                 </Button>
               </Popconfirm>
             </Auth>
           </Space>
           {tree.length === 0 ? (
-            <Empty description="暂无分类" />
+            <Empty description={t('category.empty')} />
           ) : (
             <Tree
               blockNode
@@ -232,28 +234,28 @@ export default function ProductCategoryPage() {
         </Card>
       </Col>
       <Col xs={24} md={14} xl={16}>
-        <Card title="分类详情">
+        <Card title={t('category.detailTitle')}>
           {selected ? (
             <Descriptions column={1} bordered size="small">
-              <Descriptions.Item label="名称">{selected.name}</Descriptions.Item>
-              <Descriptions.Item label="上级分类">
-                {selected.parent_id ? selectedParent?.name || selected.parent_id : '一级分类'}
+              <Descriptions.Item label={t('category.name')}>{selected.name}</Descriptions.Item>
+              <Descriptions.Item label={t('category.parent')}>
+                {selected.parent_id ? selectedParent?.name || selected.parent_id : t('category.rootCategory')}
               </Descriptions.Item>
-              <Descriptions.Item label="排序">{selected.sort ?? 0}</Descriptions.Item>
-              <Descriptions.Item label="状态">
+              <Descriptions.Item label={t('category.sort')}>{selected.sort ?? 0}</Descriptions.Item>
+              <Descriptions.Item label={t('common.status')}>
                 <Tag color={selected.status === 0 ? 'default' : 'success'}>
-                  {selected.status === 0 ? '停用' : '启用'}
+                  {selected.status === 0 ? t('common.disabled') : t('common.enabled')}
                 </Tag>
               </Descriptions.Item>
-              <Descriptions.Item label="子分类数量">{selected.children?.length || 0}</Descriptions.Item>
+              <Descriptions.Item label={t('category.childCount')}>{selected.children?.length || 0}</Descriptions.Item>
             </Descriptions>
           ) : (
-            <Empty description="在左侧选中分类节点后查看详情" />
+            <Empty description={t('category.selectHint')} />
           )}
         </Card>
       </Col>
       <ModalForm<PCFormValues>
-        title={editing ? '编辑分类' : mode === 'child' ? '新增子分类' : '新增一级分类'}
+        title={editing ? t('category.editTitle') : mode === 'child' ? t('category.addChildTitle') : t('category.addRootTitle')}
         form={form}
         open={modalOpen}
         onOpenChange={setModalOpen}
@@ -264,15 +266,15 @@ export default function ProductCategoryPage() {
       >
         <ProFormText
           name="name"
-          label="分类名称"
-          rules={[{ required: true, message: '请输入分类名称' }]}
-          placeholder="请输入分类名称"
+          label={t('category.categoryName')}
+          rules={[{ required: true, message: t('category.nameRequired') }]}
+          placeholder={t('category.namePlaceholder')}
           colProps={{ span: 24 }}
         />
         <ProFormTreeSelect
           name="parent_id"
-          label="上级分类"
-          placeholder="请选择上级分类"
+          label={t('category.parent')}
+          placeholder={t('category.parentPlaceholder')}
           colProps={{ span: 24 }}
           fieldProps={{
             treeData: parentOptions,
@@ -280,16 +282,16 @@ export default function ProductCategoryPage() {
             treeNodeFilterProp: 'title',
             showSearch: true,
           }}
-          extra="选「一级分类(无父级)」表示顶级分类;编辑时自身及子孙不可选以防成环"
+          extra={t('category.parentExtra')}
         />
-        <ProFormDigit name="sort" label="排序" min={0} precision={0} colProps={{ span: 12 }} />
+        <ProFormDigit name="sort" label={t('category.sort')} min={0} precision={0} colProps={{ span: 12 }} />
         <ProFormSegmented
           name="status"
-          label="状态"
+          label={t('common.status')}
           fieldProps={{
             options: [
-              { label: '启用', value: 1 },
-              { label: '停用', value: 0 },
+              { label: t('common.enabled'), value: 1 },
+              { label: t('common.disabled'), value: 0 },
             ],
           }}
           colProps={{ span: 12 }}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { App, Button, Form, Input, Popconfirm, Space, Switch, Table, Tag } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
+import { useTranslation } from 'react-i18next'
 import { ModalForm, ProFormText } from '@ant-design/pro-components'
 import type { ColumnsType } from 'antd/es/table'
 import {
@@ -23,6 +24,7 @@ interface ContactFormValues {
 
 /** 客户详情 - 联系人面板 */
 export default function ContactsPanel({ customerId }: { customerId: number }) {
+  const { t } = useTranslation('crmCustomer')
   const { message } = App.useApp()
   const [list, setList] = useState<CrmContact[]>([])
   const [loading, setLoading] = useState(false)
@@ -77,10 +79,10 @@ export default function ContactsPanel({ customerId }: { customerId: number }) {
     }
     if (editing) {
       await updateContact(editing.id, payload)
-      message.success('联系人已更新')
+      message.success(t('customer.contacts.message.updated'))
     } else {
       await createContact(customerId, payload)
-      message.success('联系人已创建')
+      message.success(t('customer.contacts.message.created'))
     }
     load()
     return true
@@ -88,46 +90,46 @@ export default function ContactsPanel({ customerId }: { customerId: number }) {
 
   const handleDelete = async (record: CrmContact) => {
     await deleteContact(record.id)
-    message.success('联系人已删除')
+    message.success(t('customer.contacts.message.deleted'))
     load()
   }
 
   const columns: ColumnsType<CrmContact> = [
-    { title: '姓名', dataIndex: 'name', width: 110 },
-    { title: '职位', dataIndex: 'position', width: 110, render: (v: string) => v || '-' },
-    { title: '部门', dataIndex: 'department', width: 110, render: (v: string) => v || '-' },
-    { title: '电话', dataIndex: 'phone', width: 140, render: (v: string) => v || '-' },
-    { title: '邮箱', dataIndex: 'email', ellipsis: true, render: (v: string) => v || '-' },
+    { title: t('customer.contacts.col.name'), dataIndex: 'name', width: 110 },
+    { title: t('customer.contacts.col.position'), dataIndex: 'position', width: 110, render: (v: string) => v || '-' },
+    { title: t('customer.contacts.col.department'), dataIndex: 'department', width: 110, render: (v: string) => v || '-' },
+    { title: t('customer.contacts.col.phone'), dataIndex: 'phone', width: 140, render: (v: string) => v || '-' },
+    { title: t('customer.contacts.col.email'), dataIndex: 'email', ellipsis: true, render: (v: string) => v || '-' },
     {
-      title: '关键决策人',
+      title: t('customer.contacts.col.keyDecisionMaker'),
       dataIndex: 'is_key_decision_maker',
       width: 100,
-      render: (v: number) => (v === 1 ? <Tag color="gold">是</Tag> : '否'),
+      render: (v: number) => (v === 1 ? <Tag color="gold">{t('common.yes')}</Tag> : t('common.no')),
     },
     {
-      title: '状态',
+      title: t('common.status'),
       dataIndex: 'status',
       width: 80,
       render: (v: number) =>
-        v === 1 ? <Tag color="success">正常</Tag> : <Tag>停用</Tag>,
+        v === 1 ? <Tag color="success">{t('common.normal')}</Tag> : <Tag>{t('common.disabled')}</Tag>,
     },
     {
-      title: '操作',
+      title: t('common.operation'),
       width: 110,
       render: (_, record) => (
         <Space>
           <Button type="link" size="small" onClick={() => openEdit(record)}>
-            编辑
+            {t('common.edit')}
           </Button>
           <Popconfirm
-            title="确认删除该联系人?"
-            okText="删除"
+            title={t('customer.contacts.deleteConfirm')}
+            okText={t('common.delete')}
             okButtonProps={{ danger: true }}
-            cancelText="取消"
+            cancelText={t('common.cancel')}
             onConfirm={() => handleDelete(record)}
           >
             <Button type="link" size="small" danger>
-              删除
+              {t('common.delete')}
             </Button>
           </Popconfirm>
         </Space>
@@ -139,7 +141,7 @@ export default function ContactsPanel({ customerId }: { customerId: number }) {
     <>
       <div style={{ marginBottom: 12, textAlign: 'right' }}>
         <Button type="primary" size="small" icon={<PlusOutlined />} onClick={openCreate}>
-          新增联系人
+          {t('customer.contacts.add')}
         </Button>
       </div>
       <Table<CrmContact>
@@ -152,7 +154,7 @@ export default function ContactsPanel({ customerId }: { customerId: number }) {
         scroll={{ x: 'max-content' }}
       />
       <ModalForm<ContactFormValues>
-        title={editing ? '编辑联系人' : '新增联系人'}
+        title={editing ? t('customer.contacts.editTitle') : t('customer.contacts.createTitle')}
         form={form}
         open={modalOpen}
         onOpenChange={setModalOpen}
@@ -162,21 +164,21 @@ export default function ContactsPanel({ customerId }: { customerId: number }) {
       >
         <ProFormText
           name="name"
-          label="姓名"
-          rules={[{ required: true, message: '请输入姓名' }]}
+          label={t('customer.contacts.form.name')}
+          rules={[{ required: true, message: t('customer.contacts.form.nameRequired') }]}
         />
-        <ProFormText name="phone" label="电话" />
+        <ProFormText name="phone" label={t('customer.contacts.form.phone')} />
         <ProFormText
           name="email"
-          label="邮箱"
-          rules={[{ type: 'email', message: '邮箱格式不正确' }]}
+          label={t('customer.contacts.form.email')}
+          rules={[{ type: 'email', message: t('customer.contacts.form.emailInvalid') }]}
         />
-        <ProFormText name="position" label="职位" />
-        <ProFormText name="department" label="部门" />
-        <Form.Item name="is_key_decision_maker" label="关键决策人" valuePropName="checked">
-          <Switch checkedChildren="是" unCheckedChildren="否" />
+        <ProFormText name="position" label={t('customer.contacts.form.position')} />
+        <ProFormText name="department" label={t('customer.contacts.form.department')} />
+        <Form.Item name="is_key_decision_maker" label={t('customer.contacts.form.keyDecisionMaker')} valuePropName="checked">
+          <Switch checkedChildren={t('common.yes')} unCheckedChildren={t('common.no')} />
         </Form.Item>
-        <Form.Item name="remark" label="备注">
+        <Form.Item name="remark" label={t('customer.contacts.form.remark')}>
           <Input.TextArea rows={3} />
         </Form.Item>
       </ModalForm>

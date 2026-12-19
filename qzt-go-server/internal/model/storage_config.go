@@ -52,6 +52,10 @@ type SysStorageConfig struct {
 	OSSPrivateBucketName string `json:"oss_private_bucket_name" gorm:"column:oss_private_bucket_name;size:128;not null;default:'';comment:OSS 私有桶名称(留空禁用私有附件)"`
 	// OSS 私有桶自定义域名(一般留空)
 	OSSPrivateCustomDomain string `json:"oss_private_custom_domain" gorm:"column:oss_private_custom_domain;size:500;not null;default:'';comment:OSS 私有桶自定义域名(一般留空)"`
+	// OSS Region(账号级属性,签名用;原在 config storage 节)
+	OSSRegion string `json:"oss_region" gorm:"column:oss_region;size:64;not null;default:'';comment:OSS Region"`
+	// OSS 签名版本(v1/v4;原在 config storage 节)
+	OSSSignatureVersion string `json:"oss_signature_version" gorm:"column:oss_signature_version;size:8;not null;default:'v1';comment:OSS 签名版本(v1/v4)"`
 
 	// ── s3 兼容驱动(七牛/MinIO/RustFS/COS 等,双桶) ──
 	// S3 兼容 Endpoint

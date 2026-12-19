@@ -12,6 +12,18 @@
 3. 其余 SQL 文件按需执行：每个文件对应一个功能增量（建表/加列/菜单/权限种子/下线清理），全部幂等、可重复执行。新模块上线或代码升级后，对照下表按需补跑。
 4. 执行入口：DBX MCP 连接「我的阿里云数据库」（database=qztgo），或手动 `mysql -h <host> -u <user> -p qztgo < xxx.sql`。
 
+## PostgreSQL 基线
+
+MySQL 仍是生产默认方言;私有化部署若使用 PostgreSQL,导入 `qztgo_pg.sql`(由 `convert_to_pg.py` 从 `qztgo.sql` 自动生成,**勿手改**):
+
+```bash
+createdb qztgo
+psql -d qztgo -f qztgo_pg.sql
+```
+
+后端连接串配置 `mysql.driver: postgres` 与 `mysql.dsn: "host=... user=... dbname=qztgo sslmode=disable"`。
+MySQL 基线更新后重新生成:`python3 docs/sql/convert_to_pg.py`。
+
 ## 写新 SQL 的约定
 
 - 一个功能增量一个文件，命名 `{模块或功能}.sql`；文件头注释标明**用途、ID 分配区间、执行方式**。
@@ -23,6 +35,7 @@
 
 | 文件 | 用途（摘自各文件头注释） |
 | --- | --- |
+| **`qztgo_pg.sql`** | **PostgreSQL 基线**(`convert_to_pg.py` 从 `qztgo.sql` 自动生成):类型/索引/保留字/序列/`ON CONFLICT` 已按 PG 口径转换,配合 `mysql.driver: postgres` 使用 |
 | **`qztgo.sql`** | **全库地基**（生产导出脱敏版，2026-11-11）：全部表结构 + 地基种子（超管/角色/菜单/API/字典/casbin/定时任务，**admin 初始密码 123456 首登必改**）+ 配置与官网内容数据（审批流定义/公海/阶段/科目/组织/表单模板/合同模板/GEO 配置/CMS 官网内容/演示账号）；运行日志、业务运行数据与真实密钥（企微/服务号 secret、OSS AK/SK 等）已剔除，部署后需在后台重新配置外部服务。首次初始化必执行 |
 | `api_key_toolsets.sql` | `sys_api_key` 增加 MCP 工具集字段（toolsets），API Key 级 MCP 工具过滤 |
 | `approval_flow_form_key.sql` | `approval_flow` 增加 form_key 维度（OA 自定义表单每模板一条审批流） |

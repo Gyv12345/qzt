@@ -3,6 +3,7 @@ package handler
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"time"
 
@@ -42,8 +43,21 @@ func (h *SSEHandler) MessageStream(c *gin.Context) {
 	ch := sse.Global.Register(userID)
 	defer sse.Global.Unregister(userID, ch)
 
-	fmt.Fprintf(c.Writer, "event: connected\ndata: {\"status\":\"connected\"}\n\n")
-	flusher.Flush()
+	// 写截止时间逐次续期:http.Server 的 WriteTimeout 是整条响应的绝对截止,
+	// 长连接 SSE 到点会被强制掐断(同 h2 连接上的其他请求一起报 CONNECTION_CLOSED)。
+	rc := http.NewResponseController(c.Writer)
+	write := func(s string) error {
+		_ = rc.SetWriteDeadline(time.Now().Add(30 * time.Second))
+		if _, err := io.WriteString(c.Writer, s); err != nil {
+			return err
+		}
+		flusher.Flush()
+		return nil
+	}
+
+	if err := write("event: connected\ndata: {\"status\":\"connected\"}\n\n"); err != nil {
+		return
+	}
 
 	ticker := time.NewTicker(30 * time.Second)
 	defer ticker.Stop()
@@ -59,11 +73,13 @@ func (h *SSEHandler) MessageStream(c *gin.Context) {
 				return
 			}
 			data, _ := json.Marshal(msg)
-			fmt.Fprintf(c.Writer, "event: message\ndata: %s\n\n", data)
-			flusher.Flush()
+			if err := write(fmt.Sprintf("event: message\ndata: %s\n\n", data)); err != nil {
+				return
+			}
 		case <-ticker.C:
-			fmt.Fprintf(c.Writer, ": heartbeat\n\n")
-			flusher.Flush()
+			if err := write(": heartbeat\n\n"); err != nil {
+				return
+			}
 		}
 	}
 }

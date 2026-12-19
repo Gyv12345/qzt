@@ -1,3 +1,4 @@
+import { dateTimeRender } from '../../../utils/datetime'
 import { useRef, useState } from 'react'
 import { App, Button, Col, Form, Popconfirm, Space, Tag } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
@@ -117,7 +118,7 @@ export default function CmsPagePage() {
       },
     },
     { title: '排序', dataIndex: 'sort', width: 70, search: false },
-    { title: '更新时间', dataIndex: 'updated_at', valueType: 'dateTime', width: 170, search: false },
+    { title: '更新时间', dataIndex: 'updated_at', valueType: 'dateTime', render: dateTimeRender, width: 170, search: false },
     {
       title: '操作',
       valueType: 'option',

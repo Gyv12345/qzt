@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { App, Button, Drawer, Modal, Popconfirm, Space, Tag } from 'antd'
 import { PlusOutlined, SettingOutlined } from '@ant-design/icons'
 import { ProTable, type ActionType, type ProColumns } from '@ant-design/pro-components'
+import { useTranslation } from 'react-i18next'
 import Auth from '../../../components/Auth'
 import { deleteFormTemplate, listFormTemplates, toggleFormTemplate } from '../../../services/oa'
 import type { OaFormTemplate } from '../../../types/oa'
@@ -10,6 +11,7 @@ import ApprovalFlowSetup from '../../../components/ApprovalFlowSetup'
 import { pageIndexColumn } from '../../../components/IndexTag'
 
 export default function FormTemplatePage() {
+  const { t } = useTranslation('oa')
   const { message } = App.useApp()
   const actionRef = useRef<ActionType>(null)
   const [editOpen, setEditOpen] = useState(false)
@@ -18,68 +20,68 @@ export default function FormTemplatePage() {
 
   const handleDelete = async (id: number) => {
     await deleteFormTemplate(id)
-    message.success('已删除')
+    message.success(t('formTemplate.deleted'))
     actionRef.current?.reload()
   }
 
   const handleToggle = async (id: number) => {
     await toggleFormTemplate(id)
-    message.success('已切换')
+    message.success(t('formTemplate.toggled'))
     actionRef.current?.reload()
   }
 
   const columns: ProColumns<OaFormTemplate>[] = [
     pageIndexColumn(actionRef, { width: 60 }),
-    { title: '标识', dataIndex: 'form_key', width: 150, search: false },
-    { title: '名称', dataIndex: 'name', width: 180 },
+    { title: t('formTemplate.key'), dataIndex: 'form_key', width: 150, search: false },
+    { title: t('formTemplate.name'), dataIndex: 'name', width: 180 },
     {
-      title: '分类',
+      title: t('formTemplate.category'),
       dataIndex: 'category',
       width: 120,
       valueType: 'select',
       valueEnum: {
-        'business': { text: '业务审批' },
-        'non-business': { text: '非业务审批' },
+        'business': { text: t('formTemplate.categoryBusiness') },
+        'non-business': { text: t('formTemplate.categoryNonBusiness') },
       },
       render: (_, r) => (
         <Tag color={r.category === 'business' ? 'blue' : 'orange'}>
-          {r.category === 'business' ? '业务审批' : '非业务审批'}
+          {r.category === 'business' ? t('formTemplate.categoryBusiness') : t('formTemplate.categoryNonBusiness')}
         </Tag>
       ),
     },
-    { title: '描述', dataIndex: 'description', width: 250, ellipsis: true, search: false },
+    { title: t('formTemplate.description'), dataIndex: 'description', width: 250, ellipsis: true, search: false },
     {
-      title: '状态',
+      title: t('formTemplate.status'),
       dataIndex: 'status',
       width: 80,
       valueType: 'select',
       valueEnum: {
-        0: { text: '停用' },
-        1: { text: '启用' },
+        0: { text: t('formTemplate.disabled') },
+        1: { text: t('formTemplate.enabled') },
       },
-      render: (_, r) => <Tag color={r.status === 1 ? 'success' : 'default'}>{r.status === 1 ? '启用' : '停用'}</Tag>,
+      render: (_, r) => <Tag color={r.status === 1 ? 'success' : 'default'}>{r.status === 1 ? t('formTemplate.enabled') : t('formTemplate.disabled')}</Tag>,
     },
     {
-      title: '操作',
+      title: t('formTemplate.actions'),
       valueType: 'option',
       width: 250,
       fixed: 'right',
       render: (_, record) => (
         <Space>
           <Auth perm="oa:form:edit">
-            <Button type="link" size="small" onClick={() => { setEditingId(record.id); setEditOpen(true) }}>设计</Button>
+            <Button type="link" size="small" onClick={() => { setEditingId(record.id); setEditOpen(true) }}>{t('formTemplate.design')}</Button>
           </Auth>
           <Auth perm="approval:flow:design">
-            <Button type="link" size="small" icon={<SettingOutlined />} onClick={() => setFlowTpl(record)}>审批流</Button>
+            <Button type="link" size="small" icon={<SettingOutlined />} onClick={() => setFlowTpl(record)}>{t('formTemplate.approvalFlow')}</Button>
           </Auth>
           <Auth perm="oa:form:edit">
             <Button type="link" size="small" onClick={() => handleToggle(record.id)}>
-              {record.status === 1 ? '停用' : '启用'}
+              {record.status === 1 ? t('formTemplate.disabled') : t('formTemplate.enabled')}
             </Button>
           </Auth>
           <Auth perm="oa:form:delete">
-            <Popconfirm title="确认删除?" okText="删除" okButtonProps={{ danger: true }} cancelText="取消" onConfirm={() => handleDelete(record.id)}>
-              <Button type="link" size="small" danger>删除</Button>
+            <Popconfirm title={t('formTemplate.deleteConfirm')} okText={t('formTemplate.delete')} okButtonProps={{ danger: true }} cancelText={t('formTemplate.cancel')} onConfirm={() => handleDelete(record.id)}>
+              <Button type="link" size="small" danger>{t('formTemplate.delete')}</Button>
             </Popconfirm>
           </Auth>
         </Space>
@@ -101,13 +103,13 @@ export default function FormTemplatePage() {
         }}
         toolBarRender={() => [
           <Auth perm="oa:form:add" key="add">
-            <Button type="primary" icon={<PlusOutlined />} onClick={() => { setEditingId(null); setEditOpen(true) }}>新建表单</Button>
+            <Button type="primary" icon={<PlusOutlined />} onClick={() => { setEditingId(null); setEditOpen(true) }}>{t('formTemplate.add')}</Button>
           </Auth>,
         ]}
-        headerTitle="表单管理"
+        headerTitle={t('formTemplate.title')}
       />
       <Drawer
-        title={editingId ? '编辑表单模板' : '新建表单模板'}
+        title={editingId ? t('formTemplate.titleEdit') : t('formTemplate.titleAdd')}
         open={editOpen}
         onClose={() => setEditOpen(false)}
         width="100%"
@@ -126,7 +128,7 @@ export default function FormTemplatePage() {
       </Drawer>
       {/* 每个表单模板一条独立审批流(OA_CUSTOM + form_key) */}
       <Modal
-        title={flowTpl ? `审批流配置 - ${flowTpl.name}` : '审批流配置'}
+        title={flowTpl ? t('formTemplate.flowConfigName', { name: flowTpl.name }) : t('formTemplate.flowConfig')}
         open={flowTpl !== null}
         onCancel={() => setFlowTpl(null)}
         footer={null}

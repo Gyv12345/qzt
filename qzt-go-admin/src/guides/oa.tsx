@@ -1,35 +1,33 @@
 import type { PageGuide } from './types'
 
-/** OA 出差申请页引导 */
+/** OA 出差申请页引导(title/description/帮助项为 layout ns 的 i18n key,渲染处翻译) */
 export const tripGuide: PageGuide = {
   key: 'oa.trip',
-  title: '出差申请',
+  title: 'guides.oa.title',
   tour: [
     {
       selector: '[data-guide="add"]',
-      title: '发起出差申请',
-      description: '填写出差事由、时间与行程,提交后走审批流;审批通过后可在 HRM 侧关联考勤。',
+      title: 'guides.oa.tour.add.title',
+      description: 'guides.oa.tour.add.desc',
     },
     {
       selector: '.ant-pro-table-search',
-      title: '搜索与筛选',
-      description: '按申请人/状态/日期筛选出差单。',
+      title: 'guides.oa.tour.search.title',
+      description: 'guides.oa.tour.search.desc',
     },
     {
       selector: '[data-guide="action-column"]',
-      title: '行内操作',
-      description: '草稿可编辑重提;已提交的单据可查看审批进度。',
+      title: 'guides.oa.tour.rowActions.title',
+      description: 'guides.oa.tour.rowActions.desc',
     },
   ],
   help: [
     {
-      title: '常用操作',
-      body: (
-        <ul style={{ paddingLeft: 18, margin: 0 }}>
-          <li>发起申请:点右上「新增」,填写出差信息后提交审批。</li>
-          <li>审批状态:列表「状态」列实时反映审批进度,详情页可看流转记录。</li>
-        </ul>
-      ),
+      title: 'guides.oa.help.operations.title',
+      items: [
+        'guides.oa.help.operations.add',
+        'guides.oa.help.operations.approvalStatus',
+      ],
     },
   ],
 }

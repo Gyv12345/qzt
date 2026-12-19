@@ -4,6 +4,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { getKbDocument } from '../../services/oa'
 import { sanitizeHtml } from '../../utils/sanitize'
 import { resolveResourceRefsInText } from '../../utils/resource'
+import { formatDateTime } from '../../utils/datetime'
 
 export default function KbDocumentDetail() {
   const navigate = useNavigate()
@@ -30,7 +31,7 @@ export default function KbDocumentDetail() {
       <div style={{ padding: 12 }}>
         <Card>
           <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginBottom: 12 }}>
-            更新时间: {doc.updated_at?.slice(0, 16)} · 浏览: {doc.view_count || 0}
+            更新时间: {formatDateTime(doc.updated_at)} · 浏览: {doc.view_count || 0}
           </div>
           <div
             className="markdown-body"

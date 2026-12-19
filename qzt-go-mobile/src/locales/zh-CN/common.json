@@ -1,0 +1,34 @@
+{
+  "app": {
+    "name": "行简CRM",
+    "brand": "行简 · 移动端",
+    "platform": "企业级业务管理平台",
+    "foot": "行简 · 企业级业务管理平台"
+  },
+  "tab": {
+    "home": "工作台",
+    "messages": "消息",
+    "mine": "我的"
+  },
+  "action": {
+    "ok": "知道了",
+    "back": "返回",
+    "loading": "加载中…",
+    "noData": "暂无数据"
+  },
+  "error": {
+    "requestFailed": "请求失败",
+    "unauthorized": "登录已失效,请重新登录",
+    "forbidden": "没有操作权限",
+    "notFound": "资源不存在",
+    "tooMany": "操作过于频繁,请稍后再试",
+    "server": "服务器异常,请稍后重试",
+    "tokenInvalid": "登录凭证无效,请重新登录",
+    "tokenExpired": "登录已过期,请重新登录",
+    "loginLocked": "登录失败次数过多,请稍后再试",
+    "authFailed": "用户名或密码错误",
+    "userNotFound": "用户不存在",
+    "duplicate": "数据已存在",
+    "pwdError": "密码格式不正确"
+  }
+}

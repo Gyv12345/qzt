@@ -178,7 +178,7 @@ export default async function RootLayout({
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
     name: "行简一体化管理平台",
-    alternateName: ["行简", "行简CRM", "企智通"],
+    alternateName: ["行简", "行简CRM"],
     url: SITE.url,
     applicationCategory: "BusinessApplication",
     applicationSubCategory: "CRM 客户管理 · 企业资源计划 ERP",

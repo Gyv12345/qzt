@@ -1,3 +1,4 @@
+import { formatDateTime } from '../../utils/datetime'
 import { useState, useEffect, useCallback } from 'react'
 import {
   App, Button, Card, Popconfirm, Space, Table, Tabs, Tag, Upload, Input, Breadcrumb,
@@ -37,7 +38,7 @@ function formatSize(bytes: number): string {
 
 /** 有效期展示(截到分钟) */
 function formatExpire(s?: string): string {
-  return (s || '').slice(0, 16)
+  return s ? formatDateTime(s) : ''
 }
 
 /** 分享状态:已取消 > 已过期 > 有效(过期由前端按 expire_at 判断) */
@@ -309,7 +310,7 @@ export default function CloudPage() {
       width: 120,
       render: (_, r) => r.is_dir === 1 ? <Tag color="orange">文件夹</Tag> : <Tag>{r.content_type || '文件'}</Tag>,
     },
-    { title: '上传时间', dataIndex: 'created_at', width: 170, render: (_, r) => r.created_at?.slice(0, 16) },
+    { title: '上传时间', dataIndex: 'created_at', width: 170, render: (_, r) => formatDateTime(r.created_at) },
     {
       title: '操作',
       width: 200,

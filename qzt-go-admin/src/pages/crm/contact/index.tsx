@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { App, Button, Col, Form, Popconfirm, Space, Switch, Tag } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
+import { useTranslation } from 'react-i18next'
 import {
   ProForm,
   ModalForm,
@@ -38,6 +39,7 @@ interface ContactFormValues {
 }
 
 export default function ContactPage() {
+  const { t } = useTranslation('crmCustomer')
   const { message } = App.useApp()
   const actionRef = useRef<ActionType>(null)
   const [form] = Form.useForm<ContactFormValues>()
@@ -82,11 +84,11 @@ export default function ContactPage() {
     }
     if (editing) {
       await updateContact(editing.id, payload)
-      message.success('联系人已更新')
+      message.success(t('contact.message.updated'))
     } else {
       // 全局新增:后端按 payload.customer_id 归属
       await createContact(values.customer_id, payload)
-      message.success('联系人已创建')
+      message.success(t('contact.message.created'))
     }
     actionRef.current?.reload()
     return true
@@ -94,20 +96,20 @@ export default function ContactPage() {
 
   const handleDelete = async (record: CrmContactListItem) => {
     await deleteContact(record.id)
-    message.success('联系人已删除')
+    message.success(t('contact.message.deleted'))
     actionRef.current?.reload()
   }
 
   const columns: ProColumns<CrmContactListItem>[] = [
     pageIndexColumn(actionRef),
     {
-      title: '关键词',
+      title: t('contact.list.searchKeyword'),
       dataIndex: 'keyword',
       hideInTable: true,
-      fieldProps: { placeholder: '搜索姓名/电话/邮箱' },
+      fieldProps: { placeholder: t('contact.list.keywordPlaceholder') },
     },
     {
-      title: '姓名',
+      title: t('contact.list.col.name'),
       dataIndex: 'name',
       width: 120,
       search: false,
@@ -117,53 +119,53 @@ export default function ContactPage() {
         </Button>
       ),
     },
-    { title: '客户', dataIndex: 'customer_name', width: 180, search: false, ellipsis: true },
-    { title: '职务', dataIndex: 'position', width: 120, search: false, render: (v) => v || '-' },
-    { title: '部门', dataIndex: 'department', width: 120, search: false, render: (v) => v || '-' },
-    { title: '电话', dataIndex: 'phone', width: 140, search: false, render: (v) => maskPhone(v as string) || '-' },
-    { title: '邮箱', dataIndex: 'email', width: 200, search: false, ellipsis: true, render: (v) => maskEmail(v as string) || '-' },
+    { title: t('contact.list.col.customer'), dataIndex: 'customer_name', width: 180, search: false, ellipsis: true },
+    { title: t('contact.list.col.position'), dataIndex: 'position', width: 120, search: false, render: (v) => v || '-' },
+    { title: t('contact.list.col.department'), dataIndex: 'department', width: 120, search: false, render: (v) => v || '-' },
+    { title: t('contact.list.col.phone'), dataIndex: 'phone', width: 140, search: false, render: (v) => maskPhone(v as string) || '-' },
+    { title: t('contact.list.col.email'), dataIndex: 'email', width: 200, search: false, ellipsis: true, render: (v) => maskEmail(v as string) || '-' },
     {
-      title: '决策人',
+      title: t('contact.list.col.decisionMaker'),
       dataIndex: 'is_key_decision_maker',
       width: 90,
       search: false,
-      render: (_, r) => (r.is_key_decision_maker === 1 ? <Tag color="gold">是</Tag> : '否'),
+      render: (_, r) => (r.is_key_decision_maker === 1 ? <Tag color="gold">{t('common.yes')}</Tag> : t('common.no')),
     },
     {
-      title: '状态',
+      title: t('common.status'),
       dataIndex: 'status',
       width: 90,
       search: false,
       valueEnum: {
-        1: { text: '正常', status: 'Success' },
-        2: { text: '停用', status: 'Default' },
+        1: { text: t('common.normal'), status: 'Success' },
+        2: { text: t('common.disabled'), status: 'Default' },
       },
     },
     {
-      title: '操作',
+      title: t('common.operation'),
       valueType: 'option',
       width: 170,
       fixed: 'right',
       render: (_, record) => (
         <Space size={0}>
           <Button type="link" size="small" onClick={() => setDetailTarget(record)}>
-            详情
+            {t('common.detail')}
           </Button>
           <Auth perm="crm:contact:edit">
             <Button type="link" size="small" onClick={() => openEdit(record)}>
-              编辑
+              {t('common.edit')}
             </Button>
           </Auth>
           <Auth perm="crm:contact:delete">
             <Popconfirm
-              title="确认删除该联系人?"
-              okText="删除"
+              title={t('contact.list.deleteConfirm')}
+              okText={t('common.delete')}
               okButtonProps={{ danger: true }}
-              cancelText="取消"
+              cancelText={t('common.cancel')}
               onConfirm={() => handleDelete(record)}
             >
               <Button type="link" size="small" danger>
-                删除
+                {t('common.delete')}
               </Button>
             </Popconfirm>
           </Auth>
@@ -179,7 +181,7 @@ export default function ContactPage() {
         actionRef={actionRef}
         columns={columns}
         scroll={{ x: 'max-content' }}
-        headerTitle="联系人列表"
+        headerTitle={t('contact.list.headerTitle')}
         request={async (params) => {
           const { current, pageSize, ...rest } = params
           const res = await listContacts({
@@ -193,12 +195,12 @@ export default function ContactPage() {
         toolBarRender={() => [
           <Auth perm="crm:contact:add" key="add">
             <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
-              新增联系人
+              {t('contact.list.add')}
             </Button>
           </Auth>,
           <ExportButtons
             key="export"
-            fileName="联系人列表"
+            fileName={t('contact.list.exportFileName')}
             columns={columns}
             fetchAll={async () => {
               const res = await listContacts({ page: 1, page_size: 1000 })
@@ -209,7 +211,7 @@ export default function ContactPage() {
       />
 
       <ModalForm<ContactFormValues>
-        title={editing ? '编辑联系人' : '新增联系人'}
+        title={editing ? t('contact.form.editTitle') : t('contact.form.createTitle')}
         form={form}
         open={modalOpen}
         onOpenChange={setModalOpen}
@@ -220,39 +222,39 @@ export default function ContactPage() {
       >
         <ProFormText
           name="name"
-          label="姓名"
-          rules={[{ required: true, message: '请输入姓名' }]}
+          label={t('contact.form.name')}
+          rules={[{ required: true, message: t('contact.form.nameRequired') }]}
           colProps={{ span: 12 }}
         />
         <Col span={12}>
           <ProForm.Item
             name="customer_id"
-            label="客户"
-            rules={[{ required: true, message: '请选择客户' }]}
+            label={t('contact.form.customer')}
+            rules={[{ required: true, message: t('contact.form.customerRequired') }]}
           >
             <CustomerSelect />
           </ProForm.Item>
         </Col>
-        <ProFormText name="phone" label="电话" colProps={{ span: 12 }} />
+        <ProFormText name="phone" label={t('contact.form.phone')} colProps={{ span: 12 }} />
         <ProFormText
           name="email"
-          label="邮箱"
-          rules={[{ type: 'email', message: '邮箱格式不正确' }]}
+          label={t('contact.form.email')}
+          rules={[{ type: 'email', message: t('contact.form.emailInvalid') }]}
           colProps={{ span: 12 }}
         />
-        <ProFormText name="position" label="职务" colProps={{ span: 12 }} />
-        <ProFormText name="department" label="部门" colProps={{ span: 12 }} />
+        <ProFormText name="position" label={t('contact.form.position')} colProps={{ span: 12 }} />
+        <ProFormText name="department" label={t('contact.form.department')} colProps={{ span: 12 }} />
         <Col span={12}>
-          <ProForm.Item name="is_key_decision_maker" label="关键决策人" valuePropName="checked">
-            <Switch checkedChildren="是" unCheckedChildren="否" />
+          <ProForm.Item name="is_key_decision_maker" label={t('contact.form.keyDecisionMaker')} valuePropName="checked">
+            <Switch checkedChildren={t('common.yes')} unCheckedChildren={t('common.no')} />
           </ProForm.Item>
         </Col>
         <Col span={12}>
-          <ProForm.Item name="status" label="状态" valuePropName="checked">
-            <Switch checkedChildren="正常" unCheckedChildren="停用" />
+          <ProForm.Item name="status" label={t('common.status')} valuePropName="checked">
+            <Switch checkedChildren={t('common.normal')} unCheckedChildren={t('common.disabled')} />
           </ProForm.Item>
         </Col>
-        <ProFormTextArea name="remark" label="备注" fieldProps={{ rows: 3 }} colProps={{ span: 24 }} />
+        <ProFormTextArea name="remark" label={t('contact.form.remark')} fieldProps={{ rows: 3 }} colProps={{ span: 24 }} />
       </ModalForm>
 
       {/* 联系人详情抽屉 */}

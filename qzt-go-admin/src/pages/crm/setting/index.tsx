@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import {
   Alert,
   Button,
@@ -126,24 +127,24 @@ const parseScoreRules = (v?: string): CrmLeadScoreConfig => {
 
 // 评分维度/比较运算符选项(与后端 lead_score.go 的 ScoreDim*/ScoreOp* 对齐)
 const SCORE_DIMENSIONS = [
-  { value: 'source', label: '线索来源(文本)' },
-  { value: 'industry', label: '行业(文本)' },
-  { value: 'has_phone', label: '留了电话' },
-  { value: 'in_pool', label: '在公海' },
-  { value: 'follow_total', label: '累计跟进次数' },
-  { value: 'follow_7d', label: '近7天跟进次数' },
-  { value: 'follow_30d', label: '近30天跟进次数' },
-  { value: 'idle_days', label: '距最近互动天数' },
-  { value: 'age_days', label: '创建天数' },
+  { value: 'source', labelKey: 'setting.score.dim.source' },
+  { value: 'industry', labelKey: 'setting.score.dim.industry' },
+  { value: 'has_phone', labelKey: 'setting.score.dim.hasPhone' },
+  { value: 'in_pool', labelKey: 'setting.score.dim.inPool' },
+  { value: 'follow_total', labelKey: 'setting.score.dim.followTotal' },
+  { value: 'follow_7d', labelKey: 'setting.score.dim.follow7d' },
+  { value: 'follow_30d', labelKey: 'setting.score.dim.follow30d' },
+  { value: 'idle_days', labelKey: 'setting.score.dim.idleDays' },
+  { value: 'age_days', labelKey: 'setting.score.dim.ageDays' },
 ]
 const SCORE_OPS = [
-  { value: 'eq', label: '等于' },
-  { value: 'ne', label: '不等于' },
-  { value: 'in', label: '在列表(in)' },
-  { value: 'gt', label: '大于' },
-  { value: 'gte', label: '大于等于' },
-  { value: 'lt', label: '小于' },
-  { value: 'lte', label: '小于等于' },
+  { value: 'eq', labelKey: 'setting.score.op.eq' },
+  { value: 'ne', labelKey: 'setting.score.op.ne' },
+  { value: 'in', labelKey: 'setting.score.op.in' },
+  { value: 'gt', labelKey: 'setting.score.op.gt' },
+  { value: 'gte', labelKey: 'setting.score.op.gte' },
+  { value: 'lt', labelKey: 'setting.score.op.lt' },
+  { value: 'lte', labelKey: 'setting.score.op.lte' },
 ]
 
 interface FollowupForm {
@@ -158,7 +159,10 @@ interface PoolForm {
 }
 
 export default function CrmSettingPage() {
+  const { t } = useTranslation('crmCustomer')
   const navigate = useNavigate()
+  const dimensionOptions = SCORE_DIMENSIONS.map((d) => ({ value: d.value, label: t(d.labelKey) }))
+  const opOptions = SCORE_OPS.map((o) => ({ value: o.value, label: t(o.labelKey) }))
   const [followForm] = Form.useForm<FollowupForm>()
   const [poolForm] = Form.useForm<PoolForm>()
   const [loading, setLoading] = useState(true)
@@ -207,7 +211,7 @@ export default function CrmSettingPage() {
         { key: KEYS.remindEnabled, value: v.remind_enabled ? '1' : '0' },
       ])
       await refreshConfigCache()
-      message.success('跟进配置已保存')
+      message.success(t('setting.message.followupSaved'))
     } finally {
       setSaving(false)
     }
@@ -219,7 +223,7 @@ export default function CrmSettingPage() {
     try {
       await batchUpdateConfigs([{ key: KEYS.autoRecycle, value: v.auto_recycle_enabled ? '1' : '0' }])
       await refreshConfigCache()
-      message.success('公海配置已保存')
+      message.success(t('setting.message.poolSaved'))
     } finally {
       setSaving(false)
     }
@@ -252,7 +256,7 @@ export default function CrmSettingPage() {
   // 保存自动分配配置:启用的规则必须已选分配用户
   const onAutoAssignSave = async () => {
     if (assignRules.some((r) => r.enabled && !r.user_id)) {
-      message.warning('启用的分配规则必须选择分配用户')
+      message.warning(t('setting.message.assignUserRequired'))
       return
     }
     setSaving(true)
@@ -262,7 +266,7 @@ export default function CrmSettingPage() {
         { key: KEYS.autoAssignRules, value: JSON.stringify(assignRules) },
       ])
       await refreshConfigCache()
-      message.success('线索自动分配配置已保存')
+      message.success(t('setting.message.assignSaved'))
     } finally {
       setSaving(false)
     }
@@ -298,11 +302,11 @@ export default function CrmSettingPage() {
   // 保存评分配置:启用规则必须选维度;A 阈值应大于 B 阈值
   const onScoreSave = async () => {
     if (scoreCfg.rules.some((r) => r.enabled && !r.dimension)) {
-      message.warning('启用的评分规则必须选择维度')
+      message.warning(t('setting.message.scoreDimRequired'))
       return
     }
     if (scoreCfg.threshold_a <= scoreCfg.threshold_b) {
-      message.warning('A 级阈值应大于 B 级阈值')
+      message.warning(t('setting.message.thresholdInvalid'))
       return
     }
     setSaving(true)
@@ -312,7 +316,7 @@ export default function CrmSettingPage() {
         { key: KEYS.scoreRules, value: JSON.stringify(scoreCfg) },
       ])
       await refreshConfigCache()
-      message.success('线索评分配置已保存')
+      message.success(t('setting.message.scoreSaved'))
     } finally {
       setSaving(false)
     }
@@ -323,7 +327,7 @@ export default function CrmSettingPage() {
     setRescoring(true)
     try {
       const res = await rescoreLeads()
-      message.success(`已重算 ${res.updated} 条线索`)
+      message.success(t('setting.message.rescored', { n: res.updated }))
     } finally {
       setRescoring(false)
     }
@@ -338,21 +342,21 @@ export default function CrmSettingPage() {
   }
 
   return (
-    <Card title="CRM 配置" bordered={false}>
+    <Card title={t('setting.title')} bordered={false}>
       <Tabs
         defaultActiveKey="followup"
         type="line"
         items={[
           {
             key: 'followup',
-            label: '跟进设置',
+            label: t('setting.tab.followup'),
             children: (
               <>
                 <Alert
                   type="info"
                   showIcon
                   style={{ marginBottom: 16 }}
-                  message="超过设定天数未跟进的客户/线索/商机,将由定时任务(每日 09:00)推送站内信提醒相关负责人。"
+                  message={t('setting.followup.alert')}
                 />
                 <Form<FollowupForm>
                   form={followForm}
@@ -362,41 +366,41 @@ export default function CrmSettingPage() {
                 >
                   <Form.Item
                     name="warn_customer"
-                    label="客户未跟进预警天数"
-                    rules={[{ required: true, message: '请输入' }]}
+                    label={t('setting.followup.warnCustomer')}
+                    rules={[{ required: true, message: t('setting.followup.inputRequired') }]}
                   >
-                    <InputNumber min={1} max={365} addonAfter="天" style={{ width: '100%' }} />
+                    <InputNumber min={1} max={365} addonAfter={t('setting.unitDay')} style={{ width: '100%' }} />
                   </Form.Item>
                   <Form.Item
                     name="warn_lead"
-                    label="线索未跟进预警天数"
-                    rules={[{ required: true, message: '请输入' }]}
+                    label={t('setting.followup.warnLead')}
+                    rules={[{ required: true, message: t('setting.followup.inputRequired') }]}
                   >
-                    <InputNumber min={1} max={365} addonAfter="天" style={{ width: '100%' }} />
+                    <InputNumber min={1} max={365} addonAfter={t('setting.unitDay')} style={{ width: '100%' }} />
                   </Form.Item>
                   <Form.Item
                     name="warn_opp"
-                    label="商机未跟进预警天数"
-                    rules={[{ required: true, message: '请输入' }]}
+                    label={t('setting.followup.warnOpp')}
+                    rules={[{ required: true, message: t('setting.followup.inputRequired') }]}
                   >
-                    <InputNumber min={1} max={365} addonAfter="天" style={{ width: '100%' }} />
+                    <InputNumber min={1} max={365} addonAfter={t('setting.unitDay')} style={{ width: '100%' }} />
                   </Form.Item>
-                  <Form.Item name="remind_enabled" label="定时提醒开关" valuePropName="checked">
-                    <Switch checkedChildren="开" unCheckedChildren="关" />
+                  <Form.Item name="remind_enabled" label={t('setting.followup.remindEnabled')} valuePropName="checked">
+                    <Switch checkedChildren={t('setting.switchOn')} unCheckedChildren={t('setting.switchOff')} />
                   </Form.Item>
                   <Auth perm="system:config:edit">
                     <Form.Item>
                       <Button type="primary" htmlType="submit" loading={saving}>
-                        保存
+                        {t('common.save')}
                       </Button>
                     </Form.Item>
                   </Auth>
                 </Form>
-                <Card size="small" type="inner" title="跟进类型字典" style={{ maxWidth: 520, marginTop: 8 }}>
+                <Card size="small" type="inner" title={t('setting.followup.dictTitle')} style={{ maxWidth: 520, marginTop: 8 }}>
                   <Space>
-                    <span style={{ color: '#888' }}>电话 / 微信 / 上门 / 邮件 / 其他</span>
+                    <span style={{ color: '#888' }}>{t('setting.followup.dictValue')}</span>
                     <Button type="link" size="small" onClick={() => navigate('/system/dict')}>
-                      管理字典 ›
+                      {t('setting.followup.manageDict')}
                     </Button>
                   </Space>
                 </Card>
@@ -405,14 +409,14 @@ export default function CrmSettingPage() {
           },
           {
             key: 'pool',
-            label: '公海设置',
+            label: t('setting.tab.pool'),
             children: (
               <>
                 <Alert
                   type="info"
                   showIcon
                   style={{ marginBottom: 16 }}
-                  message="开启后,定时任务(每日 02:00)扫描公海池中标记「自动回收」的池,按各池的回收规则把超期未跟进的私海客户/线索收回公海。"
+                  message={t('setting.pool.alert')}
                 />
                 <Form<PoolForm>
                   form={poolForm}
@@ -420,26 +424,26 @@ export default function CrmSettingPage() {
                   style={{ maxWidth: 520 }}
                   onFinish={onPoolSave}
                 >
-                  <Form.Item name="auto_recycle_enabled" label="公海自动回收总开关" valuePropName="checked">
-                    <Switch checkedChildren="开" unCheckedChildren="关" />
+                  <Form.Item name="auto_recycle_enabled" label={t('setting.pool.autoRecycle')} valuePropName="checked">
+                    <Switch checkedChildren={t('setting.switchOn')} unCheckedChildren={t('setting.switchOff')} />
                   </Form.Item>
                   <Auth perm="system:config:edit">
                     <Form.Item>
                       <Button type="primary" htmlType="submit" loading={saving}>
-                        保存
+                        {t('common.save')}
                       </Button>
                     </Form.Item>
                   </Auth>
                 </Form>
-                <Card size="small" type="inner" title="各池规则配置" style={{ maxWidth: 520, marginTop: 8 }}>
+                <Card size="small" type="inner" title={t('setting.pool.rulesTitle')} style={{ maxWidth: 520, marginTop: 8 }}>
                   <Space direction="vertical">
-                    <span style={{ color: '#888' }}>在各公海池页面配置具体的领取规则、回收规则、容量。</span>
+                    <span style={{ color: '#888' }}>{t('setting.pool.rulesTip')}</span>
                     <Space>
                       <Button type="link" size="small" onClick={() => navigate('/crm/pool')}>
-                        客户公海池 ›
+                        {t('setting.pool.customerPool')}
                       </Button>
                       <Button type="link" size="small" onClick={() => navigate('/crm/lead-pool')}>
-                        线索公海池 ›
+                        {t('setting.pool.leadPool')}
                       </Button>
                     </Space>
                   </Space>
@@ -449,24 +453,24 @@ export default function CrmSettingPage() {
           },
           {
             key: 'autoAssign',
-            label: '自动分配',
+            label: t('setting.tab.autoAssign'),
             children: (
               <>
                 <Alert
                   type="info"
                   showIcon
                   style={{ marginBottom: 16 }}
-                  message="仅对新入公海线索（官网留言/抖音同步）生效。按顺序取第一条「所有非空条件均命中」的规则；条件留空=该维度不限制；全空=兜底规则；目标用户须启用，否则跳过该条尝试下一条。"
+                  message={t('setting.autoAssign.alert')}
                 />
                 <div style={{ maxWidth: 980 }}>
                   <div style={{ marginBottom: 16 }}>
                     <Switch
                       checked={autoAssignEnabled}
                       onChange={setAutoAssignEnabled}
-                      checkedChildren="开"
-                      unCheckedChildren="关"
+                      checkedChildren={t('setting.switchOn')}
+                      unCheckedChildren={t('setting.switchOff')}
                     />
-                    <span style={{ marginLeft: 8 }}>线索自动分配总开关</span>
+                    <span style={{ marginLeft: 8 }}>{t('setting.autoAssign.masterSwitch')}</span>
                   </div>
                   {assignRules.map((r, idx) => (
                     <div
@@ -481,31 +485,31 @@ export default function CrmSettingPage() {
                     >
                       <Input
                         style={{ width: 230 }}
-                        placeholder="来源:官网留言/抖音广告等,留空=不限"
+                        placeholder={t('setting.autoAssign.sourcePlaceholder')}
                         value={r.source}
                         onChange={(e) => updateAssignRule(idx, { source: e.target.value })}
                       />
                       <Select
                         style={{ width: 130 }}
-                        placeholder="等级(空=不限)"
+                        placeholder={t('setting.autoAssign.levelPlaceholder')}
                         allowClear
                         value={r.level || undefined}
                         options={[
-                          { value: 'A', label: 'A=高' },
-                          { value: 'B', label: 'B=中' },
-                          { value: 'C', label: 'C=低' },
+                          { value: 'A', label: t('setting.autoAssign.levelA') },
+                          { value: 'B', label: t('setting.autoAssign.levelB') },
+                          { value: 'C', label: t('setting.autoAssign.levelC') },
                         ]}
                         onChange={(v) => updateAssignRule(idx, { level: v })}
                       />
                       <Input
                         style={{ width: 160 }}
-                        placeholder="行业,留空=不限"
+                        placeholder={t('setting.autoAssign.industryPlaceholder')}
                         value={r.industry}
                         onChange={(e) => updateAssignRule(idx, { industry: e.target.value })}
                       />
                       <UserSelect
                         style={{ width: 160 }}
-                        placeholder="分配给(必填)"
+                        placeholder={t('setting.autoAssign.assigneePlaceholder')}
                         value={r.user_id}
                         onChange={(v) => updateAssignRule(idx, { user_id: v as number | undefined })}
                       />
@@ -532,13 +536,13 @@ export default function CrmSettingPage() {
                   <Auth perm="system:config:edit">
                     <div style={{ marginTop: 8, marginBottom: 16 }}>
                       <Button icon={<PlusOutlined />} onClick={addAssignRule}>
-                        添加规则
+                        {t('setting.autoAssign.addRule')}
                       </Button>
                     </div>
                   </Auth>
                   <Auth perm="system:config:edit">
                     <Button type="primary" loading={saving} onClick={onAutoAssignSave}>
-                      保存
+                      {t('common.save')}
                     </Button>
                   </Auth>
                 </div>
@@ -547,28 +551,28 @@ export default function CrmSettingPage() {
           },
           {
             key: 'score',
-            label: '线索评分',
+            label: t('setting.tab.score'),
             children: (
               <>
                 <Alert
                   type="info"
                   showIcon
                   style={{ marginBottom: 16 }}
-                  message="按规则为线索打 0~100 分并按阈值同步级别(A/B/C)。刷新时机:每日 02:30 定时任务 + 新建线索/入公海/新增跟进即时刷新 + 手动重算。级别会被评分覆盖(手工调整在下次刷新时回退);级别同时驱动「自动分配」按等级路由与自动化工作流按等级分支。"
+                  message={t('setting.score.alert')}
                 />
                 <div style={{ maxWidth: 1080 }}>
                   <Space style={{ marginBottom: 16 }} wrap>
                     <Switch
                       checked={scoreEnabled}
                       onChange={setScoreEnabled}
-                      checkedChildren="开"
-                      unCheckedChildren="关"
+                      checkedChildren={t('setting.switchOn')}
+                      unCheckedChildren={t('setting.switchOff')}
                     />
-                    <span>线索评分总开关</span>
+                    <span>{t('setting.score.masterSwitch')}</span>
                   </Space>
                   <div style={{ marginBottom: 16 }}>
                     <Space wrap>
-                      <span>等级同步:</span>
+                      <span>{t('setting.score.levelSync')}</span>
                       <Switch
                         size="small"
                         checked={scoreCfg.sync_level}
@@ -592,7 +596,7 @@ export default function CrmSettingPage() {
                         onChange={(v) => setScoreCfg((c) => ({ ...c, threshold_b: Number(v) || 60 }))}
                         style={{ width: 70 }}
                       />
-                      <span style={{ color: '#888' }}>其余 C;命中分值求和后截断到 0~100</span>
+                      <span style={{ color: '#888' }}>{t('setting.score.restC')}</span>
                     </Space>
                   </div>
                   {scoreCfg.rules.map((r, idx) => (
@@ -608,33 +612,33 @@ export default function CrmSettingPage() {
                     >
                       <Input
                         style={{ width: 150 }}
-                        placeholder="规则名"
+                        placeholder={t('setting.score.namePlaceholder')}
                         value={r.name}
                         onChange={(e) => updateScoreRule(idx, { name: e.target.value })}
                       />
                       <Select
                         style={{ width: 170 }}
-                        placeholder="维度(必选)"
+                        placeholder={t('setting.score.dimPlaceholder')}
                         value={r.dimension || undefined}
-                        options={SCORE_DIMENSIONS}
+                        options={dimensionOptions}
                         onChange={(v) => updateScoreRule(idx, { dimension: v })}
                       />
                       <Select
                         style={{ width: 120 }}
-                        placeholder="比较"
+                        placeholder={t('setting.score.opPlaceholder')}
                         value={r.op || undefined}
-                        options={SCORE_OPS}
+                        options={opOptions}
                         onChange={(v) => updateScoreRule(idx, { op: v })}
                       />
                       <Input
                         style={{ width: 170 }}
-                        placeholder={r.dimension === 'source' || r.dimension === 'industry' ? '比较值(in 逗号分隔)' : '数值或 1/0'}
+                        placeholder={r.dimension === 'source' || r.dimension === 'industry' ? t('setting.score.valueTextPlaceholder') : t('setting.score.valueNumPlaceholder')}
                         value={r.value}
                         onChange={(e) => updateScoreRule(idx, { value: e.target.value })}
                       />
                       <InputNumber
                         style={{ width: 100 }}
-                        placeholder="分值"
+                        placeholder={t('setting.score.scorePlaceholder')}
                         value={r.score}
                         min={-100}
                         max={100}
@@ -663,17 +667,17 @@ export default function CrmSettingPage() {
                   <Auth perm="system:config:edit">
                     <div style={{ marginTop: 8, marginBottom: 16 }}>
                       <Button icon={<PlusOutlined />} onClick={addScoreRule}>
-                        添加规则
+                        {t('setting.score.addRule')}
                       </Button>
                     </div>
                   </Auth>
                   <Auth perm="system:config:edit">
                     <Space>
                       <Button type="primary" loading={saving} onClick={onScoreSave}>
-                        保存
+                        {t('common.save')}
                       </Button>
                       <Button loading={rescoring} onClick={onRescore}>
-                        立即重算全部线索
+                        {t('setting.score.rescore')}
                       </Button>
                     </Space>
                   </Auth>
@@ -683,32 +687,32 @@ export default function CrmSettingPage() {
           },
           {
             key: 'template',
-            label: '合同模板',
+            label: t('setting.tab.template'),
             children: (
               <>
                 <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'space-between' }}>
                   <span style={{ color: '#888' }}>
-                    合同模板用于套打:支持 ${'{变量}'} 占位符,正文为 Markdown。
+                    {t('setting.template.tip')}
                   </span>
                   <Auth perm="crm:contractTemplate:add">
                     <Button type="primary" onClick={() => navigate('/crm/contract-template')}>
-                      管理模板 ›
+                      {t('setting.template.manage')}
                     </Button>
                   </Auth>
                 </div>
-                <Card size="small" type="inner" title={`已有模板(${templates.length})`}>
+                <Card size="small" type="inner" title={t('setting.template.existing', { n: templates.length })}>
                   {templates.length === 0 ? (
-                    <span style={{ color: '#888' }}>暂无模板</span>
+                    <span style={{ color: '#888' }}>{t('setting.template.empty')}</span>
                   ) : (
                     <Space wrap>
-                      {templates.map((t) => (
+                      {templates.map((tpl) => (
                         <Tag
-                          key={t.id}
-                          color={t.enabled ? 'blue' : 'default'}
+                          key={tpl.id}
+                          color={tpl.enabled ? 'blue' : 'default'}
                           style={{ cursor: 'pointer' }}
                           onClick={() => navigate('/crm/contract-template')}
                         >
-                          {t.name}
+                          {tpl.name}
                         </Tag>
                       ))}
                     </Space>
@@ -719,17 +723,17 @@ export default function CrmSettingPage() {
           },
           {
             key: 'more',
-            label: '其他配置',
+            label: t('setting.tab.more'),
             children: (
               <Space direction="vertical" size="middle" style={{ width: '100%' }}>
-                <Card size="small" type="inner" title="自定义字段" extra={<Button type="link" size="small" onClick={() => navigate('/crm/field')}>前往 ›</Button>}>
-                  <span style={{ color: '#888' }}>配置客户/商机/合同/产品/跟进记录的表单字段。</span>
+                <Card size="small" type="inner" title={t('setting.more.customField')} extra={<Button type="link" size="small" onClick={() => navigate('/crm/field')}>{t('setting.more.go')}</Button>}>
+                  <span style={{ color: '#888' }}>{t('setting.more.customFieldTip')}</span>
                 </Card>
-                <Card size="small" type="inner" title="阶段配置" extra={<Button type="link" size="small" onClick={() => navigate('/crm/stage')}>前往 ›</Button>}>
-                  <span style={{ color: '#888' }}>配置商机/合同的阶段标签与颜色。</span>
+                <Card size="small" type="inner" title={t('setting.more.stage')} extra={<Button type="link" size="small" onClick={() => navigate('/crm/stage')}>{t('setting.more.go')}</Button>}>
+                  <span style={{ color: '#888' }}>{t('setting.more.stageTip')}</span>
                 </Card>
-                <Card size="small" type="inner" title="业务编号" extra={<Button type="link" size="small" onClick={() => navigate('/system/number')}>前往 ›</Button>}>
-                  <span style={{ color: '#888' }}>配置客户/线索/合同/商机等自动编号的前缀与格式。</span>
+                <Card size="small" type="inner" title={t('setting.more.number')} extra={<Button type="link" size="small" onClick={() => navigate('/system/number')}>{t('setting.more.go')}</Button>}>
+                  <span style={{ color: '#888' }}>{t('setting.more.numberTip')}</span>
                 </Card>
               </Space>
             ),

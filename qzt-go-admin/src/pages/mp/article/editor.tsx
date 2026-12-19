@@ -15,6 +15,7 @@ import {
   type MpArticlePayload,
 } from '../../../services/mp'
 import type { MpArticle } from '../../../types/mp'
+import { MP_ARTICLE_STATUS_META as STATUS_META } from './shared'
 
 /** 可编辑字段(本地草稿,点保存才落库) */
 interface EditorDraft {
@@ -36,13 +37,6 @@ interface GenerateFormValues {
 /** 微信限制:标题 64 字、摘要 120 字节 */
 const TITLE_MAX = 64
 const DIGEST_BYTES_MAX = 120
-
-const STATUS_META: Record<MpArticle['status'], { color: string; text: string }> = {
-  draft: { color: 'default', text: '草稿' },
-  pushed: { color: 'green', text: '已推草稿箱' },
-  failed: { color: 'red', text: '推送失败' },
-  published: { color: 'blue', text: '已发布' },
-}
 
 /** AI 等待三点动画(仿 AiFloatChat 的 ai-float-dots,本地独立命名避免耦合) */
 const dotsStyle = `

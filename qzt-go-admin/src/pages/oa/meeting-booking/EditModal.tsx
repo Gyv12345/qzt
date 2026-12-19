@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { App } from 'antd'
 import { ModalForm, ProForm, ProFormDateTimePicker, ProFormDigit, ProFormSelect, ProFormText, ProFormTextArea } from '@ant-design/pro-components'
 import { createMeetingBooking, getMeetingBooking, updateMeetingBooking, listMeetingRooms } from '../../../services/oa'
@@ -29,6 +30,7 @@ const defaultTime = (offsetHours: number) => {
 }
 
 export default function MeetingBookingEditModal({ open, editingId, onOpenChange, onSuccess }: EditModalProps) {
+  const { t } = useTranslation('oa')
   const { message } = App.useApp()
   const [form] = ProForm.useForm<FormValues>()
   const [rooms, setRooms] = useState<OaMeetingRoom[]>([])
@@ -75,10 +77,10 @@ export default function MeetingBookingEditModal({ open, editingId, onOpenChange,
     }
     if (editingId) {
       await updateMeetingBooking(editingId, payload)
-      message.success('已更新')
+      message.success(t('common.updated'))
     } else {
       await createMeetingBooking(payload)
-      message.success('已创建')
+      message.success(t('common.created'))
     }
     onSuccess()
     return true
@@ -87,13 +89,13 @@ export default function MeetingBookingEditModal({ open, editingId, onOpenChange,
   const roomOptions = rooms
     .filter((r) => r.status === 'ENABLED')
     .map((r) => ({
-      label: `${r.name} (${r.capacity}人${r.location ? '·' + r.location : ''})`,
+      label: `${r.name} (${r.capacity}${t('meetingBooking.peopleSuffix')}${r.location ? '·' + r.location : ''})`,
       value: r.id,
     }))
 
   return (
     <ModalForm<FormValues>
-      title={editingId ? '编辑会议预订' : '新增会议预订'}
+      title={editingId ? t('meetingBooking.editTitle') : t('meetingBooking.addTitle')}
       form={form}
       open={open}
       onOpenChange={onOpenChange}
@@ -102,20 +104,20 @@ export default function MeetingBookingEditModal({ open, editingId, onOpenChange,
       width={640}
       grid
     >
-      <ProFormText name="title" label="会议标题" rules={[{ required: true, message: '请输入' }]} colProps={{ span: 24 }} />
+      <ProFormText name="title" label={t('meetingBooking.titleLabel')} rules={[{ required: true, message: t('common.required') }]} colProps={{ span: 24 }} />
       <ProFormSelect
         name="room_id"
-        label="会议室"
+        label={t('meetingBooking.colRoom')}
         options={roomOptions}
-        rules={[{ required: true, message: '请选择' }]}
+        rules={[{ required: true, message: t('common.requiredSelect') }]}
         colProps={{ span: 24 }}
-        placeholder={rooms.length === 0 ? '请先在会议室管理中添加会议室' : '请选择'}
+        placeholder={rooms.length === 0 ? t('meetingBooking.addRoomFirst') : t('common.requiredSelect')}
       />
-      <ProFormDateTimePicker name="start_time" label="开始时间" rules={[{ required: true, message: '请选择' }]} colProps={{ span: 12 }} fieldProps={{ style: { width: '100%' }, format: 'YYYY-MM-DD HH:mm:ss' }} />
-      <ProFormDateTimePicker name="end_time" label="结束时间" rules={[{ required: true, message: '请选择' }]} colProps={{ span: 12 }} fieldProps={{ style: { width: '100%' }, format: 'YYYY-MM-DD HH:mm:ss' }} />
-      <ProFormDigit name="attendees" label="参会人数" min={1} colProps={{ span: 12 }} />
-      <ProFormTextArea name="topic" label="会议主题/议程" colProps={{ span: 24 }} fieldProps={{ autoSize: { minRows: 2 } }} />
-      <ProFormTextArea name="remark" label="备注" colProps={{ span: 24 }} fieldProps={{ autoSize: { minRows: 2 } }} />
+      <ProFormDateTimePicker name="start_time" label={t('meetingBooking.colStart')} rules={[{ required: true, message: t('common.requiredSelect') }]} colProps={{ span: 12 }} fieldProps={{ style: { width: '100%' }, format: 'YYYY-MM-DD HH:mm:ss' }} />
+      <ProFormDateTimePicker name="end_time" label={t('meetingBooking.colEnd')} rules={[{ required: true, message: t('common.requiredSelect') }]} colProps={{ span: 12 }} fieldProps={{ style: { width: '100%' }, format: 'YYYY-MM-DD HH:mm:ss' }} />
+      <ProFormDigit name="attendees" label={t('meetingBooking.attendeesLabel')} min={1} colProps={{ span: 12 }} />
+      <ProFormTextArea name="topic" label={t('meetingBooking.topic')} colProps={{ span: 24 }} fieldProps={{ autoSize: { minRows: 2 } }} />
+      <ProFormTextArea name="remark" label={t('common.remark')} colProps={{ span: 24 }} fieldProps={{ autoSize: { minRows: 2 } }} />
     </ModalForm>
   )
 }

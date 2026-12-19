@@ -1,0 +1,461 @@
+{
+  "common": {
+    "detail": "Details",
+    "edit": "Edit",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "save": "Save",
+    "yes": "Yes",
+    "no": "No",
+    "status": "Status",
+    "operation": "Actions",
+    "normal": "Active",
+    "disabled": "Disabled"
+  },
+  "customer": {
+    "status": { "normal": "Active", "frozen": "Frozen", "churned": "Churned" },
+    "label": {
+      "no": "No.",
+      "name": "Customer Name",
+      "customerNo": "Customer No.",
+      "level": "Level",
+      "source": "Source",
+      "industry": "Industry",
+      "status": "Status",
+      "owner": "Owner",
+      "lastFollowAt": "Last Follow-up",
+      "createdAt": "Created At",
+      "updatedAt": "Updated At"
+    },
+    "list": {
+      "headerTitle": "Customer List",
+      "exportFileName": "Customer List",
+      "add": "New Customer",
+      "deleteConfirm": "Delete this customer?",
+      "action": { "release": "Release", "transfer": "Transfer" }
+    },
+    "form": {
+      "editTitle": "Edit Customer",
+      "createTitle": "New Customer",
+      "no": "Customer No.",
+      "noPlaceholder": "Auto-generated if left empty",
+      "nameRequired": "Please enter the customer name",
+      "levelPlaceholder": "Select level",
+      "sourcePlaceholder": "Select source",
+      "industryPlaceholder": "Select industry",
+      "statusPlaceholder": "Select status",
+      "ownerPlaceholder": "Select an owner; leave empty to assign to you"
+    },
+    "message": {
+      "updated": "Customer updated",
+      "created": "Customer created",
+      "deleted": "Customer deleted",
+      "released": "Customer released to pool",
+      "transferred": "Customer transferred"
+    },
+    "release": {
+      "title": "Release Customer",
+      "titleWithName": "Release Customer: {{name}}",
+      "pool": "Pool",
+      "poolRequired": "Please select a pool",
+      "poolPlaceholder": "Select a pool",
+      "reason": "Release Reason",
+      "reasonPlaceholder": "Optional"
+    },
+    "transfer": {
+      "title": "Transfer Customer",
+      "titleWithName": "Transfer Customer: {{name}}",
+      "newOwner": "New Owner",
+      "newOwnerRequired": "Please select the new owner",
+      "newOwnerPlaceholder": "Select new owner"
+    },
+    "detail": {
+      "title": "Customer Details",
+      "titleWithName": "Customer Details: {{name}}",
+      "wecomTag": "WeCom Added",
+      "poolTag": "Pool",
+      "call": "Call",
+      "aiInsight": "AI Profile",
+      "tab": {
+        "follow": "Follow-ups",
+        "calls": "Call Records",
+        "contacts": "Contacts",
+        "opportunities": "Opportunities",
+        "contracts": "Contracts",
+        "history": "Ownership History",
+        "changelog": "Change History",
+        "attachments": "Attachments"
+      },
+      "ai": {
+        "title": "Customer AI Profile",
+        "description": "This profile is generated from the customer's follow-ups, opportunities and contacts, for reference only; please review manually before writing it into follow-ups.",
+        "write": "Write to Follow-ups",
+        "confirmTitle": "Write the profile to follow-up records?",
+        "confirmContent": "It will be written to this customer's follow-up timeline as an \"Other\" entry, prefixed with 【AI Profile】; it becomes visible to everyone after writing. Please confirm you have reviewed the content.",
+        "confirmOk": "Confirm Write",
+        "saved": "Profile written to follow-ups",
+        "writeFailed": "Write failed, please try again later"
+      }
+    },
+    "contacts": {
+      "add": "New Contact",
+      "editTitle": "Edit Contact",
+      "createTitle": "New Contact",
+      "col": {
+        "name": "Name",
+        "position": "Position",
+        "department": "Department",
+        "phone": "Phone",
+        "email": "Email",
+        "keyDecisionMaker": "Key Decision Maker"
+      },
+      "deleteConfirm": "Delete this contact?",
+      "form": {
+        "name": "Name",
+        "nameRequired": "Please enter a name",
+        "phone": "Phone",
+        "email": "Email",
+        "emailInvalid": "Invalid email format",
+        "position": "Position",
+        "department": "Department",
+        "keyDecisionMaker": "Key Decision Maker",
+        "remark": "Remark"
+      },
+      "message": {
+        "updated": "Contact updated",
+        "created": "Contact created",
+        "deleted": "Contact deleted"
+      }
+    },
+    "tianyancha": {
+      "query": "Tianyancha Query",
+      "notConfigured": "Not configured",
+      "notConfiguredTip": "Please ask an administrator to configure the Tianyancha MCP under System Management → Third-party Apps",
+      "remaining": "{{remaining}} queries left today",
+      "infoTitle": "Tianyancha Business Info: {{name}}",
+      "save": "Write to Follow-ups",
+      "saved": "Written to follow-ups",
+      "rawData": "Raw Data (JSON)",
+      "field": {
+        "legalPerson": "Legal Representative",
+        "businessStatus": "Business Status",
+        "registeredCapital": "Registered Capital",
+        "establishDate": "Establishment Date",
+        "creditCode": "Unified Social Credit Code",
+        "insuredCount": "Insured Employees",
+        "address": "Registered Address"
+      }
+    },
+    "call": {
+      "status": { "calling": "Calling", "answered": "Answered", "finished": "Finished", "missed": "Missed" },
+      "duration": "{{min}}m {{sec}}s",
+      "col": {
+        "callNo": "Call No.",
+        "phone": "Callee Number",
+        "duration": "Duration",
+        "startedAt": "Started At",
+        "record": "Recording"
+      },
+      "play": "Play",
+      "mockFinish": "Simulate Completion",
+      "mockFinished": "Call simulated as finished; follow-up record written",
+      "empty": "No call records yet. Use \"Call\" above to start one."
+    },
+    "dial": {
+      "title": "Call (Cloud Outbound Callback)",
+      "ok": "Dial",
+      "tip": "The line will call your phone first, then the customer after you answer. Currently in mock mode; it switches automatically once a real line is enabled.",
+      "contactPlaceholder": "Select a contact phone",
+      "customPlaceholder": "Or enter a phone number manually",
+      "warning": "Please select or enter the customer's phone number",
+      "success": "Outbound call started. Please answer the incoming call; a follow-up record will be written automatically after the call."
+    },
+    "changelog": {
+      "empty": "No change records",
+      "emptyValue": "(empty)"
+    },
+    "contractPanel": {
+      "col": {
+        "contractNo": "Contract No.",
+        "name": "Contract Name",
+        "stage": "Stage",
+        "amount": "Contract Amount",
+        "received": "Received",
+        "owner": "Owner"
+      },
+      "empty": "No contracts"
+    },
+    "opportunityPanel": {
+      "col": {
+        "name": "Opportunity Name",
+        "stage": "Stage",
+        "expectedAmount": "Expected Amount",
+        "expectedClose": "Expected Close Date",
+        "owner": "Owner"
+      },
+      "empty": "No opportunities"
+    },
+    "ownerHistory": {
+      "action": { "take": "Taken", "release": "Returned", "transfer": "Transferred", "recycle": "Recycled" },
+      "col": { "time": "Time", "action": "Action", "newOwner": "New Owner", "operator": "Operator", "reason": "Reason" }
+    },
+    "follow": {
+      "type": { "wechat": "WeChat", "phone": "Phone", "visit": "Visit", "email": "Email", "other": "Other" },
+      "placeholder": "Take notes for this follow-up...",
+      "aiParse": "AI Extract",
+      "aiDraft": "AI Draft",
+      "shortcut": "Ctrl+Enter to submit",
+      "submit": "Submit Follow-up",
+      "empty": "No follow-up records yet",
+      "warningEmpty": "Please enter follow-up content",
+      "added": "Follow-up record added",
+      "warningPaste": "Please paste the conversation text first",
+      "aiFailed": "AI extraction failed, please try again later",
+      "filled": "Filled into the follow-up form. Please review and submit.",
+      "ai": {
+        "title": "AI Extract Conversation Text",
+        "desc": "Paste call transcripts, WeChat chat logs or meeting minutes; AI extracts commitments/risks/next steps and drafts follow-up text. The result is filled into the form only after you review and edit it — AI never writes follow-ups directly.",
+        "rerun": "Re-extract",
+        "apply": "Fill Follow-up Form",
+        "start": "Start Extracting",
+        "rawPlaceholder": "Paste conversation text……",
+        "running": "AI extracting, takes about ten-plus seconds……",
+        "suggestedType": "Suggested type: {{type}}",
+        "signal": { "commitment": "Commitments", "risk": "Risks", "next": "Next Steps" }
+      }
+    },
+    "followDraft": {
+      "title": "AI Follow-up Draft",
+      "tone": { "gentle": "Gentle", "concise": "Concise", "formal": "Formal" },
+      "filled": "Draft filled into the follow-up form. Please review and submit.",
+      "rerun": "Regenerate",
+      "apply": "Fill Follow-up Form",
+      "generate": "Generate Draft",
+      "desc": "Pick a follow-up scenario; AI drafts a message to the recipient based on the customer profile and recent follow-up history. Prices, models or lead times missing from the profile are written as 【To be filled】. Check each item before sending. The draft is text only — it is never sent or saved automatically.",
+      "tplLoading": "Loading templates……",
+      "suggestedType": "Suggested follow-up type: {{type}} (applied automatically when filled)",
+      "running": "Generating draft, takes about ten-plus seconds……"
+    }
+  },
+  "contact": {
+    "list": {
+      "headerTitle": "Contact List",
+      "exportFileName": "Contact List",
+      "searchKeyword": "Keyword",
+      "keywordPlaceholder": "Search name/phone/email",
+      "add": "New Contact",
+      "deleteConfirm": "Delete this contact?",
+      "col": {
+        "name": "Name",
+        "customer": "Customer",
+        "position": "Job Title",
+        "department": "Department",
+        "phone": "Phone",
+        "email": "Email",
+        "decisionMaker": "Decision Maker"
+      }
+    },
+    "form": {
+      "editTitle": "Edit Contact",
+      "createTitle": "New Contact",
+      "name": "Name",
+      "nameRequired": "Please enter a name",
+      "customer": "Customer",
+      "customerRequired": "Please select a customer",
+      "phone": "Phone",
+      "email": "Email",
+      "emailInvalid": "Invalid email format",
+      "position": "Job Title",
+      "department": "Department",
+      "keyDecisionMaker": "Key Decision Maker",
+      "remark": "Remark"
+    },
+    "message": {
+      "updated": "Contact updated",
+      "created": "Contact created",
+      "deleted": "Contact deleted"
+    },
+    "detail": {
+      "title": "Contact Details",
+      "titleWithName": "Contact Details: {{name}}",
+      "tabInfo": "Basic Info",
+      "tabAttachments": "Attachments",
+      "name": "Name",
+      "no": "Contact No.",
+      "customer": "Customer",
+      "position": "Job Title",
+      "department": "Department",
+      "phone": "Phone",
+      "email": "Email",
+      "keyDecisionMaker": "Key Decision Maker",
+      "remark": "Remark",
+      "createdAt": "Created At"
+    }
+  },
+  "setting": {
+    "title": "CRM Settings",
+    "tab": {
+      "followup": "Follow-up Settings",
+      "pool": "Pool Settings",
+      "autoAssign": "Auto Assignment",
+      "score": "Lead Scoring",
+      "template": "Contract Templates",
+      "more": "More Settings"
+    },
+    "unitDay": "days",
+    "switchOn": "On",
+    "switchOff": "Off",
+    "followup": {
+      "alert": "Customers/leads/opportunities not followed up beyond the set number of days will trigger in-app reminders to their owners via a daily 09:00 scheduled job.",
+      "warnCustomer": "Customer follow-up warning days",
+      "warnLead": "Lead follow-up warning days",
+      "warnOpp": "Opportunity follow-up warning days",
+      "inputRequired": "Required",
+      "remindEnabled": "Scheduled reminder switch",
+      "dictTitle": "Follow-up Type Dictionary",
+      "dictValue": "Phone / WeChat / On-site / Email / Other",
+      "manageDict": "Manage dictionary ›"
+    },
+    "pool": {
+      "alert": "When enabled, a daily 02:00 scheduled job scans pools marked \"auto recycle\" and returns overdue private customers/leads to the pool per each pool's recycle rules.",
+      "autoRecycle": "Pool auto-recycle master switch",
+      "rulesTitle": "Per-pool rule settings",
+      "rulesTip": "Configure claim rules, recycle rules and capacity on each pool page.",
+      "customerPool": "Customer pools ›",
+      "leadPool": "Lead pools ›"
+    },
+    "autoAssign": {
+      "alert": "Applies only to leads newly entering the pool (website messages/Douyin sync). Rules are tried in order; the first rule with all non-empty conditions matched wins. An empty condition means no restriction on that dimension; all-empty is the fallback rule. The target user must be enabled, otherwise that rule is skipped and the next is tried.",
+      "masterSwitch": "Lead auto-assignment master switch",
+      "sourcePlaceholder": "Source: website messages/Douyin ads etc.; empty = unrestricted",
+      "levelPlaceholder": "Level (empty = any)",
+      "levelA": "A=High",
+      "levelB": "B=Medium",
+      "levelC": "C=Low",
+      "industryPlaceholder": "Industry; empty = unrestricted",
+      "assigneePlaceholder": "Assign to (required)",
+      "addRule": "Add rule"
+    },
+    "score": {
+      "alert": "Scores leads 0–100 by rules and syncs levels (A/B/C) by thresholds. Refresh timing: daily 02:30 scheduled job + instant refresh on lead creation/pool entry/new follow-up + manual recalculation. The score overrides the level (manual adjustments revert at the next refresh); the level also drives level-based routing in \"Auto Assignment\" and level branches in automation workflows.",
+      "masterSwitch": "Lead scoring master switch",
+      "levelSync": "Level sync:",
+      "restC": "Others are C; matched scores are summed then clamped to 0–100",
+      "dim": {
+        "source": "Lead source (text)",
+        "industry": "Industry (text)",
+        "hasPhone": "Has phone",
+        "inPool": "In pool",
+        "followTotal": "Total follow-ups",
+        "follow7d": "Follow-ups in last 7 days",
+        "follow30d": "Follow-ups in last 30 days",
+        "idleDays": "Days since last interaction",
+        "ageDays": "Days since creation"
+      },
+      "op": {
+        "eq": "Equals",
+        "ne": "Not equals",
+        "in": "In list (in)",
+        "gt": "Greater than",
+        "gte": "Greater than or equal",
+        "lt": "Less than",
+        "lte": "Less than or equal"
+      },
+      "namePlaceholder": "Rule name",
+      "dimPlaceholder": "Dimension (required)",
+      "opPlaceholder": "Compare",
+      "valueTextPlaceholder": "Compare value (comma-separated for in)",
+      "valueNumPlaceholder": "Number or 1/0",
+      "scorePlaceholder": "Score",
+      "addRule": "Add rule",
+      "rescore": "Recalculate all leads now"
+    },
+    "template": {
+      "tip": "Contract templates are for pre-printing: ${variable} placeholders are supported, and the body is Markdown.",
+      "manage": "Manage templates ›",
+      "existing": "Existing templates ({{n}})",
+      "empty": "No templates yet"
+    },
+    "more": {
+      "customField": "Custom Fields",
+      "customFieldTip": "Configure form fields for customers/opportunities/contracts/products/follow-up records.",
+      "stage": "Stage Settings",
+      "stageTip": "Configure stage labels and colors for opportunities/contracts.",
+      "number": "Numbering Rules",
+      "numberTip": "Configure prefixes and formats for auto-numbering of customers/leads/contracts/opportunities etc.",
+      "go": "Go ›"
+    },
+    "message": {
+      "followupSaved": "Follow-up settings saved",
+      "poolSaved": "Pool settings saved",
+      "assignUserRequired": "Enabled assignment rules must select a user",
+      "assignSaved": "Lead auto-assignment settings saved",
+      "scoreDimRequired": "Enabled scoring rules must select a dimension",
+      "thresholdInvalid": "Level A threshold should be greater than Level B",
+      "scoreSaved": "Lead scoring settings saved",
+      "rescored": "{{n}} leads recalculated"
+    }
+  },
+  "field": {
+    "palette": {
+      "title": "Field Types"
+    },
+    "preview": {
+      "title": "{{form}} Form Preview",
+      "empty": "Click a field type on the left to add a field",
+      "deleteConfirm": "Data already entered for this field will become invisible after deletion. Delete it?"
+    },
+    "message": {
+      "added": "Field added",
+      "deleted": "Field deleted"
+    },
+    "propEditor": {
+      "title": "Property Editor",
+      "saved": "Properties saved",
+      "empty": "Add a field on the left or click a field in the middle to edit its properties",
+      "typeLabel": "Field Type",
+      "name": "Field Name",
+      "nameRequired": "Please enter the field name",
+      "namePlaceholder": "Field name",
+      "i18nName": "Field name ({{lang}})",
+      "i18nOptions": "Option labels ({{lang}}, one per line: value|label)",
+      "internalKey": "Internal Key",
+      "internalKeyPlaceholder": "English field name; auto-generated if left empty",
+      "convertTarget": "Mapped to on customer conversion",
+      "convertTooltip": "When the lead is converted to a customer, this field's value is automatically carried into the selected customer custom field; no mapping if unset",
+      "noMapping": "No mapping",
+      "placeholderLabel": "Placeholder",
+      "placeholderTip": "Input placeholder text",
+      "descLabel": "Field Description",
+      "descPlaceholder": "Field help text",
+      "width": "Width",
+      "widthHalf": "Half row",
+      "widthFull": "Full row",
+      "mobile": "Mobile",
+      "readable": "Visible",
+      "editable": "Editable",
+      "showLabel": "Show Label",
+      "optionsLabel": "Options",
+      "optionsTooltip": "One option per line, format: value|label (label optional)",
+      "optionsPlaceholder": "One option per line, format: value|label\nFor example:\nA|Grade A customer\nB|Grade B customer",
+      "propRawLabel": "Advanced Properties JSON",
+      "propRawPlaceholder": "Advanced properties JSON; usually not needed",
+      "save": "Save Properties"
+    }
+  },
+  "fieldMeta": {
+    "groups": {
+      "common": "Common",
+      "memberOrg": "People & Org",
+      "advanced": "Advanced"
+    },
+    "formKeys": {
+      "LEAD": "Lead",
+      "CUSTOMER": "Customer",
+      "OPPORTUNITY": "Opportunity",
+      "CONTRACT": "Contract",
+      "PRODUCT": "Product",
+      "FOLLOW_UP_RECORD": "Follow-up Record"
+    }
+  }
+}

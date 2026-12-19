@@ -12,6 +12,7 @@ import {
   type ActionType,
   type ProColumns,
 } from '@ant-design/pro-components'
+import { useTranslation } from 'react-i18next'
 import Auth from '../../../components/Auth'
 import {
   batchUpdateConfigs,
@@ -36,9 +37,10 @@ interface ConfigFormValues {
   remark?: string
 }
 
-const typeOptions = ['string', 'number', 'boolean', 'json'].map((t) => ({ label: t, value: t }))
+const typeOptions = ['string', 'number', 'boolean', 'json'].map((v) => ({ label: v, value: v }))
 
 export default function ConfigPage() {
+  const { t } = useTranslation('sysPlatform')
   const { message } = App.useApp()
   const actionRef = useRef<ActionType>(null)
   const [form] = Form.useForm<ConfigFormValues>()
@@ -85,10 +87,10 @@ export default function ConfigPage() {
     }
     if (editing) {
       await updateConfig(editing.id, payload)
-      message.success('配置已更新')
+      message.success(t('config.messages.updated'))
     } else {
       await createConfig({ ...payload, key: values.key })
-      message.success('配置已创建')
+      message.success(t('config.messages.created'))
     }
     actionRef.current?.reload()
     return true
@@ -96,33 +98,33 @@ export default function ConfigPage() {
 
   const handleDelete = async (record: SysConfig) => {
     await deleteConfig(record.id)
-    message.success('配置已删除')
+    message.success(t('config.messages.deleted'))
     actionRef.current?.reload()
   }
 
   const handleBatchSave = async () => {
     const edited = editedRef.current
     if (edited.size === 0) {
-      message.info('没有待保存的修改')
+      message.info(t('config.messages.nothingToSave'))
       return
     }
     await batchUpdateConfigs([...edited].map(([key, value]) => ({ key, value })))
     edited.clear()
-    message.success('修改已保存')
+    message.success(t('config.messages.saved'))
     actionRef.current?.reload()
   }
 
   const handleRefreshCache = async () => {
     await refreshConfigCache()
-    message.success('缓存已刷新')
+    message.success(t('config.messages.cacheRefreshed'))
   }
 
   const columns: ProColumns<SysConfig>[] = [
     pageIndexColumn(actionRef),
-    { title: '配置名称', dataIndex: 'name', width: 160 },
-    { title: '键', dataIndex: 'key', width: 220, copyable: true, ellipsis: true },
+    { title: t('config.columns.name'), dataIndex: 'name', width: 160 },
+    { title: t('config.columns.key'), dataIndex: 'key', width: 220, copyable: true, ellipsis: true },
     {
-      title: '值',
+      title: t('config.columns.value'),
       dataIndex: 'value',
       width: 260,
       render: (_, record) => (
@@ -141,34 +143,34 @@ export default function ConfigPage() {
       ),
     },
     {
-      title: '类型',
+      title: t('config.columns.type'),
       dataIndex: 'type',
       width: 90,
       render: (_, record) => <Tag>{record.type || 'string'}</Tag>,
     },
     {
-      title: '分组',
+      title: t('config.columns.group'),
       dataIndex: 'group',
       width: 120,
       render: (_, record) => (record.group ? <Tag color="blue">{record.group}</Tag> : '-'),
     },
     {
-      title: '公开',
+      title: t('config.columns.public'),
       dataIndex: 'is_public',
       width: 70,
       render: (_, record) =>
-        record.is_public ? <Tag color="green">公开</Tag> : <Tag>私有</Tag>,
+        record.is_public ? <Tag color="green">{t('config.columns.public')}</Tag> : <Tag>{t('config.columns.private')}</Tag>,
     },
     {
-      title: '内置',
+      title: t('config.columns.builtin'),
       dataIndex: 'builtin',
       width: 70,
-      render: (_, record) => (record.builtin ? <Tag color="orange">是</Tag> : <Tag>否</Tag>),
+      render: (_, record) => (record.builtin ? <Tag color="orange">{t('config.columns.yes')}</Tag> : <Tag>{t('config.columns.no')}</Tag>),
     },
-    { title: '排序', dataIndex: 'sort', width: 70 },
-    { title: '备注', dataIndex: 'remark', width: 160, ellipsis: true },
+    { title: t('config.columns.sort'), dataIndex: 'sort', width: 70 },
+    { title: t('config.columns.remark'), dataIndex: 'remark', width: 160, ellipsis: true },
     {
-      title: '操作',
+      title: t('config.columns.actions'),
       valueType: 'option',
       width: 140,
       fixed: 'right',
@@ -181,19 +183,19 @@ export default function ConfigPage() {
               disabled={!record.editable}
               onClick={() => openEdit(record)}
             >
-              编辑
+              {t('config.columns.edit')}
             </Button>
           </Auth>
           <Auth perm="system:config:delete">
             <Popconfirm
-              title="确认删除该配置?"
-              okText="删除"
+              title={t('config.columns.deleteConfirm')}
+              okText={t('config.columns.okDelete')}
               okButtonProps={{ danger: true }}
-              cancelText="取消"
+              cancelText={t('config.columns.cancel')}
               onConfirm={() => handleDelete(record)}
             >
               <Button type="link" size="small" danger disabled={record.builtin}>
-                删除
+                {t('config.columns.delete')}
               </Button>
             </Popconfirm>
           </Auth>
@@ -225,7 +227,7 @@ export default function ConfigPage() {
           <Select
             key="group"
             allowClear
-            placeholder="全部分组"
+            placeholder={t('config.toolbar.allGroups')}
             style={{ width: 160 }}
             options={groupOptions}
             value={currentGroup || undefined}
@@ -236,22 +238,22 @@ export default function ConfigPage() {
           />,
           <Auth perm="system:config:add" key="add">
             <Button icon={<PlusOutlined />} onClick={openCreate}>
-              新增配置
+              {t('config.toolbar.add')}
             </Button>
           </Auth>,
           <Auth perm="system:config:edit" key="save">
             <Button type="primary" onClick={handleBatchSave}>
-              保存修改
+              {t('config.toolbar.save')}
             </Button>
           </Auth>,
           <Auth perm="system:config:edit" key="refresh">
-            <Button onClick={handleRefreshCache}>刷新缓存</Button>
+            <Button onClick={handleRefreshCache}>{t('config.toolbar.refresh')}</Button>
           </Auth>,
         ]}
-        headerTitle="系统配置"
+        headerTitle={t('config.toolbar.title')}
       />
       <ModalForm<ConfigFormValues>
-        title={editing ? '编辑配置' : '新增配置'}
+        title={editing ? t('config.modal.edit') : t('config.modal.create')}
         form={form}
         open={modalOpen}
         onOpenChange={setModalOpen}
@@ -262,41 +264,41 @@ export default function ConfigPage() {
       >
         <ProFormText
           name="name"
-          label="配置名称"
-          rules={[{ required: true, message: '请输入配置名称' }]}
+          label={t('config.form.name')}
+          rules={[{ required: true, message: t('config.form.nameRequired') }]}
           colProps={{ span: 12 }}
         />
         <ProFormText
           name="key"
-          label="键"
+          label={t('config.form.key')}
           disabled={!!editing}
-          rules={[{ required: true, message: '请输入配置键' }]}
-          placeholder="如 site.name"
+          rules={[{ required: true, message: t('config.form.keyRequired') }]}
+          placeholder={t('config.form.keyPlaceholder')}
           colProps={{ span: 12 }}
         />
         <ProFormSelect
           name="type"
-          label="类型"
+          label={t('config.form.type')}
           options={typeOptions}
-          placeholder="值类型"
+          placeholder={t('config.form.typePlaceholder')}
           colProps={{ span: 12 }}
         />
-        <ProFormText name="group" label="分组" placeholder="如 system" colProps={{ span: 12 }} />
-        <ProFormTextArea name="value" label="值" placeholder="配置值" colProps={{ span: 24 }} />
-        <ProFormTextArea name="options" label="选项" placeholder="选项定义(可选)" colProps={{ span: 24 }} />
+        <ProFormText name="group" label={t('config.form.group')} placeholder={t('config.form.groupPlaceholder')} colProps={{ span: 12 }} />
+        <ProFormTextArea name="value" label={t('config.form.value')} placeholder={t('config.form.valuePlaceholder')} colProps={{ span: 24 }} />
+        <ProFormTextArea name="options" label={t('config.form.options')} placeholder={t('config.form.optionsPlaceholder')} colProps={{ span: 24 }} />
         <Col span={12}>
-          <ProForm.Item name="is_public" label="公开" valuePropName="checked">
-            <Switch checkedChildren="公开" unCheckedChildren="私有" />
+          <ProForm.Item name="is_public" label={t('config.form.public')} valuePropName="checked">
+            <Switch checkedChildren={t('config.form.public')} unCheckedChildren={t('config.form.private')} />
           </ProForm.Item>
         </Col>
         <ProFormDigit
           name="sort"
-          label="排序"
+          label={t('config.form.sort')}
           min={0}
           fieldProps={{ precision: 0 }}
           colProps={{ span: 12 }}
         />
-        <ProFormTextArea name="remark" label="备注" colProps={{ span: 24 }} />
+        <ProFormTextArea name="remark" label={t('config.form.remark')} colProps={{ span: 24 }} />
       </ModalForm>
     </>
   )

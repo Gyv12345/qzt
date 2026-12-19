@@ -14,6 +14,8 @@ import { useNavigate } from 'react-router-dom'
 import { logout, updateProfile, changePassword } from '../../services/auth'
 import { useAuthStore } from '../../stores/auth'
 import { useThemeStore, type ThemeMode } from '../../stores/theme'
+import { useSettingsStore } from '../../stores/settings'
+import { LANGUAGES } from '../../i18n/languages'
 import { getDashboardOverview } from '../../services/dashboard'
 import type { DashboardOverview } from '../../types/dashboard'
 import './mine.css'
@@ -53,6 +55,8 @@ export default function Mine() {
   const navigate = useNavigate()
   const mode = useThemeStore((s) => s.mode)
   const setMode = useThemeStore((s) => s.setMode)
+  const language = useSettingsStore((s) => s.language)
+  const setSettings = useSettingsStore((s) => s.setSettings)
   const [overview, setOverview] = useState<DashboardOverview | null>(null)
 
   const [showProfile, setShowProfile] = useState(false)
@@ -152,6 +156,17 @@ export default function Mine() {
             {THEME_OPTIONS.map((opt) => (
               <button key={opt.value} className={`mine-theme-chip${mode === opt.value ? ' active' : ''}`} onClick={() => setMode(opt.value)}>
                 {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="mine-menu-item">
+          <span className="mine-menu-icon" style={{ background: 'var(--icon-bg-settings)', color: 'var(--brand)' }}><GlobalOutline /></span>
+          <span className="mine-menu-label">语言</span>
+          <div className="mine-theme-options">
+            {LANGUAGES.map((l) => (
+              <button key={l.code} className={`mine-theme-chip${language === l.code ? ' active' : ''}`} onClick={() => setSettings({ language: l.code })}>
+                {l.label}
               </button>
             ))}
           </div>

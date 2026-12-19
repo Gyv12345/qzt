@@ -13,6 +13,7 @@ import {
   Typography,
 } from 'antd'
 import { ArrowDownOutlined, ArrowUpOutlined, DeleteOutlined } from '@ant-design/icons'
+import { useTranslation } from 'react-i18next'
 import type { FormField } from '../../../types/oa'
 import { FIELD_META, GROUPS, OPTION_TYPES } from './designerMeta'
 import FieldPreviewControl from './FieldPreviewControl'
@@ -28,11 +29,15 @@ interface FieldDesignPanelProps {
 
 /** 表单设计第二步:字段类型面板 + 表单预览 + 属性编辑三栏 */
 export default function FieldDesignPanel({ fields, onFieldsChange, formName }: FieldDesignPanelProps) {
+  const { t } = useTranslation('oa')
   const { message } = App.useApp()
   const [selectedIdx, setSelectedIdx] = useState<number | undefined>(undefined)
   const [propForm] = Form.useForm()
 
   const selectedField = selectedIdx !== undefined ? fields[selectedIdx] : null
+
+  // 字段类型展示文案(FIELD_META.label 为 i18n key)
+  const fieldTypeLabel = (type: string) => (FIELD_META[type] ? t(`formTemplate.${FIELD_META[type].label}`) : type)
 
   // 选中字段变化时回填属性表单
   useEffect(() => {
@@ -57,7 +62,7 @@ export default function FieldDesignPanel({ fields, onFieldsChange, formName }: F
     const newField: FormField = {
       // eslint-disable-next-line react-hooks/purity -- Date.now() 生成唯一 key,handleAdd 仅由按钮 onClick 调用,不在渲染期执行
       key: `field_${Date.now()}`,
-      title: FIELD_META[type]?.label || '新字段',
+      title: FIELD_META[type] ? fieldTypeLabel(type) : t('formTemplate.newField'),
       type,
       required: false,
     }
@@ -107,7 +112,7 @@ export default function FieldDesignPanel({ fields, onFieldsChange, formName }: F
       patch.options = []
     }
     onFieldsChange(fields.map((fld, i) => (i === selectedIdx ? { ...fld, ...patch } : fld)))
-    message.success('属性已保存')
+    message.success(t('formTemplate.propSaved'))
   }
 
   return (
@@ -123,19 +128,19 @@ export default function FieldDesignPanel({ fields, onFieldsChange, formName }: F
           }}
         >
           <Text strong style={{ display: 'block', marginBottom: 12 }}>
-            字段类型
+            {t('formTemplate.fieldTypePanel')}
           </Text>
           {GROUPS.map((g) => (
             <div key={g.title} style={{ marginBottom: 16 }}>
               <Text type="secondary" style={{ fontSize: 12, display: 'block', marginBottom: 8 }}>
-                {g.title}
+                {t(`formTemplate.${g.title}`)}
               </Text>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 8 }}>
-                {g.types.map((t) => (
+                {g.types.map((type) => (
                   <div
-                    key={t}
+                    key={type}
                     className="oa-field-tile"
-                    onClick={() => handleAdd(t)}
+                    onClick={() => handleAdd(type)}
                     style={{
                       display: 'flex',
                       alignItems: 'center',
@@ -147,8 +152,8 @@ export default function FieldDesignPanel({ fields, onFieldsChange, formName }: F
                       background: '#fafafa',
                     }}
                   >
-                    <span style={{ fontSize: 14 }}>{FIELD_META[t]?.icon}</span>
-                    <span>{FIELD_META[t]?.label || t}</span>
+                    <span style={{ fontSize: 14 }}>{FIELD_META[type]?.icon}</span>
+                    <span>{fieldTypeLabel(type)}</span>
                   </div>
                 ))}
               </div>
@@ -168,10 +173,10 @@ export default function FieldDesignPanel({ fields, onFieldsChange, formName }: F
           }}
         >
           <Text strong style={{ display: 'block', marginBottom: 12 }}>
-            {formName || '表单'}预览
+            {t('formTemplate.previewTitle', { name: formName || t('formTemplate.formFallback') })}
           </Text>
           {fields.length === 0 ? (
-            <Empty description="点击左侧字段类型添加字段" style={{ marginTop: 100 }} />
+            <Empty description={t('formTemplate.emptyPreview')} style={{ marginTop: 100 }} />
           ) : (
             <Row gutter={[12, 12]}>
               {fields.map((f, idx) => {
@@ -193,10 +198,10 @@ export default function FieldDesignPanel({ fields, onFieldsChange, formName }: F
                       {/* 字段名 + 类型 */}
                       <div style={{ marginBottom: 4, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                         <div>
-                          <span style={{ fontSize: 13, fontWeight: 500 }}>{f.title || '(未命名)'}</span>
+                          <span style={{ fontSize: 13, fontWeight: 500 }}>{f.title || `(${t('formTemplate.unnamed')})`}</span>
                           {f.required && <span style={{ color: '#ff4d4f', marginLeft: 4 }}>*</span>}
                           <Tag style={{ marginLeft: 8, fontSize: 11 }}>
-                            {FIELD_META[f.type]?.label || f.type}
+                            {fieldTypeLabel(f.type)}
                           </Tag>
                         </div>
                         {/* 操作按钮 */}
@@ -217,7 +222,7 @@ export default function FieldDesignPanel({ fields, onFieldsChange, formName }: F
                             disabled={idx === fields.length - 1}
                             onClick={() => handleMove(idx, 'down')}
                           />
-                          <Popconfirm title="删除字段?" onConfirm={() => handleDelete(idx)}>
+                          <Popconfirm title={t('formTemplate.deleteFieldConfirm')} onConfirm={() => handleDelete(idx)}>
                             <Button size="small" danger icon={<DeleteOutlined />} />
                           </Popconfirm>
                         </div>
@@ -244,54 +249,54 @@ export default function FieldDesignPanel({ fields, onFieldsChange, formName }: F
           }}
         >
           <Text strong style={{ display: 'block', marginBottom: 12 }}>
-            属性编辑
+            {t('formTemplate.propEdit')}
           </Text>
           {!selectedField ? (
-            <Empty description="点击中间字段编辑属性" style={{ marginTop: 60 }} />
+            <Empty description={t('formTemplate.emptyProp')} style={{ marginTop: 60 }} />
           ) : (
             <Form form={propForm} layout="vertical" requiredMark={false}>
-              <Form.Item label="字段类型">
-                <Tag color="blue">{FIELD_META[selectedField.type]?.label || selectedField.type}</Tag>
+              <Form.Item label={t('formTemplate.fieldTypeLabel')}>
+                <Tag color="blue">{fieldTypeLabel(selectedField.type)}</Tag>
               </Form.Item>
               <Form.Item
                 name="title"
-                label="字段标题"
-                rules={[{ required: true, message: '请输入字段标题' }]}
+                label={t('formTemplate.fieldTitle')}
+                rules={[{ required: true, message: t('formTemplate.fieldTitleRequired') }]}
               >
-                <Input placeholder="如 印章类型" />
+                <Input placeholder={t('formTemplate.fieldTitlePlaceholder')} />
               </Form.Item>
               <Form.Item
                 name="key"
-                label="字段标识"
-                rules={[{ required: true, message: '请输入字段标识' }]}
+                label={t('formTemplate.fieldKey')}
+                rules={[{ required: true, message: t('formTemplate.fieldKeyRequired') }]}
               >
-                <Input placeholder="如 seal_type(英文)" />
+                <Input placeholder={t('formTemplate.fieldKeyPlaceholderDesigner')} />
               </Form.Item>
-              <Form.Item name="placeholder" label="占位提示">
-                <Input placeholder="输入框占位文字" />
+              <Form.Item name="placeholder" label={t('formTemplate.placeholderLabel')}>
+                <Input placeholder={t('formTemplate.placeholderHint')} />
               </Form.Item>
               {!OPTION_TYPES.has(selectedField.type) && (
-                <Form.Item name="default" label="默认值">
-                  <Input placeholder="默认值(选填)" />
+                <Form.Item name="default" label={t('formTemplate.defaultValue')}>
+                  <Input placeholder={t('formTemplate.defaultValuePlaceholder')} />
                 </Form.Item>
               )}
-              <Form.Item name="required" label="必填" valuePropName="checked">
+              <Form.Item name="required" label={t('formTemplate.required')} valuePropName="checked">
                 <Switch size="small" />
               </Form.Item>
               {OPTION_TYPES.has(selectedField.type) && (
                 <Form.Item
                   name="optionsText"
-                  label="选项配置"
-                  tooltip="每行一个选项,格式:标签:值(值可省略)"
+                  label={t('formTemplate.optionsConfig')}
+                  tooltip={t('formTemplate.optionsTooltip')}
                 >
                   <Input.TextArea
                     rows={5}
-                    placeholder={'选项A\n选项B\n或 标签:值'}
+                    placeholder={t('formTemplate.optionsPlaceholderDesigner')}
                   />
                 </Form.Item>
               )}
               <Button type="primary" block onClick={handleSaveProp}>
-                保存属性
+                {t('formTemplate.saveProp')}
               </Button>
             </Form>
           )}

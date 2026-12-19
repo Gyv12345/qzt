@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { App, Button, Col, DatePicker, Form, Input, InputNumber, Popconfirm, Table } from 'antd'
 import { ModalForm, ProForm, ProFormText, ProFormTextArea } from '@ant-design/pro-components'
+import { useTranslation } from 'react-i18next'
 import DictSelect from '../../../components/DictSelect'
 import { createExpense, getExpense, updateExpense } from '../../../services/oa'
 import type { OaExpenseItem } from '../../../types/oa'
@@ -23,6 +24,7 @@ interface FormValues {
 }
 
 export default function ExpenseEditModal({ open, editingId, onOpenChange, onSuccess }: EditModalProps) {
+  const { t } = useTranslation('oa')
   const { message } = App.useApp()
   const [form] = Form.useForm<FormValues>()
 
@@ -67,11 +69,11 @@ export default function ExpenseEditModal({ open, editingId, onOpenChange, onSucc
     const total = items.reduce((sum, it) => sum + Number(it.amount || 0), 0)
     // 明细至少一行且总金额大于 0(0 元报销单无业务意义,也过不了后端校验)
     if (items.length === 0) {
-      message.error('请至少添加一行费用明细')
+      message.error(t('expense.itemsRequired'))
       return false
     }
     if (total <= 0) {
-      message.error('报销总金额必须大于 0,请填写明细金额')
+      message.error(t('expense.totalMustBePositive'))
       return false
     }
     const payload = {
@@ -84,10 +86,10 @@ export default function ExpenseEditModal({ open, editingId, onOpenChange, onSucc
     }
     if (editingId) {
       await updateExpense(editingId, payload)
-      message.success('已更新')
+      message.success(t('expense.updated'))
     } else {
       await createExpense(payload)
-      message.success('已创建')
+      message.success(t('expense.created'))
     }
     onSuccess()
     return true
@@ -95,20 +97,20 @@ export default function ExpenseEditModal({ open, editingId, onOpenChange, onSucc
 
   const itemColumns = [
     {
-      title: '类型',
+      title: t('expense.itemType'),
       dataIndex: 'item_type',
       width: 120,
       render: (_: unknown, _r: OaExpenseItem, idx: number) => (
         <Input
           value={form.getFieldValue(['items', idx, 'item_type'])}
           onChange={(e) => updateItemField(form, idx, 'item_type', e.target.value)}
-          placeholder="如 机票/酒店"
+          placeholder={t('expense.itemTypePlaceholder')}
           size="small"
         />
       ),
     },
     {
-      title: '金额',
+      title: t('expense.amount'),
       dataIndex: 'amount',
       width: 120,
       render: (_: unknown, _r: OaExpenseItem, idx: number) => (
@@ -123,7 +125,7 @@ export default function ExpenseEditModal({ open, editingId, onOpenChange, onSucc
       ),
     },
     {
-      title: '日期',
+      title: t('expense.date'),
       dataIndex: 'occur_date',
       width: 150,
       render: (_: unknown, _r: OaExpenseItem, idx: number) => (
@@ -136,7 +138,7 @@ export default function ExpenseEditModal({ open, editingId, onOpenChange, onSucc
       ),
     },
     {
-      title: '发票号',
+      title: t('expense.invoiceNo'),
       dataIndex: 'invoice_no',
       width: 120,
       render: (_: unknown, _r: OaExpenseItem, idx: number) => (
@@ -148,7 +150,7 @@ export default function ExpenseEditModal({ open, editingId, onOpenChange, onSucc
       ),
     },
     {
-      title: '备注',
+      title: t('expense.remark'),
       dataIndex: 'remark',
       render: (_: unknown, _r: OaExpenseItem, idx: number) => (
         <Input
@@ -159,11 +161,11 @@ export default function ExpenseEditModal({ open, editingId, onOpenChange, onSucc
       ),
     },
     {
-      title: '操作',
+      title: t('expense.actions'),
       width: 60,
       render: (_: unknown, _r: OaExpenseItem, idx: number) => (
         <Popconfirm
-          title="删除该行?"
+          title={t('expense.deleteRowConfirm')}
           onConfirm={() => {
             const items = form.getFieldValue('items') || []
             items.splice(idx, 1)
@@ -171,7 +173,7 @@ export default function ExpenseEditModal({ open, editingId, onOpenChange, onSucc
           }}
         >
           <Button type="link" size="small" danger>
-            删
+            {t('expense.deleteRow')}
           </Button>
         </Popconfirm>
       ),
@@ -180,7 +182,7 @@ export default function ExpenseEditModal({ open, editingId, onOpenChange, onSucc
 
   return (
     <ModalForm<FormValues>
-      title={editingId ? '编辑报销单' : '新增报销单'}
+      title={editingId ? t('expense.titleEdit') : t('expense.titleAdd')}
       form={form}
       open={open}
       onOpenChange={onOpenChange}
@@ -192,26 +194,26 @@ export default function ExpenseEditModal({ open, editingId, onOpenChange, onSucc
     >
       <ProFormText
         name="title"
-        label="报销标题"
-        rules={[{ required: true, message: '请输入标题' }]}
+        label={t('expense.titleLabel')}
+        rules={[{ required: true, message: t('expense.titleRequired') }]}
         colProps={{ span: 12 }}
       />
       <Col span={12}>
-        <ProForm.Item name="expense_type" label="费用类型" rules={[{ required: true, message: '请选择' }]}>
-          <DictSelect code="EXPENSE_TYPE" placeholder="选择费用类型" />
+        <ProForm.Item name="expense_type" label={t('expense.expenseType')} rules={[{ required: true, message: t('expense.pleaseSelect') }]}>
+          <DictSelect code="EXPENSE_TYPE" placeholder={t('expense.expenseTypePlaceholder')} />
         </ProForm.Item>
       </Col>
       <Col span={12}>
-        <ProForm.Item name="occur_date" label="发生日期">
+        <ProForm.Item name="occur_date" label={t('expense.occurDate')}>
           <DatePicker style={{ width: '100%' }} />
         </ProForm.Item>
       </Col>
-      <ProFormTextArea name="description" label="说明" colProps={{ span: 24 }} />
+      <ProFormTextArea name="description" label={t('expense.description')} colProps={{ span: 24 }} />
 
       {/* 明细行 */}
       <Col span={24}>
         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-          <span style={{ fontWeight: 500 }}>费用明细</span>
+          <span style={{ fontWeight: 500 }}>{t('expense.items')}</span>
           <Button
             size="small"
             type="dashed"
@@ -220,7 +222,7 @@ export default function ExpenseEditModal({ open, editingId, onOpenChange, onSucc
               form.setFieldsValue({ items: [...items, { item_type: '', amount: '', occur_date: null, invoice_no: '', remark: '' }] })
             }}
           >
-            + 添加明细
+            {t('expense.addItem')}
           </Button>
         </div>
         <Form.List name="items">

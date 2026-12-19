@@ -1,0 +1,16 @@
+{
+  "errInvalid": "分享不存在或已失效",
+  "errRateLimited": "访问过于频繁,请稍后再试",
+  "errCode": "请输入 4-12 位字母或数字提取码",
+  "errDownload": "获取下载链接失败,请稍后重试",
+  "invalidTitle": "无法访问该分享",
+  "reload": "重新加载",
+  "size": "大小:{{size}}",
+  "expireAt": "有效期至:{{time}}",
+  "downloadCount": "已被下载 {{count}} 次",
+  "codePlaceholder": "请输入提取码",
+  "getLinkWithCode": "验证并获取下载链接",
+  "getLink": "获取下载链接",
+  "downloadStarted": "下载已开始",
+  "downloadRetry": "若未自动开始,请点此重试"
+}

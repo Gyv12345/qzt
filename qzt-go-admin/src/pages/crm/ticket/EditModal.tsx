@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { App } from 'antd'
+import { useTranslation } from 'react-i18next'
 import { ModalForm, ProForm, ProFormSelect, ProFormText, ProFormTextArea } from '@ant-design/pro-components'
 import CustomerSelect from '../../../components/CustomerSelect'
 import { createTicket, getTicket, updateTicket } from '../../../services/crm'
@@ -11,13 +12,7 @@ interface EditModalProps {
   onSuccess: () => void
 }
 
-const PRIORITY_OPTIONS = [
-  { label: '低', value: 1 },
-  { label: '中', value: 2 },
-  { label: '高', value: 3 },
-  { label: '紧急', value: 4 },
-]
-
+// 问题类型选项:value 为后端存储的中文字典值,不参与 i18n(见报告说明)
 const CATEGORY_OPTIONS = [
   { label: '产品故障', value: '产品故障' },
   { label: '使用咨询', value: '使用咨询' },
@@ -37,8 +32,16 @@ interface FormValues {
 }
 
 export default function TicketEditModal({ open, editingId, onOpenChange, onSuccess }: EditModalProps) {
+  const { t } = useTranslation('crmLead')
   const { message } = App.useApp()
   const [form] = ProForm.useForm<FormValues>()
+  // 优先级选项(组件内构造,接入 i18n)
+  const PRIORITY_OPTIONS = [
+    { label: t('ticket.priorityLow'), value: 1 },
+    { label: t('ticket.priorityMedium'), value: 2 },
+    { label: t('ticket.priorityHigh'), value: 3 },
+    { label: t('ticket.priorityUrgent'), value: 4 },
+  ]
 
   useEffect(() => {
     if (!open) return
@@ -73,10 +76,10 @@ export default function TicketEditModal({ open, editingId, onOpenChange, onSucce
     }
     if (editingId) {
       await updateTicket(editingId, payload)
-      message.success('已更新')
+      message.success(t('ticket.edit.updated'))
     } else {
       await createTicket(payload)
-      message.success('已创建')
+      message.success(t('ticket.edit.created'))
     }
     onSuccess()
     return true
@@ -84,7 +87,7 @@ export default function TicketEditModal({ open, editingId, onOpenChange, onSucce
 
   return (
     <ModalForm<FormValues>
-      title={editingId ? '编辑工单' : '新建工单'}
+      title={editingId ? t('ticket.edit.titleEdit') : t('ticket.edit.titleAdd')}
       form={form}
       open={open}
       onOpenChange={onOpenChange}
@@ -93,15 +96,15 @@ export default function TicketEditModal({ open, editingId, onOpenChange, onSucce
       width={600}
       grid
     >
-      <ProFormText name="title" label="标题" rules={[{ required: true, message: '请输入' }]} colProps={{ span: 24 }} />
-      <ProForm.Item name="customer_id" label="客户" colProps={{ span: 12 }}>
-        <CustomerSelect placeholder="选择客户" />
+      <ProFormText name="title" label={t('shared.title')} rules={[{ required: true, message: t('ticket.edit.titleRequired') }]} colProps={{ span: 24 }} />
+      <ProForm.Item name="customer_id" label={t('shared.customer')} colProps={{ span: 12 }}>
+        <CustomerSelect placeholder={t('ticket.edit.customerPlaceholder')} />
       </ProForm.Item>
-      <ProFormSelect name="category" label="问题类型" options={CATEGORY_OPTIONS} colProps={{ span: 12 }} />
-      <ProFormText name="contact_name" label="联系人" colProps={{ span: 12 }} />
-      <ProFormText name="contact_phone" label="联系电话" colProps={{ span: 12 }} />
-      <ProFormSelect name="priority" label="优先级" options={PRIORITY_OPTIONS} colProps={{ span: 12 }} />
-      <ProFormTextArea name="description" label="问题描述" colProps={{ span: 24 }} />
+      <ProFormSelect name="category" label={t('ticket.edit.category')} options={CATEGORY_OPTIONS} colProps={{ span: 12 }} />
+      <ProFormText name="contact_name" label={t('shared.contact')} colProps={{ span: 12 }} />
+      <ProFormText name="contact_phone" label={t('ticket.edit.contactPhone')} colProps={{ span: 12 }} />
+      <ProFormSelect name="priority" label={t('shared.priority')} options={PRIORITY_OPTIONS} colProps={{ span: 12 }} />
+      <ProFormTextArea name="description" label={t('ticket.edit.description')} colProps={{ span: 24 }} />
     </ModalForm>
   )
 }

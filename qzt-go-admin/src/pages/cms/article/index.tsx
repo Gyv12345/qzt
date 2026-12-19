@@ -1,3 +1,4 @@
+import { dateTimeRender } from '../../../utils/datetime'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   App,
@@ -339,7 +340,7 @@ export default function ArticlePage() {
         </Space>
       ),
     },
-    { title: '创建时间', dataIndex: 'created_at', valueType: 'dateTime', search: false, width: 170 },
+    { title: '创建时间', dataIndex: 'created_at', valueType: 'dateTime', render: dateTimeRender, search: false, width: 170 },
     {
       title: '操作',
       valueType: 'option',
