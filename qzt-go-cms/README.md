@@ -16,11 +16,11 @@
 ```bash
 npm install
 npm run dev     # http://localhost:3000
-npm run build   # next build
+npm run build   # next build（output: export，静态产物在 out/）
 npm run lint    # next lint
 ```
 
-后端地址由 `.env.local` 的 `NEXT_PUBLIC_API_BASE` 决定（构建期内联）。**注意**：本机 `.env.local` 若写着 `http://localhost:8000` 是历史遗留，实际后端跑在 **9000**，联调前先改。服务器上 `.env.local` 为 `http://127.0.0.1:9000`（rsync 部署时必须 `--exclude .env*`，勿覆盖）。
+构建期变量（`NEXT_PUBLIC_API_BASE` / `NEXT_PUBLIC_SITE_URL`，可选 `NEXT_PUBLIC_SITE_NAME`）见 `.env.example`，**注意**：本机 `.env.local` 若写着 `http://localhost:8000` 是历史遗留，实际后端跑在 **9000**，联调前先改。服务器上 `.env.local` 为 `http://127.0.0.1:9000`（rsync 部署时必须 `--exclude '.env*'`，勿覆盖）。
 
 ## 页面路由
 
@@ -29,29 +29,33 @@ npm run lint    # next lint
 | `/` | 首页——模块墙（`cms_homepage_module` + `cms_homepage_feature` 配置驱动）+ 营销文案（site-config） |
 | `/products` `/partners` `/team` | 产品 / 合作伙伴 / 团队（团队仅公开展示「精选」成员） |
 | `/news` `/p/[slug]` | 新闻列表 / 文章详情（`/cms/public/articles` 免鉴权接口） |
-| `/about` `/contact` | 关于我们 / 联系表单（提交走 `src/app/api/contact` 代理，落库为 CRM 线索进公海并推送管理员） |
-| `/md/*`、`/llms.txt`、`/llms-full.txt` | 全站 Markdown 输出（LLM 友好），见 `src/app/md/` 与 `src/lib/markdown.ts` |
+| `/about` `/contact` | 关于我们 / 联系表单（浏览器直接提交同源 `/prod-api/crm/public/contact`，由 nginx 反代到后端；落库为 CRM 线索进公海） |
+| `/md/*`、`/llms.txt`、`/llms-full.txt` | 全站 Markdown 输出（LLM 友好），见 `src/app/(main)/md/` 与 `src/lib/markdown.ts` |
 | `robots.ts` / `sitemap.ts` | SEO |
 
 数据获取统一走 `src/lib/api.ts`；站点常量（名称/域名/导航）在 `src/lib/site.ts`，可被 `NEXT_PUBLIC_SITE_NAME` / `NEXT_PUBLIC_SITE_URL` 覆盖。
 
 ## 已知行为
 
-- **首页配置有 ISR 缓存（5 分钟）**：admin 后台改完首页模块/营销内容，官网最长延迟 5 分钟生效、可能要刷两次——不是 bug。
+- **纯静态导出，线上没有运行时渲染**：`output: export` 下页面里的 `revalidate` 不生效，线上内容 = 最近一次静态发布的快照。admin 后台改完首页模块 / 营销内容 / 文章后，必须在「官网内容 → 官网设置」点「重新生成并发布官网」才生效。
+- 浏览器侧请求一律走同源 `/prod-api/*`（nginx 反代并剥前缀）；`NEXT_PUBLIC_API_BASE` 只在构建期抓数据时用，不进浏览器包。
 - 主题与营销内容配置化：主题包 + `sys_site_config`（site-config）驱动，admin「内容管理」里维护；本站不写死任何文案域名。
 
-## 部署（Next.js 需在服务器构建）
+## 部署（rsync 源码 + 静态发布，无常驻进程）
 
 ```bash
-# 本地 rsync 源码（排除 node_modules/.next/.git/.env*）
-rsync -az --delete --exclude node_modules --exclude .next --exclude .git --exclude '._*' \
+# ① 本地 rsync 源码（排除 node_modules/.next/.git/.env*——服务器特有的 .env.local 不能覆盖）
+rsync -az --delete --exclude node_modules --exclude .next --exclude .git --exclude '._*' --exclude '.env*' \
   -e "ssh -i <pem>" ./ root@<server>:/opt/qzt-cms/
 
-# 服务器上构建 + 重启（pm2 托管 next start -p 3000）
-ssh -i <pem> root@<server> "cd /opt/qzt-cms && npm install --omit=dev && npx next build && pm2 restart qzt-cms"
+# ② 静态导出并发布：admin「官网内容 → 官网设置」点「重新生成并发布官网」（仅超管，带互斥与状态轮询）；
+#    或在服务器直跑等效脚本
+ssh -i <pem> root@<server> "/opt/qzt-server/bin/rebuild_static.sh cms"
 ```
 
-> 坑：误覆盖服务器 `.env.local` 会导致 build 期 API base 被内联成错误地址、页面取不到数据。修复：补回正确 `.env.local` 后 `rm -rf .next && npx next build`。
+发布脚本（`../qzt-go-server/docs/deploy/rebuild_static.sh` 留档）会强制导出构建期 env（内网 API 地址 + 官网域名）、清 Next fetch 缓存、`npm run build` 后把 `out/` rsync 到 `/opt/qzt-cms-static/`，由 nginx 直接 serve。**没有 `pm2 restart` 这一步**——只 rsync 源码不发布，线上不会变。
+
+> 坑：误覆盖服务器 `.env.local` 会导致构建期内联的站名 / 站点地址出错、页面取不到数据。修复：补回正确的 `.env.local` 后重新发布（`.next` 是可重建的构建缓存，删除无数据损失）。
 
 ## 许可与商业服务
 

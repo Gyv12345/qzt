@@ -4,7 +4,7 @@
 #
 # 用途: 由后端 POST /deploy/static 以 `/bin/bash rebuild_static.sh <target>` 调用,
 #       在服务器上完成 Next.js 静态导出构建并 rsync 发布到静态托管目录。
-# 用法: ./rebuild_static.sh <cms|storefront>
+# 用法: ./rebuild_static.sh cms      (只此一个 target;跨境独立站 storefront 已于 2026-11-27 退役)
 # 部署: 拷贝到服务器 /opt/qzt-server/bin/rebuild_static.sh 并 chmod +x;
 #       服务器需预装 node/npm/npx/rsync;next.config 需开启 output: 'export'。
 # 输出: stdout/stderr 全量落 /opt/qzt-server/logs/rebuild_<target>_<ts>.log
@@ -17,10 +17,9 @@ case "${1:-}" in
   cms)
     SRC_DIR="/opt/qzt-cms"; DST_DIR="/opt/qzt-cms-static"
     # 构建期 env(API 内网直连;站点域名供 sitemap/canonical/llms 烘焙,缺失则 localhost 进产物)
-    # 双主题:官网(cms) + 跨境(storefront 并入后随 cms 一起构建发布)
+    # 官网单站(独立站 storefront 2026-11-27 整体删除,(cross) 跨境主题与 STOREFRONT_SITE_URL 一并移除)
     export NEXT_PUBLIC_API_BASE="http://127.0.0.1:9000"
     export NEXT_PUBLIC_SITE_URL="https://devlovecode.com"
-    export NEXT_PUBLIC_STOREFRONT_SITE_URL="https://storefront.devlovecode.com"
     ;;
   *) echo "[error] usage: $0 <cms>, got '${1:-}'"; exit 2 ;;
 esac
@@ -47,7 +46,7 @@ if [ -d "${SRC_DIR}/.next/cache/fetch-cache" ]; then
 fi
 
 step "npm run build (output:export -> out/) ..."
-# 走 package.json 的 build 脚本:storefront 的 EXPORT_STATIC=1 开关在脚本里内置
+# 走 package.json 的 build 脚本(next build;next.config 已开 output: 'export' + trailingSlash)
 npm run build
 
 if [ ! -d out ]; then

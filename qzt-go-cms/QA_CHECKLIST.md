@@ -1,7 +1,7 @@
 # qzt-go-cms 质量测试清单（QA Checklist）
 
 > 适用范围：`qzt-go-cms`（Next.js 15 App Router + React 19 + Tailwind 3 企业官网）。
-> 数据源：后端 `qzt-go-server`（公开接口，无鉴权）。所有 GET 经 `src/lib/api.ts` 的 `request()` 走 `fetch(..., { cache: "no-store" })` 实时拉取，页面层 `revalidate = 300`。
+> 数据源：后端 `qzt-go-server`（公开接口，无鉴权）。所有 GET 经 `src/lib/api.ts` 的 `request()` 走 `fetch(..., { cache: "no-store" })` 拉取。**生产是 `output: export` 纯静态导出**：拉取发生在构建期，线上是最近一次发布的快照（页面里的 `revalidate = 300` 不产生运行时刷新），改内容后必须在 admin 点「重新生成并发布官网」。
 > 质量关口：`npm run build`（含 `tsc` 类型检查）+ `npm run lint`。**本仓库不引入测试框架**，回归以本清单的手工/截图验证为准。
 
 ## 0. 测试环境与前置准备
@@ -17,9 +17,8 @@
 ## 1. 构建与静态检查（自动化关口）
 
 - [ ] `npm run lint` 通过（ESLint `next/core-web-vitals`，0 error / 0 warning）。
-- [ ] `npm run build` 通过（`tsc -b && next build` 无类型错误，无构建期 fetch 失败导致的中断）。
-- [ ] `next build` 产物里每个路由标注了正确的渲染模式（SSG / ISR `revalidate=300`），详情页有 `generateStaticParams` 预渲染条目。
-- [ ] 生产部署流程（rsync 源码 → 服务器 `npx next build` → `pm2 restart qzt-cms`）未被 `.env.local` 覆盖（rsync `--exclude .env*`）。
+- [ ] `npm run build` 通过，产物在 `out/`（每个路由一个 `<route>/index.html`，`trailingSlash` 开启），详情页有 `generateStaticParams` 预渲染条目。
+- [ ] 生产发布流程未被 `.env.local` 覆盖：rsync 源码带 `--exclude '.env*'` → admin「官网内容 → 官网设置」点「重新生成并发布官网」；线上没有常驻进程，不存在 `pm2 restart` 步骤。
 
 ## 2. 页面渲染回归（逐路由）
 

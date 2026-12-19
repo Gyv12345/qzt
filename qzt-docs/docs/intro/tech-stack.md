@@ -51,21 +51,14 @@ sidebar_label: 技术栈
 | 框架 | **Next.js 15** | App Router、RSC、Streaming |
 | 语言 | **React 19 + TypeScript** | 同 admin |
 | 样式 | **Tailwind CSS** | 原子化 CSS，设计系统一致 |
-| 渲染 | **ISR（增量静态再生）** | 兼顾性能与时效 |
+| 渲染 | **构建期预渲染（静态导出）** | 构建期生成静态 HTML（`output: export`），无运行时刷新 |
 | SEO | Metadata API、JSON-LD、sitemap.xml | 结构化数据、OG 协议 |
-| 部署 | **静态导出（output: export）** | nginx 纯静态托管，双域名同根发布；SEO 靠构建期预渲染 |
+| 部署 | **静态导出（output: export）** | nginx 单站纯静态托管；SEO 靠构建期预渲染 |
 | GEO | llms.txt / Markdown 镜像 / AI 爬虫放行 | 面向生成式引擎的内容优化 |
-| 国际化 | 双主题路由 `(main)` + `(cross)/[locale]` | 中文官网与跨境独立站（en/zh）单代码库共存 |
 
-## 前端（mall · 独立商城）
+## 前端（mall · 独立商城，已下线）
 
-免登录公开商城，与移动端同栈。
-
-| 类别 | 技术 | 说明 |
-| --- | --- | --- |
-| 框架 | **React 19 + Vite 7** | 与 mobile 同栈 |
-| UI 库 | **antd-mobile 5** | 移动端购物体验 |
-| 端口 | Vite dev 5175 | 商品复用 CRM 产品库，下单直通 PSI |
+独立商城已于 2026-12-17 退役：`qzt-go-mall` 前端工程已从代码库删除，线上仅剩静态告知页；历史设计见 [独立商城](/modules/mall)。
 
 ## 前端（mobile · 移动端）
 
@@ -88,7 +81,7 @@ sidebar_label: 技术栈
 | 桌面壳 | **Tauri 2（Rust）** | 壳体积小、内存占用低，系统 WebView 渲染 |
 | 前端 | React 19 + TS + antd 5 | 整体 fork 自 admin，业务零重写 |
 | 构建 | Vite 7 + Cargo | `pnpm tauri build` 出 .app / .dmg |
-| 端口 | Vite dev 5176 | 与 admin(5173) / mobile(5174) / mall(5175) 错开 |
+| 端口 | Vite dev 5176 | 与 admin(5173) / mobile(5174) 错开 |
 | API 基址 | `VITE_API_BASE` 可配置 | 默认直连生产；联调走 Vite proxy |
 | 首发平台 | macOS | Windows 打包与自动更新在路线图中 |
 

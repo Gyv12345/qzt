@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { App, Button, Col, DatePicker, Form, InputNumber, Popconfirm, Select, Table } from 'antd'
+import { App, Button, Col, DatePicker, Form, InputNumber, Popconfirm, Select, Table, Typography } from 'antd'
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons'
 import {
   ModalForm,
@@ -33,6 +33,8 @@ export interface ContractFormValues {
   contract_no?: string
   customer_id: number
   opportunity_id?: number
+  /** 工商抬头(表单无控件,编辑时原样回传防被清空) */
+  title_id?: number
   total_amount?: number
   signed_date?: Dayjs
   start_date?: Dayjs
@@ -114,6 +116,8 @@ export default function ContractEditModal({ open, editing, onOpenChange, onSucce
         contract_no: editing.contract_no || undefined,
         customer_id: editing.customer_id,
         opportunity_id: editing.opportunity_id ?? undefined,
+        // 编辑接口全量覆盖语义:表单没有抬头控件,原样带回防清空
+        title_id: editing.title_id ?? undefined,
         total_amount: Number(editing.total_amount),
         signed_date: editing.signed_date ? dayjs(editing.signed_date) : undefined,
         start_date: editing.start_date ? dayjs(editing.start_date) : undefined,
@@ -122,6 +126,9 @@ export default function ContractEditModal({ open, editing, onOpenChange, onSucce
         owner_id: editing.owner_id ?? undefined,
         content: editing.content,
       })
+      // 编辑模式不展示内联明细:更新接口不接收明细(明细在详情抽屉「产品明细」页维护),
+      // 残留上次新建时的明细行会在提交时把合同金额覆盖成它们的合计
+      setInlineItems([])
     } else {
       form.resetFields()
       form.setFieldsValue({ stage: 'DRAFT' } as Partial<ContractFormValues>)
@@ -140,6 +147,7 @@ export default function ContractEditModal({ open, editing, onOpenChange, onSucce
       contract_no: values.contract_no,
       customer_id: values.customer_id,
       opportunity_id: values.opportunity_id,
+      title_id: values.title_id,
       total_amount: items.length ? Number(itemTotal.toFixed(2)) : values.total_amount,
       signed_date: formatDate(values.signed_date),
       start_date: formatDate(values.start_date),
@@ -238,7 +246,9 @@ export default function ContractEditModal({ open, editing, onOpenChange, onSucce
         <ProForm.Item
           name="total_amount"
           label={t('common.contractAmount')}
-          extra={inlineItems.some((it) => it.product_name.trim()) ? t('contract.edit.amountAutoExtra') : t('contract.edit.amountManualExtra')}
+          extra={editing
+            ? t('contract.edit.amountEditExtra')
+            : inlineItems.some((it) => it.product_name.trim()) ? t('contract.edit.amountAutoExtra') : t('contract.edit.amountManualExtra')}
         >
           <InputNumber
             min={0}
@@ -283,7 +293,16 @@ export default function ContractEditModal({ open, editing, onOpenChange, onSucce
         colProps={{ span: 24 }}
       />
 
-      {/* 产品明细(内联编辑;提交时随合同同事务落库,合同金额=Σ成交小计) */}
+      {/* 产品明细(内联编辑;仅创建时随合同同事务落库,合同金额=Σ成交小计)。
+          编辑模式只给指引:明细在详情抽屉维护,合同金额随明细自动更新 */}
+      {editing && (
+        <Col span={24}>
+          <Typography.Text type="secondary" style={{ fontSize: 13 }}>
+            {t('contract.edit.itemsManagedInDetail')}
+          </Typography.Text>
+        </Col>
+      )}
+      {!editing && (
       <Col span={24}>
         <div style={{ marginBottom: 8, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <span style={{ fontSize: 13, color: 'var(--ant-color-text-secondary)' }}>
@@ -420,6 +439,7 @@ export default function ContractEditModal({ open, editing, onOpenChange, onSucce
           />
         )}
       </Col>
+      )}
     </ModalForm>
   )
 }

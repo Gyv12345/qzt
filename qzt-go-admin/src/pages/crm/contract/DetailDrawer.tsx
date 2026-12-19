@@ -153,6 +153,12 @@ export default function ContractDetailDrawer({
     onPaymentsChanged()
   }
 
+  /** 明细增删改 / 手改合同金额后:重拉明细 + 详情(两者金额联动) + 刷新合同列表 */
+  const refreshItems = async () => {
+    if (!contract) return
+    await Promise.all([loadItems(contract.id), refreshAfterChange()])
+  }
+
   const handleToggleArchive = async (record: CrmContract) => {
     setArchiving(true)
     try {
@@ -366,7 +372,7 @@ export default function ContractDetailDrawer({
                     contract={detail}
                     items={items}
                     loading={itemLoading}
-                    onReload={() => loadItems(detail.id)}
+                    onChanged={refreshItems}
                   />
                 ),
               },

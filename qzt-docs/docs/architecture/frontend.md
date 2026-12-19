@@ -5,19 +5,19 @@ sidebar_label: 前端架构
 
 # 前端架构
 
-行简的前端覆盖**多端形态**：后台管理（admin）、官网与跨境独立站（cms 双主题）、移动办公（mobile）、公开商城（mall）、原生 App（iOS / Android）与桌面办公（desktop）。它们技术栈各异，但都是后端 RESTful API 的消费方，共享同一套 API 契约与设计语言。本文介绍各端各自的架构设计。
+行简的前端覆盖**多端形态**：后台管理（admin）、企业官网（cms）、移动办公（mobile）、原生 App（iOS / Android）与桌面办公（desktop）。它们技术栈各异，但都是后端 RESTful API 的消费方，共享同一套 API 契约与设计语言。本文介绍各端各自的架构设计。
 
 ## 多端形态对比
 
-| 维度 | admin | cms（官网+跨境） | mobile | mall | iOS / Android | desktop |
-| --- | --- | --- | --- | --- | --- | --- |
-| 定位 | 后台管理 / 运营 | 官网 / 博客 / SEO + 跨境独立站（双主题） | 外勤 / 移动办公 | 免登录公开商城 | 原生移动 App | 桌面客户端（原生窗口 + 托盘） |
-| 框架 | React 19 | Next.js 15 (App Router) | React 19 | React 19 | SwiftUI / Jetpack Compose | React 19 + Tauri 2（Rust 壳） |
-| 构建 | Vite 7 | Next.js 静态导出 | Vite 7 | Vite 7 | Xcode / Gradle | Vite 7 + Cargo |
-| UI | antd 5 + ProComponents | Tailwind CSS | antd-mobile 5 | antd-mobile 5 | 原生组件 | antd 5 + ProComponents |
-| 渲染 | CSR（客户端渲染） | 构建期预渲染（静态导出） | CSR | CSR | 原生 | CSR（系统 WebView） |
-| 鉴权 | JWT（强登录态） | 公开为主，少量接口 | JWT | 免登录 | JWT | JWT（与 admin 同源逻辑） |
-| 部署 | 静态资源 + nginx | 静态产物 + nginx（一键发布重建） | 静态资源 + nginx | 静态资源 + nginx | 应用分发 | 安装包分发（macOS .dmg 先行） |
+| 维度 | admin | cms（官网） | mobile | iOS / Android | desktop |
+| --- | --- | --- | --- | --- | --- |
+| 定位 | 后台管理 / 运营 | 官网 / 博客 / SEO（单站静态导出） | 外勤 / 移动办公 | 原生移动 App | 桌面客户端（原生窗口 + 托盘） |
+| 框架 | React 19 | Next.js 15 (App Router) | React 19 | SwiftUI / Jetpack Compose | React 19 + Tauri 2（Rust 壳） |
+| 构建 | Vite 7 | Next.js 静态导出 | Vite 7 | Xcode / Gradle | Vite 7 + Cargo |
+| UI | antd 5 + ProComponents | Tailwind CSS | antd-mobile 5 | 原生组件 | antd 5 + ProComponents |
+| 渲染 | CSR（客户端渲染） | 构建期预渲染（静态导出） | CSR | 原生 | CSR（系统 WebView） |
+| 鉴权 | JWT（强登录态） | 公开为主，少量接口 | JWT | JWT | JWT（与 admin 同源逻辑） |
+| 部署 | 静态资源 + nginx | 静态产物 + nginx（一键发布重建） | 静态资源 + nginx | 应用分发 | 安装包分发（macOS .dmg 先行） |
 
 ## admin · 管理后台
 
@@ -114,11 +114,11 @@ cms 使用 Next.js 15 的 **App Router**，默认采用 **React Server Component
 
 ### 静态导出（output: export）
 
-cms 采用 **Next.js 静态导出**：所有页面在 `next build` 阶段预渲染为静态 HTML（`out/`），由 nginx 直接 serve。
+cms 采用 **Next.js 单站静态导出**（`output: export` + `trailingSlash`）：所有页面在 `next build` 阶段预渲染为静态 HTML（`out/`），发布到 `/opt/qzt-cms-static/`，由 nginx 直接 serve，服务器上无常驻 Node 进程。
 
-- 数据在**构建期**从后端 API 拉取并固化进页面（`revalidate` 短窗口的页面构建期带缓存刷新）；
-- 内容更新后通过「静态站发布」按钮触发服务器端重新构建发布（见[静态站发布](/modules/deploy)）；
-- middleware 与 API 代理路由不支持导出：多语言重定向由 nginx 301 处理，表单改同源 `/prod-api` 反代后端。
+- 数据在**构建期**从后端 API 拉取并固化进页面（页面里的 `revalidate` 在静态导出下不产生运行时刷新）；
+- 内容更新后必须在 Admin 后台「官网内容 → 官网设置」点击「重新生成并发布官网」触发服务器端重新构建发布（见[静态站发布](/modules/deploy)）；
+- middleware 与 API 代理 route handler 不支持导出：浏览器侧请求一律走同源 `/prod-api/*`（nginx 反代到后端并剥前缀，例如联系表单直接提交 `/prod-api/crm/public/contact`）。
 
 这比 SSR 常驻 Node 进程省去整段运行时资源，又保留构建期预渲染的 SEO 能力。
 

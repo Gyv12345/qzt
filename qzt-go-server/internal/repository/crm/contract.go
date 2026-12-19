@@ -175,6 +175,14 @@ func (r *ContractRepo) UpdateStageByID(ctx context.Context, id uint, stage strin
 		UpdateColumn("stage", stage).Error
 }
 
+// UpdateTotalAmountByID 只更新合同总额(产品明细增删改后的联动回写)。
+// 按列更新而非整行保存,避免与同时编辑合同其它字段的请求互相覆盖;
+// 走 Updates(非 UpdateColumn)让 updated_at 一并前移。
+func (r *ContractRepo) UpdateTotalAmountByID(ctx context.Context, id uint, amount decimal.Decimal) error {
+	return repoDB(ctx).Model(&crmmodel.CrmContract{}).Where("id = ?", id).
+		Updates(map[string]any{"total_amount": amount}).Error
+}
+
 // CountByNoPrefix 统计 contract_no LIKE 前缀% 且非空的记录数(自动编号规则 HT 推算用)。
 func (r *ContractRepo) CountByNoPrefix(ctx context.Context, prefix string) (int64, error) {
 	var n int64

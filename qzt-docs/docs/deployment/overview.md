@@ -5,7 +5,7 @@ sidebar_position: 1
 
 # 部署概述
 
-行简平台采用**前后端分离 + 多端独立部署**的架构。生产环境部署在一台云服务器上：后端以 systemd 托管 Go 二进制（端口 9000，唯一数据源），其余站点全部为**纯静态产物由 nginx 直接 serve**——管理后台、官网、跨境独立站、商城、移动端、文档站。全部域名走同一张 Let's Encrypt 通配符 HTTPS 证书。
+行简平台采用**前后端分离 + 多端独立部署**的架构。生产环境部署在一台云服务器上：后端以 systemd 托管 Go 二进制（端口 9000，唯一数据源），其余站点全部为**纯静态产物由 nginx 直接 serve**——管理后台、官网、移动端、文档站。全部域名走同一张 Let's Encrypt 通配符 HTTPS 证书。
 
 ## 服务清单
 
@@ -13,15 +13,13 @@ sidebar_position: 1
 |------|------|------|---------|
 | **server** | （经各域 `/prod-api` 反代） | Go 二进制，监听 9000 | 本地交叉编译 → scp → systemd |
 | **admin** | admin.你的域名 | 纯静态 dist | 本地 `pnpm build` → rsync |
-| **cms（官网 + 跨境双主题）** | 你的域名 / storefront.你的域名 | Next.js 静态导出 | 服务器侧一键重建脚本 |
-| **storefront 前台** | storefront.你的域名 | 同 cms 双主题的跨境路由 | 同上（target=storefront） |
-| **mall** | mall.你的域名 | 纯静态 dist | 本地 `pnpm build` → rsync |
+| **cms（企业官网）** | 你的域名 | Next.js 单站静态导出 | 服务器侧一键重建脚本（`target=cms`） |
 | **mobile** | m.你的域名 | 纯静态 dist | 本地 `pnpm build` → rsync |
 | **docs** | docs.你的域名 | Docusaurus 静态 build | 本地 `npm run build` → rsync |
 | **desktop / iOS / Android** | ——（装在用户终端） | 原生客户端 | 本地打包分发，服务器零新增负担 |
 
 :::info pm2 已下线
-官网与独立站为 **Next.js 静态导出**（构建期预渲染，SEO 能力不降），由 nginx 直接 serve 纯静态产物。服务器侧不再有任何常驻 Node 进程，pm2 已全部下线。
+官网为 **Next.js 单站静态导出**（构建期预渲染，SEO 能力不降），由 nginx 直接 serve 纯静态产物。服务器侧不再有任何常驻 Node 进程，pm2 进程列表为空。原跨境独立站（storefront）已于 2026-11-27 下线，对应子域整域 301 跳回官网主域；原独立商城（mall）已于 2026-12-17 下线，mall 域名仅剩一个静态告知页。
 :::
 
 ## 服务架构
@@ -33,8 +31,7 @@ sidebar_position: 1
    用户 ──── 443 ──▶│  Nginx (SSL 终止 + 静态 serve + 反代)     │
                     │   ├─ admin 域名  ──────▶ /opt/qzt-admin/（静态）
                     │   ├─ 主域名      ──────▶ /opt/qzt-cms-static/（静态）
-                    │   ├─ storefront  ──────▶ /opt/qzt-storefront-static/（静态）
-                    │   ├─ mall 域名   ──────▶ /opt/qzt-mall/（静态）
+                    │   ├─ mall 域名   ──────▶ 已退役（仅剩静态告知页）
                     │   ├─ m 域名      ──────▶ /opt/qzt-mobile/（静态）
                     │   ├─ docs 域名   ──────▶ /opt/qzt-docs/（静态）
                     │   └─ /prod-api/* ──────▶ qzt-server :9000（systemd）
@@ -60,18 +57,18 @@ sidebar_position: 1
 - **部署方式**：本地 `make build-prod` 交叉编译 linux/amd64（自带版本 ldflags）→ scp 上传 → systemd 重启；
 - 详见 [后端部署](/deployment/server)。
 
-## admin / mall / mobile / docs（纯静态）
+## admin / mobile / docs（纯静态）
 
-- 本地构建出静态产物（admin/mobile/mall 为 `dist/`，docs 为 `build/`）；
+- 本地构建出静态产物（admin/mobile 为 `dist/`，docs 为 `build/`）；
 - rsync 同步到服务器对应目录，nginx 直接 serve，无需任何进程管理；
 - 部署即生效，回滚即重新 rsync 旧产物。
 
-## cms / storefront（静态站 + 一键发布）
+## cms（官网静态站 + 一键发布）
 
-- 源码常驻服务器 `/opt/qzt-cms/`、`/opt/qzt-storefront/`；
-- 发布路径：**Admin 后台「站点信息」页「静态站发布」按钮** → `POST /deploy/static` → 服务器执行 `rebuild_static.sh`（npm install → next build 静态导出 → rsync 到 `/opt/qzt-cms-static/`、`/opt/qzt-storefront-static/`）→ nginx 即刻 serve 新产物；
-- 同一时刻仅允许一个重建任务（单飞互斥），进度与日志经 `GET /deploy/status` 轮询；
-- 详见 [静态站发布](/modules/deploy)。
+- 源码常驻服务器 `/opt/qzt-cms/`；
+- 发布路径：**Admin 后台「官网内容 → 官网设置」页点击「重新生成并发布官网」** → `POST /deploy/static`（`{"target": "cms"}`）→ 服务器执行 `rebuild_static.sh cms`（npm install → 清 `.next/cache/fetch-cache` → next build 静态导出 → rsync 到 `/opt/qzt-cms-static/`）→ nginx 即刻 serve 新产物；
+- 同一时刻仅允许一个重建任务（后端进程内单飞互斥），进度与日志经 `GET /deploy/status` 轮询；
+- 详见 [静态站发布](/modules/deploy) 与 [CMS 部署](/deployment/cms)。
 
 ## SSL 证书
 
@@ -82,8 +79,8 @@ sidebar_position: 1
 | 服务 | 本地操作 | 服务器操作 | 生效方式 |
 |------|---------|-----------|---------|
 | **server** | `make build-prod` | scp 上传 + systemd 重启 | systemd 重启即生效 |
-| **admin / mobile / mall** | `pnpm build` | rsync dist | 即时（nginx 读静态文件） |
+| **admin / mobile** | `pnpm build` | rsync dist | 即时（nginx 读静态文件） |
 | **docs** | `npm run build` | rsync build | 即时 |
-| **cms / storefront** | Admin 后台点按钮 | `rebuild_static.sh` 自动执行 | 构建完成即生效 |
+| **cms（官网）** | Admin 后台「官网内容 → 官网设置」点按钮 | `rebuild_static.sh cms` 自动执行 | 构建完成即生效 |
 
 具体命令与详细步骤见各服务部署文档。
