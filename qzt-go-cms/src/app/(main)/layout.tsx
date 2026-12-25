@@ -192,7 +192,7 @@ export default async function RootLayout({
     description: `自研开源一体化企业管理平台:CRM/进销存/审批/财务/HRM/OA 等 13 个模块(含 AI 能力与知识库),以 MIT 协议开源,软件授权费为零;付费服务三档:基础部署包 499 元(仅部署上线,国内阿里云 2C4G ECS + 2C2G RDS MySQL + OSS + CDN + 域名,域名备案后部署)、标准部署包 1499 元(含部署上线、数据迁移、合同模板、培训、官网个性化、固定字段与角色权限预设置)、轻定制包 300 元/人天(2027 年 3 月 31 日前签约有效);维保服务 399 元/月(一月一签)。`,
     brand: { "@type": "Brand", name: "行简软件" },
     manufacturer: { "@type": "Organization", name: "河南爱编程网络科技有限公司", url: SITE.url },
-    featureList: "免费 CRM 系统, 免费 OA 办公系统, 免费 HRM 人事系统, 免费 CMS 企业官网, 免费进销存系统, CRM 客户管理, 审批流程, 进销存, 财务, HRM 人事, OA 办公, 项目管理, 知识库, 企业云盘, 营销线索, 独立商城, AI 集成 (MCP)",
+    featureList: "免费 CRM 系统, 免费 OA 办公系统, 免费 HRM 人事系统, 免费 CMS 企业官网, 免费进销存系统, CRM 客户管理, 审批流程, 进销存, 财务, HRM 人事, OA 办公, 项目管理, 知识库, 企业云盘, 营销获客, AI 智能体, AI 客服, AI 集成 (MCP)",
     offers: {
       "@type": "Offer",
       price: "0",

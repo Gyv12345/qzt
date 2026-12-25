@@ -44,8 +44,7 @@ src/
 │   ├── approval/   #   审批中心（待办/已办/流程设计器）
 │   ├── analysis/   #   BI 数据看板
 │   ├── cms/        #   官网内容管理（首页模块/主题/营销文案）
-│   ├── mall/       #   商城管理（商品/订单）
-│   └── …           #   cloud/kb/project/enterprise/marketing/dashboard…
+│   └── …           #   cloud/kb/project/enterprise/marketing/ai/aibot/desktop/mp/scrm…
 ├── router/         # 动态路由装配（后端菜单驱动）
 ├── services/       # API 请求（唯一直接发请求的层，页面不碰 axios）
 ├── stores/         # Zustand（auth/用户/全局缓存）

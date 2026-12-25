@@ -92,15 +92,16 @@ Router -> Middleware -> Handler(API) -> Service -> Repository -> GORM -> MySQL/R
 
 ## 已实现模块
 
-15 个业务模块 + MCP Server：
+22 个业务模块 + MCP Server：
 
 - **system**（系统地基：用户/角色/菜单/RBAC/字典/日志/站点配置）、**api**（公共接口：健康检查/上传/公共配置）
 - **crm**（客户/线索/商机/合同/回款/公海/产品 SKU）、**psi**（进销存：采购/销售/退货/库存/仓库/供应商）
 - **finance**（财务：应收应付/凭证/发票/科目）、**hrm**（人事：员工/考勤/工资/绩效/招聘）
 - **oa**（协同：报销/出差/借款/会议/日志/日程/公告）、**approval**（审批引擎：流程设计器/待办）
 - **cms**（官网内容管理）、**kb**（知识库）、**cloud**（云盘）、**project**（项目管理）
-- **enterprise**（企业服务：定时任务等）、**marketing**（营销：抖音线索对接）、**mall**（公开商城）
-- **mcp**（AI 工具层，挂载 `/mcp`，API Key 认证，全功能开放给大模型）
+- **marketing**（营销：线索接入/GEO 内容产线）、**agent**（AI 智能体）、**aibot**（AI 客服）、**geo**（生成式引擎优化）
+- **open**（开放集成：API Key/Webhook）、**mp**（公众号）、**scrm**（企微 SCRM）、**deploy**（静态站发布）、**desktop**（桌面设备）、**enterprise**（企业服务：定时任务等）
+- **mcp**（AI 工具层，挂载 `/mcp`，API Key 认证，340+ 工具开放给大模型）
 
 新增业务模块：在 `internal/module/<name>/` 下实现 `Module` 接口，在 `cmd/server/main.go` 注册即可。
 

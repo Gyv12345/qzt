@@ -10,9 +10,9 @@
 ![Next.js](https://img.shields.io/badge/Next.js-15-000000?logo=nextdotjs&logoColor=white)
 ![MIT](https://img.shields.io/badge/License-MIT-yellow)
 
-> **行简**——面向中小企业的开源一体化业务管理平台：**CRM 客户管理 / OA 协同办公 / BPM 审批流 / HRM 人力资源 / ERP 进销存 / 财务管理 / 项目管理 / 官网 CMS**，一套系统管好整个企业。
+> **行简**——面向中小企业的开源一体化业务管理平台：**CRM 客户管理 / OA 协同办公 / BPM 审批流 / HRM 人力资源 / ERP 进销存 / 财务管理 / 官网 CMS / 知识库 / 企业云盘 / AI 能力**，一套系统管好整个企业。
 >
-> **Go 单体架构**：2核4G 云服务器跑完全栈还有富余；内置 **MCP Server（86+ 工具）**，AI 助手（ZCode/Claude 等 MCP 客户端）可直接操作整个系统——「AI 业务系统」而不只是「带 AI 功能的管理软件」。
+> **Go 单体架构**：2核4G 云服务器跑完全栈还有富余；内置 **MCP Server（340+ 工具）**，AI 助手（ZCode/Claude 等 MCP 客户端）可直接操作整个系统——「AI 业务系统」而不只是「带 AI 功能的管理软件」。
 
 ---
 
@@ -21,18 +21,18 @@
 | | |
 | --- | --- |
 | 🏢 **一体化**：CRM/OA/HRM/ERP/财务全部打通，一个平台管好整个企业 | 💰 **低成本**：Go 单体二进制 + MySQL + Redis，2核4G 单机全栈，部署当天可用 |
-| 🔄 **审批驱动**：自研 BPM 引擎（转办/委托/加签/版本快照/轨迹图）+ 钉钉式可视化设计器 | 🤖 **AI 可直接操作**：内置 MCP Server（86+ 工具），任何 MCP 客户端可直接查客户/建合同/审单据 |
+| 🔄 **审批驱动**：自研 BPM 引擎（转办/委托/加签/版本快照/轨迹图）+ 钉钉式可视化设计器 | 🤖 **AI 可直接操作**：内置 MCP Server（340+ 工具），任何 MCP 客户端可直接查客户/建合同/审单据 |
 | 📱 **全端覆盖**：后台 + H5 + iOS + Android + 桌面端，一套后端全适配 | 🔓 **真开源**：MIT 协议 100% 免费商用，代码完全开放 |
 
 ## 🌐 在线体验
 
 | 入口 | 地址 | 账号 |
 | --- | --- | --- |
-| 🖥️ **管理后台演示(超管全功能)** | [admin.devlovecode.com](https://admin.devlovecode.com) | `admin / 123456`（公开演示超管，每周一 03:00 自动重置） |
+| 🖥️ **管理后台演示(超管全功能)** | [admin.devlovecode.com](https://admin.devlovecode.com) | `admin / 123456`（公开演示超管） |
 | 📱 **移动端 H5** | [m.devlovecode.com](https://m.devlovecode.com) | `zhangsan / 123456` |
 | 🏠 **官网** | [devlovecode.com](https://devlovecode.com) | — |
 
-> 💡 **公开演示说明**：`admin / 123456` 为超管全功能公开试用（可体验全部 13 个模块；系统配置/重置/API Key 已冻结防误操作；演示数据每周一 03:00 自动重置回演示集，请勿存放真实数据）。`zhangsan / 123456` 为仅本人数据权限的演示账号。建议 Chrome/Edge 浏览器体验。
+> 💡 **公开演示说明**：`admin / 123456` 为公开演示超管账号（可体验全部业务模块，请勿存放真实业务数据）。`zhangsan / 123456` 为仅本人数据权限的演示账号。建议 Chrome/Edge 浏览器体验。
 
 ## 📦 功能模块总览
 
@@ -40,19 +40,21 @@
 
 | 子系统 | 核心功能 |
 | --- | --- |
-| 🤝 **CRM 客户管理** | 线索/公海/客户/联系人/商机/合同/回款/查重/产品/售后工单，跟进记录时间线 |
-| 🏠 **OA 协同办公** | 报销/出差/借款/用车/印章/会议室预约/日程/公告/站内信/自定义表单 |
-| ⚙️ **BPM 审批流** | 自研引擎：钉钉式可视化设计器 + 画布模式双模、会签/或签/依次、转办/委托/加减签、超时审批、版本快照、流程轨迹图 |
-| 👥 **HRM 人力资源** | 员工档案/部门岗位/考勤打卡（企微同步）/排班 v2/假期额度/薪酬（社保方案+公式引擎）/绩效/招聘 |
-| 📊 **ERP 进销存** | 采购/销售/库存多仓/商品 SKU 多规格/盘点/调拨，单据全自动过审批 |
+| 🤝 **CRM 客户管理** | 线索/公海/客户/联系人/商机/合同/回款/查重/产品/售后工单，跟进记录时间线、客户价值分析 |
+| 🏠 **OA 协同办公** | 报销/出差/借款/用车/印章/会议室预约/日程/公告/站内信/自定义表单/工作日志 |
+| ⚙️ **BPM 审批流** | 自研引擎：钉钉式可视化设计器 + 画布模式双模、会签/或签/依次、转办/委托/加减签、超时审批、版本快照、流程轨迹图、AI 审批节点 |
+| 👥 **HRM 人力资源** | 员工档案/部门岗位/考勤打卡/排班/假期额度/薪酬（社保方案+公式引擎）/绩效/招聘 |
+| 📊 **ERP 进销存** | 采购/销售/库存多仓/商品 SKU 多规格/盘点/调拨/固定资产，单据全自动过审批 |
 | 💰 **财务管理** | 会计科目/凭证/账簿/利润表/资产负债表/发票台账/应收应付往来款 |
-| 🌐 **官网 CMS** | 文章定时发布/有效期、修订版本回滚、站内搜索、媒体库、FAQ/JSON-LD GEO 优化 |
-| 📋 **项目管理** | 项目/任务/看板/优先级 |
+| 🌐 **官网 CMS** | 文章定时发布/有效期、修订版本回滚、站内搜索、FAQ/JSON-LD GEO 优化、静态站一键发布 |
+| 🎯 **营销 / GEO** | 官网线索自动入库 CRM、GEO（AI 引擎优化）内容产线、AI 营销工作台 |
+| 📋 **项目管理** | 项目/任务/看板/甘特图/优先级 |
 | 📚 **知识库** | 文档协同编辑、历史版本、RAG 召回（Embedding 向量检索） |
-| 📡 **营销中心** | 抖音/巨量线索自动入库 CRM、GEO（AI 引擎优化）内容产线 |
-| 📈 **数据看板** | 工作台 BI 汇总、CRM/HRM/财务/进销存分析看板 |
-| 🤖 **AI 能力** | **MCP Server（86+ 工具，AI 直接操作系统）**、LLM 网关（多供应商）、AI 对话页、知识库 RAG、AI 质检 |
-| 🔧 **基础设施** | RBAC 数据权限/多租户式组织树/自动编号/操作日志/IP 归属地/SSE 实时通知/企微集成 |
+| ☁️ **企业云盘** | 文件目录、上传下载、分享链接（免登领取页）、容量统计 |
+| 🤖 **AI 能力** | **MCP Server（340+ 工具，AI 直接操作系统）**、统一 LLM 网关（多供应商）、AI 助手悬浮球、AI 智能体、AI 审批节点、AI 客服、知识库 RAG |
+| 🔌 **开放集成** | 开放 API / API Key、Webhook、MCP Server、企业微信/钉钉/飞书集成 |
+| 📈 **数据看板** | 工作台 BI 汇总、CRM/HRM/财务/进销存分析看板、经营数据大屏 |
+| 🔧 **系统管理** | RBAC 数据权限/组织树/自动编号/操作日志/登录日志/IP 归属地/SSE 实时通知/定时任务 |
 
 ## 🏗️ 技术架构
 
@@ -92,27 +94,27 @@
 <table>
   <tr>
     <td><img src="docs/images/readme/workspace.png" alt="工作台" width="420"></td>
-    <td><img src="docs/images/readme/dingflow.png" alt="钉钉式流程设计器" width="420"></td>
+    <td><img src="docs/images/readme/dingflow.png" alt="审批流程设计器" width="420"></td>
   </tr>
   <tr>
-    <td align="center">工作台（日历/审批待办/公告）</td>
-    <td align="center">BPM 流程设计器（钉钉式/画布双模）</td>
+    <td align="center">工作台（今日跟进 / 审批待办 / 日历 / 公告）</td>
+    <td align="center">BPM 流程设计器（钉钉式/画布双模，支持 AI 审批节点）</td>
   </tr>
   <tr>
-    <td><img src="docs/images/readme/crm-customer.png" alt="CRM 客户管理" width="420"></td>
+    <td><img src="docs/images/readme/crm-contract.png" alt="CRM 合同管理" width="420"></td>
     <td><img src="docs/images/readme/approval-detail.png" alt="审批详情与流程轨迹图" width="420"></td>
   </tr>
   <tr>
-    <td align="center">CRM 客户管理（线索→回款全链路）</td>
+    <td align="center">CRM 合同管理（线索→客户→商机→合同→回款全链路）</td>
     <td align="center">审批详情：原单摘要 + 流程轨迹图</td>
   </tr>
   <tr>
-    <td><img src="docs/images/readme/oa-vehicle.png" alt="用车管理" width="420"></td>
-    <td><img src="docs/images/readme/ai-chat.png" alt="AI 助手" width="420"></td>
+    <td><img src="docs/images/readme/finance-voucher.png" alt="财务记账凭证" width="420"></td>
+    <td><img src="docs/images/readme/ai-chat.png" alt="AI 助手悬浮球" width="420"></td>
   </tr>
   <tr>
-    <td align="center">OA 用车管理（台账 + 用车申请 + 审批联动）</td>
-    <td align="center">AI 助手（LLM 网关，MCP 是更大的一张牌）</td>
+    <td align="center">财务管理：记账凭证（回款自动生成凭证）</td>
+    <td align="center">AI 助手（右下角悬浮球，支持知识库 / 联网 / 思考）</td>
   </tr>
 </table>
 
@@ -143,7 +145,7 @@ cd qzt-go-mobile && pnpm install && pnpm dev   # :5174
 cd qzt-go-cms    && npm install && npm run dev # :3000
 ```
 
-后端端口固定 **9000**。种子默认管理员 `admin / admin123`。环境要求：Go 1.25 / Node 18+ / pnpm / MySQL 8 / Redis 6。
+后端端口固定 **9000**。种子默认管理员 `admin / 123456`。环境要求：Go 1.25 / Node 18+ / pnpm / MySQL 8 / Redis 6。
 
 各子项目目录下的 `README.md` 有更细的说明。生产部署三步：后端 `make build-prod` 交叉编译 Linux 二进制后用 systemd 托管；前端各自 build 产物交给 nginx；nginx 把 `/prod-api` 反代到后端 9000 端口。
 
@@ -196,12 +198,14 @@ cd qzt-go-cms    && npm install && npm run dev # :3000
 
 <table>
   <tr>
-    <td align="center"><img src="docs/images/readme/wecom-contact-card.jpg" alt="企业微信名片" width="260"></td>
-    <td align="center"><img src="docs/images/readme/wecom-group-qrcode.png" alt="企业微信交流群" width="260"></td>
+    <td align="center"><img src="docs/images/readme/wechat-sub-qr.jpg" alt="公众号二维码" width="220"></td>
+    <td align="center"><img src="docs/images/readme/wechat-svc-qr.jpg" alt="服务号二维码" width="220"></td>
+    <td align="center"><img src="docs/images/readme/wecom-qr.jpg" alt="企业微信二维码" width="220"></td>
   </tr>
   <tr>
-    <td align="center"><b>微信扫码加我</b><br>史晨阳 · 河南爱编程</td>
-    <td align="center"><b>扫码加入技术交流群</b><br>（微信群二维码会过期，失效请从官网获取最新入群方式）</td>
+    <td align="center"><b>公众号</b><br>微信扫码关注</td>
+    <td align="center"><b>服务号</b><br>微信扫码关注</td>
+    <td align="center"><b>企业微信</b><br>微信扫码添加</td>
   </tr>
 </table>
 
