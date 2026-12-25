@@ -125,6 +125,14 @@ func buildServer() *server.MCPServer {
 	registerPsiWriteTools(s)
 	registerAibotTools(s)
 
+	// B5:注册完成后统一注入 tool annotations(只读/破坏性提示,规则见 tool_annotations.go),
+	// 客户端可据此自动分级;显式声明过 annotations 的工具不覆盖。
+	annotateAllTools(s)
+
+	// B3:写工具 60 秒防重窗口。Use() 追加在 perm 之后=链上更内层:
+	// 无权调用先被 perm 层拒绝,不消耗防重键(见 idempotency.go)。
+	s.Use(mcpIdempotencyMiddleware())
+
 	return s
 }
 

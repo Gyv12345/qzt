@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom'
 import { createMeetingBooking, deleteMeetingBooking, listMeetingBookings, listMeetingRooms, submitMeetingBookingApproval, updateMeetingBooking } from '../../services/oa'
 import { useInfiniteList } from '../../hooks/useInfiniteList'
 import FormSheet, { type FormField } from '../../components/FormSheet'
+import PermGate from '../../components/PermGate'
 
 const APPROVAL_STATUS: Record<string, { text: string; color: string }> = {
   NONE: { text: '未提交', color: 'default' },
@@ -78,8 +79,8 @@ export default function MeetingBookingList() {
                 {b.approval_status === 'NONE' && (
                   <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
                     <Button size="mini" color="primary" fill="outline" onClick={() => handleSubmit(b.id)}>提交审批</Button>
-                    <Button size="mini" color="primary" fill="none" onClick={() => setEditing(b)}>编辑</Button>
-                    <Button size="mini" color="danger" fill="none" onClick={() => onDelete(b)}>删除</Button>
+                    <PermGate perm="oa:meeting:edit"><Button size="mini" color="primary" fill="none" onClick={() => setEditing(b)}>编辑</Button></PermGate>
+                    <PermGate perm="oa:meeting:delete"><Button size="mini" color="danger" fill="none" onClick={() => onDelete(b)}>删除</Button></PermGate>
                   </div>
                 )}
               </Card>
@@ -90,9 +91,9 @@ export default function MeetingBookingList() {
         <InfiniteScroll loadMore={loadMore} hasMore={hasMore} />
       </PullToRefresh>
 
-      <FloatingBubble style={{ '--size': '48px' } as any} onClick={() => setShowNew(true)}>
+      <PermGate perm="oa:meeting:add"><FloatingBubble style={{ '--size': '48px' } as any} onClick={() => setShowNew(true)}>
         <AddOutline fontSize={24} />
-      </FloatingBubble>
+      </FloatingBubble></PermGate>
 
       <FormSheet
         visible={showNew || !!editing}

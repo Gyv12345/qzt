@@ -4,12 +4,15 @@ package handler
 // 鉴权:Auth+OperationLog+CasbinRBAC(路由组挂);数据权限:客户归属校验+通话按发起人 datascope。
 
 import (
+	"encoding/json"
+	"io"
+	"net/http"
 	"strconv"
 
 	"qzt-go-server/internal/module/scrm/service"
+	"qzt-go-server/internal/module/system/errcode"
 	"qzt-go-server/internal/pkg/datascope"
 	"qzt-go-server/internal/repository"
-	"qzt-go-server/internal/module/system/errcode"
 	"qzt-go-server/pkg/xlogger"
 	"qzt-go-server/pkg/xresponse"
 
@@ -99,11 +102,24 @@ func (h *CallHandler) MockFinish(c *gin.Context) {
 	xresponse.OK(c, row)
 }
 
-// ProviderCallback 供应商话单回调(POST /scrm/public/callout/callback,免鉴权)。
+// ProviderCallback 供应商话单回调(POST /scrm/public/callout/callback,免登录)。
+// 安全审计 X-05:必须通过 HMAC 签名校验(X-Scrm-Timestamp + X-Scrm-Signature),
+// secret 来自 sys_config scrm.callout.callback_secret;验签失败返回 403。
 func (h *CallHandler) ProviderCallback(c *gin.Context) {
-	var body map[string]any
-	if err := c.ShouldBindJSON(&body); err != nil {
+	raw, err := io.ReadAll(io.LimitReader(c.Request.Body, 1<<20))
+	if err != nil {
 		xresponse.OK(c, nil) // 回调端点对无效请求也回 200,避免供应商反复重试
+		return
+	}
+	if err := service.VerifyProviderCallbackSignature(c.Request.Context(), raw,
+		c.GetHeader("X-Scrm-Timestamp"), c.GetHeader("X-Scrm-Signature")); err != nil {
+		xlogger.ErrorfCtx(c.Request.Context(), "SCRM 话单回调验签失败: %v", err)
+		c.String(http.StatusForbidden, "回调验签失败")
+		return
+	}
+	var body map[string]any
+	if err := json.Unmarshal(raw, &body); err != nil || body == nil {
+		xresponse.OK(c, nil)
 		return
 	}
 	if err := service.NewCallService().HandleProviderCallback(c.Request.Context(), body); err != nil {

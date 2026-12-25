@@ -48,6 +48,8 @@ type FollowUpRecord struct {
 	ContractID    *uint      `json:"contract_id" gorm:"index;comment:关联合同"`
 	// 来源计划(计划转记录时填)
 	PlanID        *uint      `json:"plan_id" gorm:"index;comment:来源计划(计划转记录时填)"`
+	// AI 结构化(JSON 字符串:intent/summary/next_action/risk;空=未解析;创建后异步写入)
+	AIStruct      string     `json:"ai_struct" gorm:"type:text;comment:AI结构化(JSON:intent/summary/next_action/risk;空=未解析)"`
 	base.BaseModel
 }
 

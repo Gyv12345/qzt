@@ -211,6 +211,8 @@ func (m *Module) RegisterRoutes(rg *gin.RouterGroup) {
 		auth.GET("/follow-records/:id", DataScopeGuard("follow_record"), followHandler.GetRecord)
 		auth.PUT("/follow-records/:id", DataScopeGuard("follow_record"), followHandler.UpdateRecord)
 		auth.DELETE("/follow-records/:id", DataScopeGuard("follow_record"), followHandler.DeleteRecord)
+		// 跟进AI历史回填(管理动作:不登记 sys_api,仅超管可达)
+		auth.POST("/followup/ai-backfill", followHandler.AIBackfill)
 
 		// 跟进计划
 		auth.POST("/follow-plans", followHandler.CreatePlan)

@@ -12,6 +12,7 @@ import type { PsiStock, PsiStockTransfer, PsiWarehouse } from '../../../types/ps
 import { STOCK_TRANSFER_STATUS } from '../../../types/psi'
 import { useInfiniteList } from '../../../hooks/useInfiniteList'
 import { formatDateOnly } from '../../../utils/datetime'
+import PermGate from '../../../components/PermGate'
 
 interface DraftItem {
   product_id: number
@@ -140,9 +141,9 @@ export default function StockTransferList() {
         <InfiniteScroll loadMore={loadMore} hasMore={hasMore} />
       </PullToRefresh>
 
-      <FloatingBubble style={{ '--size': '48px' } as React.CSSProperties} onClick={openNew}>
+      <PermGate perm="psi:stocktransfer:add"><FloatingBubble style={{ '--size': '48px' } as React.CSSProperties} onClick={openNew}>
         <AddOutline fontSize={24} />
-      </FloatingBubble>
+      </FloatingBubble></PermGate>
 
       {/* 创建调拨弹窗 */}
       <Popup

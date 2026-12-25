@@ -4,8 +4,10 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { deleteSalesOrder, getSalesOrder, stockOutSalesOrder } from '../../../services/psi'
 import type { PsiSalesOrder } from '../../../types/psi'
 import SalesOrderSheet from '../../../components/SalesOrderSheet'
+import CustomFieldView from '../../../components/CustomFieldView'
 import { money } from '../../../utils/money'
 import { formatDateTime } from '../../../utils/datetime'
+import { useAuthStore } from '../../../stores/auth'
 
 const SALES_STATUS: Record<number, { text: string; color: string }> = {
   1: { text: '待出库', color: 'warning' },
@@ -15,6 +17,7 @@ const SALES_STATUS: Record<number, { text: string; color: string }> = {
 
 export default function SalesDetail() {
   const navigate = useNavigate()
+  const hasPerm = useAuthStore((s) => s.hasPerm)
   const { id } = useParams<{ id: string }>()
   const [data, setData] = useState<PsiSalesOrder | null>(null)
   const [loading, setLoading] = useState(true)
@@ -107,13 +110,15 @@ export default function SalesDetail() {
         </Card>
 
         <div style={{ display: 'flex', gap: 8 }}>
-          {canExec && (
+          {canExec && hasPerm('psi:sales-order:stock-out') && (
             <Button block color="primary" fill="outline" loading={acting} onClick={onStockOut}>执行出库</Button>
           )}
-          <Button block color="primary" fill="outline" onClick={() => setShowEdit(true)}>编辑</Button>
-          <Button block color="danger" fill="outline" loading={acting} onClick={onDelete}>删除</Button>
+          {hasPerm('psi:sales-order:edit') && <Button block color="primary" fill="outline" onClick={() => setShowEdit(true)}>编辑</Button>}
+          {hasPerm('psi:sales-order:delete') && <Button block color="danger" fill="outline" loading={acting} onClick={onDelete}>删除</Button>}
         </div>
       </div>
+
+      <CustomFieldView formKey="SALES_ORDER" values={data.fields} />
 
       <SalesOrderSheet visible={showEdit} order={data} onClose={() => setShowEdit(false)} onSubmitted={reload} />
     </div>

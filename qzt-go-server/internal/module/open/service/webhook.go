@@ -12,6 +12,7 @@ import (
 	"time"
 
 	openmodel "qzt-go-server/internal/model/open"
+	"qzt-go-server/internal/pkg/xnet"
 	"qzt-go-server/internal/repository"
 	openrepo "qzt-go-server/internal/repository/open"
 	"qzt-go-server/pkg/xlogger"
@@ -40,11 +41,15 @@ type WebhookPayload struct {
 	Remark string `json:"remark" binding:"max=255"`
 }
 
-// validatePayload 校验 URL scheme 与事件码(纯校验,可单测)。
+// validatePayload 校验 URL scheme/公网性 与事件码(纯校验,可单测)。
 func validatePayload(p *WebhookPayload) error {
 	u, err := url.Parse(p.URL)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
 		return fmt.Errorf("URL 必须是合法的 http/https 地址")
+	}
+	// 安全审计 X-04:Webhook 投递出站禁止指向内网/环回/保留地址(与运行时安全客户端同款规则)。
+	if err := xnet.ValidatePublicURL(p.URL); err != nil {
+		return fmt.Errorf("Webhook URL 不合法: %v", err)
 	}
 	if !ValidEvents(p.Events) {
 		return fmt.Errorf("存在未登记的事件码,请从事件目录选择: %s", p.Events)

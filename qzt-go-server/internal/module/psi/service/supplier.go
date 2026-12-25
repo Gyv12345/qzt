@@ -13,11 +13,12 @@ import (
 
 // SupplierService 供应商服务。
 type SupplierService struct {
-	repo *psirepo.SupplierRepo
+	repo    *psirepo.SupplierRepo
+	fields  *CustomFieldService
 }
 
 func NewSupplierService() *SupplierService {
-	return &SupplierService{repo: psirepo.NewSupplierRepo()}
+	return &SupplierService{repo: psirepo.NewSupplierRepo(), fields: NewCustomFieldService()}
 }
 
 // CreateSupplierRequest 创建供应商请求。
@@ -32,6 +33,8 @@ type CreateSupplierRequest struct {
 	BankAccount   string `json:"bank_account"`
 	Status        *int8  `json:"status"`
 	Remark        string `json:"remark"`
+	// 自定义字段值(field_id + value)
+	Fields []FieldValue `json:"fields"`
 }
 
 // Create 创建供应商(默认 status=启用)。
@@ -51,13 +54,22 @@ func (s *SupplierService) Create(ctx context.Context, req *CreateSupplierRequest
 	if err := s.repo.Create(ctx, sup); err != nil {
 		return nil, err
 	}
+	if err := s.fields.SaveEntityValues(ctx, psimodel.FormKeySupplier, psimodel.CustomFieldResourceSupplier, sup.ID, req.Fields); err != nil {
+		return nil, err
+	}
 	return sup, nil
 }
 
-// GetByID 供应商详情。
+// GetByID 供应商详情(含自定义字段值)。
 func (s *SupplierService) GetByID(ctx context.Context, id uint) (*psimodel.PsiSupplier, error) {
 	sup, err := s.repo.GetByID(ctx, id)
-	return sup, repository.NotFoundOr(err, "供应商不存在")
+	if err = repository.NotFoundOr(err, "供应商不存在"); err != nil {
+		return nil, err
+	}
+	if sup.Fields, err = s.fields.GetEntityValues(ctx, psimodel.CustomFieldResourceSupplier, sup.ID); err != nil {
+		return nil, err
+	}
+	return sup, nil
 }
 
 // UpdateSupplierRequest 更新供应商请求。
@@ -72,6 +84,8 @@ type UpdateSupplierRequest struct {
 	BankAccount   string `json:"bank_account"`
 	Status        *int8  `json:"status"`
 	Remark        string `json:"remark"`
+	// 自定义字段值(field_id + value)
+	Fields []FieldValue `json:"fields"`
 }
 
 // Update 更新供应商。
@@ -92,15 +106,21 @@ func (s *SupplierService) Update(ctx context.Context, id uint, req *UpdateSuppli
 		sup.Status = *req.Status
 	}
 	sup.Remark = req.Remark
-	return s.repo.Update(ctx, sup)
+	if err := s.repo.Update(ctx, sup); err != nil {
+		return err
+	}
+	return s.fields.SaveEntityValues(ctx, psimodel.FormKeySupplier, psimodel.CustomFieldResourceSupplier, id, req.Fields)
 }
 
-// Delete 删除供应商(软删除)。
+// Delete 删除供应商(软删除,同时清理自定义字段值)。
 func (s *SupplierService) Delete(ctx context.Context, id uint) error {
 	if _, err := s.repo.GetByID(ctx, id); err != nil {
 		return repository.NotFoundOr(err, "供应商不存在")
 	}
-	return s.repo.Delete(ctx, id)
+	if err := s.repo.Delete(ctx, id); err != nil {
+		return err
+	}
+	return s.fields.DeleteEntityValues(ctx, psimodel.CustomFieldResourceSupplier, id)
 }
 
 // List 供应商列表(分页 + keyword 名称模糊 + status 过滤)。

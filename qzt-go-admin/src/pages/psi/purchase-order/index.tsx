@@ -18,6 +18,7 @@ const toPayload = (v: OrderDocFormValues): PsiPurchaseOrderPayload => ({
   order_date: v.order_date,
   expected_date: v.expected_date,
   discount_amount: v.discount_amount,
+  fields: v.fields,
   items: v.items,
 })
 
@@ -33,6 +34,7 @@ export default function PurchaseOrderPage() {
       dateLabel={t('purchaseOrder.dateLabel')}
       itemsLabel={t('purchaseOrder.itemsLabel')}
       party="supplier"
+      customFormKey="PURCHASE_ORDER"
       showApproval
       statusLabels={{ 1: t('purchaseOrder.status.pendingIn'), 2: t('purchaseOrder.status.inbound'), 3: t('purchaseOrder.status.closed') }}
       showExpectedDate

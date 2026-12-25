@@ -91,13 +91,23 @@ export default function TabBar() {
               role="tab"
               aria-selected={active}
               title={titles[path]}
+              tabIndex={0}
               onClick={() => {
                 if (path !== pathname) navigate(path)
+              }}
+              onKeyDown={(e) => {
+                // 键盘可达:Enter/Space 切换该 Tab(关闭按钮自身的回车不冒泡到这里导航)
+                if (e.target !== e.currentTarget) return
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault()
+                  if (path !== pathname) navigate(path)
+                }
               }}
             >
               <span className="qzt-tab-title">{titles[path]}</span>
               {closable && (
-                <span
+                <button
+                  type="button"
                   className="qzt-tab-close"
                   aria-label={t('tabBar.close')}
                   onClick={(e) => {
@@ -106,7 +116,7 @@ export default function TabBar() {
                   }}
                 >
                   <CloseOutlined />
-                </span>
+                </button>
               )}
             </div>
           </Dropdown>

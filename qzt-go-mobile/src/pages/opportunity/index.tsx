@@ -8,6 +8,7 @@ import { AddOutline } from 'antd-mobile-icons'
 import OpportunityFormSheet from '../../components/OpportunityFormSheet'
 import { money } from '../../utils/money'
 import { formatDateOnly } from '../../utils/datetime'
+import PermGate from '../../components/PermGate'
 
 // 商机阶段映射
 const STAGE_TEXT: Record<string, string> = {
@@ -83,9 +84,9 @@ export default function OpportunityList() {
         <InfiniteScroll loadMore={loadMore} hasMore={hasMore} />
       </PullToRefresh>
 
-      <FloatingBubble style={{ '--size': '48px' } as any} onClick={() => setShowNew(true)}>
+      <PermGate perm="crm:opportunity:add"><FloatingBubble style={{ '--size': '48px' } as any} onClick={() => setShowNew(true)}>
         <AddOutline fontSize={24} />
-      </FloatingBubble>
+      </FloatingBubble></PermGate>
 
       <OpportunityFormSheet visible={showNew} onClose={() => setShowNew(false)} onSubmitted={refresh} />
     </div>

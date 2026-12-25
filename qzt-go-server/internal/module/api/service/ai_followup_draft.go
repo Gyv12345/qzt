@@ -12,6 +12,7 @@ import (
 	"qzt-go-server/internal/app"
 	sysmodel "qzt-go-server/internal/model"
 	crmmodel "qzt-go-server/internal/model/crm"
+	"qzt-go-server/internal/pkg/aiagent"
 	"qzt-go-server/internal/pkg/cache"
 	"qzt-go-server/internal/pkg/datascope"
 	"qzt-go-server/internal/pkg/llm"
@@ -185,7 +186,7 @@ func RunFollowupDraft(ctx context.Context, userID uint, roleCodes []string, req 
 
 	resp, err := llm.Chat(ctx, llm.ChatRequest{
 		Messages: []llm.Message{
-			{Role: "system", Content: followupDraftSystemPrompt},
+			{Role: "system", Content: aiagent.SystemPrompt(ctx, app.DB, "followup-draft", followupDraftSystemPrompt)},
 			{Role: "user", Content: buildFollowupDraftPrompt(d, tmpl, tone)},
 		},
 		UserID:  userID,

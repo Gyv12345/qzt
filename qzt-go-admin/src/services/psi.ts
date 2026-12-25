@@ -51,6 +51,9 @@ export const listSuppliers = (params?: SupplierQuery) =>
 export const listEnabledSuppliers = () =>
   request.get<unknown, PsiSupplier[]>('/psi/suppliers/enabled')
 
+export const getSupplier = (id: number) =>
+  request.get<unknown, PsiSupplier>(`/psi/suppliers/${id}`)
+
 export const createSupplier = (data: PsiSupplierPayload) => request.post('/psi/suppliers', data)
 
 export const updateSupplier = (id: number, data: PsiSupplierPayload) =>

@@ -77,8 +77,13 @@ export const APPROVAL_STATUS: Record<string, { text: string; color: string }> = 
   APPROVING: { text: '审批中', color: 'warning' },
   APPROVED: { text: '已通过', color: 'success' },
   REJECTED: { text: '已驳回', color: 'danger' },
+  // 审批引擎驳回写回 UNAPPROVED(后端 CanEditApproval 放行 NONE/REJECTED/UNAPPROVED/REVOKED)
+  UNAPPROVED: { text: '未通过', color: 'danger' },
   REVOKED: { text: '已撤回', color: 'default' },
 }
+
+/** 可编辑/可重新提交审批的状态(与后端 model CanEditApproval 对齐) */
+export const EDITABLE_APPROVAL_STATUS = ['NONE', 'REJECTED', 'UNAPPROVED', 'REVOKED']
 
 /** 费用类型 */
 export const EXPENSE_TYPE: Record<string, string> = {

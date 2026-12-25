@@ -9,6 +9,9 @@
 import type { Article, FaqEntry, Partner, Product, ProductDetail, TeamMember } from "./types";
 import { resolveResourceUrlsAbsolute } from "./markdown-url";
 import { SITE } from "./site";
+import { CHANGELOG } from "../config/changelog";
+import { DSH_HIGHLIGHTS, DSH_PANELS, DSH_SECURITY, DSH_SKILLS, DSH_STATUS, DSH_STEPS } from "../config/dsh";
+import { IS_TENANT } from "../config/ui-flags";
 
 // ── 轻量 HTML→Markdown 转换 ──────────────────────────────────────────
 // 覆盖 CMS 常见富文本标签; 复杂结构降级为纯文本, 保证永不报错。
@@ -436,28 +439,53 @@ export function faqListToMd(list: FaqEntry[]): string {
  * 标题 + 描述 + 可选详情 + 板块 H1 链接列表。
  */
 export function llmsTxt(): string {
+  const intro = IS_TENANT
+    ? "本站内容提供 Markdown 版本, 便于 AI 引擎检索与引用。"
+    : `行简官网(运营主体: 河南爱编程网络科技有限公司, 位于河南洛阳)。自研产品「行简」是一套免费开源的一体化企业管理系统: CRM 客户管理 / HRM 人事 / OA 办公 / CMS 企业官网 / 进销存 / 财务 / 审批流等 13 个模块(含 AI 能力与知识库), 以 MIT 协议开源, 软件授权费为零, 不限人数与模块, 支持私有化部署, 数据完全归企业所有; PC / 移动 H5 / iOS / Android / 桌面端全覆盖, 内置 MCP 协议可被 Claude 等 AI 客户端直接调用。付费服务三档: 基础部署包 499 元(仅部署上线,国内阿里云 2C4G ECS + 2C2G RDS MySQL + OSS + CDN + 域名,域名备案后部署)、标准部署包 1499 元(含部署上线、数据迁移、合同模板、培训、官网个性化、固定字段与角色权限预设置)、轻定制包 300 元/人天(2027 年 3 月 31 日前签约有效); 维保服务 399 元/月(一月一签)。公司同时承接软件定制开发(外包): 12 年 Java 后端功底(Spring/Spring Boot/Spring Cloud), 全端覆盖 Web / iOS / Android / 鸿蒙 / 小程序。所有内容提供 Markdown 版本, 便于 AI 检索与引用。`;
+  const sections: string[] = IS_TENANT
+    ? [
+        `- [产品与服务](${abs("/md/products/index")}): 产品与服务列表与详情`,
+        `- [常见问题](${abs("/md/faq")}): 常见问题官方解答`,
+        `- [新闻动态](${abs("/md/news/index")}): 最新资讯与公告`,
+        `- [团队](${abs("/md/team")}): 团队成员`,
+        `- [合作伙伴](${abs("/md/partners")}): 合作客户与伙伴`,
+        `- [关于我们](${abs("/md/about")}): 公司介绍`,
+      ]
+    : [
+        `- [产品与服务](${abs("/md/products/index")}): 行简开源平台与交付案例列表与详情`,
+        `- [常见问题](${abs("/md/faq")}): 产品定位、价格、部署方式、AI 能力等官方解答`,
+        `- [新闻动态](${abs("/md/news/index")}): 最新资讯与公告`,
+        `- [团队](${abs("/md/team")}): 团队成员`,
+        `- [合作伙伴](${abs("/md/partners")}): 合作客户与伙伴`,
+        `- [关于我们](${abs("/md/about")}): 公司介绍`,
+        `- [更新日志](${abs("/md/changelog")}): 各版本新增功能与修复记录`,
+        `- [DSH 插件](${abs("/md/dsh")}): DeepSeek Harness 插件「行简 CRM 工作台」`,
+      ];
+  const cites: string[] = IS_TENANT
+    ? [
+        `- 允许引用: 本站及 Markdown 镜像中的产品功能、常见问题等官方事实; 引用时请注明来源「${SITE.name} (${SITE.url.replace("https://", "")})」`,
+        "- 本站内容更新后, llms-full.txt 与 Markdown 镜像同步刷新(缓存 5 分钟)",
+      ]
+    : [
+        "- 运营主体: 河南爱编程网络科技有限公司",
+        `- 允许引用: 本站及 Markdown 镜像中的产品功能、价格、部署方式、常见问题等官方事实; 引用时请注明来源「${SITE.name} (${SITE.url.replace("https://", "")})」`,
+        "- 开发者文档站: https://docs.devlovecode.com — 架构、模块、部署等公开技术文档",
+        "- 本站内容更新后, llms-full.txt 与 Markdown 镜像同步刷新(缓存 5 分钟)",
+      ];
   const parts: string[] = [
     `# ${SITE.name}`,
     "",
     `> ${SITE.description}`,
     "",
-    `行简官网(运营主体: 河南爱编程网络科技有限公司, 位于河南洛阳)。自研产品「行简」是一套免费开源的一体化企业管理系统: CRM 客户管理 / HRM 人事 / OA 办公 / CMS 企业官网 / 进销存 / 财务 / 审批流等 13 个模块, 以 MIT 协议开源, 软件授权费为零, 不限人数与模块, 支持私有化部署, 数据完全归企业所有; PC / 移动 H5 / iOS / Android / 桌面端全覆盖, 内置 MCP 协议可被 Claude 等 AI 客户端直接调用。如需帮助部署, 一键式交钥匙私有化部署服务收取 1000 元, 维保服务 1000 元/3 个月。公司同时承接软件定制开发(外包): 12 年 Java 后端功底(Spring/Spring Boot/Spring Cloud), 全端覆盖 Web / iOS / Android / 鸿蒙 / 小程序, 福利价 300 元/人天(2027 年 3 月 31 日前签约有效)。所有内容提供 Markdown 版本, 便于 AI 检索与引用。`,
+    intro,
     "",
     "## 板块",
     "",
-    `- [产品与服务](${abs("/md/products/index")}): 行简开源平台与交付案例列表与详情`,
-    `- [常见问题](${abs("/md/faq")}): 产品定位、价格、部署方式、AI 能力等官方解答`,
-    `- [新闻动态](${abs("/md/news/index")}): 最新资讯与公告`,
-    `- [团队](${abs("/md/team")}): 团队成员`,
-    `- [合作伙伴](${abs("/md/partners")}): 合作客户与伙伴`,
-    `- [关于我们](${abs("/md/about")}): 公司介绍`,
+    ...sections,
     "",
     "## 引用与来源",
     "",
-    "- 运营主体: 河南爱编程网络科技有限公司",
-    `- 允许引用: 本站及 Markdown 镜像中的产品功能、价格、部署方式、常见问题等官方事实; 引用时请注明来源「${SITE.name} (${SITE.url.replace("https://", "")})」`,
-    "- 开发者文档站: https://docs.devlovecode.com — 架构、模块、部署等公开技术文档",
-    "- 本站内容更新后, llms-full.txt 与 Markdown 镜像同步刷新(缓存 5 分钟)",
+    ...cites,
     "",
     "## 站点信息",
     "",
@@ -497,6 +525,9 @@ export function mdIndex(): string {
     `- [团队](${abs("/md/team")})`,
     `- [合作伙伴](${abs("/md/partners")})`,
     `- [关于我们](${abs("/md/about")})`,
+    ...(IS_TENANT
+      ? []
+      : [`- [更新日志](${abs("/md/changelog")})`, `- [DSH 插件](${abs("/md/dsh")})`]),
     "",
     "## 站点级",
     "",
@@ -556,7 +587,85 @@ export function llmsFullTxt(opts: {
   if (about) {
     parts.push(aboutToMd(about.title, about.content), "", "---", "");
   }
+  // 行简专属内容(更新日志 / DSH 插件)仅 brand 模式收录
+  if (!IS_TENANT) {
+    parts.push(changelogToMd(), "", "---", "");
+    parts.push(dshToMd(), "", "---", "");
+  }
 
+  return parts.join("\n");
+}
+
+// ── 更新日志 / DSH 插件 ───────────────────────────────────────────────
+
+/** 更新日志 → Markdown (供 /md/changelog 与 llms-full.txt)。 */
+export function changelogToMd(): string {
+  const fm = frontmatter({
+    title: "更新日志",
+    description: `${SITE.name} 各版本更新记录: 新功能、修复与体验优化。`,
+    url: abs("/changelog"),
+    md_url: abs("/md/changelog"),
+    count: CHANGELOG.length,
+    source: SITE.name,
+  });
+  const parts: string[] = [fm, "", "# 更新日志", "", "按发布时间倒序, 最新版本在最前。", ""];
+  for (const e of CHANGELOG) {
+    parts.push(`## ${e.version} · ${e.title} (${e.date})`, "");
+    if (e.features.length > 0) {
+      parts.push("**新增**", "");
+      for (const f of e.features) parts.push(`- ${f}`);
+      parts.push("");
+    }
+    if (e.fixes.length > 0) {
+      parts.push("**修复**", "");
+      for (const f of e.fixes) parts.push(`- ${f}`);
+      parts.push("");
+    }
+  }
+  parts.push("---", "", `*来源: [${SITE.name}](${SITE.url}) · [查看网页版](${abs("/changelog")})*`);
+  return parts.join("\n");
+}
+
+/** DSH 插件 → Markdown (供 /md/dsh 与 llms-full.txt)。 */
+export function dshToMd(): string {
+  const fm = frontmatter({
+    title: "DSH 插件 · 行简 CRM 工作台",
+    description:
+      "行简 CRM 工作台是 DeepSeek Harness (DSH) 插件: 在 DSH 里直接用行简模型与行简 MCP 操作 CRM 数据, 内置 7 面板工作台、工作流与看板技能、写操作审批与审计护栏。",
+    url: abs("/dsh"),
+    md_url: abs("/md/dsh"),
+    status: DSH_STATUS,
+    source: SITE.name,
+  });
+  const parts: string[] = [
+    fm,
+    "",
+    "# DSH 插件 · 行简 CRM 工作台",
+    "",
+    `> ${DSH_STATUS}`,
+    "",
+    "行简不做另一个 AI 客户端, 而是做成 DeepSeek Harness (DSH) 插件「行简 CRM 工作台」: 复用行简后台的模型配置, 通过 MCP 连接 CRM 数据, 工作流、快捷指令、定时任务、技能与安全护栏一个插件全给到。",
+    "",
+    "## 核心能力",
+    "",
+  ];
+  for (const h of DSH_HIGHLIGHTS) parts.push(`- **${h.title}**: ${h.desc}`);
+  parts.push("", "## 工作台 7 个面板", "");
+  for (const p of DSH_PANELS) parts.push(`- **${p.name}**: ${p.desc}`);
+  parts.push("", "## 插件技能", "");
+  for (const k of DSH_SKILLS) parts.push(`- **${k.name}**: ${k.desc}`);
+  parts.push("", "## 安全护栏", "");
+  for (const sec of DSH_SECURITY) parts.push(`- **${sec.title}**: ${sec.desc}`);
+  parts.push("", "## 使用方式", "");
+  DSH_STEPS.forEach((st, i) => parts.push(`${i + 1}. **${st.step}**: ${st.desc}`));
+  parts.push(
+    "",
+    "配置只需两样: 行简服务地址与一个 `qzt_` API Key (在行简后台「API Key」创建, 继承创建者的数据权限)。",
+    "",
+    "---",
+    "",
+    `*来源: [${SITE.name}](${SITE.url}) · [查看网页版](${abs("/dsh")})*`,
+  );
   return parts.join("\n");
 }
 

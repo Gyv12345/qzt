@@ -29,6 +29,34 @@ interface FollowPanelProps {
   opportunityId?: number
 }
 
+/** 跟进记录 ai_struct(JSON 字符串)解析出的结构化结果 */
+interface FollowAIStruct {
+  intent: string
+  summary: string
+  next_action: string
+  risk: string
+}
+
+/** 意向 → Tag 色;「AI 意向」=创建后异步解析落库,空=未解析不展示 */
+const AI_INTENT_COLOR: Record<string, string> = {
+  高: 'red',
+  中: 'orange',
+  低: 'gold',
+  无意向: 'default',
+  未知: 'default',
+}
+
+function parseAIStruct(raw?: string | null): FollowAIStruct | null {
+  if (!raw) return null
+  try {
+    const st = JSON.parse(raw) as FollowAIStruct
+    if (!st?.intent) return null
+    return st
+  } catch {
+    return null
+  }
+}
+
 /** AI 解析弹窗内一个信号分组 */
 function SignalGroup({ label, color, items }: { label: string; color: string; items: string[] }) {
   if (!items?.length) return null
@@ -222,22 +250,55 @@ export default function FollowPanel({ customerId, leadId, opportunityId }: Follo
       {/* 跟进记录时间线 */}
       {records.length ? (
         <Timeline
-          items={records.map((r) => ({
-            color: 'blue',
-            children: (
-              <div>
-                <Space size={8} style={{ marginBottom: 4 }}>
-                  <DictTag code="FOLLOW_UP_TYPE" value={r.type} />
-                  <span style={{ color: 'var(--ant-color-text-tertiary)', fontSize: 12 }}>
-                    {nickname(r.owner_id)} · {r.follow_time}
-                  </span>
-                </Space>
-                <div style={{ fontSize: 14, lineHeight: 1.7, color: 'var(--ant-color-text)', whiteSpace: 'pre-wrap' }}>
-                  {r.content}
+          items={records.map((r) => {
+            const ai = parseAIStruct(r.ai_struct)
+            return {
+              color: 'blue',
+              children: (
+                <div>
+                  <Space size={8} style={{ marginBottom: 4 }}>
+                    <DictTag code="FOLLOW_UP_TYPE" value={r.type} />
+                    <span style={{ color: 'var(--ant-color-text-tertiary)', fontSize: 12 }}>
+                      {nickname(r.owner_id)} · {r.follow_time}
+                    </span>
+                  </Space>
+                  <div style={{ fontSize: 14, lineHeight: 1.7, color: 'var(--ant-color-text)', whiteSpace: 'pre-wrap' }}>
+                    {r.content}
+                  </div>
+                  {ai && (
+                    <div
+                      style={{
+                        marginTop: 6,
+                        padding: '6px 10px',
+                        borderRadius: 8,
+                        background: 'var(--ant-color-fill-quaternary)',
+                        fontSize: 12,
+                        lineHeight: 1.7,
+                        color: 'var(--ant-color-text-secondary)',
+                      }}
+                    >
+                      <Space size={8} wrap style={{ marginBottom: ai.summary ? 2 : 0 }}>
+                        <Tag color={AI_INTENT_COLOR[ai.intent] ?? 'default'} style={{ marginInlineEnd: 0 }}>
+                          {t('customer.follow.aiStruct.tag')} · {ai.intent}
+                        </Tag>
+                        {ai.summary && <span>{ai.summary}</span>}
+                      </Space>
+                      {ai.next_action && (
+                        <div>
+                          {t('customer.follow.aiStruct.next')}：{ai.next_action}
+                        </div>
+                      )}
+                      {ai.risk && (
+                        <div style={{ color: 'var(--ant-color-error)' }}>
+                          {t('customer.follow.aiStruct.risk')}：{ai.risk}
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
-              </div>
-            ),
-          }))}
+              ),
+            }
+          })}
         />
       ) : (
         <div style={{ color: 'var(--ant-color-text-tertiary)', textAlign: 'center', padding: 32 }}>{t('customer.follow.empty')}</div>

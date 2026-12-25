@@ -17,7 +17,7 @@ func registerCustomFieldTools(s *server.MCPServer) {
 	s.AddTool(
 		mcp.NewTool("crm_customfield_list",
 			mcp.WithDescription("查询某模块的自定义字段定义列表(含选项等大属性)"),
-			mcp.WithString("form_key", mcp.Required(), mcp.Description("模块:CUSTOMER客户/OPPORTUNITY商机/CONTRACT合同/PRODUCT商品/FOLLOW_UP_RECORD跟进记录/LEAD线索")),
+			mcp.WithString("form_key", mcp.Required(), mcp.Description("模块:CUSTOMER客户/OPPORTUNITY商机/CONTRACT合同/PRODUCT商品/FOLLOW_UP_RECORD跟进记录/LEAD线索/SUPPLIER供应商/PURCHASE_ORDER采购订单/SALES_ORDER销售订单")),
 		),
 		handleCustomFieldList,
 	)
@@ -25,7 +25,7 @@ func registerCustomFieldTools(s *server.MCPServer) {
 	s.AddTool(
 		mcp.NewTool("crm_customfield_create",
 			mcp.WithDescription("新增自定义字段定义"),
-			mcp.WithString("form_key", mcp.Required(), mcp.Description("模块:CUSTOMER/OPPORTUNITY/CONTRACT/PRODUCT/FOLLOW_UP_RECORD/LEAD")),
+			mcp.WithString("form_key", mcp.Required(), mcp.Description("模块:CUSTOMER/OPPORTUNITY/CONTRACT/PRODUCT/FOLLOW_UP_RECORD/LEAD/SUPPLIER/PURCHASE_ORDER/SALES_ORDER")),
 			mcp.WithString("name", mcp.Required(), mcp.Description("字段名称")),
 			mcp.WithString("type", mcp.Required(), mcp.Description("字段类型:INPUT/TEXTAREA/INPUT_NUMBER/DATE_TIME/RADIO/CHECKBOX/SELECT/SELECT_MULTIPLE 等")),
 			mcp.WithString("internal_key", mcp.Description("内部标识(英文字段名,留空自动生成)")),

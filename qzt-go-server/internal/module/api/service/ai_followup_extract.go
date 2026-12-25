@@ -21,7 +21,9 @@ import (
 	"strings"
 	"time"
 
+	"qzt-go-server/internal/app"
 	crmmodel "qzt-go-server/internal/model/crm"
+	"qzt-go-server/internal/pkg/aiagent"
 	"qzt-go-server/internal/pkg/cache"
 	"qzt-go-server/internal/pkg/datascope"
 	"qzt-go-server/internal/pkg/llm"
@@ -133,7 +135,7 @@ func RunFollowupExtract(ctx context.Context, userID uint, roleCodes []string, re
 
 	resp, err := llm.Chat(ctx, llm.ChatRequest{
 		Messages: []llm.Message{
-			{Role: "system", Content: followupExtractSystemPrompt},
+			{Role: "system", Content: aiagent.SystemPrompt(ctx, app.DB, "followup-extract", followupExtractSystemPrompt)},
 			{Role: "user", Content: buildFollowupExtractPrompt(anchor, raw)},
 		},
 		UserID:  userID,

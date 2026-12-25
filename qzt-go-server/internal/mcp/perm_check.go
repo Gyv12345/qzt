@@ -53,6 +53,11 @@ func mcpPermissionMiddleware() server.ToolHandlerMiddleware {
 	return func(next server.ToolHandlerFunc) server.ToolHandlerFunc {
 		return func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 			toolName := req.Params.Name
+			// 工具集白名单二次校验(安全审计 X-02):WithToolFilter 是 tools/list 层
+			// 过滤,tools/call 在此显式再校验一遍作为深度防御(不依赖框架过滤行为)。
+			if sets, _ := ctx.Value(mcpToolsetsKey).([]string); len(sets) > 0 && !toolAllowedByToolsets(toolName, sets) {
+				return mcp.NewToolResultError(fmt.Sprintf("工具 %s 不在当前 API Key 允许的工具集内,已拒绝", toolName)), nil
+			}
 			perm, ok := toolPermMap[toolName]
 			if !ok {
 				// 默认拒绝:未标注权限的工具不可调用(防止遗漏)

@@ -52,6 +52,7 @@ func (m *Module) Name() string { return "open" }
 func (m *Module) RegisterRoutes(rg *gin.RouterGroup) {
 	webhookHandler := handler.NewWebhookHandler()
 	openapiHandler := handler.NewOpenAPIHandler()
+	aiProxyHandler := handler.NewAIProxyHandler()
 
 	// 管理组:JWT + 操作日志 + Casbin(OperationLog 在 Casbin 之前,403 也被审计)
 	auth := rg.Group("", middleware.Auth(app.JwtManager), middleware.OperationLog(), middleware.CasbinRBAC())
@@ -72,5 +73,13 @@ func (m *Module) RegisterRoutes(rg *gin.RouterGroup) {
 	{
 		v1.GET("/events", openapiHandler.Events)
 		v1.GET("/org/tree", openapiHandler.OrgTree)
+	}
+
+	// 模型代理组:双源认证(JWT / qzt_ API Key)+ 每调用方限流,不叠 Casbin
+	// (与 /api/ai/chat 同口径:成本闸门是 sys_config ai.chat_enabled,由服务层校验)。
+	ai := rg.Group("/v1/ai", middleware.Auth(app.JwtManager), OpenRateLimit())
+	{
+		ai.GET("/models", aiProxyHandler.Models)
+		ai.POST("/chat/completions", aiProxyHandler.ChatCompletions)
 	}
 }

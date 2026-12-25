@@ -6,6 +6,7 @@ import { createWarehouse, deleteWarehouse, listWarehouses, updateWarehouse } fro
 import { PSI_STATUS_TEXT, type PsiWarehouse } from '../../../types/psi'
 import { useInfiniteList } from '../../../hooks/useInfiniteList'
 import FormSheet from '../../../components/FormSheet'
+import PermGate from '../../../components/PermGate'
 
 export default function WarehouseList() {
   const navigate = useNavigate()
@@ -53,9 +54,9 @@ export default function WarehouseList() {
                   {w.is_default === 1 && <Tag color="primary" fill="outline">默认</Tag>}
                   <Tag color={w.status === 1 ? 'success' : 'default'} fill="outline">{PSI_STATUS_TEXT[w.status] || '-'}</Tag>
                   <div style={{ fontSize: 12 }}>
-                    <a style={{ color: 'var(--brand)' }} onClick={(e) => { e.stopPropagation(); setEditing(w) }}>编辑</a>
+                    <PermGate perm="psi:warehouse:edit"><a style={{ color: 'var(--brand)' }} onClick={(e) => { e.stopPropagation(); setEditing(w) }}>编辑</a></PermGate>
                     <span style={{ color: 'var(--text-tertiary)', margin: '0 6px' }}>/</span>
-                    <a style={{ color: '#ff4d4f' }} onClick={(e) => { e.stopPropagation(); onDelete(w) }}>删除</a>
+                    <PermGate perm="psi:warehouse:delete"><a style={{ color: '#ff4d4f' }} onClick={(e) => { e.stopPropagation(); onDelete(w) }}>删除</a></PermGate>
                   </div>
                 </div>
               }
@@ -68,9 +69,9 @@ export default function WarehouseList() {
         <InfiniteScroll loadMore={loadMore} hasMore={hasMore} />
       </PullToRefresh>
 
-      <FloatingBubble style={{ '--size': '48px' } as any} onClick={() => setShowNew(true)}>
+      <PermGate perm="psi:warehouse:add"><FloatingBubble style={{ '--size': '48px' } as any} onClick={() => setShowNew(true)}>
         <AddOutline fontSize={24} />
-      </FloatingBubble>
+      </FloatingBubble></PermGate>
 
       <FormSheet
         visible={showNew || !!editing}

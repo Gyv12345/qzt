@@ -26,6 +26,7 @@ import type { SysMenu, SysSiteConfig, SystemVersionInfo } from '../types'
 import { CHANGELOG } from '../config/changelog'
 import MenuIcon from '../components/MenuIcon'
 import ErrorBoundary from '../components/ErrorBoundary'
+import { PageSkeleton } from '../components/StateViews'
 import MessageBox from '../components/layout/MessageBox'
 import NotificationHandler from '../components/layout/NotificationHandler'
 import LayoutSettings from '../components/layout/LayoutSettings'
@@ -57,6 +58,9 @@ function isSystemModule(menu: SysMenu): boolean {
   if (menu.path?.startsWith('/system')) return true
   return (menu.children ?? []).some(isSystemModule)
 }
+
+/** 窄屏断点:低于此宽度时二级侧栏改为浮层(≤768px 由 index.html 跳移动端) */
+const NARROW_QUERY = '(max-width: 1279px)'
 
 /** 站点信息子集:顶栏 logo/名称 + 「关于系统」联系方式 */
 type SiteCfgLite = Pick<
@@ -101,6 +105,12 @@ export default function BasicLayout() {
   const [error, setError] = useState(false)
   /** 左侧第二列展开的分组 id(用户点击分组但未跳转时也需要展开) */
   const [expandedGroupId, setExpandedGroupId] = useState<number | null>(null)
+  /** 窄屏(<1280px)下二级侧栏浮层是否展开:点击一级分组打开,点叶子/遮罩/路由变化关闭 */
+  const [secondaryOpen, setSecondaryOpen] = useState(false)
+  /** 当前是否窄屏:二级侧栏改为浮层交互(≥1280px 维持双列常驻) */
+  const [isNarrow, setIsNarrow] = useState(() => window.matchMedia(NARROW_QUERY).matches)
+  /** 本次路由变化来自「点击分组」时保留浮层,避免导航后立即被关闭 */
+  const keepSecondaryRef = useRef(false)
   /** 站点信息:顶栏 logo/名称取自「系统设置-站点信息」,未配置时回退默认样式 */
   const [siteCfg, setSiteCfg] = useState<SiteCfgLite | null>(siteCfgCache)
   /** 「关于系统」弹窗:每次打开重新拉取版本信息 */
@@ -214,6 +224,16 @@ export default function BasicLayout() {
   /** Tab 面板的 path → 页面组件映射(组件走全局 lazy 缓存,实例稳定保证 keep-alive) */
   const pageMap = useMemo(() => buildPageMap(menus), [menus])
 
+  // 菜单变化(菜单被删/权限回收)后清理失效 Tab:持久化恢复的旧路径不再有页面映射,
+  // 留着只会显示成路径名(如已下线的 /system/desktop-devices)
+  const closeTab = useTabsStore((s) => s.close)
+  useEffect(() => {
+    if (!menus.length) return
+    for (const p of tabs) {
+      if (!pageMap.has(p)) closeTab(p)
+    }
+  }, [menus, pageMap, tabs, closeTab])
+
   // 进入新页面时打开对应 Tab('/' 由 index 路由重定向到 /dashboard,不作为 Tab)
   useEffect(() => {
     if (multiTab && location.pathname !== '/') openTab(location.pathname)
@@ -229,6 +249,23 @@ export default function BasicLayout() {
   useEffect(() => {
     if (chain?.group) setExpandedGroupId(chain.group.id)
   }, [chain])
+
+  // 窄屏断点监听:跨过 1280px 时切换双列/浮层两种形态
+  useEffect(() => {
+    const mql = window.matchMedia(NARROW_QUERY)
+    const onChange = (e: MediaQueryListEvent) => setIsNarrow(e.matches)
+    mql.addEventListener('change', onChange)
+    return () => mql.removeEventListener('change', onChange)
+  }, [])
+
+  // 路由变化关闭窄屏浮层(点击分组引起的导航除外)
+  useEffect(() => {
+    if (keepSecondaryRef.current) {
+      keepSecondaryRef.current = false
+      return
+    }
+    setSecondaryOpen(false)
+  }, [location.pathname])
 
   // 内容全屏时按 Esc 退出
   useEffect(() => {
@@ -288,21 +325,24 @@ export default function BasicLayout() {
 
   const onPrimaryClick = (item: SysMenu) => {
     if (item.type === 1 && item.path) {
+      // 直接页面:窄屏下收起可能已打开的二级浮层
+      setSecondaryOpen(false)
       navigate(item.path)
     } else {
       // 点击分组:展开第二列,同时跳到该分组第一个页面
       setExpandedGroupId(item.id)
       const path = firstLeafPath(item)
+      if (isNarrow) {
+        setSecondaryOpen(true)
+        // 若会触发导航,标记保留浮层(否则路由变化 effect 立刻把它关掉)
+        if (path && path !== location.pathname) keepSecondaryRef.current = true
+      }
       if (path) navigate(path)
     }
   }
 
-  /** 页面级 Suspense 兜底(多 Tab 面板与单页模式共用) */
-  const pageLoading = (
-    <div style={{ display: 'flex', justifyContent: 'center', paddingTop: 120 }}>
-      <Spin size="large" />
-    </div>
-  )
+  /** 页面级 Suspense 兜底(多 Tab 面板与单页模式共用):统一骨架屏 */
+  const pageLoading = <PageSkeleton />
 
   if (loading) {
     return (
@@ -333,13 +373,13 @@ export default function BasicLayout() {
   const breadcrumbNav =
     !isHome && !contentFullscreen && chain?.module ? (
       <nav className="qzt-breadcrumb" aria-label={t('breadcrumb.label')}>
-        <button className="qzt-bc-item" onClick={() => onPrimaryClick(chain.module!)}>
+        <button type="button" className="qzt-bc-item" onClick={() => onPrimaryClick(chain.module!)}>
           {menuName(chain.module, lang)}
         </button>
         {chain.group && (
           <>
             <span className="qzt-bc-sep">/</span>
-            <button className="qzt-bc-item" onClick={() => setExpandedGroupId(chain.group!.id)}>
+            <button type="button" className="qzt-bc-item" onClick={() => setExpandedGroupId(chain.group!.id)}>
               {menuName(chain.group, lang)}
             </button>
           </>
@@ -356,10 +396,10 @@ export default function BasicLayout() {
   return (
     <div className={`qzt-layout${contentFullscreen ? ' is-fullscreen' : ''}`}>
       <header className="qzt-header">
-        <div
+        <button
+          type="button"
           className="qzt-logo"
           onClick={() => navigate('/dashboard')}
-          style={{ cursor: 'pointer' }}
         >
           {siteCfg?.logo_url ? (
             <img src={siteCfg.logo_url} alt={siteCfg?.site_name || 'logo'} className="qzt-logo-img" />
@@ -367,7 +407,7 @@ export default function BasicLayout() {
             <div className="qzt-logo-mark">Q</div>
           )}
           <div className="qzt-logo-title">{siteCfg?.site_name || t('header.defaultSiteName')}</div>
-        </div>
+        </button>
 
         <div className="qzt-module-nav" data-guide="global:module-nav">
           <Dropdown
@@ -453,10 +493,10 @@ export default function BasicLayout() {
               },
             }}
           >
-            <span className="qzt-user">
+            <button type="button" className="qzt-user">
               <Avatar size="small" src={profile?.avatar || undefined} icon={<UserOutlined />} />
               <span>{profile?.nickname || profile?.username}</span>
-            </span>
+            </button>
           </Dropdown>
         </div>
       </header>
@@ -475,6 +515,7 @@ export default function BasicLayout() {
                 return (
                   <button
                     key={item.id}
+                    type="button"
                     className={`qzt-side-item${isActive ? ' active' : ''}`}
                     onClick={() => onPrimaryClick(item)}
                   >
@@ -485,13 +526,17 @@ export default function BasicLayout() {
               })}
             </aside>
 
-            {/* 第二列:分组下的页面 */}
+            {/* 第二列:分组下的页面。窄屏(<1280px)时为浮层,由一级分组点击打开 */}
             {hasGroups && secondaryGroup && (
-              <aside className="qzt-side-secondary" key={secondaryGroup.id}>
+              <aside
+                className={`qzt-side-secondary${isNarrow ? ' is-overlay' : ''}${isNarrow && !secondaryOpen ? ' is-hidden' : ''}`}
+                key={secondaryGroup.id}
+              >
                 <div className="qzt-side-group-title">{menuName(secondaryGroup, lang)}</div>
                 {secondaryLeaves.map((leaf) => (
                   <button
                     key={leaf.id}
+                    type="button"
                     className={`qzt-side-leaf${chain?.leaf === leaf ? ' active' : ''}`}
                     onClick={() => leaf.path && navigate(leaf.path)}
                   >
@@ -499,6 +544,10 @@ export default function BasicLayout() {
                   </button>
                 ))}
               </aside>
+            )}
+            {/* 窄屏浮层的遮罩:点击关闭(全屏态下浮层与遮罩都被隐藏) */}
+            {isNarrow && secondaryOpen && !contentFullscreen && (
+              <div className="qzt-side-mask" onClick={() => setSecondaryOpen(false)} />
             )}
           </>
         )}

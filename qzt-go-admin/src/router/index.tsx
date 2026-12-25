@@ -32,6 +32,9 @@ if (typeof window !== 'undefined' && window.location.hash.startsWith('#/oauth/ca
 // 大屏单独 lazy(间接引入 echarts,与 Dashboard 同理移出首屏 bundle)
 const BigScreen = lazy(() => import('../pages/bigscreen'))
 
+// 桌面设备授权确认页(AI Workspace P1):免 BasicLayout,RequireAuth 包裹(需登录态确认)
+const DesktopAuthorize = lazy(() => import('../pages/desktop/authorize'))
+
 /** 将后端菜单树(type=1 且有 component)拍平为路由 */
 function buildMenuRoutes(menus: SysMenu[]): RouteObject[] {
   const routes: RouteObject[] = []
@@ -97,6 +100,15 @@ export default function AppRoutes() {
         element: (
           <RequireAuth>
             <BigScreen />
+          </RequireAuth>
+        ),
+      },
+      // 桌面设备授权确认页(AI Workspace P1):登录后可用,免 BasicLayout
+      {
+        path: '/desktop/authorize',
+        element: (
+          <RequireAuth>
+            <DesktopAuthorize />
           </RequireAuth>
         ),
       },

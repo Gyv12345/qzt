@@ -7,6 +7,7 @@ import type { HrmEmployee } from '../../../types/hrm'
 import { EMPLOYEE_STATUS } from '../../../types/hrm'
 import { useInfiniteList } from '../../../hooks/useInfiniteList'
 import FormSheet from '../../../components/FormSheet'
+import { useAuthStore } from '../../../stores/auth'
 
 const GENDER_OPTIONS = [
   { label: '男', value: 1 },
@@ -30,6 +31,11 @@ export default function EmployeeList() {
     [query],
   )
   const { list, hasMore, loadMore, refresh } = useInfiniteList<HrmEmployee>(fetcher, { page_size: 20 }, [query])
+  // 写操作按权限码控制(与 admin 按钮权限一致;无权限时不渲染,避免点击后 403)
+  const hasPerm = useAuthStore((s) => s.hasPerm)
+  const canAdd = hasPerm('hrm:employee:add')
+  const canEdit = hasPerm('hrm:employee:edit')
+  const canDelete = hasPerm('hrm:employee:delete')
 
   const onDelete = async (e: HrmEmployee) => {
     const ok = await Dialog.confirm({ content: `确定删除员工「${e.name}」?` })
@@ -58,8 +64,8 @@ export default function EmployeeList() {
               extra={
                 <span style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                   <Tag color={e.status === 1 ? 'success' : e.status === 2 ? 'warning' : 'default'} fill="outline">{EMPLOYEE_STATUS[e.status] || '未知'}</Tag>
-                  <a style={{ color: 'var(--brand)', fontSize: 12 }} onClick={(ev) => { ev.stopPropagation(); setEditing(e) }}>编辑</a>
-                  <a style={{ color: '#ff4d4f', fontSize: 12 }} onClick={(ev) => { ev.stopPropagation(); onDelete(e) }}>删除</a>
+                  {canEdit && <a style={{ color: 'var(--brand)', fontSize: 12 }} onClick={(ev) => { ev.stopPropagation(); setEditing(e) }}>编辑</a>}
+                  {canDelete && <a style={{ color: '#ff4d4f', fontSize: 12 }} onClick={(ev) => { ev.stopPropagation(); onDelete(e) }}>删除</a>}
                 </span>
               }
             >
@@ -71,9 +77,11 @@ export default function EmployeeList() {
         <InfiniteScroll loadMore={loadMore} hasMore={hasMore} />
       </PullToRefresh>
 
-      <FloatingBubble style={{ '--size': '48px' } as any} onClick={() => setShowNew(true)}>
-        <AddOutline fontSize={24} />
-      </FloatingBubble>
+      {canAdd && (
+        <FloatingBubble style={{ '--size': '48px' } as any} onClick={() => setShowNew(true)}>
+          <AddOutline fontSize={24} />
+        </FloatingBubble>
+      )}
 
       <FormSheet
         visible={showNew || !!editing}

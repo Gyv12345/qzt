@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"net/http"
 	"net/url"
 	"strings"
 
@@ -107,8 +108,10 @@ func (h *AuthHandler) Login2FA(c *gin.Context) {
 		response.Fail(c, errcode.ErrPasswordWrong, err.Error())
 		return
 	}
-	// 勾选"这台设备 30 天内不再验证":下发 HttpOnly 信任 Cookie(当前域全站路径)
+	// 勾选"这台设备 30 天内不再验证":下发 HttpOnly + SameSite=Lax 信任 Cookie
+	// (安全审计 X-06:显式 SameSite 防跨站请求携带;当前域全站路径)。
 	if res.TrustDeviceToken != "" {
+		c.SetSameSite(http.SameSiteLaxMode)
 		c.SetCookie(service.TrustDeviceCookieName, res.TrustDeviceToken,
 			service.TrustDeviceCookieMaxAge, "/", "", true, true)
 	}

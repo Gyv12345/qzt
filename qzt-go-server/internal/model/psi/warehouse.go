@@ -54,6 +54,8 @@ type PsiSupplier struct {
 	Status       int8   `json:"status" gorm:"default:1;index;comment:1启用 2停用"`
 	Remark       string `json:"remark" gorm:"size:500"`
 	base.BaseModel
+	// 自定义字段值(field_id -> value,详情接口回填,非表字段)
+	Fields map[string]string `json:"fields,omitempty" gorm:"-"`
 }
 
 func (PsiSupplier) TableName() string { return "psi_supplier" }

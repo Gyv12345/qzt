@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom'
 import { createDepartment, deleteDepartment, listDepartments, updateDepartment } from '../../../services/hrm'
 import type { HrmDepartment } from '../../../types/hrm'
 import FormSheet from '../../../components/FormSheet'
+import PermGate from '../../../components/PermGate'
 
 export default function DepartmentList() {
   const navigate = useNavigate()
@@ -48,9 +49,9 @@ export default function DepartmentList() {
               description={<span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>{d.code} · {d.status === 1 ? '正常' : '禁用'}</span>}
               extra={
                 <div style={{ fontSize: 12 }}>
-                  <a style={{ color: 'var(--brand)' }} onClick={(e) => { e.stopPropagation(); openForm(d) }}>编辑</a>
+                  <PermGate perm="hrm:department:edit"><a style={{ color: 'var(--brand)' }} onClick={(e) => { e.stopPropagation(); openForm(d) }}>编辑</a></PermGate>
                   <span style={{ color: 'var(--text-tertiary)', margin: '0 6px' }}>/</span>
-                  <a style={{ color: '#ff4d4f' }} onClick={(e) => { e.stopPropagation(); onDelete(d) }}>删除</a>
+                  <PermGate perm="hrm:department:delete"><a style={{ color: '#ff4d4f' }} onClick={(e) => { e.stopPropagation(); onDelete(d) }}>删除</a></PermGate>
                 </div>
               }
             >
@@ -61,9 +62,9 @@ export default function DepartmentList() {
         </List>
       </PullToRefresh>
 
-      <FloatingBubble style={{ '--size': '48px' } as any} onClick={() => openForm()}>
+      <PermGate perm="hrm:department:add"><FloatingBubble style={{ '--size': '48px' } as any} onClick={() => openForm()}>
         <AddOutline fontSize={24} />
-      </FloatingBubble>
+      </FloatingBubble></PermGate>
 
       <FormSheet
         visible={showNew}

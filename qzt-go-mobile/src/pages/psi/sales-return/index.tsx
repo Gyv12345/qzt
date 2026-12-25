@@ -7,6 +7,7 @@ import { RETURN_STATUS, type PsiSalesReturn } from '../../../types/psi'
 import { useInfiniteList } from '../../../hooks/useInfiniteList'
 import SalesOrderSheet from '../../../components/SalesOrderSheet'
 import { money } from '../../../utils/money'
+import PermGate from '../../../components/PermGate'
 
 export default function SalesReturnList() {
   const navigate = useNavigate()
@@ -37,9 +38,9 @@ export default function SalesReturnList() {
         <InfiniteScroll loadMore={loadMore} hasMore={hasMore} />
       </PullToRefresh>
 
-      <FloatingBubble style={{ '--size': '48px' } as any} onClick={() => setShowNew(true)}>
+      <PermGate perm="psi:sales-return:add"><FloatingBubble style={{ '--size': '48px' } as any} onClick={() => setShowNew(true)}>
         <AddOutline fontSize={24} />
-      </FloatingBubble>
+      </FloatingBubble></PermGate>
 
       <SalesOrderSheet visible={showNew} mode="return" onClose={() => setShowNew(false)} onSubmitted={refresh} />
     </div>

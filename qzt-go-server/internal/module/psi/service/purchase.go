@@ -31,6 +31,7 @@ type PurchaseService struct {
 	returnRepo       *psirepo.PurchaseReturnRepo
 	returnDetailRepo *psirepo.PurchaseReturnDetailRepo
 	stockSvc         *StockService
+	fields           *CustomFieldService
 }
 
 func NewPurchaseService() *PurchaseService {
@@ -40,6 +41,7 @@ func NewPurchaseService() *PurchaseService {
 		returnRepo:       psirepo.NewPurchaseReturnRepo(),
 		returnDetailRepo: psirepo.NewPurchaseReturnDetailRepo(),
 		stockSvc:         NewStockService(),
+		fields:           NewCustomFieldService(),
 	}
 }
 
@@ -64,6 +66,8 @@ type CreatePurchaseOrderRequest struct {
 	DiscountAmount  decimal.Decimal           `json:"discount_amount"`
 	Remark          string                    `json:"remark"`
 	Items           []PurchaseOrderItemRequest `json:"items" binding:"required,min=1,dive"`
+	// 自定义字段值(field_id + value)
+	Fields []FieldValue `json:"fields"`
 }
 
 // PurchaseOrderDetailDTO 采购单详情含明细。
@@ -106,7 +110,7 @@ func (s *PurchaseService) Create(ctx context.Context, req *CreatePurchaseOrderRe
 	order.TotalQuantity = totalQty
 	order.TotalAmount = totalAmt
 
-	// 事务:创建主表 + 明细
+	// 事务:创建主表 + 明细 + 自定义字段值
 	err := repository.Transaction(ctx, func(ctx context.Context) error {
 		if err := s.orderRepo.Create(ctx, order); err != nil {
 			return err
@@ -117,7 +121,7 @@ func (s *PurchaseService) Create(ctx context.Context, req *CreatePurchaseOrderRe
 				return err
 			}
 		}
-		return nil
+		return s.fields.SaveEntityValues(ctx, psimodel.FormKeyPurchaseOrder, psimodel.CustomFieldResourcePurchaseOrder, order.ID, req.Fields)
 	})
 	if err != nil {
 		return nil, err
@@ -125,7 +129,7 @@ func (s *PurchaseService) Create(ctx context.Context, req *CreatePurchaseOrderRe
 	return order, nil
 }
 
-// GetByID 采购单详情(含明细,回填规格描述)。
+// GetByID 采购单详情(含明细,回填规格描述与自定义字段值)。
 func (s *PurchaseService) GetByID(ctx context.Context, id uint) (*PurchaseOrderDetailDTO, error) {
 	o, err := s.orderRepo.GetByID(ctx, id)
 	if err != nil {
@@ -138,7 +142,11 @@ func (s *PurchaseService) GetByID(ctx context.Context, id uint) (*PurchaseOrderD
 	if err := fillSkuSpec(ctx, len(items), func(i int) uint { return items[i].SkuID }, func(i int, spec string) { items[i].SkuSpec = spec }); err != nil {
 		return nil, err
 	}
-	return &PurchaseOrderDetailDTO{PsiPurchaseOrder: *o, Items: items}, nil
+	dto := &PurchaseOrderDetailDTO{PsiPurchaseOrder: *o, Items: items}
+	if dto.Fields, err = s.fields.GetEntityValues(ctx, psimodel.CustomFieldResourcePurchaseOrder, id); err != nil {
+		return nil, err
+	}
+	return dto, nil
 }
 
 // Update 更新采购单(仅 status=待入库 且 approval_status 未进入审批时允许)。
@@ -192,7 +200,7 @@ func (s *PurchaseService) Update(ctx context.Context, id uint, req *CreatePurcha
 				return err
 			}
 		}
-		return nil
+		return s.fields.SaveEntityValues(ctx, psimodel.FormKeyPurchaseOrder, psimodel.CustomFieldResourcePurchaseOrder, id, req.Fields)
 	})
 }
 
@@ -212,7 +220,10 @@ func (s *PurchaseService) Delete(ctx context.Context, id uint) error {
 		if err := s.orderDetailRepo.DeleteByOrder(ctx, id); err != nil {
 			return err
 		}
-		return s.orderRepo.Delete(ctx, id)
+		if err := s.orderRepo.Delete(ctx, id); err != nil {
+			return err
+		}
+		return s.fields.DeleteEntityValues(ctx, psimodel.CustomFieldResourcePurchaseOrder, id)
 	})
 }
 

@@ -1,8 +1,9 @@
-import { Popup, TextArea, Button, Toast, Selector, SearchBar, List, SpinLoading } from 'antd-mobile'
-import { useEffect, useState } from 'react'
+import { Popup, TextArea, Button, Toast, Selector, SearchBar, List, SpinLoading, Form } from 'antd-mobile'
+import { useEffect, useRef, useState } from 'react'
 import { createPurchaseOrder, createPurchaseReturn, listEnabledWarehouses, listSuppliers, updatePurchaseOrder } from '../services/psi'
 import type { PsiPurchaseOrder, PsiSupplier, PsiWarehouse } from '../types/psi'
 import OrderItemEditor, { type OrderItem } from './OrderItemEditor'
+import CustomFieldEditor, { type CustomFieldEditorHandle } from './CustomFieldEditor'
 
 interface Props {
   visible: boolean
@@ -15,6 +16,7 @@ interface Props {
 
 export default function PurchaseOrderSheet({ visible, onClose, order, mode = 'order', onSubmitted }: Props) {
   const [submitting, setSubmitting] = useState(false)
+  const editorRef = useRef<CustomFieldEditorHandle>(null)
   const [supplier, setSupplier] = useState<{ id: number; name: string } | null>(null)
   const [warehouseId, setWarehouseId] = useState<number | undefined>(undefined)
   const [remark, setRemark] = useState('')
@@ -76,12 +78,15 @@ export default function PurchaseOrderSheet({ visible, onClose, order, mode = 'or
     setSubmitting(true)
     try {
       const itemPayload = items.map((it) => ({ product_id: it.product_id, quantity: it.quantity, unit_price: it.unit_price }))
+      // 自定义字段值(仅采购单;空数组时不带键,后端空数组即不改动存量值)
+      const fields = mode === 'order' ? editorRef.current?.getValues() || [] : []
+      const extra = fields.length > 0 ? { fields } : {}
       if (mode === 'return') {
         await createPurchaseReturn({ supplier_id: supplier.id, warehouse_id: warehouseId, remark: remark || undefined, items: itemPayload })
       } else if (isEdit && order) {
-        await updatePurchaseOrder(order.id, { supplier_id: supplier.id, warehouse_id: warehouseId, remark: remark || undefined, items: itemPayload })
+        await updatePurchaseOrder(order.id, { supplier_id: supplier.id, warehouse_id: warehouseId, remark: remark || undefined, items: itemPayload, ...extra })
       } else {
-        await createPurchaseOrder({ supplier_id: supplier.id, warehouse_id: warehouseId, remark: remark || undefined, items: itemPayload })
+        await createPurchaseOrder({ supplier_id: supplier.id, warehouse_id: warehouseId, remark: remark || undefined, items: itemPayload, ...extra })
       }
       Toast.show({ icon: 'success', content: '已创建' })
       onSubmitted?.()
@@ -129,6 +134,12 @@ export default function PurchaseOrderSheet({ visible, onClose, order, mode = 'or
           </div>
 
           <OrderItemEditor items={items} onChange={setItems} />
+
+          {mode === 'order' && (
+            <Form layout="horizontal">
+              <CustomFieldEditor ref={editorRef} formKey="PURCHASE_ORDER" values={order?.fields} />
+            </Form>
+          )}
 
           <Button block color="primary" size="large" style={{ marginTop: 16 }} loading={submitting} onClick={submit}>
             创建

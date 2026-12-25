@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 
+	"qzt-go-server/internal/model"
 	"qzt-go-server/internal/repository"
 )
 
@@ -22,6 +23,14 @@ type ToggleModuleRequest struct {
 type SyncFeaturesRequest struct {
 	Module  string `json:"module" binding:"required"`
 	ItemIDs []uint `json:"item_ids"`
+}
+
+// SetFeatureRequest 单条精选设置(业务列表页「上官网」开关 + 排序)。
+type SetFeatureRequest struct {
+	Module   string `json:"module" binding:"required"`
+	ItemID   uint   `json:"item_id" binding:"required"`
+	Featured bool   `json:"featured"`
+	Sort     *int   `json:"sort"`
 }
 
 // HomepageFeatureDTO 精选条目(带业务名称, admin 展示用)。
@@ -129,6 +138,52 @@ func (s *HomepageConfigService) SyncFeatures(ctx context.Context, req *SyncFeatu
 	}
 	return repository.Transaction(ctx, func(ctx context.Context) error {
 		return s.featureRepo.Sync(ctx, req.Module, req.ItemIDs)
+	})
+}
+
+// SetFeature 单条精选开关/排序(业务列表页用)。
+// featured=true: 加入精选(已精选则仅改排序; 新加入默认排到末尾, 传 sort 则用指定值);
+// featured=false: 移出精选(硬删, 释放唯一索引)。
+func (s *HomepageConfigService) SetFeature(ctx context.Context, req *SetFeatureRequest) error {
+	if err := s.validateModule(req.Module); err != nil {
+		return err
+	}
+	return repository.Transaction(ctx, func(ctx context.Context) error {
+		row, err := s.featureRepo.GetByModuleItem(ctx, req.Module, req.ItemID)
+		if err != nil {
+			return err
+		}
+		if row == nil {
+			if !req.Featured {
+				return nil
+			}
+			return s.createFeature(ctx, req)
+		}
+		if !req.Featured {
+			return s.featureRepo.HardDeleteByModuleItem(ctx, req.Module, req.ItemID)
+		}
+		if !row.DeletedAt.Valid {
+			// 已在精选: 仅改排序
+			if req.Sort == nil {
+				return nil
+			}
+			return s.featureRepo.UpdateSort(ctx, req.Module, req.ItemID, *req.Sort)
+		}
+		// 曾被移除(软删占位): 硬删旧行后按新增插入
+		if err := s.featureRepo.HardDeleteByModuleItem(ctx, req.Module, req.ItemID); err != nil {
+			return err
+		}
+		return s.createFeature(ctx, req)
+	})
+}
+
+func (s *HomepageConfigService) createFeature(ctx context.Context, req *SetFeatureRequest) error {
+	sort := s.featureRepo.MaxSort(ctx, req.Module) + 1
+	if req.Sort != nil {
+		sort = *req.Sort
+	}
+	return s.featureRepo.Create(ctx, &model.CmsHomepageFeature{
+		Module: req.Module, ItemID: req.ItemID, Sort: sort,
 	})
 }
 

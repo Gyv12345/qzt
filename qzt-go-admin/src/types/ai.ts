@@ -2,6 +2,8 @@
  * AI 模型档案与 AI 场景契约(P30,与 qzt-go-server swagger 保持一致)。
  */
 
+import type { PageParams } from './index'
+
 /** 场景标识(POST /api/ai/agents/:scenario/run) */
 export type AiScenario = 'insight' | 'approval-summary' | 'daily-report' | 'customer-insight'
 
@@ -175,4 +177,87 @@ export interface AiWriteProposal {
   args: string
   /** 创建时状态,恒为 pending;后续流转由前端本地维护 + execute/reject 接口结果驱动 */
   status: 'pending' | 'executed' | 'failed' | 'rejected'
+}
+
+/** 模型代理调用日志列表项(GET /system/ai/proxy-logs;不含 prompt/response 大字段) */
+export interface AiProxyLog {
+  id: number
+  user_id: number
+  username: string
+  api_key_id: number
+  api_key_name: string
+  auth_method: string
+  client_ip: string
+  region: string
+  model: string
+  stream: boolean
+  request_bytes: number
+  prompt_tokens: number
+  completion_tokens: number
+  total_tokens: number
+  latency_ms: number
+  http_status: number
+  status: string
+  err_msg: string
+  created_at: string
+}
+
+/** 模型代理调用日志详情(GET /system/ai/proxy-logs/:id,含 prompt_json/response_text) */
+export interface AiProxyLogDetail extends AiProxyLog {
+  prompt_json: string
+  response_text: string
+}
+
+/** 模型代理调用日志筛选 */
+export interface AiProxyLogQuery extends PageParams {
+  user_id?: number
+  username?: string
+  status?: string
+  start_time?: string
+  end_time?: string
+}
+
+/** 按员工聚合的代理用量 */
+export interface AiProxyUserStat {
+  user_id: number
+  username: string
+  nickname: string
+  requests: number
+  prompt_tokens: number
+  completion_tokens: number
+  total_tokens: number
+  last_used_at?: string
+}
+
+/** 按日趋势 */
+export interface AiProxyDailyStat {
+  date: string
+  requests: number
+  prompt_tokens: number
+  completion_tokens: number
+  total_tokens: number
+}
+
+/** 按模型分布 */
+export interface AiProxyModelStat {
+  model: string
+  requests: number
+  prompt_tokens: number
+  completion_tokens: number
+  total_tokens: number
+}
+
+/** 模型代理用量统计(GET /system/ai/proxy-stats) */
+export interface AiProxyStats {
+  summary: {
+    requests: number
+    active_users: number
+    error_count: number
+    prompt_tokens: number
+    completion_tokens: number
+    total_tokens: number
+  }
+  users: AiProxyUserStat[]
+  daily: AiProxyDailyStat[]
+  models: AiProxyModelStat[]
 }

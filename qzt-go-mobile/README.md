@@ -27,7 +27,7 @@ pnpm build      # dist/
 
 CRM（customer/lead/opportunity/contract/follow-plan/contact/product）、OA（expense/trip/loan/meeting/work-log/schedule/notice/ticket）、审批（approval）、PSI（psi：采购/销售/退货/库存/流水/供应商/仓库）、财务（finance）、HRM（hrm：员工/考勤/工资/绩效）、项目/知识库/云盘（project/kb/cloud）、看板（dashboard）、消息（messages，SSE 实时）、打卡（clock）、工单（ticket）、新闻（news）等 30+ 目录。
 
-## 关键约定（改代码前必读，也见工作区 AGENTS.md「移动端关键约定」）
+## 关键约定（改代码前必读）
 
 - **`useInfiniteList`**（`src/hooks/useInfiniteList.ts`）：所有列表页复用的无限滚动分页 hook，挂载时自动加载首页（不依赖 InfiniteScroll 的 IntersectionObserver）。新列表页照抄 `pages/customer/index.tsx`。
 - **`FormSheet`**（`src/components/FormSheet.tsx`）：通用底部弹出表单。提交按钮必须 `onClick={() => form.submit()}`，不能用 antd-mobile `Button` 的 `type="submit"`（不可靠）；`Selector` 返回数组，组件内部已展开为单值。
@@ -51,8 +51,10 @@ rsync -az --delete -e "ssh -i <pem>" dist/ root@<server>:/opt/qzt-mobile/
 
 版权归 **河南爱编程网络科技有限公司** 所有，基于 [MIT 协议](../LICENSE) 开源——自行部署、使用、修改完全免费。
 
-- **官方部署服务**（由我们代为部署上线）：**1000 元 / 次**
-- **二次开发 / 定制**：面谈
+- **基础部署包**（仅部署上线，按同款国内阿里云配置，域名备案后部署）：**499 元 / 次**
+- **标准部署包**（含部署上线、数据迁移、合同模板、培训、官网个性化、固定字段与角色权限预设置）：**1499 元 / 次**
+- **轻定制包**（按需定制开发）：**300 元 / 人天**（2027-03-31 前签约有效）
+- **维保服务**（可选，一月一签）：**399 元 / 月**
 
 详见[工作区 README](../README.md)「版权与商业服务」。
 

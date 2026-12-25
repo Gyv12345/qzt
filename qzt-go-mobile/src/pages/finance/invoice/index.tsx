@@ -7,6 +7,7 @@ import { INVOICE_DIRECTION, INVOICE_TYPE, type FinInvoice } from '../../../types
 import { useInfiniteList } from '../../../hooks/useInfiniteList'
 import FormSheet from '../../../components/FormSheet'
 import { money } from '../../../utils/money'
+import PermGate from '../../../components/PermGate'
 
 const TABS = [
   { key: '', label: '全部' },
@@ -51,9 +52,9 @@ export default function InvoiceList() {
         <InfiniteScroll loadMore={loadMore} hasMore={hasMore} />
       </PullToRefresh>
 
-      <FloatingBubble style={{ '--size': '48px' } as any} onClick={() => setShowNew(true)}>
+      <PermGate perm="finance:invoice:add"><FloatingBubble style={{ '--size': '48px' } as any} onClick={() => setShowNew(true)}>
         <AddOutline fontSize={24} />
-      </FloatingBubble>
+      </FloatingBubble></PermGate>
 
       <FormSheet
         visible={showNew}

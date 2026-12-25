@@ -6,6 +6,7 @@ import { createCandidate, deleteCandidate, getJob, listCandidates, updateCandida
 import type { HrmCandidate, HrmJob } from '../../../types/hrm'
 import { CANDIDATE_STATUS, JOB_STATUS } from '../../../types/hrm'
 import FormSheet, { type FormField } from '../../../components/FormSheet'
+import PermGate from '../../../components/PermGate'
 
 const GENDER_OPTS = [{ label: '男', value: '男' }, { label: '女', value: '女' }]
 
@@ -97,9 +98,9 @@ export default function JobDetail() {
                       <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
                         <Tag color={st.color} fill="outline">{st.text}</Tag>
                         <div style={{ fontSize: 12 }}>
-                          <a style={{ color: 'var(--brand)' }} onClick={(e) => { e.stopPropagation(); setEditing(c); setShowForm(true) }}>编辑</a>
+                          <PermGate perm="hrm:recruitment:add"><a style={{ color: 'var(--brand)' }} onClick={(e) => { e.stopPropagation(); setEditing(c); setShowForm(true) }}>编辑</a></PermGate>
                           <span style={{ color: 'var(--text-tertiary)', margin: '0 6px' }}>/</span>
-                          <a style={{ color: '#ff4d4f' }} onClick={(e) => { e.stopPropagation(); onDeleteCand(c) }}>删除</a>
+                          <PermGate perm="hrm:recruitment:add"><a style={{ color: '#ff4d4f' }} onClick={(e) => { e.stopPropagation(); onDeleteCand(c) }}>删除</a></PermGate>
                         </div>
                       </span>
                     }
@@ -114,9 +115,9 @@ export default function JobDetail() {
         </div>
       )}
 
-      <FloatingBubble style={{ '--size': '48px' } as any} onClick={() => { setEditing(null); setShowForm(true) }}>
+      <PermGate perm="hrm:recruitment:add"><FloatingBubble style={{ '--size': '48px' } as any} onClick={() => { setEditing(null); setShowForm(true) }}>
         <AddOutline fontSize={24} />
-      </FloatingBubble>
+      </FloatingBubble></PermGate>
 
       <FormSheet
         visible={showForm}

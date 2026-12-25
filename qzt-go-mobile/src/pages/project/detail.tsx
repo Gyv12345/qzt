@@ -6,6 +6,7 @@ import type { ProjectDetail } from '../../types/project'
 import { PROJECT_STATUS, TASK_STATUS } from '../../types/project'
 import FormSheet from '../../components/FormSheet'
 import { formatDateOnly } from '../../utils/datetime'
+import { useAuthStore } from '../../stores/auth'
 
 const TASK_COLUMNS = [
   { status: 1, label: '待办' },
@@ -23,6 +24,7 @@ const STATUS_OPTIONS = [
 export default function ProjectDetail() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
+  const hasPerm = useAuthStore((s) => s.hasPerm)
   const [detail, setDetail] = useState<ProjectDetail | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
@@ -91,15 +93,15 @@ export default function ProjectDetail() {
       </Card>
 
       <div style={{ margin: 8, display: 'flex', gap: 8 }}>
-        <Button block color="primary" fill="outline" onClick={() => setShowEdit(true)}>编辑</Button>
-        <Button block color="danger" fill="outline" onClick={onDeleteProject} loading={acting}>删除</Button>
+        {hasPerm('project:edit') && <Button block color="primary" fill="outline" onClick={() => setShowEdit(true)}>编辑</Button>}
+        {hasPerm('project:delete') && <Button block color="danger" fill="outline" onClick={onDeleteProject} loading={acting}>删除</Button>}
       </div>
 
       <Card
         title={
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span>任务({tasks.length})</span>
-            <Button size="small" color="primary" onClick={() => setShowNewTask(true)}>新增</Button>
+            {hasPerm('project:edit') && <Button size="small" color="primary" onClick={() => setShowNewTask(true)}>新增</Button>}
           </div>
         }
         style={{ margin: 8 }}
@@ -116,7 +118,7 @@ export default function ProjectDetail() {
                   <div style={{ marginTop: 4 }}>
                     <Tag color={ts.color} fill="outline">{ts.text}</Tag>
                     {t.due_date && <span style={{ marginLeft: 8, fontSize: 12 }}>截止:{formatDateOnly(t.due_date)}</span>}
-                    <a style={{ marginLeft: 12, color: '#ff4d4f', fontSize: 12 }} onClick={() => onDeleteTask(t.id)}>删除</a>
+                    {hasPerm('project:edit') && <a style={{ marginLeft: 12, color: '#ff4d4f', fontSize: 12 }} onClick={() => onDeleteTask(t.id)}>删除</a>}
                   </div>
                 }
                 extra={

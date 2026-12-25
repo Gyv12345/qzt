@@ -7,6 +7,7 @@ import type { HrmPayroll } from '../../../types/hrm'
 import { PAYROLL_STATUS } from '../../../types/hrm'
 import EmployeePicker from '../../../components/EmployeePicker'
 import { money } from '../../../utils/money'
+import PermGate from '../../../components/PermGate'
 
 function curMonth() {
   const d = new Date()
@@ -105,9 +106,9 @@ export default function PayrollList() {
         </List>
       )}
 
-      <FloatingBubble style={{ '--size': '48px' } as any} onClick={() => { setEmp(null); setGenMonth(month || curMonth()); setShowGen(true) }}>
+      <PermGate perm="hrm:payroll-config:add"><FloatingBubble style={{ '--size': '48px' } as any} onClick={() => { setEmp(null); setGenMonth(month || curMonth()); setShowGen(true) }}>
         <AddOutline fontSize={24} />
-      </FloatingBubble>
+      </FloatingBubble></PermGate>
 
       <Popup
         visible={showGen}

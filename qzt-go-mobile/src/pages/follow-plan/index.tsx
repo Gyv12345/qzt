@@ -24,6 +24,7 @@ import type { CrmFollowPlan } from '../../types/crm'
 import { FOLLOW_TYPE_TEXT } from '../../types/crm'
 import FollowPlanSheet from '../../components/FollowPlanSheet'
 import { formatDateTime } from '../../utils/datetime'
+import PermGate from '../../components/PermGate'
 
 const nowStr = () => dayjs().format('YYYY-MM-DD HH:mm:ss')
 
@@ -200,9 +201,9 @@ export default function FollowPlanList() {
         </PullToRefresh>
       )}
 
-      <FloatingBubble style={{ '--size': '48px' } as any} onClick={() => setShowNew(true)}>
+      <PermGate perm="crm:follow:add"><FloatingBubble style={{ '--size': '48px' } as any} onClick={() => setShowNew(true)}>
         <AddOutline fontSize={24} />
-      </FloatingBubble>
+      </FloatingBubble></PermGate>
 
       <FollowPlanSheet
         visible={showNew || !!editingPlan}

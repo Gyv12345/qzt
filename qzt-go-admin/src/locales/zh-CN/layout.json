@@ -95,6 +95,8 @@
     "tabBasic": "基本信息",
     "tabPassword": "修改密码",
     "tabTwoFactor": "双重验证",
+
+    "tabDevice": "设备管理",
     "tabWecom": "企业微信",
     "basicInfo": {
       "updated": "个人信息已更新",
@@ -165,8 +167,8 @@
       "nameLabel": "名称",
       "namePlaceholder": "给这个 Key 起个名字,便于识别用途",
       "nameRequired": "请输入名称",
-      "toolsetExtraCreate": "勾选后该 Key 只能使用所选模块的 MCP 工具;不勾选 = 不限制(暴露全部工具,会显著增加 AI 的上下文占用)",
-      "toolsetExtraEdit": "不勾选任何模块 = 不限制(暴露全部工具)",
+      "toolsetExtraCreate": "勾选后该 Key 只能使用所选模块的 MCP 工具与对应模块的 REST 接口;不勾选 = 不限制(暴露全部工具,会显著增加 AI 的上下文占用)",
+      "toolsetExtraEdit": "不勾选任何模块 = 不限制(暴露全部工具);勾选后仅限所选模块的 MCP 工具与 REST 接口",
       "toolsetGroupLabel": "可用模块(MCP 工具集)",
       "selectAll": "全选",
       "clearAll": "清空",

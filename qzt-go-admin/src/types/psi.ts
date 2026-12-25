@@ -1,5 +1,6 @@
 // PSI 进销存模块 API 契约类型,与 qzt-go-server swagger 定义保持一致
 // 注意:数量/金额字段后端以字符串(decimal)返回
+import type { CrmFieldValue } from './crm'
 
 /** 供应商 */
 export interface PsiSupplier {
@@ -15,6 +16,8 @@ export interface PsiSupplier {
   /** 1 启用 0 停用 */
   status: number
   remark: string
+  /** 自定义字段值(field_id -> value),详情时返回 */
+  fields?: Record<string, string>
   created_at: string
   updated_at: string
 }
@@ -31,6 +34,8 @@ export interface PsiSupplierPayload {
   bank_account?: string
   status?: number
   remark?: string
+  /** 自定义字段值 */
+  fields?: CrmFieldValue[]
 }
 
 /** 仓库 */
@@ -91,6 +96,8 @@ export interface PsiPurchaseOrder {
   approval_status: string
   operator_id: number
   remark: string
+  /** 自定义字段值(field_id -> value),详情时返回 */
+  fields?: Record<string, string>
   created_at: string
   updated_at: string
   /** 详情时返回 */
@@ -122,6 +129,8 @@ export interface PsiPurchaseOrderPayload {
   expected_date?: string
   discount_amount?: number
   remark?: string
+  /** 自定义字段值 */
+  fields?: CrmFieldValue[]
   items: PsiOrderItemPayload[]
 }
 
@@ -141,6 +150,8 @@ export interface PsiSalesOrder {
   approval_status: string
   operator_id: number
   remark: string
+  /** 自定义字段值(field_id -> value),详情时返回 */
+  fields?: Record<string, string>
   created_at: string
   updated_at: string
   items?: PsiSalesOrderItem[]
@@ -173,6 +184,8 @@ export interface PsiSalesOrderPayload {
   order_date?: string
   discount_amount?: number
   remark?: string
+  /** 自定义字段值 */
+  fields?: CrmFieldValue[]
   items: PsiOrderItemPayload[]
 }
 

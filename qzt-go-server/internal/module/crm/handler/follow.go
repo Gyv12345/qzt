@@ -318,3 +318,30 @@ func (h *FollowHandler) MyTodos(c *gin.Context) {
 func (h *FollowHandler) WarnConfig(c *gin.Context) {
 	response.OK(c, service.LoadWarnConfig(c.Request.Context()))
 }
+
+// AIBackfillRequest 跟进 AI 历史回填请求。
+type AIBackfillRequest struct {
+	// Limit 单次回填条数,默认 50,上限 200
+	Limit int `json:"limit"`
+}
+
+// AIBackfill 跟进 AI 历史回填:对 ai_struct 为空的存量记录批量补跑结构化解析。
+// 管理动作(挂 RBAC 组且不登记 sys_api,仅超管可达);开关关闭时返回明确错误。
+// @Summary  跟进AI历史回填
+// @Tags     跟进管理
+// @Accept   json
+// @Produce  json
+// @Security BearerAuth
+// @Param    body  body      AIBackfillRequest  false  "回填条数(可选)"
+// @Success  200   {object}  xresponse.Response
+// @Router   /crm/followup/ai-backfill [post]
+func (h *FollowHandler) AIBackfill(c *gin.Context) {
+	var req AIBackfillRequest
+	_ = c.ShouldBindJSON(&req) // body 可选,空 body 默认 50
+	ok, err := h.svc.BackfillAIStruct(c.Request.Context(), req.Limit)
+	if err != nil {
+		response.Fail(c, errcode.ErrServer, err.Error())
+		return
+	}
+	response.OK(c, gin.H{"structured": ok})
+}

@@ -11,11 +11,14 @@ package service
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
 	"time"
 
+	"qzt-go-server/internal/app"
+	"qzt-go-server/internal/pkg/aiagent"
 	"qzt-go-server/internal/pkg/cache"
 	"qzt-go-server/internal/pkg/datascope"
 	"qzt-go-server/internal/pkg/llm"
@@ -69,7 +72,7 @@ func RunCustomerInsight(ctx context.Context, userID uint, roleCodes []string, re
 
 	resp, err := llm.Chat(ctx, llm.ChatRequest{
 		Messages: []llm.Message{
-			{Role: "system", Content: agentSystemPrompt},
+			{Role: "system", Content: aiagent.SystemPrompt(ctx, app.DB, ScenarioCustomerInsight, agentSystemPrompt)},
 			{Role: "user", Content: buildCustomerInsightPrompt(d)},
 		},
 		UserID:  userID,
@@ -114,6 +117,8 @@ type customerInsightData struct {
 	Contacts      []string // 「姓名(职务)」
 	Opportunities []string // 「名称(阶段)」
 	Records       []string // 「[日期][类型] 内容」
+	// AISignals 跟进 AI 结构化信号(P-A2):「[日期] 意向=高 · 下一步=… · 风险=…」,来自 ai_struct
+	AISignals []string
 }
 
 // isEmpty 跟进与商机全空 → 画像没有可分析的内容。
@@ -177,6 +182,10 @@ func collectCustomerInsight(ctx context.Context, userID uint, roleCodes []string
 		for _, r := range rows {
 			d.Records = append(d.Records, fmt.Sprintf("[%s][%s] %s",
 				r.FollowTime.Time().Format("2006-01-02"), r.Type, truncateRunes(r.Content, customerInsightRecordMaxRunes)))
+			// P-A2:AI 结构化信号入画像(解析失败静默跳过,不影响主数据)
+			if sig := parseAISignal(r.AIStruct, r.FollowTime.Time()); sig != "" {
+				d.AISignals = append(d.AISignals, sig)
+			}
 		}
 	}
 	return d, nil
@@ -220,6 +229,12 @@ func buildCustomerInsightPrompt(d *customerInsightData) string {
 	} else {
 		b.WriteString("- 商机:暂无\n")
 	}
+	if len(d.AISignals) > 0 {
+		b.WriteString("\n【AI 结构化信号】(系统在每条跟进落库后自动提取的意向/下一步/风险,可直接引用)\n")
+		for _, sig := range d.AISignals {
+			b.WriteString("- " + sig + "\n")
+		}
+	}
 	if len(d.Records) > 0 {
 		b.WriteString("- 跟进记录(由近到远):\n")
 		for _, r := range d.Records {
@@ -229,4 +244,28 @@ func buildCustomerInsightPrompt(d *customerInsightData) string {
 		b.WriteString("- 跟进记录:暂无\n")
 	}
 	return b.String()
+}
+
+// parseAISignal 解析跟进记录的 ai_struct 为画像信号行;空/非法返回空串。
+func parseAISignal(raw string, t time.Time) string {
+	if strings.TrimSpace(raw) == "" {
+		return ""
+	}
+	var st struct {
+		Intent     string `json:"intent"`
+		Summary    string `json:"summary"`
+		NextAction string `json:"next_action"`
+		Risk       string `json:"risk"`
+	}
+	if err := json.Unmarshal([]byte(raw), &st); err != nil || st.Intent == "" {
+		return ""
+	}
+	parts := []string{"[" + t.Format("2006-01-02") + "] 意向=" + st.Intent}
+	if st.NextAction != "" {
+		parts = append(parts, "下一步="+st.NextAction)
+	}
+	if st.Risk != "" {
+		parts = append(parts, "风险="+st.Risk)
+	}
+	return strings.Join(parts, " · ")
 }

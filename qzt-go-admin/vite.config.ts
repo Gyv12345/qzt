@@ -8,6 +8,8 @@ const backend = 'http://localhost:9000'
 const apiProxy = {
   target: backend,
   changeOrigin: true,
+  // 知识库协同编辑 WebSocket 走同源 /prod-api 代理时需开启 ws 升级
+  ws: true,
   rewrite: (path: string) => path.replace(/^\/prod-api/, ''),
 }
 

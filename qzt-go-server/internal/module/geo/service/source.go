@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"qzt-go-server/internal/pkg/xnet"
 	"strings"
 	"time"
 
@@ -173,7 +174,8 @@ type wechatMPExtra struct {
 }
 
 // assetHTTPClient 视频下载客户端（大文件放宽超时）。
-var assetHTTPClient = &http.Client{Timeout: 3 * time.Minute}
+// 安全审计 X-04:SSRF 防护客户端(外部资源 URL 可被用户输入,禁止指向内网)。
+var assetHTTPClient = xnet.NewSafeHTTPClient(3 * time.Minute)
 
 // newWxmpClientFor 用「信源管理→账号管理」里启用的微信账号(sub/srv)凭证构造公众号客户端。
 // 账号管理是信源发布的唯一账号入口(订阅号/服务号 API 同协议);封面 media_id 由客户端
@@ -282,6 +284,7 @@ type PlatformPublishResult struct {
 //   - douyin:先按抖音体裁生成变体稿,再用授权账号的 token 发布图文(封面用内置默认封面;
 //     开放平台「图文发布」能力未申请时抖音 API 返回权限错误并透出给前端);
 //   - xhs:预留分支(账号已可配置;笔记发布接入待开放平台能力开通)。
+//
 // 跨渠道发布自动生成对应平台变体稿(每平台一条稿件记录,状态独立可追踪)。
 func (s *SourceService) PublishToPlatforms(ctx context.Context, id uint, accountIDs []uint) ([]*PlatformPublishResult, error) {
 	src, err := s.GetSource(ctx, id)

@@ -16,6 +16,8 @@ import (
 	"strings"
 	"time"
 
+	"qzt-go-server/internal/app"
+	"qzt-go-server/internal/pkg/aiagent"
 	"qzt-go-server/internal/pkg/cache"
 	"qzt-go-server/internal/pkg/llm"
 )
@@ -27,8 +29,11 @@ const (
 	// aiRuleOptimizeFeature LLM 记账功能标识。
 	aiRuleOptimizeFeature = "ai.rule_optimize"
 
-	// aiRuleOptimizeRateLimit 每人每分钟上限。
+	// aiRuleOptimizeRateLimit 每人每分钟上限(读表配置可覆盖)。
 	aiRuleOptimizeRateLimit = 10
+
+	// aiRuleOptimizeScenario P-A1 场景标识(ai_agent 种子;代码读表配置,读不到回落上方硬编码默认)。
+	aiRuleOptimizeScenario = "rule-optimize"
 
 	// aiRuleOptimizeMaxRunes 原始规则长度上限;aiRuleOptimizeMaxRunesOut 输出截断。
 	aiRuleOptimizeMaxRunes    = 1000
@@ -82,13 +87,21 @@ func RunRuleOptimize(ctx context.Context, userID uint, req *RuleOptimizeRequest)
 	if r := []rune(raw); len(r) > aiRuleOptimizeMaxRunes {
 		raw = string(r[:aiRuleOptimizeMaxRunes])
 	}
-	if aiRuleOptimizeRateLimited(userID) {
-		return nil, fmt.Errorf("优化过于频繁,每分钟最多 %d 次,请稍后再试", aiRuleOptimizeRateLimit)
+
+	// P-A1 配置化:优先读 ai_agent(scenario=rule-optimize)的系统提示词/限次,
+	// 读不到回落硬编码默认,行为不变
+	sysPrompt := aiagent.SystemPrompt(ctx, app.DB, aiRuleOptimizeScenario, ruleOptimizeSystemPrompt)
+	rateLimit := aiRuleOptimizeRateLimit
+	if ag, err := aiagent.Load(ctx, app.DB, aiRuleOptimizeScenario); err == nil && ag != nil && ag.RateLimit > 0 {
+		rateLimit = ag.RateLimit
+	}
+	if aiRuleOptimizeRateLimited(userID, rateLimit) {
+		return nil, fmt.Errorf("优化过于频繁,每分钟最多 %d 次,请稍后再试", rateLimit)
 	}
 
 	resp, err := llm.Chat(ctx, llm.ChatRequest{
 		Messages: []llm.Message{
-			{Role: "system", Content: ruleOptimizeSystemPrompt},
+			{Role: "system", Content: sysPrompt},
 			{Role: "user", Content: buildRuleOptimizePrompt(raw, req.FormType)},
 		},
 		UserID:  userID,
@@ -110,8 +123,8 @@ func RunRuleOptimize(ctx context.Context, userID uint, req *RuleOptimizeRequest)
 	return &RuleOptimizeResponse{Output: out}, nil
 }
 
-// aiRuleOptimizeRateLimited 每人每分钟限次(缓存故障放行)。
-func aiRuleOptimizeRateLimited(userID uint) bool {
+// aiRuleOptimizeRateLimited 每人每分钟限次(缓存故障放行;上限由 ai_agent 配置或默认常量传入)。
+func aiRuleOptimizeRateLimited(userID uint, limit int) bool {
 	key := fmt.Sprintf("ai:rule-optimize:rate:%d", userID)
 	count, err := cache.GetStore().Incr(key)
 	if err != nil {
@@ -120,7 +133,7 @@ func aiRuleOptimizeRateLimited(userID uint) bool {
 	if count == 1 {
 		_ = cache.GetStore().Expire(key, time.Minute)
 	}
-	return count > aiRuleOptimizeRateLimit
+	return count > int64(limit)
 }
 
 // buildRuleOptimizePrompt 规则改写提示词(三值题型:PASS/REJECT/ESCALATE)。

@@ -7,6 +7,7 @@ import type { PsiSalesOrder } from '../../../types/psi'
 import { useInfiniteList } from '../../../hooks/useInfiniteList'
 import SalesOrderSheet from '../../../components/SalesOrderSheet'
 import { money } from '../../../utils/money'
+import PermGate from '../../../components/PermGate'
 
 const SALES_STATUS: Record<number, { text: string; color: string }> = {
   1: { text: '待出库', color: 'warning' },
@@ -43,9 +44,9 @@ export default function SalesList() {
         <InfiniteScroll loadMore={loadMore} hasMore={hasMore} />
       </PullToRefresh>
 
-      <FloatingBubble style={{ '--size': '48px' } as any} onClick={() => setShowNew(true)}>
+      <PermGate perm="psi:sales-order:add"><FloatingBubble style={{ '--size': '48px' } as any} onClick={() => setShowNew(true)}>
         <AddOutline fontSize={24} />
-      </FloatingBubble>
+      </FloatingBubble></PermGate>
 
       <SalesOrderSheet visible={showNew} onClose={() => setShowNew(false)} onSubmitted={refresh} />
     </div>

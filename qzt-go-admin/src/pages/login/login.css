@@ -1,4 +1,6 @@
-/* ===== 登录页:左 60% 亮蓝品牌区 + 右 40% 白色登录卡(与原型 login.html 一致) ===== */
+/* ===== 登录页:左 60% 品牌区 + 右 40% 登录卡 =====
+   颜色统一走 antd CSS 变量(--ant-*),浅色/深色自动翻转,
+   视觉语言与后台内页一致(浅色界面 + 主色点缀)。 */
 
 .login-wrap {
   display: flex;
@@ -16,15 +18,21 @@
   justify-content: space-between;
   padding: 56px 64px;
   overflow: hidden;
-  color: #fff;
-  background: linear-gradient(135deg, #1677ff 0%, #0958d9 100%);
+  color: var(--ant-color-text);
+  background: linear-gradient(
+    135deg,
+    var(--ant-color-primary-bg) 0%,
+    var(--ant-color-bg-container) 52%,
+    var(--ant-color-primary-bg) 100%
+  );
+  border-right: 1px solid var(--ant-color-border-secondary);
 }
 
-/* React Bits Aurora 弱化叠层(在品牌渐变之上、网格/装饰之下) */
+/* React Bits Aurora 弱化叠层(在品牌底色之上、网格之下) */
 .login-hero-aurora {
   position: absolute;
   inset: 0;
-  opacity: 0.55;
+  opacity: 0.22;
   pointer-events: none;
 }
 
@@ -33,26 +41,10 @@
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+    linear-gradient(var(--ant-color-split) 1px, transparent 1px),
+    linear-gradient(90deg, var(--ant-color-split) 1px, transparent 1px);
   background-size: 56px 56px;
-  pointer-events: none;
-}
-
-/* 流程节点装饰圆 */
-.login-hero-node {
-  position: absolute;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.12);
-  pointer-events: none;
-}
-
-/* 节点连线 */
-.login-hero-lines {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  opacity: 0.7;
   pointer-events: none;
 }
 
@@ -72,14 +64,16 @@
 .login-hero-mark {
   width: 44px;
   height: 44px;
-  border-radius: 10px;
+  border-radius: var(--ant-border-radius-lg);
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 20px;
   font-weight: 700;
-  background: rgba(255, 255, 255, 0.16);
-  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: var(--ant-color-primary);
+  background: var(--ant-color-bg-container);
+  border: 1px solid var(--ant-color-primary-border);
+  box-shadow: var(--ant-box-shadow-secondary);
   flex-shrink: 0;
   object-fit: cover;
 }
@@ -88,6 +82,7 @@
   font-size: 26px;
   font-weight: 600;
   letter-spacing: 2px;
+  color: var(--ant-color-text);
 }
 
 .login-hero h1 {
@@ -95,6 +90,7 @@
   font-weight: 600;
   line-height: 1.5;
   margin: 0 0 14px;
+  color: var(--ant-color-text);
 }
 
 /* BlurText 行(React Bits)是 h1 内的 <p>, 重置 UA 边距与字号继承 */
@@ -105,9 +101,71 @@
 
 .login-hero-slogan {
   font-size: 16px;
-  opacity: 0.78;
   margin: 0;
 }
+
+/* ── 客户中心辐射图:中间「客户」,AI 为根,CRM 与其余系统环绕 ── */
+.login-hero-map {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  height: 190px;
+  margin-top: 28px;
+}
+
+.login-map-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.login-map-lines line {
+  stroke: var(--ant-color-primary-border);
+  stroke-width: 1;
+}
+
+.login-map-hub {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  color: var(--ant-color-primary);
+  background: var(--ant-color-bg-container);
+  border: 1px solid var(--ant-color-primary-border);
+  box-shadow: var(--ant-box-shadow-secondary);
+}
+
+.login-map-node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: nowrap;
+  color: var(--ant-color-text-secondary);
+  background: var(--ant-color-bg-container);
+  border: 1px solid var(--ant-color-border-secondary);
+}
+
+/* 节点位置与 SVG 连线端点(360×190)对应 */
+.login-map-node.n1 { left: 11%; top: 16%; }
+.login-map-node.n2 { left: 50%; top: 8%; }
+.login-map-node.n3 { left: 89%; top: 16%; }
+.login-map-node.n4 { left: 8%; top: 84%; }
+.login-map-node.n5 { left: 50%; top: 92%; }
+.login-map-node.n6 { left: 92%; top: 84%; }
 
 .login-hero-kw {
   display: flex;
@@ -115,14 +173,14 @@
   flex-wrap: wrap;
 }
 
-/* 关键词 chips: 跟随标题入场后错落浮现(纯 CSS, 延迟对齐 BlurText 完成时间)
-   专用 keyframe: login-fade-up 终态 opacity:1 会经 fill-mode:both 永久覆盖设计的 0.85 */
+/* 关键词 chips: 跟随标题入场后错落浮现(纯 CSS, 延迟对齐 BlurText 完成时间) */
 .login-hero-kw span {
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  border-radius: 14px;
+  border: 1px solid var(--ant-color-border-secondary);
+  border-radius: 999px;
   padding: 4px 16px;
   font-size: 13px;
-  opacity: 0.85;
+  color: var(--ant-color-text-secondary);
+  background: var(--ant-color-bg-container);
   animation: login-fade-up-kw 0.5s ease both;
 }
 
@@ -132,7 +190,7 @@
     transform: translateY(16px);
   }
   to {
-    opacity: 0.85;
+    opacity: 1;
     transform: translateY(0);
   }
 }
@@ -150,7 +208,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: #fff;
+  background: var(--ant-color-bg-container);
   padding: 40px;
 }
 
@@ -175,28 +233,28 @@
 .login-form-title {
   font-size: 22px;
   font-weight: 600;
-  color: #262626;
+  color: var(--ant-color-text);
   margin-bottom: 6px;
 }
 
-/* 覆盖 GradientText 自带 margin:0 auto, 保持「欢迎登录」标题左对齐(与原型一致) */
+/* 覆盖 GradientText 自带 margin:0 auto, 保持「欢迎登录」标题左对齐 */
 .login-form-title .animated-gradient-text {
   margin: 0;
 }
 
 .login-form-sub {
   font-size: 13px;
-  color: #8c8c8c;
+  color: var(--ant-color-text-tertiary);
   margin-bottom: 28px;
 }
 
-/* 登录错误提示(卡内内联,与原型一致) */
+/* 登录错误提示(卡内内联) */
 .login-err {
   display: none;
-  background: #fff1f0;
-  border: 1px solid #ffa39e;
-  color: #ff4d4f;
-  border-radius: 6px;
+  background: var(--ant-color-error-bg);
+  border: 1px solid var(--ant-color-error-border);
+  color: var(--ant-color-error);
+  border-radius: var(--ant-border-radius);
   padding: 8px 12px;
   font-size: 13px;
   margin-bottom: 16px;
@@ -220,7 +278,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  color: #bfbfbf;
+  color: var(--ant-color-text-quaternary);
   font-size: 12px;
   margin: 20px 0;
 }
@@ -230,7 +288,7 @@
   content: '';
   flex: 1;
   height: 1px;
-  background: #f0f0f0;
+  background: var(--ant-color-split);
 }
 
 /* 企微扫码二维码盒(替换表单展示) */
@@ -240,14 +298,14 @@
 
 .login-qr-tip {
   font-size: 13px;
-  color: #595959;
+  color: var(--ant-color-text-secondary);
   margin: 12px 0 0;
 }
 
 .login-foot {
   margin-top: 48px;
   font-size: 12px;
-  color: #bfbfbf;
+  color: var(--ant-color-text-quaternary);
   line-height: 1.6;
   text-align: center;
 }

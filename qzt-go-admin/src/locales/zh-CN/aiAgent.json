@@ -1,0 +1,106 @@
+{
+  "page": {
+    "banner": "AI 场景配置：行简里每一个用到 AI 的功能都在这里（一条记录 = 一个场景）",
+    "bannerDesc": "场景由代码接入（每个场景对应产品里一个 AI 功能，本页不支持新增场景），可在这里调整它的系统提示词 / 绑定模型 / 挂载技能，保存即生效、不用发版；「配置生效」的场景会读取这里的配置，「仅登记」为存量场景暂不读取。点「试运行」可输入一句话直接验证效果。"
+  },
+  "tab": {
+    "agents": "场景（AI 功能）",
+    "skills": "技能（提示词片段）"
+  },
+  "usage": {
+    "follow-structure": "自动：CRM 新建跟进记录后，后台提炼 意向/摘要/下一步/风险",
+    "rule-optimize": "审批流程设计器 → AI 节点「AI 优化规则」按钮",
+    "chat": "右下角 AI 悬浮球（多轮对话 + 工具调用）",
+    "followup-draft": "CRM 客户/线索 跟进面板 →「AI 草稿」",
+    "followup-extract": "CRM 客户/线索 跟进面板 →「AI 解析」粘贴沟通原文",
+    "customer-insight": "CRM 客户详情 →「AI 画像」",
+    "approval-decision": "审批流程「AI 审批」节点运行时的判定（通过/驳回/升级）"
+  },
+  "runtime": {
+    "native": "配置生效",
+    "legacy": "仅登记",
+    "nativeTip": "统一运行时读取本页配置：改系统提示词、绑定模型、挂载技能后保存立即生效（无需发版）",
+    "legacyTip": "存量场景：配置暂不生效，仅作登记留档（其行为仍在各自代码里）"
+  },
+  "col": {
+    "scenario": "场景标识",
+    "name": "名称",
+    "description": "用在哪",
+    "runtime": "生效方式",
+    "model": "绑定模型",
+    "skillIds": "挂载技能",
+    "feature": "用量分组",
+    "featureTip": "AI 用量统计的分组标识（写入 LLM 用量表），用于对账 / 统计，一般不需要改",
+    "enabled": "启用",
+    "actions": "操作",
+    "skillName": "技能名",
+    "skillContent": "内容",
+    "scenarioTip": "代码里调用该场景时使用的唯一名字（如 follow-structure）"
+  },
+  "action": {
+    "run": "试运行",
+    "edit": "编辑",
+    "delete": "删除",
+    "newSkill": "新建技能"
+  },
+  "form": {
+    "editAgent": "编辑场景",
+    "editSkill": "编辑技能",
+    "newSkill": "新建技能",
+    "scenario": "场景标识",
+    "scenarioNoSpace": "标识不能含空格",
+    "scenarioExtra": "代码里调用它的固定名字，不可修改",
+    "name": "显示名",
+    "systemPrompt": "系统提示词",
+    "systemPromptExtra": "告诉 AI 它的角色、输出格式与规矩；配置生效的场景保存即生效",
+    "skillIds": "挂载技能",
+    "skillIdsExtra": "可复用的提示词片段，按勾选顺序拼接到系统提示词前（在「技能」页签维护）",
+    "model": "绑定模型",
+    "modelPlaceholder": "留空 = 网关默认模型",
+    "temperature": "温度",
+    "maxTokens": "输出上限",
+    "rateLimit": "每分钟限次",
+    "feature": "用量分组",
+    "description": "用途说明",
+    "remark": "备注",
+    "skillName": "技能名",
+    "skillContent": "提示词段内容",
+    "skillContentExtra": "支持 {{变量名}} 占位符，试运行时用 JSON 填充",
+    "sort": "排序号",
+    "modelTooltip": "留空用默认模型；也可指定模型名（如 qwen-plus）",
+    "temperatureTooltip": "0~2，越高回答越发散；留空用默认",
+    "maxTokensTooltip": "单次回答最大 token 数；留空用默认",
+    "rateLimitTooltip": "同一用户每分钟最多调用几次，0 = 不限",
+    "featureTooltip": "AI 用量统计的分组标识；一般保持默认 ai.custom 即可"
+  },
+  "enabled": {
+    "on": "启用",
+    "off": "停用"
+  },
+  "run": {
+    "title": "场景试运行",
+    "content": "测试输入内容",
+    "contentExtra": "发给 AI 的一句话，例如「客户说太贵了」",
+    "vars": "占位符变量（JSON，可选）",
+    "varsExtra": "提示词/技能里 {{变量}} 的取值，JSON 对象，例如 {\"客户\":\"星海科技\"}",
+    "varsInvalid": "变量不是合法 JSON，已忽略",
+    "running": "AI 生成中，约需十几秒……",
+    "legacyHint": "该场景为 legacy（存量登记），试运行走统一运行时的配置出活，与其线上实现是两套路径。"
+  },
+  "msg": {
+    "saved": "已保存",
+    "deleted": "已删除",
+    "switched": "已切换",
+    "deleteConfirm": "确认删除？"
+  },
+  "hint": {
+    "builtinNoDelete": "内置场景不可删除，可停用",
+    "skillsTab": "技能 = 可复用的提示词片段（如产品背景）。挂到场景后，会按顺序追加在系统提示词之后。",
+    "legacySwitch": "仅登记场景：此开关暂不生效（实际行为由代码/审批流程设计器控制）",
+    "legacyEdit": "该场景仅登记（legacy），本页保存的配置不会生效",
+    "legacyEditDesc": "审批 AI 节点实际走「决策模型」（校准概率 + PASS/REJECT/ESCALATE），与统一运行时是两套。实际配置位置：审批流程设计器 → AI 审批节点（规则 / 置信度阈值 / 降级策略）；全局开关：系统设置 → 安全与水印 → 「AI 审批节点」。"
+  },
+  "common": {
+    "defaultModel": "网关默认"
+  }
+}

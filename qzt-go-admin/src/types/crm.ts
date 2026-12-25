@@ -104,6 +104,8 @@ export interface CrmFollowRecord {
   contact_id: number | null
   contract_id: number | null
   plan_id: number | null
+  /** AI 结构化 JSON 字符串(intent/summary/next_action/risk),空=未解析 */
+  ai_struct: string | null
   created_at: string
   updated_at: string
 }
@@ -614,7 +616,7 @@ export interface CrmCustomFieldPayload {
   convert_target_field?: string
 }
 
-/** 自定义字段表单 key */
+/** 自定义字段表单 key(CRM 域) */
 export const CRM_FORM_KEYS = [
   { label: '线索', value: 'LEAD' },
   { label: '客户', value: 'CUSTOMER' },
@@ -622,6 +624,13 @@ export const CRM_FORM_KEYS = [
   { label: '合同', value: 'CONTRACT' },
   { label: '产品', value: 'PRODUCT' },
   { label: '跟进记录', value: 'FOLLOW_UP_RECORD' },
+] as const
+
+/** 自定义字段表单 key(进销存域,/psi/custom-field 菜单复用同一设计器页时展示) */
+export const PSI_FORM_KEYS = [
+  { label: '供应商', value: 'SUPPLIER' },
+  { label: '采购订单', value: 'PURCHASE_ORDER' },
+  { label: '销售订单', value: 'SALES_ORDER' },
 ] as const
 
 /** 自定义字段类型(27 种) */

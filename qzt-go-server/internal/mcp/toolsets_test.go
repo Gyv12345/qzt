@@ -65,3 +65,32 @@ func TestParseToolsetsAndValid(t *testing.T) {
 		t.Error("ValidToolset 判断错误")
 	}
 }
+
+// toolAllowedByToolsets:tools/call 二次校验用的白名单判断(审计 X-02)。
+func TestToolAllowedByToolsets(t *testing.T) {
+	// 空集合=不限制
+	if !toolAllowedByToolsets("crm_customer_list", nil) {
+		t.Error("空工具集应放行全部工具")
+	}
+	// crm 工具集只放行 crm 前缀
+	if !toolAllowedByToolsets("crm_customer_create", []string{"crm"}) {
+		t.Error("crm 工具集应放行 crm_* 工具")
+	}
+	if toolAllowedByToolsets("system_user_delete", []string{"crm"}) {
+		t.Error("crm 工具集不应放行 system_* 工具")
+	}
+	if toolAllowedByToolsets("approval_approve", []string{"crm", "oa"}) {
+		t.Error("crm+oa 工具集不应放行 approval_* 工具")
+	}
+	// 多工具集合并 + system 多前缀(system/site/wecom)
+	if !toolAllowedByToolsets("wecom_config_update", []string{"system"}) {
+		t.Error("system 工具集应覆盖 wecom 前缀")
+	}
+	if !toolAllowedByToolsets("oa_notice_list", []string{"crm", "oa"}) {
+		t.Error("多工具集并集应放行 oa_* 工具")
+	}
+	// 未知工具集 key → 不放行任何工具(fail-closed)
+	if toolAllowedByToolsets("crm_customer_list", []string{"unknown_toolset"}) {
+		t.Error("未知工具集 key 应一律拒绝")
+	}
+}

@@ -1,7 +1,19 @@
 import { dateTimeRender } from '../../../utils/datetime'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { App, Button, Col, Descriptions, Drawer, Form, Popconfirm, Space, Table, Tag } from 'antd'
+import {
+  App,
+  Button,
+  Col,
+  Descriptions,
+  Divider,
+  Drawer,
+  Form,
+  Popconfirm,
+  Space,
+  Table,
+  Tag,
+} from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import {
   ModalForm,
@@ -19,10 +31,15 @@ import {
 } from '@ant-design/pro-components'
 import Auth from '../../../components/Auth'
 import CustomerSelect from '../../../components/CustomerSelect'
+import CustomFieldItem, {
+  buildFieldValueMap,
+  fieldName,
+  serializeFieldValues,
+} from '../../../components/CustomFields'
 import { GuideHelpButton } from '../../../components/guide/GuideHelpButton'
 import { listEnabledSuppliers, listEnabledWarehouses, type PsiPageResult } from '../../../services/psi'
-import { listContracts, listCustomers, listProducts, listProductSkus, listContractItems } from '../../../services/crm'
-import type { CrmProductSku } from '../../../types/crm'
+import { listContracts, listCustomers, listCustomFields, listProducts, listProductSkus, listContractItems } from '../../../services/crm'
+import type { CrmCustomField, CrmFieldValue, CrmProductSku } from '../../../types/crm'
 import { pageIndexColumn } from '../../../components/IndexTag'
 import { useMoney } from '../../../utils/format'
 
@@ -42,6 +59,8 @@ export interface OrderDocRecord {
   status: number
   approval_status?: string
   remark: string
+  /** 自定义字段值(field_id -> value),详情时返回 */
+  fields?: Record<string, string>
   created_at: string
   items?: OrderDocItemRecord[]
 }
@@ -78,6 +97,8 @@ export interface OrderDocFormValues {
   order_date?: string
   expected_date?: string
   discount_amount?: number
+  /** 自定义字段值(customFormKey 传入即启用) */
+  fields?: CrmFieldValue[]
   items: OrderDocItemFormValues[]
 }
 
@@ -141,6 +162,8 @@ export interface OrderDocPageProps<T extends OrderDocRecord> {
   drawerWidth?: number
   /** 详情抽屉字段及顺序 */
   detailFields: DetailFieldDef[]
+  /** 自定义字段 form_key('PURCHASE_ORDER'/'SALES_ORDER'),传入即启用表单/详情自定义字段 */
+  customFormKey?: string
   /** 详情明细表额外数量列:采购单=已收数量,销售单=已发数量 */
   detailItemExtra?: 'received' | 'shipped'
   /** 创建成功提示(默认 `${docName}已创建`,如需 采购退货单已创建 传入覆盖) */
@@ -188,6 +211,21 @@ function canEditDoc(record: OrderDocRecord): boolean {
   return record.status === 1 && record.approval_status !== 'PENDING'
 }
 
+// 自定义字段定义(模块级缓存,key=form_key;失败静默为空数组,不阻塞主流程)
+const customFieldDefsCache: Record<string, CrmCustomField[]> = {}
+const ensureOrderFieldDefs = async (formKey?: string): Promise<CrmCustomField[]> => {
+  if (!formKey) return []
+  if (customFieldDefsCache[formKey]) return customFieldDefsCache[formKey]
+  try {
+    const defs = await listCustomFields(formKey)
+    customFieldDefsCache[formKey] = defs
+    return defs
+  } catch {
+    customFieldDefsCache[formKey] = []
+    return []
+  }
+}
+
 /**
  * PSI 购销单据公共页面:列表 + 新增/编辑表单 + 详情抽屉。
  * 采购单/销售单/采购退货/销售退货四个页面的骨架完全一致,差异全部收敛为配置:
@@ -206,6 +244,7 @@ export default function OrderDocPage<T extends OrderDocRecord>({
   showDiscountInList,
   drawerWidth = 760,
   detailFields,
+  customFormKey,
   detailItemExtra,
   createMessage,
   guide,
@@ -220,6 +259,24 @@ export default function OrderDocPage<T extends OrderDocRecord>({
   const [form] = Form.useForm<OrderDocFormValues>()
   const [modalOpen, setModalOpen] = useState(false)
   const [editing, setEditing] = useState<T | null>(null)
+  // 自定义字段定义与值(field_id -> value,customFormKey 传入即启用)
+  const [customFields, setCustomFields] = useState<CrmCustomField[]>([])
+  const [fieldValues, setFieldValues] = useState<Map<string, unknown>>(new Map())
+
+  const ensureCustomFields = async () => {
+    const defs = await ensureOrderFieldDefs(customFormKey)
+    setCustomFields(defs)
+    return defs
+  }
+
+  const setFieldValue = (fieldId: string, value: unknown) => {
+    setFieldValues((prev) => {
+      const next = new Map(prev)
+      if (value === undefined) next.delete(fieldId)
+      else next.set(fieldId, value)
+      return next
+    })
+  }
 
   // 下拉数据与 id -> 名称映射
   const [parties, setParties] = useState<{ id: number; name: string }[]>([])
@@ -353,11 +410,13 @@ export default function OrderDocPage<T extends OrderDocRecord>({
     form.resetFields()
     prevContractRef.current = undefined
     form.setFieldsValue({ items: [{}] } as OrderDocFormValues)
+    setFieldValues(new Map())
+    if (customFormKey) ensureCustomFields()
     setModalOpen(true)
   }
 
   const openEdit = async (record: T) => {
-    const detail = await service.get(record.id)
+    const [detail, defs] = await Promise.all([service.get(record.id), ensureCustomFields()])
     setEditing(detail)
     // 编辑回填的合同不触发「带入合同明细」联动(明细已是单据自身明细)
     suppressContractFillRef.current = true
@@ -379,6 +438,7 @@ export default function OrderDocPage<T extends OrderDocRecord>({
         remark: it.remark || undefined,
       })),
     })
+    setFieldValues(buildFieldValueMap(defs, detail.fields ?? {}))
     setModalOpen(true)
   }
 
@@ -403,6 +463,9 @@ export default function OrderDocPage<T extends OrderDocRecord>({
         }
       }),
     }
+    const fields = serializeFieldValues(fieldValues)
+    // 编辑始终带上(便于清空),新建无值则不带 fields 键
+    if (customFormKey && (editing || fields.length > 0)) payload.fields = fields
     if (editing) {
       await service.update?.(editing.id, payload)
       message.success(t('comp.updated', { name: docName }))
@@ -430,6 +493,7 @@ export default function OrderDocPage<T extends OrderDocRecord>({
   const openDetail = async (record: T) => {
     setDrawerOpen(true)
     setDetailLoading(true)
+    if (customFormKey) ensureCustomFields()
     try {
       setDetail(await service.get(record.id))
     } finally {
@@ -837,6 +901,25 @@ export default function OrderDocPage<T extends OrderDocRecord>({
             <ProFormText name="remark" label={t('common.remark')} colProps={{ span: 4 }} />
           </ProFormGroup>
         </ProFormList>
+        {/* 自定义字段(customFormKey 传入即启用);无定义时不渲染区块 */}
+        {customFields.length > 0 && (
+          <Col span={24}>
+            <Divider plain orientation="left" style={{ margin: '8px 0 16px' }}>
+              {t('comp.customFields', { defaultValue: '自定义字段' })}
+            </Divider>
+          </Col>
+        )}
+        {customFields.map((f) => (
+          <Col span={12} key={f.id}>
+            <ProForm.Item label={fieldName(f)}>
+              <CustomFieldItem
+                field={f}
+                value={fieldValues.get(f.id)}
+                onChange={(v) => setFieldValue(f.id, v)}
+              />
+            </ProForm.Item>
+          </Col>
+        ))}
       </ModalForm>
       <Drawer
         title={t('comp.detailTitle', { name: docName })}
@@ -848,6 +931,22 @@ export default function OrderDocPage<T extends OrderDocRecord>({
         {detail && (
           <>
             <Descriptions column={2} bordered size="small" items={detailDescriptions(detail)} />
+            {/* 自定义字段只读展示(按字段定义顺序;fields 为空不渲染区块) */}
+            {customFields.length > 0 && Object.keys(detail.fields ?? {}).length > 0 && (
+              <Descriptions
+                style={{ marginTop: 16 }}
+                column={2}
+                size="small"
+                title={t('comp.customFields', { defaultValue: '自定义字段' })}
+                items={customFields
+                  .filter((f) => detail.fields?.[f.id])
+                  .map((f) => ({
+                    key: f.id,
+                    label: fieldName(f),
+                    children: detail.fields?.[f.id] ?? '-',
+                  }))}
+              />
+            )}
             <Table
               style={{ marginTop: 16 }}
               rowKey="id"

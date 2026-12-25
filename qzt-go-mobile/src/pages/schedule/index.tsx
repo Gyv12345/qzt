@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom'
 import { createSchedule, deleteSchedule, listSchedules, updateSchedule } from '../../services/oa'
 import { useInfiniteList } from '../../hooks/useInfiniteList'
 import FormSheet, { type FormField } from '../../components/FormSheet'
+import PermGate from '../../components/PermGate'
 
 const TYPE_MAP: Record<string, { text: string; color: string }> = {
   MEETING: { text: '会议', color: 'primary' },
@@ -69,8 +70,8 @@ export default function ScheduleList() {
                   状态: {STATUS_MAP[s.status] || s.status}
                 </div>
                 <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-                  <Button size="mini" color="primary" fill="none" onClick={() => setEditing(s)}>编辑</Button>
-                  <Button size="mini" color="danger" fill="none" onClick={() => onDelete(s)}>删除</Button>
+                  <PermGate perm="oa:schedule:edit"><Button size="mini" color="primary" fill="none" onClick={() => setEditing(s)}>编辑</Button></PermGate>
+                  <PermGate perm="oa:schedule:delete"><Button size="mini" color="danger" fill="none" onClick={() => onDelete(s)}>删除</Button></PermGate>
                 </div>
               </Card>
             )
@@ -80,9 +81,9 @@ export default function ScheduleList() {
         <InfiniteScroll loadMore={loadMore} hasMore={hasMore} />
       </PullToRefresh>
 
-      <FloatingBubble style={{ '--size': '48px' } as any} onClick={() => setShowNew(true)}>
+      <PermGate perm="oa:schedule:add"><FloatingBubble style={{ '--size': '48px' } as any} onClick={() => setShowNew(true)}>
         <AddOutline fontSize={24} />
-      </FloatingBubble>
+      </FloatingBubble></PermGate>
 
       <FormSheet
         visible={showNew || !!editing}

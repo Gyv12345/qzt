@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { ArrowDownOutlined, ArrowUpOutlined, DeleteOutlined } from '@ant-design/icons'
 import Auth from '../../../components/Auth'
 import type { CrmCustomField } from '../../../types/crm'
-import CustomFieldItem, { fieldName } from '../customer/CustomFields'
+import CustomFieldItem, { fieldName } from '../../../components/CustomFields'
 import { FIELD_META } from './fieldMeta'
 
 interface FieldPreviewProps {

@@ -23,6 +23,7 @@ type SalesService struct {
 	returnRepo       *psirepo.SalesReturnRepo
 	returnDetailRepo *psirepo.SalesReturnDetailRepo
 	stockSvc         *StockService
+	fields           *CustomFieldService
 }
 
 func NewSalesService() *SalesService {
@@ -32,6 +33,7 @@ func NewSalesService() *SalesService {
 		returnRepo:       psirepo.NewSalesReturnRepo(),
 		returnDetailRepo: psirepo.NewSalesReturnDetailRepo(),
 		stockSvc:         NewStockService(),
+		fields:           NewCustomFieldService(),
 	}
 }
 
@@ -49,6 +51,8 @@ type CreateSalesOrderRequest struct {
 	DiscountAmount decimal.Decimal         `json:"discount_amount"`
 	Remark         string                  `json:"remark"`
 	Items          []SalesOrderItemRequest `json:"items" binding:"required,min=1,dive"`
+	// 自定义字段值(field_id + value)
+	Fields []FieldValue `json:"fields"`
 }
 
 // SalesOrderDetailDTO 销售单详情含明细。
@@ -100,7 +104,7 @@ func (s *SalesService) Create(ctx context.Context, req *CreateSalesOrderRequest,
 				return err
 			}
 		}
-		return nil
+		return s.fields.SaveEntityValues(ctx, psimodel.FormKeySalesOrder, psimodel.CustomFieldResourceSalesOrder, order.ID, req.Fields)
 	})
 	if err != nil {
 		return nil, err
@@ -108,7 +112,7 @@ func (s *SalesService) Create(ctx context.Context, req *CreateSalesOrderRequest,
 	return order, nil
 }
 
-// GetByID 销售单详情(含明细,回填规格描述)。
+// GetByID 销售单详情(含明细,回填规格描述与自定义字段值)。
 func (s *SalesService) GetByID(ctx context.Context, id uint) (*SalesOrderDetailDTO, error) {
 	o, err := s.orderRepo.GetByID(ctx, id)
 	if err != nil {
@@ -121,7 +125,11 @@ func (s *SalesService) GetByID(ctx context.Context, id uint) (*SalesOrderDetailD
 	if err := fillSkuSpec(ctx, len(items), func(i int) uint { return items[i].SkuID }, func(i int, spec string) { items[i].SkuSpec = spec }); err != nil {
 		return nil, err
 	}
-	return &SalesOrderDetailDTO{PsiSalesOrder: *o, Items: items}, nil
+	dto := &SalesOrderDetailDTO{PsiSalesOrder: *o, Items: items}
+	if dto.Fields, err = s.fields.GetEntityValues(ctx, psimodel.CustomFieldResourceSalesOrder, id); err != nil {
+		return nil, err
+	}
+	return dto, nil
 }
 
 // Update 更新销售单(仅待出库且未进入审批)。
@@ -174,7 +182,7 @@ func (s *SalesService) Update(ctx context.Context, id uint, req *CreateSalesOrde
 				return err
 			}
 		}
-		return nil
+		return s.fields.SaveEntityValues(ctx, psimodel.FormKeySalesOrder, psimodel.CustomFieldResourceSalesOrder, id, req.Fields)
 	})
 }
 
@@ -194,7 +202,10 @@ func (s *SalesService) Delete(ctx context.Context, id uint) error {
 		if err := s.orderDetailRepo.DeleteByOrder(ctx, id); err != nil {
 			return err
 		}
-		return s.orderRepo.Delete(ctx, id)
+		if err := s.orderRepo.Delete(ctx, id); err != nil {
+			return err
+		}
+		return s.fields.DeleteEntityValues(ctx, psimodel.CustomFieldResourceSalesOrder, id)
 	})
 }
 

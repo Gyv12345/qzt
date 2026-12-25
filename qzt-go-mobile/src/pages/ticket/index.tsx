@@ -7,6 +7,7 @@ import type { CrmTicket } from '../../types/crm'
 import { TICKET_STATUS } from '../../types/crm'
 import { useInfiniteList } from '../../hooks/useInfiniteList'
 import FormSheet from '../../components/FormSheet'
+import PermGate from '../../components/PermGate'
 
 const PRIORITY_TEXT: Record<number, string> = { 1: '低', 2: '中', 3: '高', 4: '紧急' }
 const PRIORITY_OPTIONS = [
@@ -63,9 +64,9 @@ export default function TicketList() {
         <InfiniteScroll loadMore={loadMore} hasMore={hasMore} />
       </PullToRefresh>
 
-      <FloatingBubble style={{ '--size': '48px' } as any} onClick={() => setShowNew(true)}>
+      <PermGate perm="crm:ticket:add"><FloatingBubble style={{ '--size': '48px' } as any} onClick={() => setShowNew(true)}>
         <AddOutline fontSize={24} />
-      </FloatingBubble>
+      </FloatingBubble></PermGate>
 
       <FormSheet
         visible={showNew}

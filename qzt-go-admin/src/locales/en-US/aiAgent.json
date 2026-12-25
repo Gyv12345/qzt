@@ -1,0 +1,106 @@
+{
+  "page": {
+    "banner": "AI scenario config: every AI-powered feature in the product is listed here (one row = one scenario)",
+    "bannerDesc": "Scenarios are wired by code (each maps to one AI feature; new scenarios cannot be added here). Edit the system prompt / model / skills here and changes take effect on save without a deploy; “Active config” scenarios read from here, “Registered only” ones do not (yet). Use Try Run to test with a single sentence."
+  },
+  "tab": {
+    "agents": "Scenarios (AI features)",
+    "skills": "Skills (prompt snippets)"
+  },
+  "usage": {
+    "follow-structure": "Auto: after a CRM follow-up record is created, extracts intent / summary / next step / risk in background",
+    "rule-optimize": "Approval flow designer → AI node “AI optimize rules” button",
+    "chat": "Bottom-right AI floating ball (multi-turn chat + tools)",
+    "followup-draft": "CRM customer/lead follow panel → “AI draft”",
+    "followup-extract": "CRM customer/lead follow panel → “AI parse” (paste chat/call text)",
+    "customer-insight": "CRM customer detail → “AI insight”",
+    "approval-decision": "Approval flow “AI approve” node runtime decision (pass / reject / escalate)"
+  },
+  "runtime": {
+    "native": "Active config",
+    "legacy": "Registered only",
+    "nativeTip": "Unified runtime reads this config: prompt / model / skills changes take effect on save (no deploy needed)",
+    "legacyTip": "Legacy scenario: config is for registration only and does not take effect yet (behavior still lives in code)"
+  },
+  "col": {
+    "scenario": "Scenario key",
+    "name": "Name",
+    "description": "Where it is used",
+    "runtime": "Config effect",
+    "model": "Model",
+    "skillIds": "Skills",
+    "feature": "Usage group",
+    "featureTip": "AI usage accounting group (written to the LLM usage table); used for billing / stats, usually no need to change",
+    "enabled": "Enabled",
+    "actions": "Actions",
+    "skillName": "Skill",
+    "skillContent": "Content",
+    "scenarioTip": "Unique name used by code to call this scenario (e.g. follow-structure)"
+  },
+  "action": {
+    "run": "Try Run",
+    "edit": "Edit",
+    "delete": "Delete",
+    "newSkill": "New Skill"
+  },
+  "form": {
+    "editAgent": "Edit Scenario",
+    "editSkill": "Edit Skill",
+    "newSkill": "New Skill",
+    "scenario": "Scenario key",
+    "scenarioNoSpace": "No spaces allowed",
+    "scenarioExtra": "Fixed key used by code, cannot be changed",
+    "name": "Display name",
+    "systemPrompt": "System prompt",
+    "systemPromptExtra": "Tells the AI its role, output format and rules; applies immediately on save for active-config scenarios",
+    "skillIds": "Skills",
+    "skillIdsExtra": "Reusable prompt snippets, appended before the system prompt in selected order (maintained in the Skills tab)",
+    "model": "Model",
+    "modelPlaceholder": "Empty = gateway default",
+    "temperature": "Temperature",
+    "maxTokens": "Max tokens",
+    "rateLimit": "Rate limit / min",
+    "feature": "Usage group",
+    "description": "Description",
+    "remark": "Remark",
+    "skillName": "Skill name",
+    "skillContent": "Prompt segment",
+    "skillContentExtra": "Supports {{variable}} placeholders, filled via JSON at run time",
+    "sort": "Sort",
+    "modelTooltip": "Leave empty for the default model, or specify a model name (e.g. qwen-plus)",
+    "temperatureTooltip": "0–2; higher = more creative; leave empty for default",
+    "maxTokensTooltip": "Maximum output tokens; leave empty for default",
+    "rateLimitTooltip": "Max calls per user per minute; 0 = unlimited",
+    "featureTooltip": "Grouping key for AI usage stats; keep the default ai.custom"
+  },
+  "enabled": {
+    "on": "Enabled",
+    "off": "Disabled"
+  },
+  "run": {
+    "title": "Try Run",
+    "content": "Test input",
+    "contentExtra": "A sentence to send to the AI, e.g. “the customer says it's too expensive”",
+    "vars": "Variables (JSON, optional)",
+    "varsExtra": "Values for {{var}} in prompts/skills, a JSON object, e.g. {\"client\":\"Acme\"}",
+    "varsInvalid": "Not valid JSON, ignored",
+    "running": "Generating, may take a while……",
+    "legacyHint": "This scenario is legacy (registered metadata); Try Run executes via the unified runtime and is separate from its production implementation."
+  },
+  "msg": {
+    "saved": "Saved",
+    "deleted": "Deleted",
+    "switched": "Switched",
+    "deleteConfirm": "Delete?"
+  },
+  "hint": {
+    "builtinNoDelete": "Built-in scenarios cannot be deleted; disable instead",
+    "skillsTab": "A skill is a reusable prompt snippet (e.g. product background). Mounted on a scenario, it is appended after the system prompt in order.",
+    "legacySwitch": "Registered-only scenario: this switch has no effect yet (behavior is controlled by code / the approval flow designer)",
+    "legacyEdit": "This scenario is registered-only (legacy); config saved here does not take effect",
+    "legacyEditDesc": "The approval AI node uses a decision model (calibrated probability + PASS/REJECT/ESCALATE), a separate path from the unified runtime. Actual config: Approval flow designer → AI approval node (rules / confidence threshold / fallback); global switch: System → Security & Watermark → “AI approval”."
+  },
+  "common": {
+    "defaultModel": "gateway default"
+  }
+}

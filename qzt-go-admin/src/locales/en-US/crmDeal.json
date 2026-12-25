@@ -12,6 +12,8 @@
     "confirmDelete": "Confirm delete?",
     "deleted": "Deleted",
     "actions": "Actions",
+    "showOnHomepage": "On Homepage",
+    "homepageSort": "Homepage Sort",
     "remark": "Remarks",
     "status": "Status",
     "productName": "Product Name",

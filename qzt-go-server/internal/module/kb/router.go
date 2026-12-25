@@ -28,6 +28,9 @@ func (m *Module) RegisterRoutes(rg *gin.RouterGroup) {
 	authenticated := rg.Group("", middleware.Auth(app.JwtManager))
 	{
 		authenticated.GET("/categories", catHandler.List)
+		// 协同编辑一次性票据(安全审计 X-03):handler 内做 Casbin 读权限校验,
+		// 票据绑定 userID+docID、30 秒有效、单次消费,替代 WS URL 里的长期 token。
+		authenticated.POST("/documents/:id/collab-ticket", collabHandler.CollabTicket)
 	}
 
 	// 受保护路由(JWT + 操作日志 + Casbin RBAC)

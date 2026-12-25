@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { getArticles, getProducts } from "@/lib/api";
 import { SITE } from "@/lib/site";
+import { IS_TENANT } from "@/config/ui-flags";
 
 /** 静态导出(output:export)要求元文件路由显式声明静态。 */
 export const dynamic = "force-static";
@@ -18,6 +19,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/team`, lastModified: now, changeFrequency: "weekly", priority: 0.7 },
     { url: `${base}/news`, lastModified: now, changeFrequency: "daily", priority: 0.8 },
     { url: `${base}/about`, lastModified: now, changeFrequency: "monthly", priority: 0.6 },
+    // 行简专属页面: 仅 brand 模式收录
+    ...(IS_TENANT
+      ? []
+      : [
+          { url: `${base}/dsh`, lastModified: now, changeFrequency: "weekly" as const, priority: 0.8 },
+          { url: `${base}/changelog`, lastModified: now, changeFrequency: "weekly" as const, priority: 0.7 },
+        ]),
     // GEO: Markdown 入口, 供 AI 搜索引擎发现
     { url: `${base}/llms.txt`, lastModified: now, changeFrequency: "daily", priority: 0.9 },
     { url: `${base}/md/index`, lastModified: now, changeFrequency: "daily", priority: 0.6 },
@@ -27,6 +35,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/md/partners`, lastModified: now, changeFrequency: "weekly", priority: 0.5 },
     { url: `${base}/md/team`, lastModified: now, changeFrequency: "weekly", priority: 0.5 },
     { url: `${base}/md/about`, lastModified: now, changeFrequency: "monthly", priority: 0.5 },
+    ...(IS_TENANT
+      ? []
+      : [
+          { url: `${base}/md/changelog`, lastModified: now, changeFrequency: "weekly" as const, priority: 0.5 },
+          { url: `${base}/md/dsh`, lastModified: now, changeFrequency: "weekly" as const, priority: 0.5 },
+        ]),
   ];
 
   const [productsRes, newsRes] = await Promise.all([

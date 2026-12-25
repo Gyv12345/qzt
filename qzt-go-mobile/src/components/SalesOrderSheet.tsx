@@ -1,9 +1,10 @@
-import { Popup, TextArea, Button, Toast, Selector, SearchBar, List, SpinLoading } from 'antd-mobile'
-import { useEffect, useState } from 'react'
+import { Popup, TextArea, Button, Toast, Selector, SearchBar, List, SpinLoading, Form } from 'antd-mobile'
+import { useEffect, useRef, useState } from 'react'
 import { createSalesOrder, createSalesReturn, listEnabledWarehouses, updateSalesOrder } from '../services/psi'
 import { listCustomers } from '../services/crm'
 import type { PsiSalesOrder, PsiWarehouse } from '../types/psi'
 import OrderItemEditor, { type OrderItem } from './OrderItemEditor'
+import CustomFieldEditor, { type CustomFieldEditorHandle } from './CustomFieldEditor'
 
 interface Props {
   visible: boolean
@@ -16,6 +17,7 @@ interface Props {
 
 export default function SalesOrderSheet({ visible, onClose, order, mode = 'order', onSubmitted }: Props) {
   const [submitting, setSubmitting] = useState(false)
+  const editorRef = useRef<CustomFieldEditorHandle>(null)
   const [customer, setCustomer] = useState<{ id: number; name: string } | null>(null)
   const [warehouseId, setWarehouseId] = useState<number | undefined>(undefined)
   const [remark, setRemark] = useState('')
@@ -75,12 +77,15 @@ export default function SalesOrderSheet({ visible, onClose, order, mode = 'order
     setSubmitting(true)
     try {
       const itemPayload = items.map((it) => ({ product_id: it.product_id, quantity: it.quantity, unit_price: it.unit_price }))
+      // 自定义字段值(仅销售单;空数组时不带键,后端空数组即不改动存量值)
+      const fields = mode === 'order' ? editorRef.current?.getValues() || [] : []
+      const extra = fields.length > 0 ? { fields } : {}
       if (mode === 'return') {
         await createSalesReturn({ customer_id: customer.id, warehouse_id: warehouseId, remark: remark || undefined, items: itemPayload })
       } else if (isEdit && order) {
-        await updateSalesOrder(order.id, { customer_id: customer.id, warehouse_id: warehouseId, remark: remark || undefined, items: itemPayload })
+        await updateSalesOrder(order.id, { customer_id: customer.id, warehouse_id: warehouseId, remark: remark || undefined, items: itemPayload, ...extra })
       } else {
-        await createSalesOrder({ customer_id: customer.id, warehouse_id: warehouseId, remark: remark || undefined, items: itemPayload })
+        await createSalesOrder({ customer_id: customer.id, warehouse_id: warehouseId, remark: remark || undefined, items: itemPayload, ...extra })
       }
       Toast.show({ icon: 'success', content: '已创建' })
       onSubmitted?.()
@@ -128,6 +133,12 @@ export default function SalesOrderSheet({ visible, onClose, order, mode = 'order
           </div>
 
           <OrderItemEditor items={items} onChange={setItems} />
+
+          {mode === 'order' && (
+            <Form layout="horizontal">
+              <CustomFieldEditor ref={editorRef} formKey="SALES_ORDER" values={order?.fields} />
+            </Form>
+          )}
 
           <Button block color="primary" size="large" style={{ marginTop: 16 }} loading={submitting} onClick={submit}>
             创建

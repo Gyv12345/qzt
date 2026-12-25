@@ -7,6 +7,7 @@ import { useInfiniteList } from '../../hooks/useInfiniteList'
 import { useSSE } from '../../hooks/useSSE'
 import UserPicker from '../../components/UserPicker'
 import { formatDateTime } from '../../utils/datetime'
+import PermGate from '../../components/PermGate'
 
 type TabKey = 'messages' | 'sent' | 'notices'
 
@@ -143,7 +144,7 @@ export default function Messages() {
                 extra={
                   <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     {m.is_read === 0 ? <Badge wrapperStyle={{ padding: '0 6px' }} content={Badge.dot} /> : null}
-                    <a style={{ color: '#ff4d4f', fontSize: 12 }} onClick={(e) => { e.stopPropagation(); onDeleteMessage(m, msgRefresh) }}>删除</a>
+                    <PermGate perm="oa:message:delete"><a style={{ color: '#ff4d4f', fontSize: 12 }} onClick={(e) => { e.stopPropagation(); onDeleteMessage(m, msgRefresh) }}>删除</a></PermGate>
                   </span>
                 }
               >
@@ -162,7 +163,7 @@ export default function Messages() {
               <List.Item
                 key={m.id}
                 description={<span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>{formatDateTime(m.created_at, { format: 'MM-DD HH:mm' })}</span>}
-                extra={<a style={{ color: '#ff4d4f', fontSize: 12 }} onClick={(e) => { e.stopPropagation(); onDeleteMessage(m, sentRefresh) }}>删除</a>}
+                extra={<PermGate perm="oa:message:delete"><a style={{ color: '#ff4d4f', fontSize: 12 }} onClick={(e) => { e.stopPropagation(); onDeleteMessage(m, sentRefresh) }}>删除</a></PermGate>}
               >
                 <div style={{ fontWeight: 500 }}>{m.title}</div>
                 <div style={{ fontSize: 13, color: '#666', marginTop: 2 }}>{m.content}</div>

@@ -75,19 +75,28 @@ type siteUpdateReq struct {
 	McpURL                 string
 }
 
+// optPtr 把 MCP 传参里的空串视为「未传」(不修改原值), 与旧版部分更新语义一致。
+func optPtr(v string) *string {
+	if v == "" {
+		return nil
+	}
+	return &v
+}
+
 func (r *siteUpdateReq) toService() *syservice.UpdateSiteConfigRequest {
 	return &syservice.UpdateSiteConfigRequest{
-		SiteName: r.SiteName, LogoURL: r.LogoURL, FaviconURL: r.FaviconURL,
-		Description: r.Description,
-		HeroBadge:   r.HeroBadge, HeroTitle: r.HeroTitle, HeroSubtitle: r.HeroSubtitle,
-		ContactPhone: r.ContactPhone, ContactEmail: r.ContactEmail,
-		ContactAddress: r.ContactAddress, WorkHours: r.WorkHours,
-		ICPBeian: r.ICPBeian, PublicSecurityBeian: r.PublicSecurityBeian,
-		PublicSecurityBeianURL: r.PublicSecurityBeianURL,
-		Keywords:               r.Keywords, AnalyticsCode: r.AnalyticsCode, Copyright: r.Copyright,
-		GeoRegion: r.GeoRegion, GeoPlacename: r.GeoPlacename, GeoPosition: r.GeoPosition,
-		FaqJSON: r.FaqJSON,
-		McpURL:  r.McpURL,
+		SiteName: optPtr(r.SiteName), LogoURL: optPtr(r.LogoURL), FaviconURL: optPtr(r.FaviconURL),
+		Description: optPtr(r.Description),
+		HeroBadge:   optPtr(r.HeroBadge), HeroTitle: optPtr(r.HeroTitle), HeroSubtitle: optPtr(r.HeroSubtitle),
+		HeroShotURL: optPtr(r.HeroShotURL),
+		ContactPhone: optPtr(r.ContactPhone), ContactEmail: optPtr(r.ContactEmail),
+		ContactAddress: optPtr(r.ContactAddress), WorkHours: optPtr(r.WorkHours),
+		ICPBeian: optPtr(r.ICPBeian), PublicSecurityBeian: optPtr(r.PublicSecurityBeian),
+		PublicSecurityBeianURL: optPtr(r.PublicSecurityBeianURL),
+		Keywords:               optPtr(r.Keywords), AnalyticsCode: optPtr(r.AnalyticsCode), Copyright: optPtr(r.Copyright),
+		GeoRegion: optPtr(r.GeoRegion), GeoPlacename: optPtr(r.GeoPlacename), GeoPosition: optPtr(r.GeoPosition),
+		FaqJSON: optPtr(r.FaqJSON),
+		McpURL:  optPtr(r.McpURL),
 	}
 }
 

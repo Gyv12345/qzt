@@ -9,6 +9,7 @@ import { AiWidgetScript } from "@/components/AiWidgetScript";
 import { Tracker } from "@/components/Tracker";
 import { SITE } from "@/lib/site";
 import { getSiteConfig } from "@/lib/api";
+import { IS_TENANT } from "@/config/ui-flags";
 
 // 标题字体: 几何感无衬线, 有个性且专业 (非烂大街的 Inter/Roboto)
 const displayFont = Plus_Jakarta_Sans({
@@ -63,7 +64,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
   return {
     title: {
-      default: `${siteName} - ${SITE.description}`,
+      // tenant 模式不把行简描述拼进标题; 描述由后台站点设置(或中性默认)决定
+      default: IS_TENANT ? siteName : `${siteName} - ${SITE.description}`,
       template: `%s | ${siteName}`,
     },
     description,
@@ -90,6 +92,7 @@ export default async function RootLayout({
   let analyticsCode = "";
   let theme = "dark-tech";
   let siteName = SITE.name;
+  let siteDescription = "";
   let logoUrl = "";
   let contactPhone = "";
   let contactEmail = "";
@@ -99,9 +102,12 @@ export default async function RootLayout({
   try {
     const cfg = await getSiteConfig();
     analyticsCode = cfg.analytics_code || "";
-    // 主题包白名单校验: 非法值回退默认, 防止旧数据/手滑输入
-    if (cfg.theme === "dark-tech" || cfg.theme === "light-clean") theme = cfg.theme;
+    // 主题包白名单校验: 非法值回退默认, 防止旧数据/手滑输入。
+    // 主题完全由后台「官网设置」的 theme 字段控制。
+    const THEMES = ["dark-tech", "light-clean", "warm-lux"];
+    if (cfg.theme && THEMES.includes(cfg.theme)) theme = cfg.theme;
     if (cfg.site_name) siteName = cfg.site_name;
+    if (cfg.description) siteDescription = cfg.description;
     if (cfg.logo_url) logoUrl = cfg.logo_url;
     contactPhone = cfg.contact_phone || "";
     contactEmail = cfg.contact_email || "";
@@ -183,7 +189,7 @@ export default async function RootLayout({
     applicationCategory: "BusinessApplication",
     applicationSubCategory: "CRM 客户管理 · 企业资源计划 ERP",
     operatingSystem: "Web (自托管)",
-    description: `自研开源一体化企业管理平台:CRM/进销存/审批/财务/HRM/OA 等 13 个模块,以 MIT 协议开源,软件授权费为零;如需帮助部署,一键式交钥匙私有化部署服务收取 1000 元,二次开发福利价 300 元/人天,维保服务 1000 元/3 个月。`,
+    description: `自研开源一体化企业管理平台:CRM/进销存/审批/财务/HRM/OA 等 13 个模块(含 AI 能力与知识库),以 MIT 协议开源,软件授权费为零;付费服务三档:基础部署包 499 元(仅部署上线,国内阿里云 2C4G ECS + 2C2G RDS MySQL + OSS + CDN + 域名,域名备案后部署)、标准部署包 1499 元(含部署上线、数据迁移、合同模板、培训、官网个性化、固定字段与角色权限预设置)、轻定制包 300 元/人天(2027 年 3 月 31 日前签约有效);维保服务 399 元/月(一月一签)。`,
     brand: { "@type": "Brand", name: "行简软件" },
     manufacturer: { "@type": "Organization", name: "河南爱编程网络科技有限公司", url: SITE.url },
     featureList: "免费 CRM 系统, 免费 OA 办公系统, 免费 HRM 人事系统, 免费 CMS 企业官网, 免费进销存系统, CRM 客户管理, 审批流程, 进销存, 财务, HRM 人事, OA 办公, 项目管理, 知识库, 企业云盘, 营销线索, 独立商城, AI 集成 (MCP)",
@@ -191,7 +197,7 @@ export default async function RootLayout({
       "@type": "Offer",
       price: "0",
       priceCurrency: "CNY",
-      description: "开源软件(MIT 协议,无软件授权费,可自行部署);如需帮助部署,一键式交钥匙服务收取 1000 元,二次开发福利价 300 元/人天(2027 年 3 月 31 日前签约有效),维保服务 1000 元/3 个月",
+      description: "开源软件(MIT 协议,无软件授权费,含 AI 与知识库等全部模块,可自行部署);付费服务三档:基础部署包 499 元(仅部署上线,国内阿里云 2C4G ECS + 2C2G RDS MySQL + OSS + CDN + 域名,域名备案后部署)、标准部署包 1499 元(含部署上线、数据迁移、合同模板、培训、官网个性化、固定字段与角色权限预设置)、轻定制包 300 元/人天(2027 年 3 月 31 日前签约有效);维保服务 399 元/月(一月一签)",
     },
     sameAs: [
       "https://github.com/Gyv12345/qzt",
@@ -213,6 +219,15 @@ export default async function RootLayout({
     publisher: { "@type": "Organization", name: "河南爱编程网络科技有限公司", url: SITE.url },
   };
 
+  // tenant(私有化)模式: 结构化数据只保留当前站点的中性信息, 不携带行简品牌/开源/价格声明
+  if (IS_TENANT) {
+    for (const k of ["legalName", "sameAs", "slogan", "knowsAbout"]) delete org[k];
+    org.description = siteDescription || SITE.description;
+    delete website.alternateName;
+    website.description = siteDescription || SITE.description;
+    website.publisher = { "@type": "Organization", name: siteName, url: SITE.url };
+  }
+
   return (
     <html lang="zh-CN" data-theme={theme} className={`${displayFont.variable} ${sansFont.variable}`}>
       <body className="font-sans">
@@ -221,10 +236,12 @@ export default async function RootLayout({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(org) }}
         />
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(swApp) }}
-        />
+        {!IS_TENANT && (
+          <script
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{ __html: JSON.stringify(swApp) }}
+          />
+        )}
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(website) }}

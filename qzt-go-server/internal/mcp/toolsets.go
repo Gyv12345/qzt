@@ -152,6 +152,28 @@ func toolPrefix(name string) string {
 	return name
 }
 
+// toolAllowedByToolsets 工具名是否命中给定工具集集合(空集合=不限制→true)。
+// 与 toolsetFilter 同一份目录;perm_check 在 tools/call 显式二次校验复用(审计 X-02)。
+func toolAllowedByToolsets(toolName string, sets []string) bool {
+	if len(sets) == 0 {
+		return true
+	}
+	prefix := toolPrefix(toolName)
+	for _, ts := range toolsetCatalog {
+		for _, k := range sets {
+			if k != ts.Key {
+				continue
+			}
+			for _, p := range ts.Prefixes {
+				if prefix == p {
+					return true
+				}
+			}
+		}
+	}
+	return false
+}
+
 // toolsetFilter API Key 级工具过滤:mcp-go WithToolFilter 注入,
 // ctx 中无工具集(未勾选/存量 Key)→ 全放行;有 → 只放行命中的前缀。
 func toolsetFilter(ctx context.Context, tools []mcp.Tool) []mcp.Tool {
@@ -159,19 +181,9 @@ func toolsetFilter(ctx context.Context, tools []mcp.Tool) []mcp.Tool {
 	if len(sets) == 0 {
 		return tools
 	}
-	allowed := make(map[string]bool, len(sets))
-	for _, ts := range toolsetCatalog {
-		for _, k := range sets {
-			if k == ts.Key {
-				for _, p := range ts.Prefixes {
-					allowed[p] = true
-				}
-			}
-		}
-	}
 	out := make([]mcp.Tool, 0, len(tools))
 	for _, t := range tools {
-		if allowed[toolPrefix(t.Name)] {
+		if toolAllowedByToolsets(t.Name, sets) {
 			out = append(out, t)
 		}
 	}

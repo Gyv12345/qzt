@@ -58,6 +58,14 @@
     linear-gradient(to bottom, #060b16 0%, #04070e 100%);
   /* 模块墙大卡底 */
   --c-bigcard: linear-gradient(135deg, rgba(10, 58, 99, 0.5), rgba(11, 18, 32, 0.9));
+  /* 深色展示带(AI 原生 / MCP 终端): 三套主题下都固定为深底浅字 */
+  --c-ink-bg: #020409;
+  --c-ink-fg: #f8fafc;
+  --c-ink-muted: #94a3b8;
+  --c-ink-line: rgba(255, 255, 255, 0.1);
+  --c-ink-panel: rgba(255, 255, 255, 0.04);
+  --c-ink-ok: #6ee7b7;
+  --c-ink-warn: #fcd34d;
 }
 
 /* ── light-clean 明亮企业 ── */
@@ -99,6 +107,62 @@
     radial-gradient(ellipse 45% 40% at 85% 20%, rgba(217, 119, 6, 0.05), transparent 60%),
     linear-gradient(to bottom, #eef4fb 0%, #f7f9fc 100%);
   --c-bigcard: linear-gradient(135deg, rgba(15, 76, 129, 0.08), rgba(255, 255, 255, 0.9));
+  /* 深色展示带(AI 原生 / MCP 终端): 三套主题下都固定为深底浅字 */
+  --c-ink-bg: #0c1f3a;
+  --c-ink-fg: #f8fafc;
+  --c-ink-muted: #a8bbd4;
+  --c-ink-line: rgba(255, 255, 255, 0.12);
+  --c-ink-panel: rgba(255, 255, 255, 0.05);
+  --c-ink-ok: #6ee7b7;
+  --c-ink-warn: #fcd34d;
+}
+
+/* ── warm-lux 暖奢企业(琥珀棕 + 米白) ── */
+[data-theme="warm-lux"] {
+  --c-canvas: #faf6f0;
+  --c-alt: #f3ece1;
+  --c-deep: #2b1d12;
+  --c-surface: #ffffff;
+  --c-raised: #f6efe6;
+  --c-line: #e8ddcf;
+  --c-strong: #2a1e14;
+  --c-normal: #4a3a2c;
+  --c-muted: #7a6753;
+  --c-faint: #a08c76;
+  --c-brand-text: #8a5a2b;
+  --c-brand-200: #ecd9bf;
+  --c-brand-300: #dcc0a0;
+  --c-brand-400: #c9a37e;
+  --c-brand-500: #b1855c;
+  --c-brand-600: #8a5a2b;
+  --c-brand-700: #6f4620;
+  --c-brand-800: #553416;
+  --c-accent: #a16207;
+  --c-accent-light: #ca8a04;
+  --c-accent-dark: #854d0e;
+  --c-danger: #dc2626;
+  --shadow-card: 0 1px 3px 0 rgba(85, 52, 22, 0.05), 0 4px 14px -2px rgba(85, 52, 22, 0.08);
+  --shadow-card-hover: 0 4px 8px -1px rgba(85, 52, 22, 0.08), 0 14px 28px -6px rgba(85, 52, 22, 0.16);
+  --shadow-glow-sm: 0 4px 16px -2px rgba(161, 98, 7, 0.3);
+  --shadow-glow: 0 8px 32px -4px rgba(161, 98, 7, 0.4);
+  --c-header-bg: rgba(250, 246, 240, 0.85);
+  --c-drawer-bg: rgba(250, 246, 240, 0.97);
+  --c-grad-from: #8a5a2b;
+  --c-grad-via: #b1855c;
+  --c-grad-to: #ca8a04;
+  --c-grid-line: rgba(138, 90, 43, 0.06);
+  --c-mesh: radial-gradient(ellipse 70% 55% at 50% -10%, rgba(177, 133, 92, 0.16), transparent 62%),
+    radial-gradient(ellipse 45% 40% at 85% 20%, rgba(161, 98, 7, 0.06), transparent 60%),
+    linear-gradient(to bottom, #f6efe6 0%, #faf6f0 100%);
+  --c-bigcard: linear-gradient(135deg, rgba(138, 90, 43, 0.08), rgba(255, 255, 255, 0.9));
+  /* 深色展示带(AI 原生 / MCP 终端): 三套主题下都固定为深底浅字 */
+  --c-ink-bg: #2b1d12;
+  --c-ink-fg: #fbf5ec;
+  --c-ink-muted: #d0bda8;
+  --c-ink-line: rgba(255, 255, 255, 0.12);
+  --c-ink-panel: rgba(255, 255, 255, 0.05);
+  --c-ink-ok: #86efac;
+  --c-ink-warn: #fcd34d;
 }
 
 :root {
@@ -275,8 +339,12 @@ a:hover {
 }
 
 /* 文章正文 prose 样式 (CMS content 多为 HTML, 语义色随主题切换) */
+.prose-content {
+  @apply text-[15px] leading-[1.8];
+}
+/* 锚点跳转留出吸顶 Header(64px)的高度 */
 .prose-content :where(h1, h2, h3) {
-  @apply mt-6 mb-3 font-semibold text-strong;
+  @apply mt-6 mb-3 scroll-mt-24 font-semibold text-strong;
 }
 .prose-content :where(h2) {
   @apply text-2xl;
@@ -288,13 +356,13 @@ a:hover {
   @apply my-3 leading-7 text-normal;
 }
 .prose-content :where(img) {
-  @apply my-4 rounded-lg;
+  @apply my-4 mx-auto rounded-lg;
 }
 .prose-content :where(ul, ol) {
   @apply my-3 ml-6 list-disc text-normal;
 }
 .prose-content :where(a) {
-  @apply underline underline-offset-2;
+  @apply underline underline-offset-4;
   color: var(--c-brand-text);
   text-decoration-color: color-mix(in srgb, var(--c-brand-400) 45%, transparent);
 }
@@ -317,8 +385,9 @@ a:hover {
   @apply bg-transparent p-0;
   color: var(--c-normal);
 }
+/* 表格: 窄屏下整体横向滚动, 不撑破正文列 */
 .prose-content :where(table) {
-  @apply my-4 w-full border-collapse text-sm;
+  @apply my-4 block w-full overflow-x-auto border-collapse text-sm;
 }
 .prose-content :where(th, td) {
   @apply border border-line px-4 py-2 text-left text-normal;
@@ -338,4 +407,140 @@ a:hover {
 }
 .prose-content :where(strong) {
   @apply font-semibold text-strong;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   叙事模板工具类(StoryHome / 内页增强)
+   渐进增强: 内容默认可见, 由 story 组件在 JS 就绪后加 is-armed/is-in;
+   prefers-reduced-motion 下全部关闭。
+   ══════════════════════════════════════════════════════════════ */
+
+/* Reveal: 滚动入场 */
+.story-reveal {
+  transition: opacity 0.6s ease, transform 0.6s ease;
+  will-change: opacity, transform;
+}
+.story-reveal.is-armed {
+  opacity: 0;
+}
+.story-reveal.is-armed.story-reveal--up {
+  transform: translateY(24px);
+}
+.story-reveal.is-armed.story-reveal--left {
+  transform: translateX(-24px);
+}
+.story-reveal.is-armed.story-reveal--scale {
+  transform: scale(0.96);
+}
+.story-reveal.is-in {
+  opacity: 1;
+  transform: none;
+}
+
+/* Stagger: 子项按序入场(延时按序号递增) */
+.story-stagger.is-armed > * {
+  opacity: 0;
+  transform: translateY(20px);
+}
+.story-stagger.is-in > * {
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.5s ease, transform 0.5s ease;
+}
+.story-stagger.is-in > *:nth-child(2) { transition-delay: 60ms; }
+.story-stagger.is-in > *:nth-child(3) { transition-delay: 120ms; }
+.story-stagger.is-in > *:nth-child(4) { transition-delay: 180ms; }
+.story-stagger.is-in > *:nth-child(5) { transition-delay: 240ms; }
+.story-stagger.is-in > *:nth-child(6) { transition-delay: 300ms; }
+.story-stagger.is-in > *:nth-child(7) { transition-delay: 360ms; }
+.story-stagger.is-in > *:nth-child(8) { transition-delay: 420ms; }
+.story-stagger.is-in > *:nth-child(9) { transition-delay: 480ms; }
+.story-stagger.is-in > *:nth-child(10) { transition-delay: 540ms; }
+.story-stagger.is-in > *:nth-child(11) { transition-delay: 600ms; }
+.story-stagger.is-in > *:nth-child(12) { transition-delay: 660ms; }
+
+/* 章节标号 */
+.story-index {
+  display: inline-block;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: var(--c-brand-text);
+  border: 1px solid var(--c-line);
+  border-radius: 9999px;
+  padding: 2px 12px;
+}
+
+/* 章节内小节标题 */
+.story-subhead {
+  @apply mb-5 font-display text-lg font-semibold text-strong;
+}
+
+/* Hero 滚动提示 */
+.story-scroll-hint {
+  font-size: 12px;
+  letter-spacing: 0.15em;
+  color: var(--c-muted);
+  animation: story-hint 2.4s ease-in-out infinite;
+}
+@keyframes story-hint {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.7;
+  }
+  50% {
+    transform: translateY(4px);
+    opacity: 1;
+  }
+}
+
+/* 阅读进度条(详情页) */
+.story-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 60;
+  height: 2px;
+  pointer-events: none;
+}
+.story-progress > span {
+  display: block;
+  height: 100%;
+  transform-origin: left center;
+  background: linear-gradient(to right, var(--c-brand-400), var(--c-accent));
+}
+
+/* 可访问性: 减少动态偏好下关闭全部叙事动效, 内容保持可见 */
+@media (prefers-reduced-motion: reduce) {
+  .story-reveal,
+  .story-stagger > * {
+    transition: none !important;
+    animation: none !important;
+  }
+  .story-reveal.is-armed,
+  .story-stagger.is-armed > * {
+    opacity: 1;
+    transform: none;
+  }
+  .story-scroll-hint {
+    animation: none;
+  }
+}
+
+/* ── 深色展示带(AI 原生 / MCP 终端)工具类 ── */
+.ink-band {
+  background: var(--c-ink-bg);
+  color: var(--c-ink-fg);
+}
+.ink-panel {
+  border: 1px solid var(--c-ink-line);
+  background: var(--c-ink-panel);
+}
+
+/* ── 产品体验厅: 模块体验台面板底 ── */
+.experience-panel {
+  background: var(--c-surface);
 }

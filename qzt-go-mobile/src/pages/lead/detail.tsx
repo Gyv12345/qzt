@@ -237,9 +237,11 @@ export default function LeadDetail() {
         title="跟进记录"
         style={{ margin: 8 }}
         extra={
-          <Button size="small" color="primary" onClick={() => setFollowSheetOpen(true)}>
-            写跟进
-          </Button>
+          hasPerm('crm:follow:add') && (
+            <Button size="small" color="primary" onClick={() => setFollowSheetOpen(true)}>
+              写跟进
+            </Button>
+          )
         }
       >
         {follows.length === 0 ? (
@@ -306,14 +308,18 @@ export default function LeadDetail() {
                       释放到公海
                     </Button>
                   )}
-                  <Button color="primary" size="large" fill="outline" onClick={() => setShowTransfer(true)} loading={acting}>
-                    转移
-                  </Button>
+                  {hasPerm('crm:lead:transfer') && (
+                    <Button color="primary" size="large" fill="outline" onClick={() => setShowTransfer(true)} loading={acting}>
+                      转移
+                    </Button>
+                  )}
                 </>
               )}
-              <Button color="danger" size="large" fill="outline" onClick={onDelete} loading={acting}>
-                删除
-              </Button>
+              {hasPerm('crm:lead:delete') && (
+                <Button color="danger" size="large" fill="outline" onClick={onDelete} loading={acting}>
+                  删除
+                </Button>
+              )}
             </>
           )}
         </div>

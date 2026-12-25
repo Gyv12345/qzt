@@ -8,6 +8,7 @@ import { LEAVE_TYPE, LEAVE_APPROVAL_STATUS } from '../../../types/hrm'
 import { useInfiniteList } from '../../../hooks/useInfiniteList'
 import FormSheet from '../../../components/FormSheet'
 import { formatDateOnly } from '../../../utils/datetime'
+import PermGate from '../../../components/PermGate'
 
 export default function LeaveList() {
   const navigate = useNavigate()
@@ -45,9 +46,9 @@ export default function LeaveList() {
         <InfiniteScroll loadMore={loadMore} hasMore={hasMore} />
       </PullToRefresh>
 
-      <FloatingBubble style={{ '--size': '48px' } as any} onClick={() => setShowNew(true)}>
+      <PermGate perm="oa:leave:add"><FloatingBubble style={{ '--size': '48px' } as any} onClick={() => setShowNew(true)}>
         <AddOutline fontSize={24} />
-      </FloatingBubble>
+      </FloatingBubble></PermGate>
 
       <FormSheet
         visible={showNew}

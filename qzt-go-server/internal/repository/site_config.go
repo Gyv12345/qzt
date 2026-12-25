@@ -25,9 +25,11 @@ func (r *SiteConfigRepo) Get(ctx context.Context) (*model.SysSiteConfig, error) 
 func (r *SiteConfigRepo) Update(ctx context.Context, cfg *model.SysSiteConfig) error {
 	return r.BaseRepo.Update(ctx, cfg,
 		"SiteName", "LogoURL", "FaviconURL",
-		"HeroBadge", "HeroTitle", "HeroSubtitle", "Description",
+		"HeroBadge", "HeroTitle", "HeroSubtitle", "HeroShotURL", "Description",
 		"Theme", "StatsJSON", "ModulesJSON", "ModulesBadge", "ModulesTitle", "ModulesDesc", "CtaTitle", "CtaHighlight", "CtaSubtitle",
 		"ContactPhone", "ContactEmail", "ContactAddress", "WorkHours",
 		"ICPBeian", "PublicSecurityBeian", "PublicSecurityBeianURL",
-		"Keywords", "GeoRegion", "GeoPlacename", "GeoPosition", "AnalyticsCode", "FaqJSON", "Copyright", "McpURL")
+		"Keywords", "GeoRegion", "GeoPlacename", "GeoPosition", "AnalyticsCode", "FaqJSON",
+		"SeoSite", "SeoBaiduToken", "SeoIndexnowKey", "SeoDailyQuota",
+		"Copyright", "McpURL")
 }

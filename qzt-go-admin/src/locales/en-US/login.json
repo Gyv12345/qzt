@@ -1,5 +1,5 @@
 {
-  "subtitle": "Sign in to your workspace with your enterprise account",
+  "subtitle": "Sign in to your AI-native CRM workspace",
   "account": "Account",
   "password": "Password",
   "captcha": "Captcha",
@@ -37,19 +37,28 @@
   "requiredAccount": "Please enter your account",
   "requiredPassword": "Please enter your password",
   "requiredCaptcha": "Please enter the captcha",
-  "brandMark": "企",
-  "brandName": "Enterprise Business Platform",
+  "brandMark": "J",
+  "brandName": "AI-native CRM",
   "welcome": "Welcome",
   "hero": {
-    "line1": "CRM, OA, inventory, HR and finance —",
-    "line2": "all in one back office",
-    "slogan": "One-stop business platform · Professional, trusted, efficient"
+    "line1": "Customer-first, AI at the core",
+    "line2": "One CRM for the whole company",
+    "slogan": "CRM-led · AI-native · connected with OA, HR, Finance and Inventory",
+    "hub": "Customer"
+  },
+  "node": {
+    "crm": "CRM",
+    "ai": "AI",
+    "oa": "OA",
+    "hrm": "HR",
+    "finance": "Finance",
+    "psi": "Inventory"
   },
   "kw": {
-    "crm": "CRM",
-    "oa": "OA Collaboration",
-    "psi": "Inventory",
-    "hrm": "HR",
-    "finance": "Finance"
+    "customer": "Customer-first",
+    "ai": "AI-native",
+    "allinone": "All-in-one",
+    "private": "Private deployment",
+    "multiend": "Multi-platform"
   }
 }

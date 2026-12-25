@@ -35,7 +35,16 @@ import type {
   UpdateUserRequest,
   UserOption, SysCurrency } from '../types'
 import type { BucketInfo, StorageConfig, StorageConfigPayload } from '../types/storage'
-import type { AiCurrentModel, AiModel, AiModelKind, AiModelPayload } from '../types/ai'
+import type {
+  AiCurrentModel,
+  AiModel,
+  AiModelKind,
+  AiModelPayload,
+  AiProxyLog,
+  AiProxyLogDetail,
+  AiProxyLogQuery,
+  AiProxyStats,
+} from '../types/ai'
 
 // ---------- 用户管理 ----------
 
@@ -236,6 +245,15 @@ export const syncHomepageFeatures = (module: string, itemIds: number[]) =>
 export const removeHomepageFeature = (id: number) =>
   request.delete(`/system/homepage-config/features/${id}`)
 
+/** 单条精选开关+排序(业务列表页「上官网」用): featured=false 移出; sort 仅 featured=true 时生效 */
+export const setHomepageFeature = (module: string, itemId: number, featured: boolean, sort?: number) =>
+  request.put('/system/homepage-config/feature', {
+    module,
+    item_id: itemId,
+    featured,
+    ...(sort !== undefined ? { sort } : {}),
+  })
+
 // ---------- 文件存储(存储配置 + 文件列表) ----------
 
 /** 存储配置列表(密钥已脱敏,形如 ****abcd) */
@@ -288,6 +306,20 @@ export const activateAiModel = (id: number) => request.post(`/system/ai/models/$
 /** 当前生效模型(kind 默认 chat;source=env 表示仍走环境变量配置) */
 export const getCurrentAiModel = (kind: AiModelKind = 'chat') =>
   request.get<unknown, AiCurrentModel>('/system/ai/models/current', { params: { kind } })
+
+// ---------- 模型代理日志 ----------
+
+/** 模型代理调用明细列表(分页;不含提示词/回复正文) */
+export const listAiProxyLogs = (params?: AiProxyLogQuery) =>
+  request.get<unknown, PageResult<AiProxyLog>>('/system/ai/proxy-logs', { params })
+
+/** 模型代理调用日志详情(含 prompt_json / response_text) */
+export const getAiProxyLog = (id: number) =>
+  request.get<unknown, AiProxyLogDetail>(`/system/ai/proxy-logs/${id}`)
+
+/** 模型代理用量统计(汇总/按员工/按日/按模型) */
+export const getAiProxyStats = (params?: { start_time?: string; end_time?: string }) =>
+  request.get<unknown, AiProxyStats>('/system/ai/proxy-stats', { params })
 
 // ── 币种与汇率 ──
 export const listCurrencies = (params?: { page?: number; page_size?: number }) =>

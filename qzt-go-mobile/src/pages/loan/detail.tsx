@@ -3,13 +3,15 @@ import { Button, Card, Dialog, ErrorBlock, List, NavBar, SpinLoading, Tag } from
 import { useParams, useNavigate } from 'react-router-dom'
 import { getLoan, submitLoanApproval, markLoanRepaid } from '../../services/oa'
 import type { OaLoan } from '../../types/oa'
-import { APPROVAL_STATUS } from '../../types/oa'
+import { APPROVAL_STATUS, EDITABLE_APPROVAL_STATUS } from '../../types/oa'
 import { money } from '../../utils/money'
 import { formatDateOnly } from '../../utils/datetime'
+import { useAuthStore } from '../../stores/auth'
 
 export default function LoanDetail() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
+  const hasPerm = useAuthStore((s) => s.hasPerm)
   const [loan, setLoan] = useState<OaLoan | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
@@ -61,10 +63,10 @@ export default function LoanDetail() {
       </Card>
 
       <div style={{ padding: 16 }}>
-        {loan.approval_status === 'NONE' && (
+        {EDITABLE_APPROVAL_STATUS.includes(loan.approval_status) && (
           <Button block color="primary" onClick={handleSubmit}>提交审批</Button>
         )}
-        {loan.approval_status === 'APPROVED' && loan.repaid_status !== 2 && (
+        {loan.approval_status === 'APPROVED' && loan.repaid_status !== 2 && hasPerm('oa:loan:repay') && (
           <Button block color="success" fill="outline" onClick={handleRepaid} style={{ marginTop: 8 }}>标记已还清</Button>
         )}
       </div>

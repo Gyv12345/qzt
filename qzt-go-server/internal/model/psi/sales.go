@@ -36,6 +36,8 @@ type PsiSalesOrder struct {
 	OperatorID     *uint           `json:"operator_id" gorm:"index;comment:经办人ID"`
 	Remark         string          `json:"remark" gorm:"size:500"`
 	base.BaseModel
+	// 自定义字段值(field_id -> value,详情接口回填,非表字段)
+	Fields map[string]string `json:"fields,omitempty" gorm:"-"`
 }
 
 func (PsiSalesOrder) TableName() string { return "psi_sales_order" }

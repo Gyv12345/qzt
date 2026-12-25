@@ -7,6 +7,7 @@ import type { HrmDepartment, HrmJob } from '../../../types/hrm'
 import { JOB_STATUS } from '../../../types/hrm'
 import { useInfiniteList } from '../../../hooks/useInfiniteList'
 import FormSheet from '../../../components/FormSheet'
+import PermGate from '../../../components/PermGate'
 
 export default function JobList() {
   const navigate = useNavigate()
@@ -51,9 +52,9 @@ export default function JobList() {
                   <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
                     <Tag color={st.color} fill="outline">{st.text}</Tag>
                     <div style={{ fontSize: 12 }}>
-                      <a style={{ color: 'var(--brand)' }} onClick={(e) => { e.stopPropagation(); openForm(j) }}>编辑</a>
+                      <PermGate perm="hrm:recruitment:add"><a style={{ color: 'var(--brand)' }} onClick={(e) => { e.stopPropagation(); openForm(j) }}>编辑</a></PermGate>
                       <span style={{ color: 'var(--text-tertiary)', margin: '0 6px' }}>/</span>
-                      <a style={{ color: '#ff4d4f' }} onClick={(e) => { e.stopPropagation(); onDelete(j) }}>删除</a>
+                      <PermGate perm="hrm:recruitment:add"><a style={{ color: '#ff4d4f' }} onClick={(e) => { e.stopPropagation(); onDelete(j) }}>删除</a></PermGate>
                     </div>
                   </div>
                 }
@@ -67,9 +68,9 @@ export default function JobList() {
         <InfiniteScroll loadMore={loadMore} hasMore={hasMore} />
       </PullToRefresh>
 
-      <FloatingBubble style={{ '--size': '48px' } as any} onClick={() => openForm()}>
+      <PermGate perm="hrm:recruitment:add"><FloatingBubble style={{ '--size': '48px' } as any} onClick={() => openForm()}>
         <AddOutline fontSize={24} />
-      </FloatingBubble>
+      </FloatingBubble></PermGate>
 
       <FormSheet
         visible={showNew}

@@ -232,7 +232,10 @@ func (s *ContractService) Update(ctx context.Context, id uint, req *UpdateContra
 	c.Name = req.Name
 	c.CustomerID = req.CustomerID
 	c.OpportunityID = req.OpportunityID
-	c.TitleID = req.TitleID
+	// TitleID 不随编辑更新:编辑表单无工商抬头控件且当前无 UI 写入口,
+	// 全量覆盖会把已有抬头清成 NULL(HTTP 层无法区分"未传"与"显式 null")。
+	// 维护抬头走专门入口后再开放覆盖。
+	// c.TitleID = req.TitleID
 	if req.TotalAmount != nil {
 		c.TotalAmount = *req.TotalAmount
 	}

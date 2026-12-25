@@ -5,6 +5,9 @@ package repository
 
 import (
 	"context"
+	"errors"
+
+	"gorm.io/gorm"
 
 	"qzt-go-server/internal/model"
 )
@@ -59,6 +62,40 @@ func (r *HomepageFeatureRepo) Sync(ctx context.Context, module string, itemIDs [
 		}
 	}
 	return nil
+}
+
+// GetByModuleItem 按模块+条目查精选行(含软删除行; uk_module_item 唯一索引覆盖已删行)。
+// 不存在返回 (nil, nil)。
+func (r *HomepageFeatureRepo) GetByModuleItem(ctx context.Context, module string, itemID uint) (*model.CmsHomepageFeature, error) {
+	var f model.CmsHomepageFeature
+	err := dbFrom(ctx).Unscoped().Where("module = ? AND item_id = ?", module, itemID).Take(&f).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &f, nil
+}
+
+// MaxSort 取模块内当前有效精选的最大排序值(无行返回 -1)。
+func (r *HomepageFeatureRepo) MaxSort(ctx context.Context, module string) int {
+	var maxSort int
+	_ = dbFrom(ctx).Model(&model.CmsHomepageFeature{}).
+		Where("module = ?", module).
+		Select("COALESCE(MAX(sort), -1)").Scan(&maxSort).Error
+	return maxSort
+}
+
+// HardDeleteByModuleItem 硬删除指定模块+条目的精选(含软删行), 释放唯一索引。
+func (r *HomepageFeatureRepo) HardDeleteByModuleItem(ctx context.Context, module string, itemID uint) error {
+	return dbFrom(ctx).Unscoped().Where("module = ? AND item_id = ?", module, itemID).Delete(&model.CmsHomepageFeature{}).Error
+}
+
+// UpdateSort 按模块+条目更新排序。
+func (r *HomepageFeatureRepo) UpdateSort(ctx context.Context, module string, itemID uint, sort int) error {
+	return dbFrom(ctx).Model(&model.CmsHomepageFeature{}).
+		Where("module = ? AND item_id = ?", module, itemID).Update("sort", sort).Error
 }
 
 // ── 精选条目关联的业务表查询(product/partner/team 三类) ──

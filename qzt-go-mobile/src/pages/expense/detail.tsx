@@ -1,16 +1,18 @@
 import { useEffect, useState } from 'react'
 import { Button, Card, Dialog, ErrorBlock, List, NavBar, SpinLoading, Tag } from 'antd-mobile'
 import { useParams, useNavigate } from 'react-router-dom'
-import { deleteExpense, getExpense, submitExpenseApproval, updateExpense } from '../../services/oa'
+import { deleteExpense, getExpense, submitExpenseApproval } from '../../services/oa'
 import type { OaExpenseDetail } from '../../types/oa'
-import { APPROVAL_STATUS, EXPENSE_TYPE } from '../../types/oa'
-import FormSheet from '../../components/FormSheet'
+import { APPROVAL_STATUS, EDITABLE_APPROVAL_STATUS, EXPENSE_TYPE } from '../../types/oa'
+import ExpenseFormSheet from '../../components/ExpenseFormSheet'
 import { money } from '../../utils/money'
 import { formatDateOnly } from '../../utils/datetime'
+import { useAuthStore } from '../../stores/auth'
 
 export default function ExpenseDetail() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
+  const hasPerm = useAuthStore((s) => s.hasPerm)
   const [detail, setDetail] = useState<OaExpenseDetail | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
@@ -87,37 +89,21 @@ export default function ExpenseDetail() {
       )}
 
       <div style={{ padding: 16, display: 'flex', gap: 8 }}>
-        {e.approval_status === 'NONE' && (
+        {EDITABLE_APPROVAL_STATUS.includes(e.approval_status) && (
           <Button block color="primary" onClick={handleSubmit}>提交审批</Button>
         )}
-        {e.approval_status === 'NONE' && (
+        {EDITABLE_APPROVAL_STATUS.includes(e.approval_status) && hasPerm('oa:expense:edit') && (
           <Button block color="primary" fill="outline" onClick={() => setShowEdit(true)}>编辑</Button>
         )}
-        <Button block color="danger" fill="outline" onClick={onDelete} loading={acting}>删除</Button>
+        {hasPerm('oa:expense:delete') && <Button block color="danger" fill="outline" onClick={onDelete} loading={acting}>删除</Button>}
       </div>
 
-      <FormSheet
+      <ExpenseFormSheet
         visible={showEdit}
-        title="编辑报销"
-        fields={[
-          { name: 'title', label: '报销标题', type: 'text', required: true },
-          { name: 'expense_type', label: '费用类型', type: 'select', options: Object.entries(EXPENSE_TYPE).map(([k, v]) => ({ label: v as string, value: k })) },
-          { name: 'amount', label: '金额', type: 'number', required: true },
-          { name: 'occur_date', label: '发生日期', type: 'date', datePrecision: 'date' },
-          { name: 'description', label: '说明', type: 'textarea' },
-        ]}
-        initialValues={{ title: e.title, expense_type: e.expense_type, amount: e.amount, occur_date: e.occur_date?.slice(0, 10), description: e.description }}
         onClose={() => setShowEdit(false)}
-        onSubmit={async (v) => {
-          await updateExpense(e.id, {
-            title: v.title,
-            expense_type: v.expense_type,
-            amount: v.amount ? String(v.amount) : '0',
-            occur_date: v.occur_date || undefined,
-            description: v.description || undefined,
-          })
-          reload()
-        }}
+        expense={e}
+        items={items}
+        onSubmitted={() => reload()}
       />
     </div>
   )

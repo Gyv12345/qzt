@@ -274,6 +274,60 @@
   color: #888;
 }
 
+.pricingTableWrap {
+  max-width: 960px;
+  margin: 2.5rem auto 0;
+  overflow-x: auto;
+  border: 1px solid #e8e8e8;
+  border-radius: 12px;
+}
+
+[data-theme='dark'] .pricingTableWrap {
+  border-color: #333;
+}
+
+.pricingTable {
+  width: 100%;
+  min-width: 720px;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.pricingTable th,
+.pricingTable td {
+  padding: 10px 14px;
+  border-bottom: 1px solid #eee;
+  text-align: left;
+  vertical-align: top;
+}
+
+[data-theme='dark'] .pricingTable th,
+[data-theme='dark'] .pricingTable td {
+  border-bottom-color: #333;
+}
+
+.pricingTable thead th {
+  background: #f5f7fb;
+  font-weight: 600;
+}
+
+[data-theme='dark'] .pricingTable thead th {
+  background: #1e1e2e;
+}
+
+.pricingTable tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.pricingTable tbody td:first-child {
+  color: #666;
+  white-space: nowrap;
+}
+
+[data-theme='dark'] .pricingTable tbody td:first-child {
+  color: #aaa;
+}
+
 @media screen and (max-width: 996px) {
   .pricingGrid {
     grid-template-columns: 1fr;

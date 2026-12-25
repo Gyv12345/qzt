@@ -26,5 +26,6 @@
     "entryDate": "Entry Date"
   },
   "myData": "My Data",
-  "tabs": { "basic": "Basic Info", "password": "Change Password", "twofa": "Two-Factor", "wecom": "WeCom", "apikey": "API Key" }
+  "tabs": { "basic": "Basic Info", "password": "Change Password", "twofa": "Two-Factor",
+      "device": "Devices", "wecom": "WeCom", "apikey": "API Key" }
 }

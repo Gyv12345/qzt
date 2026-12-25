@@ -7,6 +7,7 @@ import type { CrmProduct } from '../../types/crm'
 import { useInfiniteList } from '../../hooks/useInfiniteList'
 import FormSheet from '../../components/FormSheet'
 import { money } from '../../utils/money'
+import PermGate from '../../components/PermGate'
 
 export default function ProductList() {
   const navigate = useNavigate()
@@ -53,9 +54,9 @@ export default function ProductList() {
         <InfiniteScroll loadMore={loadMore} hasMore={hasMore} />
       </PullToRefresh>
 
-      <FloatingBubble style={{ '--size': '48px' } as any} onClick={() => setShowNew(true)}>
+      <PermGate perm="crm:product:add"><FloatingBubble style={{ '--size': '48px' } as any} onClick={() => setShowNew(true)}>
         <AddOutline fontSize={24} />
-      </FloatingBubble>
+      </FloatingBubble></PermGate>
 
       <FormSheet
         visible={showNew}

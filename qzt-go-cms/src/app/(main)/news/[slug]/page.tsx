@@ -6,7 +6,10 @@ import remarkGfm from "remark-gfm";
 import { resourceAwareUrlTransform } from "@/lib/markdown-url";
 import { getArticleBySlug, getArticles } from "@/lib/api";
 import { SITE } from "@/lib/site";
+import { IS_TENANT } from "@/config/ui-flags";
 import { MarkdownImg } from "@/components/MarkdownImg";
+import { Reveal } from "@/components/story/Reveal";
+import { ScrollProgress } from "@/components/story/ScrollProgress";
 
 export const revalidate = 300;
 
@@ -68,6 +71,7 @@ export default async function ArticlePage({ params }: Props) {
 
   return (
     <section className="container py-16">
+      <ScrollProgress />
       <nav className="mb-6 text-sm text-faint">
         <Link href="/news" className="no-underline hover:text-brandtext">
           新闻动态
@@ -99,6 +103,7 @@ export default async function ArticlePage({ params }: Props) {
         )}
 
         {article.content && (
+          <Reveal>
           <div className="prose-content max-w-none">
             {/* 文章正文兼容两种来源:admin 富文本编辑器产出 HTML(<p> 等标签直接渲染),
                 MD 编辑器产出 Markdown(ReactMarkdown 渲染)。按首字符嗅探分流。
@@ -109,6 +114,7 @@ export default async function ArticlePage({ params }: Props) {
               <ReactMarkdown remarkPlugins={[remarkGfm]} urlTransform={resourceAwareUrlTransform} components={{ img: MarkdownImg }}>{article.content}</ReactMarkdown>
             )}
           </div>
+          </Reveal>
         )}
       </article>
 
@@ -126,12 +132,12 @@ export default async function ArticlePage({ params }: Props) {
             dateModified: article.updated_at || article.created_at,
             author: {
               "@type": "Organization",
-              name: article.author_name || "行简软件",
+              name: article.author_name || (IS_TENANT ? SITE.name : "行简软件"),
               url: SITE.url,
             },
             publisher: {
               "@type": "Organization",
-              name: "河南爱编程网络科技有限公司",
+              name: IS_TENANT ? SITE.name : "河南爱编程网络科技有限公司",
               url: SITE.url,
             },
             mainEntityOfPage: { "@type": "WebPage", "@id": `${SITE.url}/news/${slug}` },

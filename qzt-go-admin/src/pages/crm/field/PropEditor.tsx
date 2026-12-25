@@ -5,7 +5,7 @@ import Auth from '../../../components/Auth'
 import { listCustomFields, updateCustomField } from '../../../services/crm'
 import type { CrmCustomField } from '../../../types/crm'
 import { DEFAULT_LANGUAGE, LANGUAGES } from '../../../i18n/languages'
-import { fieldName, parseFieldI18n } from '../customer/CustomFields'
+import { fieldName, parseFieldI18n } from '../../../components/CustomFields'
 import { FIELD_META, OPTION_TYPES, optionsToText, textToOptions } from './fieldMeta'
 
 /** 除默认语言外的界面可选语言(每语言一组字段名/选项文字输入) */

@@ -8,6 +8,7 @@ import { useInfiniteList } from '../../hooks/useInfiniteList'
 import { APPROVAL_STATUS } from '../../types/oa'
 import FormSheet from '../../components/FormSheet'
 import { money } from '../../utils/money'
+import PermGate from '../../components/PermGate'
 
 const REPAY_TEXT: Record<number, string> = { 0: '未还', 1: '部分', 2: '已还清' }
 const REPAY_COLOR: Record<number, string> = { 0: 'default', 1: 'warning', 2: 'success' }
@@ -53,9 +54,9 @@ export default function LoanList() {
         <InfiniteScroll loadMore={loadMore} hasMore={hasMore} />
       </PullToRefresh>
 
-      <FloatingBubble style={{ '--size': '48px' } as any} onClick={() => setShowNew(true)}>
+      <PermGate perm="oa:loan:add"><FloatingBubble style={{ '--size': '48px' } as any} onClick={() => setShowNew(true)}>
         <AddOutline fontSize={24} />
-      </FloatingBubble>
+      </FloatingBubble></PermGate>
 
       <FormSheet
         visible={showNew}

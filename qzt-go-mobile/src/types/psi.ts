@@ -1,5 +1,11 @@
 // PSI 进销存模块类型(移动端子集)
 
+/** 自定义字段提交项(与 CRM 引擎 JSON 契约一致) */
+export interface PsiCustomFieldValue {
+  field_id: string
+  value: string
+}
+
 /** 采购单 */
 export interface PsiPurchaseOrder {
   id: number
@@ -12,6 +18,8 @@ export interface PsiPurchaseOrder {
   status: number
   approval_status: string
   created_at: string
+  /** 自定义字段值(field_id -> value,详情接口回填) */
+  fields?: Record<string, string>
 }
 
 /** 销售单 */
@@ -26,6 +34,8 @@ export interface PsiSalesOrder {
   status: number
   approval_status: string
   created_at: string
+  /** 自定义字段值(field_id -> value,详情接口回填) */
+  fields?: Record<string, string>
 }
 
 /** 库存 */
@@ -82,8 +92,11 @@ export interface PsiSupplier {
   phone: string
   email: string
   address: string
+  remark?: string
   status: number
   created_at: string
+  /** 自定义字段值(field_id -> value,详情接口回填) */
+  fields?: Record<string, string>
 }
 
 /** 仓库 */

@@ -8,6 +8,7 @@ import { AddOutline } from 'antd-mobile-icons'
 import ContractFormSheet from '../../components/ContractFormSheet'
 import { money } from '../../utils/money'
 import { formatDateOnly } from '../../utils/datetime'
+import PermGate from '../../components/PermGate'
 
 const STAGE_TEXT: Record<string, string> = {
   DRAFT: '草稿',
@@ -88,9 +89,9 @@ export default function ContractList() {
         <InfiniteScroll loadMore={loadMore} hasMore={hasMore} />
       </PullToRefresh>
 
-      <FloatingBubble style={{ '--size': '48px' } as any} onClick={() => setShowNew(true)}>
+      <PermGate perm="crm:contract:add"><FloatingBubble style={{ '--size': '48px' } as any} onClick={() => setShowNew(true)}>
         <AddOutline fontSize={24} />
-      </FloatingBubble>
+      </FloatingBubble></PermGate>
 
       <ContractFormSheet visible={showNew} onClose={() => setShowNew(false)} onSubmitted={refresh} />
     </div>

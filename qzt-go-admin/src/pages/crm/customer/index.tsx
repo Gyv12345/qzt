@@ -13,6 +13,7 @@ import {
 } from '@ant-design/pro-components'
 import Auth from '../../../components/Auth'
 import DedupAlert from '../../../components/DedupAlert'
+import { useHomepageFeatureColumns } from '../../../components/HomepageFeature'
 import DictSelect, { DictTag } from '../../../components/DictSelect'
 import ExportButtons from '../../../components/ExportButtons'
 import ImportButton from '../../../components/ImportButton'
@@ -33,7 +34,7 @@ import {
 } from '../../../services/crm'
 import { useUserStore } from '../../../stores/users'
 import type { CrmCustomField, CrmCustomer, CrmCustomerPayload } from '../../../types/crm'
-import CustomFieldItem, { buildFieldValueMap, fieldName, serializeFieldValues } from './CustomFields'
+import CustomFieldItem, { buildFieldValueMap, fieldName, serializeFieldValues } from '../../../components/CustomFields'
 import DetailDrawer from './DetailDrawer'
 import { pageIndexColumn } from '../../../components/IndexTag'
 
@@ -57,6 +58,11 @@ export default function CustomerPage() {
     { label: t('customer.status.churned'), value: 3 },
   ]
   const actionRef = useRef<ActionType>(null)
+  // 首页精选(仅超管可见): 上官网开关 + 官网排序(客户=官网合作伙伴)
+  const homepageColumns = useHomepageFeatureColumns<CrmCustomer>('partner', {
+    featured: t('common.showOnHomepage'),
+    sort: t('common.homepageSort'),
+  })
   const nickname = useUserStore((s) => s.nickname)
   const [form] = Form.useForm<CustomerFormValues>()
   const [modalOpen, setModalOpen] = useState(false)
@@ -254,6 +260,7 @@ export default function CustomerPage() {
       valueType: 'dateTime', render: dateTimeRender,
       width: 160,
     },
+    ...homepageColumns,
     {
       title: <span data-guide="action-column">{t('common.operation')}</span>,
       valueType: 'option',

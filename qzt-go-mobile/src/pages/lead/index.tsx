@@ -6,6 +6,7 @@ import { listLeads } from '../../services/crm'
 import type { CrmLead } from '../../types/crm'
 import { useInfiniteList } from '../../hooks/useInfiniteList'
 import LeadFormSheet from '../../components/LeadFormSheet'
+import PermGate from '../../components/PermGate'
 
 // 线索状态: 1新建 2跟进中 3已转化 4无效
 const STATUS_TEXT: Record<number, string> = { 1: '新建', 2: '跟进中', 3: '已转化', 4: '无效' }
@@ -89,9 +90,9 @@ export default function LeadList() {
         <InfiniteScroll loadMore={loadMore} hasMore={hasMore} />
       </PullToRefresh>
 
-      <FloatingBubble style={{ '--size': '48px' } as any} onClick={() => setShowNew(true)}>
+      <PermGate perm="crm:lead:add"><FloatingBubble style={{ '--size': '48px' } as any} onClick={() => setShowNew(true)}>
         <AddOutline fontSize={24} />
-      </FloatingBubble>
+      </FloatingBubble></PermGate>
 
       <LeadFormSheet
         visible={showNew}

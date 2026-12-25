@@ -7,6 +7,7 @@ import type { PsiStockOutOrder } from '../../../types/psi'
 import { STOCK_OUT_BIZ_TYPE, STOCK_IO_STATUS } from '../../../types/psi'
 import { useInfiniteList } from '../../../hooks/useInfiniteList'
 import StockIoSheet from '../../../components/StockIoSheet'
+import PermGate from '../../../components/PermGate'
 
 const TABS = [
   { key: '', label: '全部' },
@@ -51,9 +52,9 @@ export default function StockOutList() {
         <InfiniteScroll loadMore={loadMore} hasMore={hasMore} />
       </PullToRefresh>
 
-      <FloatingBubble style={{ '--size': '48px' } as any} onClick={() => setShowNew(true)}>
+      <PermGate perm="psi:stock-order:add"><FloatingBubble style={{ '--size': '48px' } as any} onClick={() => setShowNew(true)}>
         <AddOutline fontSize={24} />
-      </FloatingBubble>
+      </FloatingBubble></PermGate>
 
       <StockIoSheet visible={showNew} mode="out" onClose={() => setShowNew(false)} onSubmitted={refresh} />
     </div>

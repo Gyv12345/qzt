@@ -72,6 +72,7 @@ const SalesDetail = lazy(() => import('../pages/psi/sales/detail'))
 const StockList = lazy(() => import('../pages/psi/stock'))
 const AssetList = lazy(() => import('../pages/psi/asset'))
 const SupplierList = lazy(() => import('../pages/psi/supplier'))
+const SupplierDetail = lazy(() => import('../pages/psi/supplier/detail'))
 const WarehouseList = lazy(() => import('../pages/psi/warehouse'))
 const MovementList = lazy(() => import('../pages/psi/movement'))
 const PurchaseReturnList = lazy(() => import('../pages/psi/purchase-return'))
@@ -114,6 +115,13 @@ const pageFallback = (
 function RequireAuth({ children }: { children: ReactElement }) {
   const accessToken = useAuthStore((s) => s.accessToken)
   if (!accessToken) return <Navigate to="/login" replace />
+  return children
+}
+
+/** 深链权限守卫:无对应权限码时回到工作台(宫格入口本就按权限隐藏,防止手输 URL 进入 403 废页) */
+function RequirePerm({ perm, children }: { perm: string; children: ReactElement }) {
+  const hasPerm = useAuthStore((s) => s.hasPerm)
+  if (!hasPerm(perm)) return <Navigate to="/home" replace />
   return children
 }
 
@@ -162,17 +170,21 @@ export default function AppRoutes() {
           {
             path: '/marketing',
             element: (
-              <Suspense fallback={pageFallback}>
-                <MarketingPage />
-              </Suspense>
+              <RequirePerm perm="marketing:geo:list">
+                <Suspense fallback={pageFallback}>
+                  <MarketingPage />
+                </Suspense>
+              </RequirePerm>
             ),
           },
           {
             path: '/aibot',
             element: (
-              <Suspense fallback={pageFallback}>
-                <AibotPage />
-              </Suspense>
+              <RequirePerm perm="aibot:visitor:list">
+                <Suspense fallback={pageFallback}>
+                  <AibotPage />
+                </Suspense>
+              </RequirePerm>
             ),
           },
           {
@@ -423,6 +435,10 @@ export default function AppRoutes() {
           {
             path: '/psi/supplier',
             element: <Suspense fallback={pageFallback}><SupplierList /></Suspense>,
+          },
+          {
+            path: '/psi/supplier/:id',
+            element: <Suspense fallback={pageFallback}><SupplierDetail /></Suspense>,
           },
           {
             path: '/psi/warehouse',

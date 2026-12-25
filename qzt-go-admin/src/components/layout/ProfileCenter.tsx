@@ -9,6 +9,7 @@ import {
   Empty,
   Form,
   Input,
+  List,
   message,
   Modal,
   Popconfirm,
@@ -48,6 +49,8 @@ import {
   updateProfile,
 } from '../../services/auth'
 import { getSiteConfig } from '../../services/system'
+import { desktopListDevices, desktopRevokeDevice } from '../../services/desktop'
+import type { DesktopDevice } from '../../types/desktop'
 import type { CreateApiKeyResult, CreateConnectCodeResult, McpToolset, SysApiKey, UpdateProfileRequest } from '../../types'
 
 interface ProfileCenterProps {
@@ -287,6 +290,89 @@ export function TwoFactorTab() {
           {t('profileCenter.twoFactor.startBind')}
         </Button>
       )}
+    </div>
+  )
+}
+
+/** 设备管理(个人中心):本人已配对的桌面设备;撤销后该设备登录立即失效(原系统菜单 2441 迁入) */
+export function DeviceTab() {
+  const { message } = App.useApp()
+  const { t } = useTranslation('desktopDevice')
+  const [devices, setDevices] = useState<DesktopDevice[]>([])
+  const [loading, setLoading] = useState(true)
+
+  const load = () => {
+    setLoading(true)
+    // mine=true:强制只看本人设备(超管在个人中心也只看自己的;全量设备管理页已下线)
+    desktopListDevices(true)
+      .then(setDevices)
+      .catch(() => {})
+      .finally(() => setLoading(false))
+  }
+
+  useEffect(() => {
+    load()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const handleRevoke = async (id: number) => {
+    try {
+      await desktopRevokeDevice(id)
+      message.success(t('device.revoked'))
+      load()
+    } catch (e) {
+      message.error((e as Error)?.message || t('device.revokeFailed'))
+    }
+  }
+
+  const fmt = (v?: string | null) => (v ? String(v).replace('T', ' ').slice(0, 19) : '-')
+
+  return (
+    <div>
+      <Alert type="info" showIcon style={{ marginBottom: 12 }} message={t('device.subTitle')} />
+      <List
+        loading={loading}
+        dataSource={devices}
+        locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('device.empty')} /> }}
+        renderItem={(d) => (
+          <List.Item
+            actions={
+              d.status === 'active'
+                ? [
+                    <Popconfirm
+                      key="revoke"
+                      title={t('device.revokeConfirm')}
+                      description={t('device.revokeConfirmSub')}
+                      onConfirm={() => handleRevoke(d.id)}
+                    >
+                      <Button type="link" danger size="small" style={{ padding: 0 }}>
+                        {t('device.revoke')}
+                      </Button>
+                    </Popconfirm>,
+                  ]
+                : []
+            }
+          >
+            <List.Item.Meta
+              title={
+                <Space size={8}>
+                  <span>{d.name}</span>
+                  <Tag color={d.status === 'active' ? 'success' : 'default'}>
+                    {d.status === 'active' ? t('device.active') : t('device.revoked')}
+                  </Tag>
+                </Space>
+              }
+              description={
+                <span style={{ fontSize: 12 }}>
+                  {d.platform}
+                  {d.client_version ? ` · v${d.client_version}` : ''} · {t('device.lastSeen')}: {fmt(d.last_seen_at)} ·{' '}
+                  {t('device.pairedAt')}: {fmt(d.created_at)}
+                </span>
+              }
+            />
+          </List.Item>
+        )}
+      />
     </div>
   )
 }
@@ -991,6 +1077,7 @@ export default function ProfileCenter({ open, onClose }: ProfileCenterProps) {
           { key: 'basic', label: t('profileCenter.tabBasic'), children: <BasicInfoTab /> },
           { key: 'password', label: t('profileCenter.tabPassword'), children: <PasswordTab onClose={onClose} /> },
           { key: 'twofa', label: t('profileCenter.tabTwoFactor'), children: <TwoFactorTab /> },
+          { key: 'devices', label: t('profileCenter.tabDevice'), children: <DeviceTab /> },
           { key: 'wecom', label: t('profileCenter.tabWecom'), children: <WecomTab /> },
           { key: 'apikey', label: 'API Key', children: <ApiKeyTab /> },
         ]}

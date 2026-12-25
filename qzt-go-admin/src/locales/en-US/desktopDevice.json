@@ -1,0 +1,51 @@
+{
+  "authorize": {
+    "title": "Desktop Device Authorization",
+    "subtitle": "Confirm connecting a desktop app to your account",
+    "missingCode": "Missing pairing code. Please start pairing again from the desktop app.",
+    "loadFailed": "Failed to load pairing info",
+    "actFailed": "Operation failed, please retry",
+    "deviceName": "Device name",
+    "platform": "Platform",
+    "clientVersion": "Client version",
+    "userCode": "Pairing code",
+    "status": "Status",
+    "expiresAt": "Expires at",
+    "notPending": "This pairing request was already handled or expired. Please start again from the desktop app.",
+    "confirmHint": "Verify this device belongs to you",
+    "confirmHintSub": "After confirming, the desktop app inherits your role and data permissions. You can revoke it anytime in Profile → Device Management.",
+    "confirm": "Authorize",
+    "deny": "Deny",
+    "successTitle": "Authorized",
+    "successSub": "Return to the desktop app; sign-in will complete automatically",
+    "deniedTitle": "Denied",
+    "deniedSub": "The desktop app will receive the denial and won't sign in"
+  },
+  "txnStatus": {
+    "pending": "Pending",
+    "authorized": "Authorized",
+    "denied": "Denied",
+    "consumed": "Completed",
+    "expired": "Expired"
+  },
+  "device": {
+    "title": "Device Management",
+    "subTitle": "Paired desktop devices. Revoking signs the device out immediately.",
+    "name": "Device name",
+    "platform": "Platform",
+    "clientVersion": "Client version",
+    "status": "Status",
+    "active": "Authorized",
+    "revoked": "Revoked",
+    "lastSeen": "Last active",
+    "pairedAt": "Paired at",
+    "actions": "Actions",
+    "revoke": "Revoke",
+    "revokeConfirm": "Revoke this device?",
+    "revokeConfirmSub": "Its active sessions become invalid immediately; it must pair again to continue",
+    "revoked": "Revoked",
+    "revokeFailed": "Failed to revoke",
+    "noActions": "—",
+    "empty": "No paired desktop devices"
+  }
+}

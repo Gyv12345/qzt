@@ -7,6 +7,7 @@ import type { PsiStocktake, PsiWarehouse } from '../../../types/psi'
 import { STOCKTAKE_STATUS } from '../../../types/psi'
 import { useInfiniteList } from '../../../hooks/useInfiniteList'
 import { formatDateTime } from '../../../utils/datetime'
+import PermGate from '../../../components/PermGate'
 
 /** 库存盘点(P15 移动端):列表 + 发起(冻结快照) */
 export default function StocktakeList() {
@@ -84,9 +85,9 @@ export default function StocktakeList() {
         <InfiniteScroll loadMore={loadMore} hasMore={hasMore} />
       </PullToRefresh>
 
-      <FloatingBubble style={{ '--size': '48px' } as React.CSSProperties} onClick={openNew}>
+      <PermGate perm="psi:stocktake:add"><FloatingBubble style={{ '--size': '48px' } as React.CSSProperties} onClick={openNew}>
         <AddOutline fontSize={24} />
-      </FloatingBubble>
+      </FloatingBubble></PermGate>
 
       {/* 发起盘点弹窗 */}
       <Popup

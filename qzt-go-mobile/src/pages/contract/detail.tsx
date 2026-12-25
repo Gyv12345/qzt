@@ -17,6 +17,8 @@ import ContractFormSheet from '../../components/ContractFormSheet'
 import { PAYMENT_METHODS, PAYMENT_PLAN_STATUS, type CrmContract, type PaymentPlan, type PaymentRecord, type PaymentSummary } from '../../types/crm'
 import { money } from '../../utils/money'
 import { formatDateOnly } from '../../utils/datetime'
+import { useAuthStore } from '../../stores/auth'
+import PermGate from '../../components/PermGate'
 
 const STAGE_TEXT: Record<string, string> = {
   DRAFT: '草稿',
@@ -51,6 +53,7 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
 
 export default function ContractDetail() {
   const navigate = useNavigate()
+  const hasPerm = useAuthStore((s) => s.hasPerm)
   const { id } = useParams()
   const [data, setData] = useState<CrmContract | null>(null)
   const [failed, setFailed] = useState(false)
@@ -226,9 +229,11 @@ export default function ContractDetail() {
       <div style={{ margin: '8px 12px', padding: '0 16px', background: 'var(--bg-card)', borderRadius: 14 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 0' }}>
           <span style={{ fontWeight: 600 }}>回款计划</span>
-          <Button size="small" color="primary" onClick={() => setPlanSheetOpen(true)}>
-            新建计划
-          </Button>
+          {hasPerm('crm:payment:add') && (
+            <Button size="small" color="primary" onClick={() => setPlanSheetOpen(true)}>
+              新建计划
+            </Button>
+          )}
         </div>
         {summary && summary.plans && summary.plans.length > 0 ? (
           summary.plans.map((p: PaymentPlan) => (
@@ -244,8 +249,8 @@ export default function ContractDetail() {
                 </Tag>
               </span>
               <span style={{ width: 76, textAlign: 'right', display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-                <a style={{ color: 'var(--brand)', fontSize: 12 }} onClick={() => setEditingPlan(p)}>编辑</a>
-                <a style={{ color: '#ff4d4f', fontSize: 12 }} onClick={() => onDeletePlan(p)}>删除</a>
+                <PermGate perm="crm:payment:edit"><a style={{ color: 'var(--brand)', fontSize: 12 }} onClick={() => setEditingPlan(p)}>编辑</a></PermGate>
+                <PermGate perm="crm:payment:delete"><a style={{ color: '#ff4d4f', fontSize: 12 }} onClick={() => onDeletePlan(p)}>删除</a></PermGate>
               </span>
             </div>
           ))
@@ -258,9 +263,11 @@ export default function ContractDetail() {
       <div style={{ margin: '8px 12px', padding: '0 16px', background: 'var(--bg-card)', borderRadius: 14 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 0' }}>
           <span style={{ fontWeight: 600 }}>回款记录</span>
-          <Button size="small" color="success" onClick={() => setRecordSheetOpen(true)}>
-            登记回款
-          </Button>
+          {hasPerm('crm:payment:add') && (
+            <Button size="small" color="success" onClick={() => setRecordSheetOpen(true)}>
+              登记回款
+            </Button>
+          )}
         </div>
         {records.length > 0 ? (
           records.map((r) => (
@@ -274,7 +281,7 @@ export default function ContractDetail() {
               </span>
               <span style={{ width: 110, textAlign: 'right', color: 'var(--text-tertiary)', fontSize: 12 }}>
                 {r.method || '-'}
-                <a style={{ color: '#ff4d4f', fontSize: 12, marginLeft: 8 }} onClick={() => onDeleteRecord(r)}>删除</a>
+                <PermGate perm="crm:payment:delete"><a style={{ color: '#ff4d4f', fontSize: 12, marginLeft: 8 }} onClick={() => onDeleteRecord(r)}>删除</a></PermGate>
               </span>
             </div>
           ))
@@ -285,12 +292,12 @@ export default function ContractDetail() {
 
       {/* 操作 */}
       <div style={{ margin: '8px 12px', display: 'flex', gap: 8 }}>
-        <Button block color="primary" fill="outline" onClick={() => setShowEdit(true)}>
+        <PermGate perm="crm:contract:edit"><Button block color="primary" fill="outline" onClick={() => setShowEdit(true)}>
           编辑
-        </Button>
-        <Button block color="danger" fill="outline" onClick={onDelete} loading={acting}>
+        </Button></PermGate>
+        <PermGate perm="crm:contract:delete"><Button block color="danger" fill="outline" onClick={onDelete} loading={acting}>
           删除
-        </Button>
+        </Button></PermGate>
       </div>
       {(!data.approval_status || data.approval_status === 'NONE' || data.approval_status === 'REVOKED') && (
         <div style={{ margin: '0 12px 24px' }}>

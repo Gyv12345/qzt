@@ -39,7 +39,7 @@ const PRESET_COLORS = [
   { name: 'themeColors.dusk', value: '#f5222d' },
 ]
 
-/** 单行设置:左侧标题+说明,右侧控件 */
+/** 单行设置:左侧标题+说明,右侧控件。窄宽/长文案(如英文)时允许控件折行到下一行,label 不被压缩 */
 function SettingRow({
   label,
   description,
@@ -51,8 +51,8 @@ function SettingRow({
 }) {
   return (
     <div style={{ marginBottom: 20 }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 28, gap: 12 }}>
-        <Typography.Text>{label}</Typography.Text>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 28, gap: 12, flexWrap: 'wrap' }}>
+        <Typography.Text style={{ flexShrink: 0 }}>{label}</Typography.Text>
         {children}
       </div>
       {description && (
@@ -127,7 +127,7 @@ export default function LayoutSettings() {
 
         {/* 主题色:预设色板 + 自定义取色器 */}
         <SettingRow label={t('settings.themeColor')} description={t('settings.themeColorDesc')}>
-          <Space size={8}>
+          <Space size={8} wrap>
             {PRESET_COLORS.map((c) => {
               const selected = c.value.toLowerCase() === colorPrimary.toLowerCase()
               return (

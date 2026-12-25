@@ -14,6 +14,7 @@ import (
 	"qzt-go-server/internal/app"
 	"qzt-go-server/internal/llmboot"
 	mcpmod "qzt-go-server/internal/mcp"
+	agentmod "qzt-go-server/internal/module/agent"
 	aibotmod "qzt-go-server/internal/module/aibot"
 	apimod "qzt-go-server/internal/module/api"
 	apprmod "qzt-go-server/internal/module/approval"
@@ -23,6 +24,7 @@ import (
 	crmmod "qzt-go-server/internal/module/crm"
 	crmsvc "qzt-go-server/internal/module/crm/service"
 	deploymod "qzt-go-server/internal/module/deploy"
+	desktopmod "qzt-go-server/internal/module/desktop"
 	entmod "qzt-go-server/internal/module/enterprise"
 	entsvc "qzt-go-server/internal/module/enterprise/service"
 	finmod "qzt-go-server/internal/module/finance"
@@ -116,6 +118,8 @@ func main() {
 		cloudmod.New(),
 		projmod.New(),
 		mktmod.New(),
+		agentmod.New(),
+		desktopmod.New(),
 		aibotmod.New(),
 		geomod.New(),
 		openmod.New(),

@@ -26,9 +26,9 @@ function stripMarkdown(md: string): string {
  */
 export function ProductCard({ product }: { product: Product }) {
   return (
-    <Card hover className="card-sheen overflow-hidden">
-      {/* p-5 放在 Link 上: 整卡可点击(含内边距区), Card 只做玻璃壳 */}
-      <Link href={`/products/${product.id}`} className="block p-5 no-underline">
+    <Card hover className="card-sheen h-full overflow-hidden">
+      {/* p-5 放在 Link 上: 整卡可点击(含内边距区), Card 只做玻璃壳; flex 保证同行卡片等高、底部信息对齐 */}
+      <Link href={`/products/${product.id}`} className="flex h-full flex-col p-5 no-underline">
         {/* 顶部缩略区: 有主图显示主图(hover 缩放), 否则渐变兜底块; 容器统一裁切圆角 */}
         <div className="mb-4 overflow-hidden rounded-lg border border-line">
           {product.image_url ? (
@@ -52,7 +52,7 @@ export function ProductCard({ product }: { product: Product }) {
         <p className="mt-1.5 line-clamp-2 text-sm leading-6 text-muted">
           {product.description ? stripMarkdown(product.description) || "暂无描述" : "暂无描述"}
         </p>
-        <div className="mt-3.5 flex items-center justify-between">
+        <div className="mt-auto flex items-center justify-between pt-3.5">
           <span className="text-xs text-faint">{product.product_no || "—"}</span>
           {Number(product.standard_price) > 0 && (
             <span className="font-display text-sm font-bold text-accent-light">¥{product.standard_price}</span>
@@ -68,7 +68,7 @@ export function TeamCard({ member }: { member: TeamMember }) {
   // eslint-disable-next-line @next/next/no-img-element
   const img = member.avatar && member.avatar.trim() !== "" ? member.avatar : avatarFallback;
   return (
-    <Card hover className="p-5 text-center">
+    <Card hover className="h-full p-5 text-center">
       {/* 静态站点优先,使用普通 img 避免 next/image 配置负担 */}
       <img
         src={img}
@@ -88,7 +88,7 @@ export function TeamCard({ member }: { member: TeamMember }) {
 /** 合作方徽标卡片: 渐变首字方块 + ui/Card 玻璃卡 */
 export function PartnerCard({ partner }: { partner: Partner }) {
   return (
-    <Card hover className="flex flex-col items-center justify-center p-6 text-center">
+    <Card hover className="flex min-h-[112px] flex-col items-center justify-center p-6 text-center">
       <div className="grid h-14 w-14 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-800 font-display text-lg font-bold text-white shadow-glow-sm transition-transform group-hover:scale-105">
         {partner.name.slice(0, 1)}
       </div>
@@ -105,9 +105,9 @@ export function PartnerCard({ partner }: { partner: Partner }) {
 /** 文章卡片: ui/Card 玻璃卡 + card-sheen 顶部 hover 光线 + 分类徽章 */
 export function ArticleCard({ article }: { article: Article }) {
   return (
-    <Card hover className="card-sheen overflow-hidden">
+    <Card hover className="card-sheen h-full overflow-hidden">
       {/* p-5 放在 Link 上: 整卡可点击(含内边距区), Card 只做玻璃壳 */}
-      <Link href={`/news/${article.slug || article.id}`} className="flex flex-col p-5 no-underline">
+      <Link href={`/news/${article.slug || article.id}`} className="flex h-full flex-col p-5 no-underline">
         <div className="mb-2.5 flex items-center gap-2 text-xs text-faint">
           {article.category?.name && <Badge>{article.category.name}</Badge>}
           {article.created_at && <time>{new Date(article.created_at).toLocaleDateString("zh-CN")}</time>}

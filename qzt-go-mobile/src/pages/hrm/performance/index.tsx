@@ -7,6 +7,7 @@ import type { HrmPerformance } from '../../../types/hrm'
 import { PERF_STATUS } from '../../../types/hrm'
 import { useInfiniteList } from '../../../hooks/useInfiniteList'
 import EmployeePicker from '../../../components/EmployeePicker'
+import PermGate from '../../../components/PermGate'
 
 const STATUS_TABS = [
   { key: '', label: '全部' },
@@ -119,7 +120,7 @@ export default function PerformanceList() {
                   <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
                     <Tag color={st.color} fill="outline">{st.text}</Tag>
                     {p.final_score ? <span style={{ fontSize: 12, color: 'var(--brand)' }}>{p.final_score}分 {p.grade}</span> : null}
-                    <a style={{ color: '#ff4d4f', fontSize: 12 }} onClick={(e) => { e.stopPropagation(); onDelete(p) }}>删除</a>
+                    <PermGate perm="hrm:performance:add"><a style={{ color: '#ff4d4f', fontSize: 12 }} onClick={(e) => { e.stopPropagation(); onDelete(p) }}>删除</a></PermGate>
                   </span>
                 }
               >
@@ -132,9 +133,9 @@ export default function PerformanceList() {
         <InfiniteScroll loadMore={loadMore} hasMore={hasMore} />
       </PullToRefresh>
 
-      <FloatingBubble style={{ '--size': '48px' } as any} onClick={() => setShowNew(true)}>
+      <PermGate perm="hrm:performance:add"><FloatingBubble style={{ '--size': '48px' } as any} onClick={() => setShowNew(true)}>
         <AddOutline fontSize={24} />
-      </FloatingBubble>
+      </FloatingBubble></PermGate>
 
       <Popup
         visible={showNew}

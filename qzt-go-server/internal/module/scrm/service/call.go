@@ -143,6 +143,12 @@ func (s *CallService) HandleProviderCallback(ctx context.Context, body map[strin
 		duration, _ = strconv.Atoi(v)
 	}
 	recordURL, _ := body["record_url"].(string)
+	if recordURL != "" {
+		// 安全审计 X-05:录音地址白名单/协议校验(可配 scrm.callout.record_domains)。
+		if err := ValidateRecordURL(recordURL); err != nil {
+			return err
+		}
+	}
 
 	switch strings.ToLower(status) {
 	case "connected", "answering":

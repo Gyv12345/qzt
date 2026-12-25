@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom'
 import { createAccount, listAccounts } from '../../../services/finance'
 import { ACCOUNT_TYPE, BALANCE_DIR, type FinAccount } from '../../../types/finance'
 import FormSheet from '../../../components/FormSheet'
+import PermGate from '../../../components/PermGate'
 
 const TYPE_TABS = [
   { key: '', label: '全部' },
@@ -47,9 +48,9 @@ export default function AccountList() {
         {list.length === 0 && <List.Item><span style={{ color: 'var(--text-tertiary)' }}>暂无科目</span></List.Item>}
       </List>
 
-      <FloatingBubble style={{ '--size': '48px' } as any} onClick={() => setShowNew(true)}>
+      <PermGate perm="finance:account:add"><FloatingBubble style={{ '--size': '48px' } as any} onClick={() => setShowNew(true)}>
         <AddOutline fontSize={24} />
-      </FloatingBubble>
+      </FloatingBubble></PermGate>
 
       <FormSheet
         visible={showNew}

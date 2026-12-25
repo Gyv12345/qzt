@@ -7,6 +7,7 @@ import type { ProjProject } from '../../types/project'
 import { PROJECT_STATUS } from '../../types/project'
 import { useInfiniteList } from '../../hooks/useInfiniteList'
 import FormSheet from '../../components/FormSheet'
+import PermGate from '../../components/PermGate'
 
 const STATUS_OPTIONS = [
   { label: '未开始', value: 1 },
@@ -49,9 +50,9 @@ export default function ProjectList() {
         <InfiniteScroll loadMore={loadMore} hasMore={hasMore} />
       </PullToRefresh>
 
-      <FloatingBubble style={{ '--size': '48px' } as any} onClick={() => setShowNew(true)}>
+      <PermGate perm="project:add"><FloatingBubble style={{ '--size': '48px' } as any} onClick={() => setShowNew(true)}>
         <AddOutline fontSize={24} />
-      </FloatingBubble>
+      </FloatingBubble></PermGate>
 
       <FormSheet
         visible={showNew}

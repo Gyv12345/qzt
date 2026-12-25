@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ProductCard } from "@/components/Cards";
 import { EmptyState } from "@/components/EmptyState";
+import { Stagger } from "@/components/story/Stagger";
 import type { Product, ProductCategory } from "@/lib/types";
 
 interface Props {
@@ -35,11 +36,11 @@ function countUnder(products: Product[], top: ProductCategory): number {
 function Grid({ list }: { list: Product[] }) {
   if (list.length === 0) return <EmptyState text="暂无产品数据" />;
   return (
-    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-3">
+    <Stagger className="grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-3">
       {list.map((p) => (
         <ProductCard key={p.id} product={p} />
       ))}
-    </div>
+    </Stagger>
   );
 }
 

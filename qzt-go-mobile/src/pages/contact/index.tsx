@@ -8,6 +8,7 @@ import type { CrmContact } from '../../types/crm'
 import { useInfiniteList } from '../../hooks/useInfiniteList'
 import FormSheet from '../../components/FormSheet'
 import { dialWithDedup } from '../../utils/dial'
+import PermGate from '../../components/PermGate'
 
 export default function ContactListPage() {
   const navigate = useNavigate()
@@ -97,7 +98,7 @@ export default function ContactListPage() {
                   {c.position ? ` · ${c.position}` : ''}
                 </span>
               }
-              extra={<a style={{ color: '#ff4d4f', fontSize: 12 }} onClick={(e) => { e.stopPropagation(); onDelete(c) }}>删除</a>}
+              extra={<PermGate perm="crm:contact:delete"><a style={{ color: '#ff4d4f', fontSize: 12 }} onClick={(e) => { e.stopPropagation(); onDelete(c) }}>删除</a></PermGate>}
             >
               {c.name}
               {c.is_key_decision_maker === 1 && (
@@ -110,9 +111,9 @@ export default function ContactListPage() {
         <InfiniteScroll loadMore={loadMore} hasMore={hasMore} />
       </PullToRefresh>
 
-      <FloatingBubble style={{ '--size': '48px' } as any} onClick={onNew}>
+      <PermGate perm="crm:contact:add"><FloatingBubble style={{ '--size': '48px' } as any} onClick={onNew}>
         <AddOutline fontSize={24} />
-      </FloatingBubble>
+      </FloatingBubble></PermGate>
 
       {/* 第一步:选客户 */}
       <Popup

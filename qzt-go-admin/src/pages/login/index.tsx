@@ -40,13 +40,23 @@ type ScanStatus = 'loading' | 'waiting' | 'expired'
 /** 记住登录:仅记住用户名(密码不落盘) */
 const REMEMBER_KEY = 'qzt-go-admin:remember-username'
 
-/** 品牌区底部能力关键词(与原型一致) */
+/** 品牌区底部能力关键词:客户为中心,CRM 为主 */
 const KEYWORDS: [string, string][] = [
-  ['kw.crm', 'CRM'],
-  ['kw.oa', 'OA 协同'],
-  ['kw.psi', '进销存'],
-  ['kw.hrm', '人事 HR'],
-  ['kw.finance', '财务管理'],
+  ['kw.customer', '客户为中心'],
+  ['kw.ai', 'AI 原生'],
+  ['kw.allinone', '一体化'],
+  ['kw.private', '私有化部署'],
+  ['kw.multiend', '多端协同'],
+]
+
+/** 「客户」中心辐射图的系统节点:AI 为根,CRM 与其余系统环绕 */
+const SYSTEM_NODES: [string, string][] = [
+  ['node.crm', 'CRM'],
+  ['node.ai', 'AI'],
+  ['node.oa', 'OA'],
+  ['node.hrm', '人事'],
+  ['node.finance', '财务'],
+  ['node.psi', '进销存'],
 ]
 
 /** 钉钉/{t('feishuScan')}入口:后端 302 到对应平台扫码页,扫码回调后回到 /#/oauth/callback */
@@ -300,40 +310,17 @@ export default function Login() {
 
   return (
     <div className="login-wrap">
-      {/* 左侧:亮蓝品牌区(网格 + 节点圆 + 连线装饰,与原型一致) */}
+      {/* 左侧:品牌区(浅色主色系 + 网格底纹,与内页保持一致) */}
       <aside className="login-hero">
-        {/* React Bits Aurora: 弱化极光叠在品牌渐变上(蓝系 hex 浅深通用; 无 WebGL 时为空) */}
+        {/* React Bits Aurora: 弱化极光叠在品牌底色上(无 WebGL 时为空) */}
         <div className="login-hero-aurora" aria-hidden="true">
           <ChunkErrorBoundary>
             <Suspense fallback={null}>
-              <Aurora colorStops={['#597ef7', '#1d39c4', '#2f54eb']} amplitude={0.9} blend={0.5} speed={0.5} />
+              <Aurora colorStops={['#91caff', '#b7eb8f', '#d3adf7']} amplitude={0.9} blend={0.5} speed={0.5} />
             </Suspense>
           </ChunkErrorBoundary>
         </div>
         <div className="login-hero-grid" aria-hidden="true" />
-        <div
-          className="login-hero-node"
-          style={{ width: 220, height: 220, right: '8%', top: '12%' }}
-          aria-hidden="true"
-        />
-        <div
-          className="login-hero-node"
-          style={{ width: 120, height: 120, right: '24%', top: '34%', background: 'rgba(255,255,255,.08)' }}
-          aria-hidden="true"
-        />
-        <div
-          className="login-hero-node"
-          style={{ width: 64, height: 64, right: '18%', top: '28%', background: 'rgba(255,255,255,.2)' }}
-          aria-hidden="true"
-        />
-        <svg className="login-hero-lines" viewBox="0 0 900 900" preserveAspectRatio="none" aria-hidden="true">
-          <path d="M120 760 L300 620 L520 680 L760 480" stroke="rgba(255,255,255,.22)" strokeWidth="1.5" fill="none" />
-          <path d="M180 300 L360 420 L560 340 L780 460" stroke="rgba(255,255,255,.16)" strokeWidth="1.5" fill="none" />
-          <circle cx="300" cy="620" r="4" fill="rgba(255,255,255,.5)" />
-          <circle cx="520" cy="680" r="4" fill="rgba(255,255,255,.5)" />
-          <circle cx="360" cy="420" r="4" fill="rgba(255,255,255,.4)" />
-          <circle cx="560" cy="340" r="4" fill="rgba(255,255,255,.4)" />
-        </svg>
 
         <div className="login-hero-logo">
           {logoUrl ? (
@@ -360,10 +347,28 @@ export default function Login() {
               text={t('hero.slogan')}
               speed={3}
               delay={2}
-              color="rgba(255,255,255,0.85)"
-              shineColor="#ffffff"
+              color="var(--ant-color-text-secondary)"
+              shineColor="var(--ant-color-primary)"
             />
           </p>
+
+          {/* 客户为中心的系统辐射图:中间是「客户」,AI 为根,CRM 与其余系统环绕 */}
+          <div className="login-hero-map" aria-hidden="true">
+            <svg className="login-map-lines" viewBox="0 0 360 190" preserveAspectRatio="none">
+              <line x1="180" y1="95" x2="40" y2="30" />
+              <line x1="180" y1="95" x2="180" y2="15" />
+              <line x1="180" y1="95" x2="320" y2="30" />
+              <line x1="180" y1="95" x2="30" y2="160" />
+              <line x1="180" y1="95" x2="180" y2="175" />
+              <line x1="180" y1="95" x2="330" y2="160" />
+            </svg>
+            <div className="login-map-hub">{t('hero.hub')}</div>
+            {SYSTEM_NODES.map(([key, fallback], i) => (
+              <span key={key} className={`login-map-node n${i + 1}`}>
+                {t(key, { defaultValue: fallback })}
+              </span>
+            ))}
+          </div>
         </div>
 
         <div className="login-hero-kw">

@@ -6,6 +6,7 @@ import { listCustomers } from '../../services/crm'
 import type { CrmCustomer } from '../../types/crm'
 import { useInfiniteList } from '../../hooks/useInfiniteList'
 import CustomerFormSheet from '../../components/CustomerFormSheet'
+import PermGate from '../../components/PermGate'
 
 const LEVEL_TEXT: Record<string, string> = { A: '重要', B: '普通', C: '低价值' }
 const LEVEL_COLOR: Record<string, string> = {
@@ -68,12 +69,12 @@ export default function CustomerList() {
         <InfiniteScroll loadMore={loadMore} hasMore={hasMore} />
       </PullToRefresh>
 
-      <FloatingBubble
+      <PermGate perm="crm:customer:add"><FloatingBubble
         style={{ '--size': '48px' } as any}
         onClick={() => setShowNew(true)}
       >
         <AddOutline fontSize={24} />
-      </FloatingBubble>
+      </FloatingBubble></PermGate>
 
       <CustomerFormSheet
         visible={showNew}

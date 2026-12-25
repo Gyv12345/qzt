@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom'
 import { generateAttendanceSummary, listAttendanceSummary } from '../../../services/hrm'
 import type { HrmAttendanceSummary } from '../../../types/hrm'
 import EmployeePicker from '../../../components/EmployeePicker'
+import PermGate from '../../../components/PermGate'
 
 function curMonth() {
   const d = new Date()
@@ -77,9 +78,9 @@ export default function AttendanceSummaryList() {
         </List>
       )}
 
-      <FloatingBubble style={{ '--size': '48px' } as any} onClick={() => { setEmp(null); setGenMonth(month || curMonth()); setShowGen(true) }}>
+      <PermGate perm="hrm:attendance"><FloatingBubble style={{ '--size': '48px' } as any} onClick={() => { setEmp(null); setGenMonth(month || curMonth()); setShowGen(true) }}>
         <AddOutline fontSize={24} />
-      </FloatingBubble>
+      </FloatingBubble></PermGate>
 
       <Popup
         visible={showGen}

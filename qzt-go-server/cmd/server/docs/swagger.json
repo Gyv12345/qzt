@@ -9,6 +9,339 @@
     "host": "localhost:9000",
     "basePath": "/",
     "paths": {
+        "/agent/agents": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "AI智能体"
+                ],
+                "summary": "AI 场景列表",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "关键词(匹配场景标识/名称)",
+                        "name": "keyword",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "开关筛选(1启用/0停用,空=全部)",
+                        "name": "enabled",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/xresponse.Response"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "AI智能体"
+                ],
+                "summary": "新建 AI 场景",
+                "parameters": [
+                    {
+                        "description": "新建场景请求",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/service.CreateAgentRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/xresponse.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/agent/agents/{id}": {
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "AI智能体"
+                ],
+                "summary": "修改 AI 场景",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "场景ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "修改场景请求",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/service.UpdateAgentRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/xresponse.Response"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "AI智能体"
+                ],
+                "summary": "删除 AI 场景",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "场景ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/xresponse.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/agent/run": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "走统一运行时(aiagent.Run):按场景加载配置+Skill组装→LLM 网关→输出;限次由场景 rate_limit 控制",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "AI智能体"
+                ],
+                "summary": "AI 场景试运行",
+                "parameters": [
+                    {
+                        "description": "试运行请求",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/service.RunRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/xresponse.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/agent/skills": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "AI智能体"
+                ],
+                "summary": "AI 技能列表",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "关键词(匹配技能名)",
+                        "name": "keyword",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/xresponse.Response"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "AI智能体"
+                ],
+                "summary": "新建 AI 技能",
+                "parameters": [
+                    {
+                        "description": "新建技能请求",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/service.CreateSkillRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/xresponse.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/agent/skills/{id}": {
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "AI智能体"
+                ],
+                "summary": "修改 AI 技能",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "技能ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "修改技能请求",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/service.UpdateSkillRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/xresponse.Response"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "AI智能体"
+                ],
+                "summary": "删除 AI 技能",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "技能ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/xresponse.Response"
+                        }
+                    }
+                }
+            }
+        },
         "/api/ai/agents/{scenario}/run": {
             "post": {
                 "security": [
@@ -303,6 +636,175 @@
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/xresponse.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/ai/ws/conversations": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "当前用户的会话列表(按最近更新倒序,最多 100 条)",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "AIWorkspace"
+                ],
+                "summary": "AI Workspace 会话列表",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/xresponse.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/service.WSConversationItem"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "为当前用户创建会话(归属本人);title 可空(首条消息后自动填充截断标题)",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "AIWorkspace"
+                ],
+                "summary": "AI Workspace 创建会话",
+                "parameters": [
+                    {
+                        "description": "标题与来源",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/service.WSCreateConversationReq"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/xresponse.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/service.WSConversationItem"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/api/ai/ws/conversations/{id}": {
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "软删会话(仅归属人可删)",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "AIWorkspace"
+                ],
+                "summary": "AI Workspace 删除会话",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "会话 ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/xresponse.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/ai/ws/conversations/{id}/messages": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "归属校验后返回会话全部消息(seq 升序)",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "AIWorkspace"
+                ],
+                "summary": "AI Workspace 会话消息",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "会话 ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/xresponse.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
                         }
                     }
                 }
@@ -5998,6 +6500,43 @@
                 }
             }
         },
+        "/crm/followup/ai-backfill": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "跟进管理"
+                ],
+                "summary": "跟进AI历史回填",
+                "parameters": [
+                    {
+                        "description": "回填条数(可选)",
+                        "name": "body",
+                        "in": "body",
+                        "schema": {
+                            "$ref": "#/definitions/handler.AIBackfillRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/xresponse.Response"
+                        }
+                    }
+                }
+            }
+        },
         "/crm/followup/warn-config": {
             "get": {
                 "security": [
@@ -7674,6 +8213,269 @@
                                     }
                                 }
                             ]
+                        }
+                    }
+                }
+            }
+        },
+        "/desktop/auth/device/code": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "桌面设备"
+                ],
+                "summary": "发起设备配对(免登)",
+                "parameters": [
+                    {
+                        "description": "{device_name,platform,client_version}",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "type": "object"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/xresponse.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/desktop/auth/device/token": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "桌面设备"
+                ],
+                "summary": "轮询换取令牌(免登)",
+                "parameters": [
+                    {
+                        "description": "{device_code}",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "type": "object"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/xresponse.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/desktop/auth/device/txn/{userCode}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "桌面设备"
+                ],
+                "summary": "授权事务详情(登录)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "配对码",
+                        "name": "userCode",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/xresponse.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/desktop/auth/device/txn/{userCode}/authorize": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "桌面设备"
+                ],
+                "summary": "确认授权(登录)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "配对码",
+                        "name": "userCode",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/xresponse.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/desktop/auth/device/txn/{userCode}/deny": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "桌面设备"
+                ],
+                "summary": "拒绝授权(登录)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "配对码",
+                        "name": "userCode",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/xresponse.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/desktop/auth/refresh": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "桌面设备"
+                ],
+                "summary": "桌面刷新令牌(免登)",
+                "parameters": [
+                    {
+                        "description": "{refresh_token}",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "type": "object"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/xresponse.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/desktop/devices": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "桌面设备"
+                ],
+                "summary": "我的设备列表(登录)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "仅本人设备(1=强制本人,个人中心「设备管理」页签用;缺省超管看全量)",
+                        "name": "mine",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/xresponse.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/desktop/devices/{id}": {
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "桌面设备"
+                ],
+                "summary": "撤销设备(登录;本人或超管)",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "设备ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/xresponse.Response"
                         }
                     }
                 }
@@ -16454,6 +17256,70 @@
                 }
             }
         },
+        "/open/v1/ai/chat/completions": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "用行简 API Key 复用「AI 模型」档案:请求中的 model 会被忽略并替换为当前生效模型;stream/tools 等字段原样透传,响应为 OpenAI 兼容 JSON 或 SSE(text/event-stream);每次调用记录员工、token 与提示词(模型代理日志)",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "模型代理"
+                ],
+                "summary": "OpenAI 兼容对话补全(行简模型代理)",
+                "parameters": [
+                    {
+                        "description": "OpenAI chat completions 请求体",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "type": "object"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OpenAI 兼容响应(JSON 或 SSE)",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                }
+            }
+        },
+        "/open/v1/ai/models": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "返回当前生效的聊天模型,供 OpenAI 兼容客户端发现;未配置时 data 为空数组",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "模型代理"
+                ],
+                "summary": "模型列表(行简模型代理)",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/service.AIModelList"
+                        }
+                    }
+                }
+            }
+        },
         "/open/v1/events": {
             "get": {
                 "description": "返回平台出站事件目录,供订阅方(OA/外部系统)对齐契约",
@@ -20087,6 +20953,172 @@
                 }
             }
         },
+        "/system/ai/proxy-logs": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "分页查询 /open/v1/ai/chat/completions 调用明细（不含提示词正文，详情接口取）;支持员工/状态/时间范围筛选",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "模型代理"
+                ],
+                "summary": "模型代理调用日志列表",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "页码(默认1)",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "每页条数(默认10,最大100)",
+                        "name": "page_size",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "员工用户ID",
+                        "name": "user_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "用户名(模糊)",
+                        "name": "username",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "状态(ok/error)",
+                        "name": "status",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "开始时间",
+                        "name": "start_time",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "结束时间",
+                        "name": "end_time",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/xresponse.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/system/ai/proxy-logs/{id}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "单条调用日志详情（含输入消息 prompt_json、模型回复 response_text 与错误信息）",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "模型代理"
+                ],
+                "summary": "模型代理调用日志详情",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "日志ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/xresponse.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/model.SysAIProxyLog"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/system/ai/proxy-stats": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "时间范围内汇总(调用次数/活跃员工/失败数/token)、按员工聚合、按日趋势与按模型分布",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "模型代理"
+                ],
+                "summary": "模型代理用量统计",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "开始时间(YYYY-MM-DD 或 YYYY-MM-DD HH:mm:ss)",
+                        "name": "start_time",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "结束时间(YYYY-MM-DD 按当天 23:59:59 处理)",
+                        "name": "end_time",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/xresponse.Response"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/service.AIProxyStats"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
         "/system/api-keys": {
             "get": {
                 "security": [
@@ -22253,6 +23285,45 @@
                 }
             }
         },
+        "/system/homepage-config/feature": {
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "业务列表页「上官网」开关 + 排序(加入/移出精选, 可同时指定排序)",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "站点设置"
+                ],
+                "summary": "单条精选开关与排序",
+                "parameters": [
+                    {
+                        "description": "单条精选设置",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/service.SetFeatureRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/xresponse.Response"
+                        }
+                    }
+                }
+            }
+        },
         "/system/homepage-config/features/{id}": {
             "delete": {
                 "security": [
@@ -24369,6 +25440,15 @@
                 }
             }
         },
+        "handler.AIBackfillRequest": {
+            "type": "object",
+            "properties": {
+                "limit": {
+                    "description": "Limit 单次回填条数,默认 50,上限 200",
+                    "type": "integer"
+                }
+            }
+        },
         "handler.ContactRequestBody": {
             "type": "object",
             "required": [
@@ -24609,6 +25689,144 @@
                 }
             }
         },
+        "internal_module_api_service.AIModelInfo": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "integer"
+                },
+                "is_default": {
+                    "type": "boolean"
+                },
+                "model": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_module_crm_service.FieldValue": {
+            "type": "object",
+            "properties": {
+                "field_id": {
+                    "type": "string"
+                },
+                "value": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_module_open_service.AIModelInfo": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "object": {
+                    "type": "string"
+                },
+                "owned_by": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_module_psi_service.FieldValue": {
+            "type": "object",
+            "properties": {
+                "field_id": {
+                    "type": "string"
+                },
+                "value": {
+                    "type": "string"
+                }
+            }
+        },
+        "model.SysAIProxyLog": {
+            "type": "object",
+            "properties": {
+                "api_key_id": {
+                    "description": "API Key ID（0=JWT 调用）",
+                    "type": "integer"
+                },
+                "api_key_name": {
+                    "description": "API Key 名称快照（JWT 调用为空）",
+                    "type": "string"
+                },
+                "auth_method": {
+                    "description": "认证方式：jwt / api_key",
+                    "type": "string"
+                },
+                "client_ip": {
+                    "description": "调用方 IP",
+                    "type": "string"
+                },
+                "completion_tokens": {
+                    "type": "integer"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "err_msg": {
+                    "description": "失败原因摘要（截断）",
+                    "type": "string"
+                },
+                "http_status": {
+                    "description": "上游 HTTP 状态码（本地校验失败/开关关闭为 0 或对应错误码）",
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "latency_ms": {
+                    "description": "调用耗时（毫秒，从发起上游请求到响应结束）",
+                    "type": "integer"
+                },
+                "model": {
+                    "description": "实际使用的模型（当前生效 AI 模型档案）",
+                    "type": "string"
+                },
+                "prompt_json": {
+                    "description": "输入消息结构化 JSON（截断，含 role/content/tool_calls/tool_call_id）",
+                    "type": "string"
+                },
+                "prompt_tokens": {
+                    "description": "输入/输出/总 token（来自上游 usage；流式由 include_usage 末包返回）",
+                    "type": "integer"
+                },
+                "region": {
+                    "description": "IP归属地（查询时由 ipregion 解析填充，不入库）",
+                    "type": "string"
+                },
+                "request_bytes": {
+                    "description": "请求体字节数",
+                    "type": "integer"
+                },
+                "response_text": {
+                    "description": "模型回复文本（截断，含工具调用摘要）",
+                    "type": "string"
+                },
+                "status": {
+                    "description": "ok / error",
+                    "type": "string"
+                },
+                "stream": {
+                    "description": "是否流式请求",
+                    "type": "boolean"
+                },
+                "total_tokens": {
+                    "type": "integer"
+                },
+                "user_id": {
+                    "description": "发起员工用户ID（API Key 归属人 / JWT 用户）",
+                    "type": "integer"
+                },
+                "username": {
+                    "description": "用户名快照（用户改名/删除后仍可追溯）",
+                    "type": "string"
+                }
+            }
+        },
         "model.SysAPI": {
             "type": "object",
             "properties": {
@@ -24742,6 +25960,13 @@
                 "created_at": {
                     "type": "string"
                 },
+                "i18n": {
+                    "description": "多语言字典名称(仅查询时填充;落库见 sys_dict_i18n)",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/model.SysDictI18n"
+                    }
+                },
                 "id": {
                     "type": "integer"
                 },
@@ -24765,6 +25990,29 @@
                 "status": {
                     "description": "1-启用 0-禁用",
                     "type": "integer"
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
+        "model.SysDictI18n": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "dict_id": {
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "lang": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
                 },
                 "updated_at": {
                     "type": "string"
@@ -24861,6 +26109,13 @@
                 "created_at": {
                     "type": "string"
                 },
+                "i18n": {
+                    "description": "多语言菜单名称(仅查询时填充;落库见 sys_menu_i18n)",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/model.SysMenuI18n"
+                    }
+                },
                 "icon": {
                     "type": "string"
                 },
@@ -24898,6 +26153,29 @@
                 "visible": {
                     "description": "1-显示 0-隐藏",
                     "type": "integer"
+                }
+            }
+        },
+        "model.SysMenuI18n": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "lang": {
+                    "type": "string"
+                },
+                "menu_id": {
+                    "type": "integer"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
                 }
             }
         },
@@ -25106,9 +26384,105 @@
                 }
             }
         },
+        "repository.AIProxyDailyStat": {
+            "type": "object",
+            "properties": {
+                "completion_tokens": {
+                    "type": "integer"
+                },
+                "date": {
+                    "type": "string"
+                },
+                "prompt_tokens": {
+                    "type": "integer"
+                },
+                "requests": {
+                    "type": "integer"
+                },
+                "total_tokens": {
+                    "type": "integer"
+                }
+            }
+        },
+        "repository.AIProxyModelStat": {
+            "type": "object",
+            "properties": {
+                "completion_tokens": {
+                    "type": "integer"
+                },
+                "model": {
+                    "type": "string"
+                },
+                "prompt_tokens": {
+                    "type": "integer"
+                },
+                "requests": {
+                    "type": "integer"
+                },
+                "total_tokens": {
+                    "type": "integer"
+                }
+            }
+        },
+        "repository.AIProxySummary": {
+            "type": "object",
+            "properties": {
+                "active_users": {
+                    "type": "integer"
+                },
+                "completion_tokens": {
+                    "type": "integer"
+                },
+                "error_count": {
+                    "type": "integer"
+                },
+                "prompt_tokens": {
+                    "type": "integer"
+                },
+                "requests": {
+                    "type": "integer"
+                },
+                "total_tokens": {
+                    "type": "integer"
+                }
+            }
+        },
+        "repository.AIProxyUserStat": {
+            "type": "object",
+            "properties": {
+                "completion_tokens": {
+                    "type": "integer"
+                },
+                "last_used_at": {
+                    "type": "string"
+                },
+                "nickname": {
+                    "type": "string"
+                },
+                "prompt_tokens": {
+                    "type": "integer"
+                },
+                "requests": {
+                    "type": "integer"
+                },
+                "total_tokens": {
+                    "type": "integer"
+                },
+                "user_id": {
+                    "type": "integer"
+                },
+                "username": {
+                    "type": "string"
+                }
+            }
+        },
         "service.AIChatRequest": {
             "type": "object",
             "properties": {
+                "conversation_id": {
+                    "description": "ConversationID AI Workspace 会话 ID(P2a)。\u003e0 时轮次结束自动落库\nai_ws_message(归属校验失败/落库失败仅日志,不影响对话)。",
+                    "type": "integer"
+                },
                 "enable_search": {
                     "description": "EnableSearch 是否让模型联网搜索（DashScope 通义系 enable_search 服务端搜索；\n其他供应商对该扩展字段的处理不保证——不支持的模型开启后可能报错，前端已提示）。",
                     "type": "boolean"
@@ -25190,23 +26564,6 @@
                 }
             }
         },
-        "service.AIModelInfo": {
-            "type": "object",
-            "properties": {
-                "id": {
-                    "type": "integer"
-                },
-                "is_default": {
-                    "type": "boolean"
-                },
-                "model": {
-                    "type": "string"
-                },
-                "name": {
-                    "type": "string"
-                }
-            }
-        },
         "service.AIModelItem": {
             "type": "object",
             "properties": {
@@ -25247,6 +26604,20 @@
                 }
             }
         },
+        "service.AIModelList": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/internal_module_open_service.AIModelInfo"
+                    }
+                },
+                "object": {
+                    "type": "string"
+                }
+            }
+        },
         "service.AIModelsResponse": {
             "type": "object",
             "properties": {
@@ -25258,7 +26629,7 @@
                     "description": "Models 启用中的模型档案（Enabled=1），生效档案排前。",
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/service.AIModelInfo"
+                        "$ref": "#/definitions/internal_module_api_service.AIModelInfo"
                     }
                 },
                 "tools_enabled": {
@@ -25276,6 +26647,32 @@
                 },
                 "node_number": {
                     "type": "string"
+                }
+            }
+        },
+        "service.AIProxyStats": {
+            "type": "object",
+            "properties": {
+                "daily": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repository.AIProxyDailyStat"
+                    }
+                },
+                "models": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repository.AIProxyModelStat"
+                    }
+                },
+                "summary": {
+                    "$ref": "#/definitions/repository.AIProxySummary"
+                },
+                "users": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repository.AIProxyUserStat"
+                    }
                 }
             }
         },
@@ -25653,6 +27050,56 @@
                 }
             }
         },
+        "service.CreateAgentRequest": {
+            "type": "object",
+            "required": [
+                "feature",
+                "name",
+                "scenario",
+                "system_prompt"
+            ],
+            "properties": {
+                "description": {
+                    "type": "string"
+                },
+                "enabled": {
+                    "type": "integer"
+                },
+                "feature": {
+                    "type": "string"
+                },
+                "max_tokens": {
+                    "type": "integer"
+                },
+                "model": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "rate_limit": {
+                    "type": "integer"
+                },
+                "remark": {
+                    "type": "string"
+                },
+                "runtime": {
+                    "type": "string"
+                },
+                "scenario": {
+                    "type": "string"
+                },
+                "skill_ids": {
+                    "type": "string"
+                },
+                "system_prompt": {
+                    "type": "string"
+                },
+                "temperature": {
+                    "type": "number"
+                }
+            }
+        },
         "service.CreateArticleRequest": {
             "type": "object",
             "required": [
@@ -25947,7 +27394,7 @@
                 "fields": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/service.FieldValue"
+                        "$ref": "#/definitions/internal_module_crm_service.FieldValue"
                     }
                 },
                 "industry": {
@@ -26033,6 +27480,12 @@
             "properties": {
                 "code": {
                     "type": "string"
+                },
+                "i18n": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/service.DictI18nText"
+                    }
                 },
                 "items": {
                     "type": "array",
@@ -26442,6 +27895,12 @@
                 "component": {
                     "type": "string"
                 },
+                "i18n": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/service.MenuI18nInput"
+                    }
+                },
                 "icon": {
                     "type": "string"
                 },
@@ -26823,6 +28282,13 @@
                 "expected_date": {
                     "type": "string"
                 },
+                "fields": {
+                    "description": "自定义字段值(field_id + value)",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/internal_module_psi_service.FieldValue"
+                    }
+                },
                 "items": {
                     "type": "array",
                     "minItems": 1,
@@ -26999,6 +28465,13 @@
                 "discount_amount": {
                     "type": "number"
                 },
+                "fields": {
+                    "description": "自定义字段值(field_id + value)",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/internal_module_psi_service.FieldValue"
+                    }
+                },
                 "items": {
                     "type": "array",
                     "minItems": 1,
@@ -27170,6 +28643,27 @@
                 }
             }
         },
+        "service.CreateSkillRequest": {
+            "type": "object",
+            "required": [
+                "content",
+                "name"
+            ],
+            "properties": {
+                "content": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "sort": {
+                    "type": "integer"
+                }
+            }
+        },
         "service.CreateStockInRequest": {
             "type": "object",
             "required": [
@@ -27264,6 +28758,13 @@
                 },
                 "email": {
                     "type": "string"
+                },
+                "fields": {
+                    "description": "自定义字段值(field_id + value)",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/internal_module_psi_service.FieldValue"
+                    }
                 },
                 "name": {
                     "type": "string"
@@ -27730,6 +29231,17 @@
                 }
             }
         },
+        "service.DictI18nText": {
+            "type": "object",
+            "properties": {
+                "lang": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                }
+            }
+        },
         "service.DictItemI18nText": {
             "type": "object",
             "required": [
@@ -27789,17 +29301,6 @@
                     "type": "string"
                 },
                 "remark": {
-                    "type": "string"
-                }
-            }
-        },
-        "service.FieldValue": {
-            "type": "object",
-            "properties": {
-                "field_id": {
-                    "type": "string"
-                },
-                "value": {
                     "type": "string"
                 }
             }
@@ -28093,6 +29594,17 @@
                     "type": "integer"
                 },
                 "username": {
+                    "type": "string"
+                }
+            }
+        },
+        "service.MenuI18nInput": {
+            "type": "object",
+            "properties": {
+                "lang": {
+                    "type": "string"
+                },
+                "name": {
                     "type": "string"
                 }
             }
@@ -28465,6 +29977,27 @@
             "properties": {
                 "output": {
                     "type": "string"
+                }
+            }
+        },
+        "service.RunRequest": {
+            "type": "object",
+            "required": [
+                "content",
+                "scenario"
+            ],
+            "properties": {
+                "content": {
+                    "type": "string"
+                },
+                "scenario": {
+                    "type": "string"
+                },
+                "vars": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    }
                 }
             }
         },
@@ -28865,6 +30398,27 @@
                 },
                 "title": {
                     "type": "string"
+                }
+            }
+        },
+        "service.SetFeatureRequest": {
+            "type": "object",
+            "required": [
+                "item_id",
+                "module"
+            ],
+            "properties": {
+                "featured": {
+                    "type": "boolean"
+                },
+                "item_id": {
+                    "type": "integer"
+                },
+                "module": {
+                    "type": "string"
+                },
+                "sort": {
+                    "type": "integer"
                 }
             }
         },
@@ -29342,6 +30896,53 @@
         "service.UpdateActualRequest": {
             "type": "object"
         },
+        "service.UpdateAgentRequest": {
+            "type": "object",
+            "properties": {
+                "description": {
+                    "type": "string"
+                },
+                "enabled": {
+                    "type": "integer"
+                },
+                "feature": {
+                    "type": "string"
+                },
+                "max_tokens": {
+                    "type": "integer"
+                },
+                "model": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "rate_limit": {
+                    "type": "integer"
+                },
+                "remark": {
+                    "type": "string"
+                },
+                "runtime": {
+                    "type": "string"
+                },
+                "scenario": {
+                    "type": "string"
+                },
+                "skill_ids": {
+                    "type": "string"
+                },
+                "system_prompt": {
+                    "type": "string"
+                },
+                "temperature": {
+                    "type": "number"
+                },
+                "tools_enabled": {
+                    "type": "integer"
+                }
+            }
+        },
         "service.UpdateArticleRequest": {
             "type": "object",
             "required": [
@@ -29554,7 +31155,7 @@
                 "fields": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/service.FieldValue"
+                        "$ref": "#/definitions/internal_module_crm_service.FieldValue"
                     }
                 },
                 "industry": {
@@ -29610,6 +31211,12 @@
             "properties": {
                 "code": {
                     "type": "string"
+                },
+                "i18n": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/service.DictI18nText"
+                    }
                 },
                 "items": {
                     "type": "array",
@@ -29861,6 +31468,12 @@
                 },
                 "component": {
                     "type": "string"
+                },
+                "i18n": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/service.MenuI18nInput"
+                    }
                 },
                 "icon": {
                     "type": "string"
@@ -30420,6 +32033,19 @@
                 "public_security_beian_url": {
                     "type": "string"
                 },
+                "seo_baidu_token": {
+                    "type": "string"
+                },
+                "seo_daily_quota": {
+                    "type": "integer"
+                },
+                "seo_indexnow_key": {
+                    "type": "string"
+                },
+                "seo_site": {
+                    "description": "SEO 主动推送(原 config seo 节)",
+                    "type": "string"
+                },
                 "site_name": {
                     "type": "string"
                 },
@@ -30434,6 +32060,26 @@
                 },
                 "work_hours": {
                     "type": "string"
+                }
+            }
+        },
+        "service.UpdateSkillRequest": {
+            "type": "object",
+            "properties": {
+                "content": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "enabled": {
+                    "type": "integer"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "sort": {
+                    "type": "integer"
                 }
             }
         },
@@ -30457,6 +32103,13 @@
                 },
                 "email": {
                     "type": "string"
+                },
+                "fields": {
+                    "description": "自定义字段值(field_id + value)",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/internal_module_psi_service.FieldValue"
+                    }
                 },
                 "name": {
                     "type": "string"
@@ -30810,6 +32463,41 @@
                 "spec": {
                     "type": "string",
                     "maxLength": 128
+                }
+            }
+        },
+        "service.WSConversationItem": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "message_count": {
+                    "type": "integer"
+                },
+                "source": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
+        "service.WSCreateConversationReq": {
+            "type": "object",
+            "properties": {
+                "source": {
+                    "description": "Source 由前端显式传(desktop/web),空回落 desktop(当前唯一消费方)。",
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
                 }
             }
         },

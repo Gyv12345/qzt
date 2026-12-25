@@ -8,6 +8,7 @@ import { PURCHASE_STATUS } from '../../../types/psi'
 import { useInfiniteList } from '../../../hooks/useInfiniteList'
 import PurchaseOrderSheet from '../../../components/PurchaseOrderSheet'
 import { money } from '../../../utils/money'
+import PermGate from '../../../components/PermGate'
 
 export default function PurchaseList() {
   const navigate = useNavigate()
@@ -38,9 +39,9 @@ export default function PurchaseList() {
         <InfiniteScroll loadMore={loadMore} hasMore={hasMore} />
       </PullToRefresh>
 
-      <FloatingBubble style={{ '--size': '48px' } as any} onClick={() => setShowNew(true)}>
+      <PermGate perm="psi:purchase-order:add"><FloatingBubble style={{ '--size': '48px' } as any} onClick={() => setShowNew(true)}>
         <AddOutline fontSize={24} />
-      </FloatingBubble>
+      </FloatingBubble></PermGate>
 
       <PurchaseOrderSheet visible={showNew} onClose={() => setShowNew(false)} onSubmitted={refresh} />
     </div>

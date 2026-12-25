@@ -89,3 +89,9 @@ docs/testing/regression/__pycache__/
 bilibili-video/
 generated-videos/
 __pycache__/
+
+# R85 移动端专项测试产物(截图/结果/storage 含登录 token,一律不入库)
+qa/storage/
+qa/screenshots/
+qa/*.json
+qa/__pycache__/

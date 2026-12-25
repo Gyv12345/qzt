@@ -49,6 +49,7 @@
     "created": "Created"
   },
   "comp": {
+    "customFields": "Custom Fields",
     "party": {
       "supplier": "Supplier",
       "customer": "Customer"
@@ -374,6 +375,7 @@
   },
   "supplier": {
     "listTitle": "Suppliers",
+    "customFields": "Custom Fields",
     "exportFileName": "Suppliers",
     "add": "New Supplier",
     "editTitle": "Edit Supplier",

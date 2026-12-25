@@ -8,6 +8,7 @@ import { useInfiniteList } from '../../hooks/useInfiniteList'
 import { APPROVAL_STATUS } from '../../types/oa'
 import FormSheet from '../../components/FormSheet'
 import { formatDateOnly } from '../../utils/datetime'
+import PermGate from '../../components/PermGate'
 
 export default function TripList() {
   const navigate = useNavigate()
@@ -42,9 +43,9 @@ export default function TripList() {
         <InfiniteScroll loadMore={loadMore} hasMore={hasMore} />
       </PullToRefresh>
 
-      <FloatingBubble style={{ '--size': '48px' } as any} onClick={() => setShowNew(true)}>
+      <PermGate perm="oa:trip:add"><FloatingBubble style={{ '--size': '48px' } as any} onClick={() => setShowNew(true)}>
         <AddOutline fontSize={24} />
-      </FloatingBubble>
+      </FloatingBubble></PermGate>
 
       <FormSheet
         visible={showNew}

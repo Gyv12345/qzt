@@ -7,7 +7,9 @@ import (
 	"strings"
 	"time"
 
+	"qzt-go-server/internal/app"
 	kbsvc "qzt-go-server/internal/module/kb/service"
+	"qzt-go-server/internal/pkg/aiagent"
 	"qzt-go-server/internal/pkg/llm"
 	"qzt-go-server/internal/pkg/setting"
 )
@@ -97,6 +99,9 @@ type AIChatRequest struct {
 	Think *bool `json:"think"`
 	// ThinkEffort 思考强度 low|medium|high（支持 reasoning_effort 的模型才生效）。
 	ThinkEffort string `json:"think_effort"`
+	// ConversationID AI Workspace 会话 ID(P2a)。>0 时轮次结束自动落库
+	// ai_ws_message(归属校验失败/落库失败仅日志,不影响对话)。
+	ConversationID uint `json:"conversation_id"`
 }
 
 // think 是否开启思考模式（nil 视为关）。
@@ -126,16 +131,34 @@ type AIChatResponse struct {
 	Proposals []AIWriteProposalView `json:"proposals,omitempty"`
 }
 
+// chatPersonaPrompt chat 场景人格段(P-A1 配置化):优先读 ai_agent 表 chat 场景的
+// 系统提示词,读不到回落 aiChatSystemPrompt 常量,行为不变。工具模式的协议段
+// (aiChatToolSystemPrompt)属于实现细节,不开放配置。
+func chatPersonaPrompt(ctx context.Context) string {
+	return aiagent.SystemPrompt(ctx, app.DB, "chat", aiChatSystemPrompt)
+}
+
 // AIChatEnabled 报告 AI 对话总开关是否开启（sys_config ai.chat_enabled=1）。
 // 默认关闭（配置缺省按关处理），管理员在界面上显式开启后才生效。
 func AIChatEnabled(ctx context.Context) bool {
 	return setting.Get(ctx, AIChatEnabledKey) == "1"
 }
 
-// Chat 一次对话补全：校验并截取最近 20 条消息，注入系统提示词与知识库 RAG 召回后
+// Chat 一次对话补全(对外入口):带 conversation_id 时轮次结束自动落库
+// (纯对话与工具循环两条路径都经 chatCore 出口,wrapper 只包这一层),
+// 落库失败仅日志。其余语义见 chatCore。
+func Chat(ctx context.Context, userID uint, req AIChatRequest) (AIChatResponse, error) {
+	resp, err := chatCore(ctx, userID, req)
+	if req.ConversationID > 0 {
+		SaveExchange(ctx, userID, req.ConversationID, req.Messages, resp, err)
+	}
+	return resp, err
+}
+
+// chatCore 对话主链路:校验并截取最近 20 条消息，注入系统提示词与知识库 RAG 召回后
 // 走统一 LLM 网关。ai.tools_enabled=1 时升级为 ChatWithTools 工具循环，
 // =0 走原纯对话路径（Model 照样透传）。
-func Chat(ctx context.Context, userID uint, req AIChatRequest) (AIChatResponse, error) {
+func chatCore(ctx context.Context, userID uint, req AIChatRequest) (AIChatResponse, error) {
 	if !AIChatEnabled(ctx) {
 		return AIChatResponse{}, ErrAIChatDisabled
 	}
@@ -149,7 +172,7 @@ func Chat(ctx context.Context, userID uint, req AIChatRequest) (AIChatResponse, 
 		return chatWithTools(ctx, userID, req, clean, ragBlocks, sources)
 	}
 
-	messages := aiChatMessages(aiChatSystemPrompt, ragBlocks, clean)
+	messages := aiChatMessages(chatPersonaPrompt(ctx), ragBlocks, clean)
 	// 联网开启时开口子(同工具模式):允许结合检索结果回答时效性问题。
 	if req.enableSearch() {
 		messages[0].Content += "\n用户已开启联网搜索:涉及时效性/外部信息的问题,可结合联网检索结果回答,并注明信息来自网络检索。"

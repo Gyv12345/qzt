@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getProductCategories, getProducts } from "@/lib/api";
 import { SITE } from "@/lib/site";
+import { IS_TENANT } from "@/config/ui-flags";
 import { PageHeader } from "@/components/PageHeader";
 import ProductsBrowser from "./ProductsBrowser";
 
@@ -9,7 +10,9 @@ export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: "产品与服务",
-  description: "自研产品与交付案例: 行简开源一体化管理平台与精选软件开发案例, 数据来源于业务系统, 实时更新。",
+  description: IS_TENANT
+    ? `${SITE.name} 产品与服务列表。`
+    : "自研产品与交付案例: 行简开源一体化管理平台与精选软件开发案例, 数据来源于业务系统, 实时更新。",
   alternates: {
     canonical: "/products",
     // GEO: 声明 Markdown 版本, 供 AI 搜索引擎发现

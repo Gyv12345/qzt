@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom'
 import { createPosition, deletePosition, listDepartments, listPositions, updatePosition } from '../../../services/hrm'
 import type { HrmDepartment, HrmPosition } from '../../../types/hrm'
 import FormSheet from '../../../components/FormSheet'
+import PermGate from '../../../components/PermGate'
 
 export default function PositionList() {
   const navigate = useNavigate()
@@ -50,9 +51,9 @@ export default function PositionList() {
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
                   <Tag color={p.status === 1 ? 'success' : 'default'} fill="outline">{p.status === 1 ? '正常' : '禁用'}</Tag>
                   <div style={{ fontSize: 12 }}>
-                    <a style={{ color: 'var(--brand)' }} onClick={(e) => { e.stopPropagation(); openForm(p) }}>编辑</a>
+                    <PermGate perm="hrm:position:edit"><a style={{ color: 'var(--brand)' }} onClick={(e) => { e.stopPropagation(); openForm(p) }}>编辑</a></PermGate>
                     <span style={{ color: 'var(--text-tertiary)', margin: '0 6px' }}>/</span>
-                    <a style={{ color: '#ff4d4f' }} onClick={(e) => { e.stopPropagation(); onDelete(p) }}>删除</a>
+                    <PermGate perm="hrm:position:delete"><a style={{ color: '#ff4d4f' }} onClick={(e) => { e.stopPropagation(); onDelete(p) }}>删除</a></PermGate>
                   </div>
                 </div>
               }
@@ -64,9 +65,9 @@ export default function PositionList() {
         </List>
       </PullToRefresh>
 
-      <FloatingBubble style={{ '--size': '48px' } as any} onClick={() => openForm()}>
+      <PermGate perm="hrm:position:add"><FloatingBubble style={{ '--size': '48px' } as any} onClick={() => openForm()}>
         <AddOutline fontSize={24} />
-      </FloatingBubble>
+      </FloatingBubble></PermGate>
 
       <FormSheet
         visible={showNew}

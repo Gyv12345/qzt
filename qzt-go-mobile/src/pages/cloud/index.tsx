@@ -4,6 +4,8 @@ import { AddOutline, FolderOutline, FileOutline, UploadOutline } from 'antd-mobi
 import { useNavigate } from 'react-router-dom'
 import { createCloudFile, createCloudFolder, deleteCloudFile, listCloudFiles, renameCloudFile } from '../../services/oa'
 import { uploadFile } from '../../services/upload'
+import PermGate from '../../components/PermGate'
+import { useAuthStore } from '../../stores/auth'
 
 const SCOPE_TABS = [
   { key: 'personal', label: '个人' },
@@ -22,6 +24,11 @@ function formatSize(bytes: number) {
 export default function CloudPage() {
   const navigate = useNavigate()
   const fileInput = useRef<HTMLInputElement>(null)
+  // 写操作按权限码控制(与 admin 网盘页一致):上传/管理(建文件夹+重命名)/删除
+  const hasPerm = useAuthStore((s) => s.hasPerm)
+  const canUpload = hasPerm('cloud:file:upload')
+  const canManage = hasPerm('cloud:file:manage')
+  const canDelete = hasPerm('cloud:file:delete')
   const [scope, setScope] = useState('personal')
   const [parentId, setParentId] = useState(0)
   const [files, setFiles] = useState<any[]>([])
@@ -78,9 +85,10 @@ export default function CloudPage() {
   const onMore = (f: any) => {
     const actions = [
       ...(f.is_dir === 0 && f.url ? [{ text: '查看', key: 'view' }] : []),
-      { text: '重命名', key: 'rename' },
-      { text: '删除', key: 'delete', danger: true },
+      ...(canManage ? [{ text: '重命名', key: 'rename' }] : []),
+      ...(canDelete ? [{ text: '删除', key: 'delete', danger: true }] : []),
     ]
+    if (actions.length === 0) return
     ActionSheet.show({
       actions,
       cancelText: '取消',
@@ -119,7 +127,7 @@ export default function CloudPage() {
       <input ref={fileInput} type="file" style={{ display: 'none' }} onChange={onFileChange} />
       <NavBar
         onBack={() => navigate(-1)}
-        right={<UploadOutline fontSize={20} onClick={onUpload} />}
+        right={canUpload ? <UploadOutline fontSize={20} onClick={onUpload} /> : null}
       >企业网盘</NavBar>
       <Tabs activeKey={scope} onChange={switchScope}>
         {SCOPE_TABS.map((t) => <Tabs.Tab key={t.key} title={t.label} />)}
@@ -145,9 +153,11 @@ export default function CloudPage() {
         {files.length === 0 && !loading && <List.Item><span style={{ color: 'var(--text-tertiary)' }}>暂无文件</span></List.Item>}
       </List>
 
-      <FloatingBubble style={{ '--size': '48px' } as any} onClick={() => setShowNewFolder(true)}>
-        <AddOutline fontSize={24} />
-      </FloatingBubble>
+      <PermGate perm="cloud:file:manage">
+        <FloatingBubble style={{ '--size': '48px' } as any} onClick={() => setShowNewFolder(true)}>
+          <AddOutline fontSize={24} />
+        </FloatingBubble>
+      </PermGate>
 
       <Popup
         visible={showNewFolder}

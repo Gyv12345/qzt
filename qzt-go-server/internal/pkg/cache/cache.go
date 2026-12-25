@@ -1,6 +1,8 @@
 package cache
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"time"
@@ -26,6 +28,57 @@ func BlacklistToken(token string, expiration time.Duration) error {
 func IsTokenBlacklisted(token string) bool {
 	val, err := store.Get("token:blacklist:" + token)
 	return err == nil && val == "1"
+}
+
+// ── Desktop Device Session Revocation(AI Workspace P1) ──
+// 桌面端 access token 的 session_id 带固定前缀 ds_(JWTAuth 识别后额外查本键):
+// 设备撤销时写入,该设备全部在途 access 立即失效;web 登录 token 无此前缀零开销。
+
+const desktopRevokedTTL = 3 * time.Hour // 大于 access 有效期(2h),保证覆盖最后一张在途票
+
+func RevokeDesktopSession(sessionID string) error {
+	return store.Set("desktop:revoked:"+sessionID, "1", desktopRevokedTTL)
+}
+
+func IsDesktopSessionRevoked(sessionID string) bool {
+	val, err := store.Get("desktop:revoked:" + sessionID)
+	return err == nil && val == "1"
+}
+
+// ── KB 协同编辑 WebSocket 一次性票据(安全审计 X-03) ──
+// 长期 access token 不能再放进 WS URL query(会落 nginx/代理访问日志);
+// 改由已鉴权的 REST 接口签发 30 秒有效的一次性 ticket,WS 握手消费即焚。
+
+const collabTicketTTL = 30 * time.Second
+
+// IssueCollabTicket 签发协同编辑票据,值为 "userID:docID"。
+func IssueCollabTicket(userID, docID uint) (string, error) {
+	b := make([]byte, 16)
+	if _, err := rand.Read(b); err != nil {
+		return "", err
+	}
+	ticket := hex.EncodeToString(b)
+	if err := store.Set("kb:collab:ticket:"+ticket, fmt.Sprintf("%d:%d", userID, docID), collabTicketTTL); err != nil {
+		return "", err
+	}
+	return ticket, nil
+}
+
+// ConsumeCollabTicket 消费票据(一次性):成功返回 (userID, docID, true)。
+func ConsumeCollabTicket(ticket string) (uint, uint, bool) {
+	if ticket == "" {
+		return 0, 0, false
+	}
+	val, err := store.Get("kb:collab:ticket:" + ticket)
+	if err != nil {
+		return 0, 0, false
+	}
+	_ = store.Del("kb:collab:ticket:" + ticket)
+	var uid, did uint
+	if _, err := fmt.Sscanf(val, "%d:%d", &uid, &did); err != nil {
+		return 0, 0, false
+	}
+	return uid, did, true
 }
 
 // ── User Permission Cache ──

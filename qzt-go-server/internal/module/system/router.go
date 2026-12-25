@@ -40,6 +40,7 @@ func (m *Module) RegisterRoutes(rg *gin.RouterGroup) {
 	wechatAuthHandler := handler.NewWechatAuthHandler()
 	storageConfigHandler := handler.NewStorageConfigHandler()
 	aiModelHandler := handler.NewAIModelHandler()
+	aiProxyLogHandler := handler.NewAIProxyLogHandler()
 	tianyanchaHandler := handler.NewTianyanchaHandler()
 
 	// 公开路由（无需鉴权）：登录、刷新令牌、企业微信扫码登录、已启用第三方登录列表
@@ -189,6 +190,11 @@ func (m *Module) RegisterRoutes(rg *gin.RouterGroup) {
 		auth.GET("/ai/models", aiModelHandler.List)
 		auth.GET("/ai/models/current", aiModelHandler.Current)
 
+		// 模型代理日志（/open/v1/ai 调用明细与按员工用量统计,只读）
+		auth.GET("/ai/proxy-logs", aiProxyLogHandler.List)
+		auth.GET("/ai/proxy-logs/:id", aiProxyLogHandler.GetByID)
+		auth.GET("/ai/proxy-stats", aiProxyLogHandler.Stats)
+
 		// 天眼查 MCP（配置只读;保存写操作在下方 frozen 组——演示访客不得改动
 		// 含 API Key 的出网配置）
 		auth.GET("/tianyancha/config", tianyanchaHandler.GetConfig)
@@ -268,6 +274,7 @@ func (m *Module) RegisterRoutes(rg *gin.RouterGroup) {
 			frozen.PUT("/site-config", siteConfigHandler.Update)
 
 			// 首页板块配置（官网对外内容）
+			frozen.PUT("/homepage-config/feature", homepageConfigHandler.SetFeature)
 			frozen.PUT("/homepage-config/toggle", homepageConfigHandler.ToggleModule)
 			frozen.PUT("/homepage-config/sync", homepageConfigHandler.SyncFeatures)
 			frozen.DELETE("/homepage-config/features/:id", homepageConfigHandler.RemoveFeature)

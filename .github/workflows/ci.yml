@@ -61,6 +61,26 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
 
+  desktop:
+    name: Desktop (lint / build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: qzt-desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+          cache-dependency-path: qzt-desktop/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm build
+
   cms:
     name: CMS site (build)
     runs-on: ubuntu-latest

@@ -177,7 +177,11 @@ func (h *UploadHandler) STS(c *gin.Context) {
 		response.Fail(c, errcode.ErrParam, "filename 必填")
 		return
 	}
-	folder := c.DefaultQuery("folder", "uploads")
+	folder, folderOK := sanitizeUploadFolder(c.DefaultQuery("folder", "uploads"))
+	if !folderOK {
+		response.Fail(c, errcode.ErrParam, "folder 不合法(仅允许字母/数字/_/- 的多级路径,最长 64)")
+		return
+	}
 	usePrivate := c.Query("private") == "true" || c.Query("visibility") == storage.VisibilityPrivate
 
 	// 推断扩展名和 content-type;直传通道不经过 Uploader.Save 的校验,
@@ -195,7 +199,7 @@ func (h *UploadHandler) STS(c *gin.Context) {
 
 	// 生成随机文件名
 	now := time.Now()
-	objectKey := strings.Trim(folder, "/") + "/" + now.Format("20060102") + "/" + randomHex(16) + ext
+	objectKey := folder + "/" + now.Format("20060102") + "/" + randomHex(16) + ext
 
 	// 用 OSS SDK 签 PUT URL(15 分钟有效)
 	endpoint := storageCfg.OSSEndpoint
@@ -356,17 +360,20 @@ func (h *UploadHandler) Download(c *gin.Context) {
 		return
 	}
 
-	// 防路径穿越:校验 token 内的 key 与 query 的 k 一致,且 key 不含 .. 等危险路径
+	// 防路径穿越:校验 token 内的 key 与 query 的 k 一致。
 	if gotKey != key {
 		response.Fail(c, errcode.ErrParam, "下载链接与文件不匹配")
 		return
 	}
-	cleanKey := filepath.Clean("/" + key) // 前缀 / 防止逃逸,Clean 后形如 /a/b/c
-	cleanKey = strings.TrimPrefix(cleanKey, "/")
-	if strings.Contains(cleanKey, "..") {
+	// 安全审计 X-07:先解码再做 Clean 与危险路径检查(此前先 Clean 后解码,
+	// URL 编码的 ".." 能穿过 ".." 检查;最终仍由下方 absFile 前缀校验兜底)。
+	decodedKey, err := url.QueryUnescape(key)
+	if err != nil || strings.Contains(decodedKey, "..") {
 		response.Fail(c, errcode.ErrParam, "非法文件路径")
 		return
 	}
+	cleanKey := filepath.Clean("/" + decodedKey) // 前缀 / 防止逃逸,Clean 后形如 /a/b/c
+	cleanKey = strings.TrimPrefix(cleanKey, "/")
 
 	// 定位私有目录:从当前 Uploader 拿(OSS 模式不该走到这里,但防御性判断 driver)
 	storageCfg := activeStorage()
@@ -375,14 +382,7 @@ func (h *UploadHandler) Download(c *gin.Context) {
 		privateDir = "./storage/private"
 	}
 
-	// 解码 URL 编码的 key
-	decodedKey, err := url.QueryUnescape(cleanKey)
-	if err != nil {
-		response.Fail(c, errcode.ErrParam, "非法文件路径")
-		return
-	}
-
-	filePath := filepath.Join(privateDir, filepath.FromSlash(decodedKey))
+	filePath := filepath.Join(privateDir, filepath.FromSlash(cleanKey))
 	// 再次确认解析后的绝对路径仍在私有目录内
 	absPrivate, err := filepath.Abs(privateDir)
 	if err != nil {
@@ -494,4 +494,28 @@ func activeStorage() *model.SysStorageConfig {
 		return cfg
 	}
 	return &model.SysStorageConfig{}
+}
+
+// sanitizeUploadFolder 校验并规整 STS 直传的 folder 参数(安全审计 X-07):
+// 仅允许字母/数字/下划线/中划线组成的多级路径(每段非空),总长 <=64,禁止 .. 与控制字符。
+func sanitizeUploadFolder(raw string) (string, bool) {
+	f := strings.Trim(strings.TrimSpace(raw), "/")
+	if f == "" {
+		return "uploads", true
+	}
+	if len(f) > 64 || strings.Contains(f, "..") {
+		return "", false
+	}
+	for _, seg := range strings.Split(f, "/") {
+		if seg == "" {
+			return "", false
+		}
+		for _, r := range seg {
+			if (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') || r == '_' || r == '-' {
+				continue
+			}
+			return "", false
+		}
+	}
+	return f, true
 }

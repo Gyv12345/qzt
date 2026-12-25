@@ -6,12 +6,19 @@ body,
   overflow-x: hidden;
 }
 
-/* ===== 数字等宽工具类:金额/计数列对齐更整齐(Fira Code) ===== */
+/* ===== 数字等宽工具类:金额/计数列对齐更整齐(系统等宽栈) ===== */
 .num {
-  font-family: 'Fira Code', 'SF Mono', 'Menlo', monospace;
+  font-family: ui-monospace, 'SF Mono', 'Menlo', 'Consolas', monospace;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.2px;
 }
+
+/* =========================================================================
+   颜色统一走 antd CSS 变量(--ant-*):ConfigProvider 已开启 cssVar,
+   浅色/深色由算法自动翻转,本文件不再手写 body.qzt-theme-dark 覆盖。
+   圆角统一走 --ant-border-radius(-sm/-lg),随「布局设置」的圆角滑块联动。
+   间距按 4pt 基准(4/8/12/16/20/24)。
+   ========================================================================= */
 
 /* ===== 整体框架 ===== */
 .qzt-layout {
@@ -25,16 +32,16 @@ body,
   overflow-y: hidden;
 }
 
-/* ===== 顶栏:深色导航条 ===== */
+/* ===== 顶栏:极简浅色导航条(白底 + 细边框,与内容区同族) ===== */
 .qzt-header {
   height: 56px;
   flex: none;
   display: flex;
   align-items: center;
-  gap: 28px;
+  gap: 24px;
   padding: 0 20px 0 16px;
-  background: linear-gradient(90deg, #0c1428 0%, #101d3a 60%, #12224a 100%);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 2px 8px rgba(8, 15, 35, 0.35);
+  background: var(--ant-color-bg-container);
+  border-bottom: 1px solid var(--ant-color-border-secondary);
   position: relative;
   z-index: 10;
   overflow: hidden;
@@ -43,10 +50,16 @@ body,
 .qzt-logo {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   flex: none;
   cursor: pointer;
   user-select: none;
+  /* 原生 button 重置(logo 是可点击按钮,支持键盘聚焦) */
+  border: none;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  color: inherit;
 }
 
 /* 站点信息里配置的自定义 Logo 图片(站点名称过长时由 title 的 overflow 兜底截断) */
@@ -56,28 +69,28 @@ body,
   width: auto;
   max-width: 120px;
   object-fit: contain;
-  border-radius: 4px;
+  border-radius: var(--ant-border-radius-sm);
 }
 
 .qzt-logo-mark {
   width: 30px;
   height: 30px;
-  border-radius: 8px;
+  border-radius: var(--ant-border-radius-lg);
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 14px;
   font-weight: 700;
-  color: #fff;
+  color: var(--ant-color-text-light-solid);
   letter-spacing: 0.5px;
-  background: linear-gradient(135deg, #3b6cff 0%, #1677ff 100%);
-  box-shadow: 0 2px 6px rgba(22, 119, 255, 0.45);
+  background: linear-gradient(135deg, var(--ant-color-primary) 0%, var(--ant-color-primary-active) 100%);
+  box-shadow: var(--ant-box-shadow-secondary);
 }
 
 .qzt-logo-title {
   font-size: 15px;
   font-weight: 600;
-  color: #fff;
+  color: var(--ant-color-text);
   letter-spacing: 1px;
   white-space: nowrap;
   overflow: hidden;
@@ -97,20 +110,21 @@ body,
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  border: none;
-  background: rgba(255, 255, 255, 0.12);
-  padding: 7px 14px;
-  border-radius: 8px;
+  border: 1px solid var(--ant-color-border-secondary);
+  background: var(--ant-color-fill-quaternary);
+  padding: 8px 12px;
+  border-radius: var(--ant-border-radius);
   font-size: 14px;
   font-weight: 600;
-  color: #fff;
+  color: var(--ant-color-text);
   cursor: pointer;
   white-space: nowrap;
-  transition: background 0.2s;
+  transition: background 0.2s, border-color 0.2s;
   flex: 0 0 auto;
 }
 .qzt-module-trigger:hover {
-  background: rgba(255, 255, 255, 0.2);
+  background: var(--ant-color-bg-text-hover);
+  border-color: var(--ant-color-border);
 }
 .qzt-module-trigger > span:nth-of-type(1) {
   max-width: 160px;
@@ -130,30 +144,30 @@ body,
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  border: 1px solid var(--ant-color-border);
   background: transparent;
-  color: rgba(255, 255, 255, 0.75);
+  color: var(--ant-color-text-secondary);
   font-size: 13px;
-  padding: 5px 12px;
-  border-radius: 8px;
+  padding: 6px 12px;
+  border-radius: var(--ant-border-radius);
   cursor: pointer;
   transition: all 0.2s;
 }
 .qzt-settings-btn:hover {
-  color: #fff;
-  border-color: rgba(255, 255, 255, 0.4);
-  background: rgba(255, 255, 255, 0.06);
+  color: var(--ant-color-primary);
+  border-color: var(--ant-color-primary);
+  background: var(--ant-color-primary-bg);
 }
 .qzt-settings-btn.active {
-  color: #fff;
-  border-color: #3b6cff;
-  background: rgba(59, 108, 255, 0.22);
+  color: var(--ant-color-primary);
+  border-color: var(--ant-color-primary);
+  background: var(--ant-color-primary-bg);
 }
 
 .qzt-header-divider {
   width: 1px;
   height: 20px;
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--ant-color-split);
   margin: 0 6px;
 }
 
@@ -162,29 +176,28 @@ body,
   align-items: center;
   gap: 8px;
   cursor: pointer;
-  padding: 4px 6px;
-  border-radius: 8px;
-  color: rgba(255, 255, 255, 0.85);
+  padding: 4px 8px;
+  border-radius: var(--ant-border-radius);
+  color: var(--ant-color-text);
   font-size: 13px;
   transition: background 0.2s;
+  /* 原生 button 重置(用户下拉触发器,支持键盘聚焦) */
+  border: none;
+  background: transparent;
+  font-family: inherit;
 }
 .qzt-user:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--ant-color-bg-text-hover);
 }
 
-/* 顶栏右侧图标按钮(通知/设置/帮助):深色顶栏上恒为浅色。
-   重复类名提高优先级:antd Button(type=text) 的 hover/focus 规则会把图标改成深色,
-   在深色顶栏上几乎不可见。 */
-.qzt-header-right .qzt-header-icon.qzt-header-icon,
-.qzt-header-right .qzt-header-icon.qzt-header-icon:focus,
-.qzt-header-right .qzt-header-icon.qzt-header-icon:active {
-  color: rgba(255, 255, 255, 0.75);
+/* 顶栏右侧图标按钮(通知/设置/帮助):跟随当前明暗,悬停用主题色 */
+.qzt-header-right .qzt-header-icon {
+  color: var(--ant-color-text-secondary);
   font-size: 16px;
-  background: transparent;
 }
-.qzt-header-right .qzt-header-icon.qzt-header-icon:hover {
-  color: #fff;
-  background: rgba(255, 255, 255, 0.12);
+.qzt-header-right .qzt-header-icon:hover {
+  color: var(--ant-color-primary);
+  background: var(--ant-color-bg-text-hover);
 }
 .qzt-header-right .ant-badge {
   color: inherit;
@@ -201,13 +214,13 @@ body,
 .qzt-side-primary {
   flex: none;
   width: 84px;
-  background: #f2f4f9;
-  border-right: 1px solid #e6e9f2;
-  padding: 10px 8px;
+  background: var(--ant-color-bg-layout);
+  border-right: 1px solid var(--ant-color-border-secondary);
+  padding: 8px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
 }
 /* 无分组时退化为宽单列 */
 .qzt-side-primary.wide {
@@ -220,12 +233,12 @@ body,
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 5px;
-  padding: 10px 4px;
-  border-radius: 10px;
+  gap: 4px;
+  padding: 8px 4px;
+  border-radius: var(--ant-border-radius);
   font-size: 12px;
   line-height: 1.2;
-  color: #5a6376;
+  color: var(--ant-color-text-secondary);
   cursor: pointer;
   transition: background 0.18s, color 0.18s, box-shadow 0.18s;
 }
@@ -233,25 +246,25 @@ body,
   font-size: 17px;
 }
 .qzt-side-item:hover {
-  background: #fff;
-  color: #1f2733;
+  background: var(--ant-color-bg-container);
+  color: var(--ant-color-text);
 }
 .qzt-side-item.active {
-  background: #fff;
-  color: #1677ff;
+  background: var(--ant-color-bg-container);
+  color: var(--ant-color-primary);
   font-weight: 600;
-  box-shadow: 0 1px 4px rgba(16, 24, 40, 0.08);
+  box-shadow: var(--ant-box-shadow-tertiary);
 }
 .qzt-side-item.leaf-active {
-  color: #1677ff;
+  color: var(--ant-color-primary);
 }
 
 /* 宽单列模式:横向排布 */
 .qzt-side-primary.wide .qzt-side-item {
   flex-direction: row;
   justify-content: flex-start;
-  gap: 10px;
-  padding: 9px 14px;
+  gap: 8px;
+  padding: 8px 12px;
   font-size: 13px;
 }
 .qzt-side-primary.wide .qzt-side-item .anticon {
@@ -262,9 +275,9 @@ body,
 .qzt-side-secondary {
   flex: none;
   width: 172px;
-  background: #fff;
-  border-right: 1px solid #e6e9f2;
-  padding: 14px 10px;
+  background: var(--ant-color-bg-container);
+  border-right: 1px solid var(--ant-color-border-secondary);
+  padding: 12px 8px;
   overflow-y: auto;
   animation: qzt-slide-in 0.18s ease;
 }
@@ -277,12 +290,41 @@ body,
   }
 }
 
+/* ── 窄屏(<1280px):二级侧栏改为浮层,点击一级分组打开 ── */
+.qzt-side-secondary.is-overlay {
+  position: fixed;
+  left: 84px;
+  top: 56px;
+  bottom: 0;
+  width: 200px;
+  z-index: 30;
+  box-shadow: var(--ant-box-shadow-secondary);
+}
+.qzt-side-secondary.is-hidden {
+  display: none;
+}
+/* 浮层遮罩:点击关闭 */
+.qzt-side-mask {
+  position: fixed;
+  left: 84px;
+  top: 56px;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  background: var(--ant-color-bg-mask);
+  animation: qzt-slide-in 0.18s ease;
+}
+/* 内容全屏时浮层与遮罩一并隐藏(浮层另有 is-fullscreen 的 display:none 兜底) */
+.qzt-layout.is-fullscreen .qzt-side-mask {
+  display: none;
+}
+
 .qzt-side-group-title {
   font-size: 12px;
-  color: #9aa3b5;
+  color: var(--ant-color-text-tertiary);
   padding: 0 12px 8px;
-  margin-bottom: 6px;
-  border-bottom: 1px solid #f0f2f7;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--ant-color-split);
   letter-spacing: 0.5px;
 }
 
@@ -292,21 +334,21 @@ body,
   text-align: left;
   border: none;
   background: transparent;
-  padding: 9px 12px;
-  margin-bottom: 2px;
-  border-radius: 8px;
+  padding: 8px 12px;
+  margin-bottom: 4px;
+  border-radius: var(--ant-border-radius);
   font-size: 13px;
-  color: #3a4356;
+  color: var(--ant-color-text-secondary);
   cursor: pointer;
   transition: background 0.18s, color 0.18s;
 }
 .qzt-side-leaf:hover {
-  background: #f4f6fb;
-  color: #1f2733;
+  background: var(--ant-color-bg-text-hover);
+  color: var(--ant-color-text);
 }
 .qzt-side-leaf.active {
-  background: rgba(22, 119, 255, 0.09);
-  color: #1677ff;
+  background: var(--ant-color-primary-bg);
+  color: var(--ant-color-primary);
   font-weight: 600;
 }
 
@@ -315,7 +357,7 @@ body,
   flex: 1;
   min-width: 0;
   overflow: auto;
-  background: #f5f7fb;
+  background: var(--ant-color-bg-layout);
   padding: 16px;
 }
 
@@ -331,10 +373,10 @@ body,
   flex: none;
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  background: #fff;
-  border-bottom: 1px solid #e6e9f2;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--ant-color-bg-container);
+  border-bottom: 1px solid var(--ant-color-border-secondary);
   overflow-x: auto;
   /* 隐藏滚动条但保留横向滚动(Tab 多时鼠标滚轮/拖动可达,避免灰条横穿全屏) */
   scrollbar-width: none;
@@ -348,23 +390,23 @@ body,
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 28px;
-  padding: 0 10px;
-  border-radius: 6px;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: var(--ant-border-radius-sm);
   font-size: 13px;
-  color: #5a6376;
+  color: var(--ant-color-text-secondary);
   cursor: pointer;
   user-select: none;
   white-space: nowrap;
   transition: background 0.18s, color 0.18s;
 }
 .qzt-tab:hover {
-  background: #f4f6fb;
-  color: #1f2733;
+  background: var(--ant-color-bg-text-hover);
+  color: var(--ant-color-text);
 }
 .qzt-tab.active {
-  background: rgba(22, 119, 255, 0.09);
-  color: #1677ff;
+  background: var(--ant-color-primary-bg);
+  color: var(--ant-color-primary);
   font-weight: 600;
 }
 .qzt-tab-title {
@@ -376,21 +418,27 @@ body,
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 16px;
-  height: 16px;
-  border-radius: 4px;
+  width: 22px;
+  height: 22px;
+  border: none;
+  background: transparent;
+  padding: 0;
+  line-height: 1;
+  border-radius: var(--ant-border-radius-sm);
   font-size: 10px;
-  color: #9aa3b5;
+  color: var(--ant-color-text-tertiary);
   opacity: 0;
   transition: opacity 0.15s;
 }
 .qzt-tab:hover .qzt-tab-close,
-.qzt-tab.active .qzt-tab-close {
+.qzt-tab.active .qzt-tab-close,
+.qzt-tab:focus-within .qzt-tab-close,
+.qzt-tab-close:focus-visible {
   opacity: 1;
 }
 .qzt-tab-close:hover {
-  background: rgba(0, 0, 0, 0.08);
-  color: #1f2733;
+  background: var(--ant-color-bg-text-hover);
+  color: var(--ant-color-text);
 }
 
 /* keep-alive 面板:非激活面板由内联样式 display:none 隐藏,DOM 常驻 */
@@ -399,68 +447,6 @@ body,
   min-height: 0;
   overflow: auto;
   padding: 16px;
-}
-
-/* ===== 深色模式适配(由设置里的「深色模式」开启,App.tsx 给 body 挂 qzt-theme-dark) ===== */
-body.qzt-theme-dark .qzt-side-primary {
-  background: #1f1f1f;
-  border-right-color: #303030;
-}
-body.qzt-theme-dark .qzt-side-item {
-  color: rgba(255, 255, 255, 0.65);
-}
-body.qzt-theme-dark .qzt-side-item:hover {
-  background: #2a2a2a;
-  color: #fff;
-}
-body.qzt-theme-dark .qzt-side-item.active {
-  background: #2a2a2a;
-  color: #5a7cff;
-  box-shadow: none;
-}
-body.qzt-theme-dark .qzt-side-secondary {
-  background: #161616;
-  border-right-color: #303030;
-}
-body.qzt-theme-dark .qzt-side-group-title {
-  color: rgba(255, 255, 255, 0.45);
-  border-bottom-color: #303030;
-}
-body.qzt-theme-dark .qzt-side-leaf {
-  color: rgba(255, 255, 255, 0.78);
-}
-body.qzt-theme-dark .qzt-side-leaf:hover {
-  background: #262626;
-  color: #fff;
-}
-body.qzt-theme-dark .qzt-side-leaf.active {
-  background: rgba(90, 124, 255, 0.18);
-  color: #5a7cff;
-}
-body.qzt-theme-dark .qzt-content {
-  background: #141414;
-}
-body.qzt-theme-dark .qzt-tabbar {
-  background: #1f1f1f;
-  border-bottom-color: #303030;
-}
-body.qzt-theme-dark .qzt-tab {
-  color: rgba(255, 255, 255, 0.65);
-}
-body.qzt-theme-dark .qzt-tab:hover {
-  background: #2a2a2a;
-  color: #fff;
-}
-body.qzt-theme-dark .qzt-tab.active {
-  background: rgba(90, 124, 255, 0.18);
-  color: #5a7cff;
-}
-body.qzt-theme-dark .qzt-tab-close {
-  color: rgba(255, 255, 255, 0.45);
-}
-body.qzt-theme-dark .qzt-tab-close:hover {
-  background: #3a3a3a;
-  color: #fff;
 }
 
 /* ===== 色弱模式(由设置里的「色弱模式」开启,App.tsx 给 body 挂 qzt-theme-weak) ===== */
@@ -478,7 +464,7 @@ body.qzt-theme-weak img {
   flex-direction: column;
   gap: 8px;
   font-size: 13px;
-  color: #595959;
+  color: var(--ant-color-text-secondary);
 }
 
 .about-contact-item {
@@ -495,7 +481,7 @@ body.qzt-theme-weak img {
 
 .about-contact-item .k {
   width: 60px;
-  color: #8c8c8c;
+  color: var(--ant-color-text-tertiary);
   flex-shrink: 0;
 }
 
@@ -508,9 +494,23 @@ body.qzt-theme-weak img {
   min-width: 0;
   overflow: hidden;
 }
-/* 多Tab布局:面包屑行在 Tab 栏与面板之间,左右对齐面板 16px 内边距 */
+/* 多Tab布局:面包屑行在 Tab 栏与面板之间,左右对齐面板 16px 内边距。
+   多 Tab 下 Tab 栏是主切换区,面包屑弱化为 12px 低对比辅助文字;
+   关闭多 Tab 时保持下面的完整面包屑样式。 */
 .qzt-content.with-tabs .qzt-breadcrumb {
-  padding: 8px 16px 0;
+  padding: 6px 16px 0;
+}
+.qzt-content.with-tabs .qzt-bc-item {
+  font-size: 12px;
+  color: var(--ant-color-text-tertiary);
+}
+.qzt-content.with-tabs .qzt-bc-item.current {
+  font-size: 12px;
+  color: var(--ant-color-text-secondary);
+  font-weight: 500;
+}
+.qzt-content.with-tabs .qzt-bc-sep {
+  font-size: 11px;
 }
 /* 非多Tab布局:内容区自带 16px padding,面包屑行只补下间距 */
 .qzt-content:not(.with-tabs) .qzt-breadcrumb {
@@ -521,36 +521,24 @@ body.qzt-theme-weak img {
   background: none;
   padding: 2px 4px;
   font-size: 13px;
-  color: var(--qzt-text-secondary, #8c8c8c);
+  color: var(--ant-color-text-secondary);
   cursor: pointer;
   white-space: nowrap;
-  border-radius: 4px;
+  border-radius: var(--ant-border-radius-sm);
   transition: color 0.2s;
 }
 button.qzt-bc-item:hover {
-  color: var(--ant-color-primary, #1677ff);
-  background: rgba(22, 119, 255, 0.06);
+  color: var(--ant-color-primary);
+  background: var(--ant-color-primary-bg);
 }
 .qzt-bc-item.current {
-  color: var(--qzt-text-strong, #262626);
+  color: var(--ant-color-text);
   font-weight: 600;
   cursor: default;
 }
 .qzt-bc-sep {
-  color: rgba(0, 0, 0, 0.25);
+  color: var(--ant-color-text-quaternary);
   font-size: 12px;
-}
-body.qzt-theme-dark .qzt-bc-sep {
-  color: rgba(255, 255, 255, 0.25);
-}
-body.qzt-theme-dark .qzt-bc-item {
-  color: rgba(255, 255, 255, 0.55);
-}
-body.qzt-theme-dark button.qzt-bc-item:hover {
-  color: #fff;
-}
-body.qzt-theme-dark .qzt-bc-item.current {
-  color: rgba(255, 255, 255, 0.9);
 }
 
 /* ── 顶栏图标按钮(内容全屏等) ── */
@@ -558,21 +546,19 @@ body.qzt-theme-dark .qzt-bc-item.current {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
+  flex: none;
   border: none;
   background: none;
-  border-radius: 6px;
+  border-radius: var(--ant-border-radius);
   font-size: 16px;
   color: inherit;
   cursor: pointer;
   transition: background 0.2s;
 }
 .qzt-header-icon-btn:hover {
-  background: rgba(0, 0, 0, 0.06);
-}
-body.qzt-theme-dark .qzt-header-icon-btn:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--ant-color-bg-text-hover);
 }
 
 /* ── 内容全屏:隐藏顶栏/侧栏/Tab 栏,内容独占(按钮切回/Esc 退出) ── */
@@ -592,8 +578,8 @@ body.qzt-theme-dark .qzt-header-icon-btn:hover {
   top: 12px;
   right: 16px;
   z-index: 1000;
-  width: 34px;
-  height: 34px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   border: 1px solid var(--ant-color-border);
   background: var(--ant-color-bg-container);

@@ -7,6 +7,8 @@ import { getPage, getPages } from "@/lib/api";
 import { SITE } from "@/lib/site";
 import { PageHeader } from "@/components/PageHeader";
 import { MarkdownImg } from "@/components/MarkdownImg";
+import { Reveal } from "@/components/story/Reveal";
+import { ScrollProgress } from "@/components/story/ScrollProgress";
 
 export const revalidate = 300;
 
@@ -66,9 +68,12 @@ export default async function DynamicPage({ params }: Props) {
         </div>
       </div>
       <section className="container py-16">
-        <article className="prose-content mx-auto max-w-3xl">
-          <ReactMarkdown remarkPlugins={[remarkGfm]} urlTransform={resourceAwareUrlTransform} components={{ img: MarkdownImg }}>{content}</ReactMarkdown>
-        </article>
+        <ScrollProgress />
+        <Reveal>
+          <article className="prose-content mx-auto max-w-3xl">
+            <ReactMarkdown remarkPlugins={[remarkGfm]} urlTransform={resourceAwareUrlTransform} components={{ img: MarkdownImg }}>{content}</ReactMarkdown>
+          </article>
+        </Reveal>
       </section>
     </>
   );

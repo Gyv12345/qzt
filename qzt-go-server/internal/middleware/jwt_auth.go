@@ -8,9 +8,9 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"qzt-go-server/internal/model"
+	"qzt-go-server/internal/module/system/service"
 	"qzt-go-server/internal/pkg/cache"
 	"qzt-go-server/internal/pkg/datascope"
-	"qzt-go-server/internal/module/system/service"
 	"qzt-go-server/internal/repository"
 	"qzt-go-server/pkg/xauth"
 	jwtpkg "qzt-go-server/pkg/xauth/jwt"
@@ -58,6 +58,12 @@ func JWTAuth(mgr *jwtpkg.Manager) gin.HandlerFunc {
 		}
 		if err := claims.ValidAccessToken(); err != nil {
 			failUnauthorized(c, "Token 类型错误")
+			return
+		}
+		// 桌面设备撤销即时失效(AI Workspace P1):桌面签发的 access 带 ds_ 前缀
+		// session_id,撤销时写 Redis 撤销键;web 登录 token 无此前缀零开销。
+		if strings.HasPrefix(claims.SessionId, "ds_") && cache.IsDesktopSessionRevoked(claims.SessionId) {
+			failUnauthorized(c, "设备授权已撤销,请重新配对")
 			return
 		}
 
@@ -196,8 +202,14 @@ func Auth(mgr *jwtpkg.Manager) gin.HandlerFunc {
 
 		// API Key 路径(qzt_ 前缀)
 		if apiKey, ok := tryApiKeyAuth(c, apiKeyRepo, userRepo, tokenString); ok {
+			if apiKey == nil {
+				// tryApiKeyAuth 失败时已写出 401/403 并 abort(审计 X-01:此前直接
+				// 解引用 nil 的 apiKey.ID 触发 panic)。
+				return
+			}
 			c.Set("_auth_method", "api_key")
 			c.Set("_api_key_id", apiKey.ID)
+			c.Set("_api_key_name", apiKey.Name)
 			c.Next()
 			return
 		}
@@ -231,6 +243,19 @@ func tryApiKeyAuth(c *gin.Context, apiKeyRepo *repository.ApiKeyRepo, userRepo *
 	user, err := userRepo.GetByID(c.Request.Context(), apiKey.UserID)
 	if err != nil || user.Status != 1 {
 		failUnauthorized(c, "API Key 关联的用户已禁用或不存在")
+		return nil, true
+	}
+
+	// 强制双重验证闸门(与 tryJwtAuth 同款;审计 X-02:此前 API Key 路径绕过强制 2FA)。
+	if user.TOTPEnabled != 1 && TwoFARequiredGated(c.Request.URL.Path) {
+		xresponse.Forbidden(c, "系统已强制开启双重验证,请先在个人中心完成验证器绑定后再使用系统")
+		return nil, true
+	}
+
+	// 工具集作用域约束 REST 访问(审计 X-02):toolsets 非空的 Key 只能访问
+	// 对应模块的 REST 路径(模型代理 /open/v1/ai 除外);空=不限制,行为不变。
+	if !apiKeyAllowRESTPath(apiKey.Toolsets, c.Request.URL.Path) {
+		xresponse.Forbidden(c, "该 API Key 限定了工具集("+apiKey.Toolsets+"),不可访问此接口;请到个人中心调整 Key 的工具集或使用不受限的 Key")
 		return nil, true
 	}
 
@@ -269,6 +294,11 @@ func tryJwtAuth(c *gin.Context, userRepo *repository.UserRepo, mgr *jwtpkg.Manag
 	}
 	if err := claims.ValidAccessToken(); err != nil {
 		failUnauthorized(c, "Token 类型错误")
+		return
+	}
+	// 桌面设备撤销即时失效(AI Workspace P1):与 JWTAuth 同款,Auth 是全站实际入口。
+	if strings.HasPrefix(claims.SessionId, "ds_") && cache.IsDesktopSessionRevoked(claims.SessionId) {
+		failUnauthorized(c, "设备授权已撤销,请重新配对")
 		return
 	}
 

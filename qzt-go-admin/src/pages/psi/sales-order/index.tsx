@@ -17,6 +17,7 @@ const toPayload = (v: OrderDocFormValues): PsiSalesOrderPayload => ({
   warehouse_id: v.warehouse_id,
   order_date: v.order_date,
   discount_amount: v.discount_amount,
+  fields: v.fields,
   items: v.items,
 })
 
@@ -31,6 +32,7 @@ export default function SalesOrderPage() {
       dateLabel={t('salesOrder.dateLabel')}
       itemsLabel={t('salesOrder.itemsLabel')}
       party="customer"
+      customFormKey="SALES_ORDER"
       contractEnabled
       showApproval
       statusLabels={{ 1: t('salesOrder.status.pendingOut'), 2: t('salesOrder.status.outbound'), 3: t('salesOrder.status.closed') }}

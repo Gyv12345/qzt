@@ -137,6 +137,8 @@ func (s *FollowService) CreateRecord(ctx context.Context, req *CreateRecordReque
 	if err := s.recordRepo.Create(ctx, rec); err != nil {
 		return nil, err
 	}
+	// AI 结构化(异步,失败仅记日志;开关关闭时内部直接跳过)
+	s.StructureRecordAsync(rec)
 	// 联动更新跟进人/时间(REQUIRES_NEW 语义:失败仅记日志不回滚)
 	s.syncLinkedFollow(ctx, req.OwnerID, req.FollowTime.Time(), req.LeadID, req.CustomerID, req.OpportunityID, req.ContractID)
 	return rec, nil
@@ -301,6 +303,8 @@ func (s *FollowService) ConvertPlanToRecord(ctx context.Context, id, operatorID 
 	if err != nil {
 		return nil, err
 	}
+	// AI 结构化(异步,失败仅记日志;与 CreateRecord 同款)
+	s.StructureRecordAsync(rec)
 	s.syncLinkedFollow(ctx, operatorID, now, plan.LeadID, plan.CustomerID, plan.OpportunityID, plan.ContractID)
 	return rec, nil
 }

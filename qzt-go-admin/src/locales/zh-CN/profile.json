@@ -26,5 +26,6 @@
     "entryDate": "入职日期"
   },
   "myData": "我的数据",
-  "tabs": { "basic": "基本信息", "password": "修改密码", "twofa": "双重验证", "wecom": "企业微信", "apikey": "API Key" }
+  "tabs": { "basic": "基本信息", "password": "修改密码", "twofa": "双重验证",
+      "device": "设备管理", "wecom": "企业微信", "apikey": "API Key" }
 }

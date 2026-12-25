@@ -3,9 +3,9 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { App, Button, Input, Popconfirm, Space, Spin, Tag, Tree } from 'antd'
 import { PlusOutlined, SwapOutlined } from '@ant-design/icons'
 import { useTranslation } from 'react-i18next'
-import type { DataNode } from 'antd/es/tree'
 import { ProTable, type ActionType, type ProColumns } from '@ant-design/pro-components'
 import Auth from '../../../components/Auth'
+import { useHomepageFeatureColumns } from '../../../components/HomepageFeature'
 import { deleteUser, listAllUsers, resetUser2FA } from '../../../services/system'
 import { getDepartmentTree } from '../../../services/hrm'
 import type { HrmDepartment } from '../../../types/hrm'
@@ -21,12 +21,16 @@ import { pageIndexColumn } from '../../../components/IndexTag'
 /** 系统用户管理:左侧部门树 + 右侧用户表格(前端按部门/关键词过滤) */
 export default function UserPage() {
   const { message } = App.useApp()
-  const { t } = useTranslation('sysCore')
+  const { t, i18n } = useTranslation('sysCore')
   const actionRef = useRef<ActionType>(null)
+  // 首页精选(仅超管可见): 上官网开关 + 官网排序(用户=官网团队成员)
+  const homepageColumns = useHomepageFeatureColumns<SysUser>('team', {
+    featured: t('common.showOnHomepage'),
+    sort: t('common.homepageSort'),
+  })
   const [modalOpen, setModalOpen] = useState(false)
   const [editing, setEditing] = useState<SysUser | null>(null)
   const [deptTree, setDeptTree] = useState<HrmDepartment[]>([])
-  const [treeNodes, setTreeNodes] = useState<DataNode[]>([])
   const [treeLoading, setTreeLoading] = useState(true)
   const [selectedKey, setSelectedKey] = useState<number>(ALL_DEPT_KEY)
 
@@ -54,14 +58,18 @@ export default function UserPage() {
   useEffect(() => {
     setTreeLoading(true)
     getDepartmentTree()
-      .then((tree) => {
-        setDeptTree(tree)
-        setTreeNodes(deptToTreeNodes(tree, { all: t('user.deptTree.all'), none: t('user.deptTree.none') }))
-      })
+      .then((tree) => setDeptTree(tree))
       .catch(() => {})
       .finally(() => setTreeLoading(false))
     reloadUsers()
   }, [])
+
+  // 左侧部门树节点(含「全部部门」「未分配部门」虚拟节点):由 deptTree + 当前语言派生,
+  // 切中英文时随 i18n.language 重算(原先在挂载 effect 里一次性算好,切语言后虚拟节点文案不更新)
+  const treeNodes = useMemo(
+    () => deptToTreeNodes(deptTree, { all: t('user.deptTree.all'), none: t('user.deptTree.none') }),
+    [deptTree, t, i18n.language],
+  )
 
   // 部门名映射
   const deptNameMap = useMemo(() => {
@@ -164,6 +172,7 @@ export default function UserPage() {
       },
     },
     { title: t('common.createdAt'), dataIndex: 'created_at', valueType: 'dateTime', render: dateTimeRender, width: 170 },
+    ...homepageColumns,
     {
       title: t('common.actions'),
       valueType: 'option',

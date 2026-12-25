@@ -1,10 +1,11 @@
 import { dateTimeRender } from '../../../utils/datetime'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { App, Button, Form, Popconfirm, Space } from 'antd'
+import { App, Button, Col, Divider, Form, Popconfirm, Space } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import {
   ModalForm,
+  ProForm,
   ProFormRadio,
   ProFormText,
   ProFormTextArea,
@@ -14,12 +15,20 @@ import {
 } from '@ant-design/pro-components'
 import Auth from '../../../components/Auth'
 import ExportButtons from '../../../components/ExportButtons'
+import CustomFieldItem, {
+  buildFieldValueMap,
+  fieldName,
+  serializeFieldValues,
+} from '../../../components/CustomFields'
+import { listCustomFields } from '../../../services/crm'
 import {
   createSupplier,
   deleteSupplier,
+  getSupplier,
   listSuppliers,
   updateSupplier,
 } from '../../../services/psi'
+import type { CrmCustomField } from '../../../types/crm'
 import type { PsiSupplier, PsiSupplierPayload } from '../../../types/psi'
 import { pageIndexColumn } from '../../../components/IndexTag'
 
@@ -36,6 +45,18 @@ interface SupplierFormValues {
   remark?: string
 }
 
+// SUPPLIER 自定义字段定义(模块级惰性缓存;拉取失败静默为空数组,不阻塞主流程)
+let supplierFieldsCache: CrmCustomField[] | null = null
+const ensureSupplierFieldDefs = async (): Promise<CrmCustomField[]> => {
+  if (supplierFieldsCache) return supplierFieldsCache
+  try {
+    supplierFieldsCache = await listCustomFields('SUPPLIER')
+  } catch {
+    supplierFieldsCache = []
+  }
+  return supplierFieldsCache
+}
+
 export default function SupplierPage() {
   const { t } = useTranslation('psi')
   const { message } = App.useApp()
@@ -43,15 +64,37 @@ export default function SupplierPage() {
   const [form] = Form.useForm<SupplierFormValues>()
   const [modalOpen, setModalOpen] = useState(false)
   const [editing, setEditing] = useState<PsiSupplier | null>(null)
+  // 自定义字段定义与值(field_id -> value)
+  const [customFields, setCustomFields] = useState<CrmCustomField[]>([])
+  const [fieldValues, setFieldValues] = useState<Map<string, unknown>>(new Map())
+
+  const ensureCustomFields = async () => {
+    const defs = await ensureSupplierFieldDefs()
+    setCustomFields(defs)
+    return defs
+  }
+
+  const setFieldValue = (fieldId: string, value: unknown) => {
+    setFieldValues((prev) => {
+      const next = new Map(prev)
+      if (value === undefined) next.delete(fieldId)
+      else next.set(fieldId, value)
+      return next
+    })
+  }
 
   const openCreate = () => {
     setEditing(null)
     form.resetFields()
     form.setFieldsValue({ status: 1 })
+    setFieldValues(new Map())
+    ensureCustomFields()
     setModalOpen(true)
   }
 
-  const openEdit = (record: PsiSupplier) => {
+  const openEdit = async (record: PsiSupplier) => {
+    // 行数据填表单,详情接口取自定义字段值
+    const [defs, detail] = await Promise.all([ensureCustomFields(), getSupplier(record.id)])
     setEditing(record)
     form.setFieldsValue({
       name: record.name,
@@ -65,6 +108,7 @@ export default function SupplierPage() {
       status: record.status,
       remark: record.remark,
     })
+    setFieldValues(buildFieldValueMap(defs, detail.fields ?? {}))
     setModalOpen(true)
   }
 
@@ -81,6 +125,10 @@ export default function SupplierPage() {
       status: values.status,
       remark: values.remark || undefined,
     }
+    const fields = serializeFieldValues(fieldValues)
+    // 编辑始终带上(便于清空),新建无值则不带 fields 键
+    if (editing) payload.fields = fields
+    else if (fields.length > 0) payload.fields = fields
     if (editing) {
       await updateSupplier(editing.id, payload)
       message.success(t('supplier.updated'))
@@ -227,6 +275,25 @@ export default function SupplierPage() {
           colProps={{ span: 12 }}
         />
         <ProFormTextArea name="remark" label={t('common.remark')} colProps={{ span: 12 }} />
+        {/* 自定义字段(设计器配置,SUPPLIER form_key);无定义时不渲染区块 */}
+        {customFields.length > 0 && (
+          <Col span={24}>
+            <Divider plain orientation="left" style={{ margin: '8px 0 16px' }}>
+              {t('supplier.customFields', { defaultValue: '自定义字段' })}
+            </Divider>
+          </Col>
+        )}
+        {customFields.map((f) => (
+          <Col span={12} key={f.id}>
+            <ProForm.Item label={fieldName(f)}>
+              <CustomFieldItem
+                field={f}
+                value={fieldValues.get(f.id)}
+                onChange={(v) => setFieldValue(f.id, v)}
+              />
+            </ProForm.Item>
+          </Col>
+        ))}
       </ModalForm>
     </>
   )

@@ -76,6 +76,24 @@ func (r *FollowUpRecordRepo) Timeline(ctx context.Context, field string, value u
 	})
 }
 
+// UpdateAIStruct 只更新 ai_struct 列(AI 结构化异步回写,避免 Save 全量覆盖并发字段)。
+func (r *FollowUpRecordRepo) UpdateAIStruct(ctx context.Context, id uint, aiStruct string) error {
+	return repoDB(ctx).Model(&crmmodel.FollowUpRecord{}).
+		Where("id = ?", id).
+		Update("ai_struct", aiStruct).Error
+}
+
+// ListUnstructured 取 ai_struct 为空的最近 N 条记录(AI 历史回填用)。
+func (r *FollowUpRecordRepo) ListUnstructured(ctx context.Context, limit int) ([]crmmodel.FollowUpRecord, error) {
+	var rows []crmmodel.FollowUpRecord
+	err := repoDB(ctx).Model(&crmmodel.FollowUpRecord{}).
+		Where("ai_struct IS NULL OR ai_struct = ''").
+		Order("id DESC").
+		Limit(limit).
+		Find(&rows).Error
+	return rows, err
+}
+
 // ── 跟进计划 ──
 
 type FollowUpPlanRepo struct {

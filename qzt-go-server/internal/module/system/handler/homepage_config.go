@@ -83,6 +83,29 @@ func (h *HomepageConfigHandler) SyncFeatures(c *gin.Context) {
 	response.OK(c, nil)
 }
 
+// SetFeature 单条精选开关与排序
+// @Summary      单条精选开关与排序
+// @Description  业务列表页「上官网」开关 + 排序(加入/移出精选, 可同时指定排序)
+// @Tags         站点设置
+// @Accept       json
+// @Produce      json
+// @Security     BearerAuth
+// @Param        body  body  service.SetFeatureRequest  true  "单条精选设置"
+// @Success      200   {object}  xresponse.Response
+// @Router       /system/homepage-config/feature [put]
+func (h *HomepageConfigHandler) SetFeature(c *gin.Context) {
+	var req service.SetFeatureRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.Fail(c, errcode.ErrParam, "参数错误: "+err.Error())
+		return
+	}
+	if err := h.svc.SetFeature(c.Request.Context(), &req); err != nil {
+		response.Fail(c, errcode.ErrServer, err.Error())
+		return
+	}
+	response.OK(c, nil)
+}
+
 // RemoveFeature 删除精选条目
 // @Summary      删除单条精选条目
 // @Tags         站点设置

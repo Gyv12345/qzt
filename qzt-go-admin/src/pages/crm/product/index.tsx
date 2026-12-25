@@ -24,6 +24,7 @@ import {
 import { useTranslation } from 'react-i18next'
 import Auth from '../../../components/Auth'
 import ExportButtons from '../../../components/ExportButtons'
+import { useHomepageFeatureColumns } from '../../../components/HomepageFeature'
 import MarkdownEditor from '../../../components/MarkdownEditor'
 import ImageUpload from '../../../components/ImageUpload'
 import SkuDrawer from './SkuDrawer'
@@ -86,6 +87,11 @@ export default function ProductPage() {
   const { t } = useTranslation('crmDeal')
   const money = useMoney()
   const actionRef = useRef<ActionType>(null)
+  // 首页精选(仅超管可见): 上官网开关 + 官网排序
+  const homepageColumns = useHomepageFeatureColumns<CrmProduct>('product', {
+    featured: t('common.showOnHomepage'),
+    sort: t('common.homepageSort'),
+  })
 
   // 产品新增/编辑
   const [form] = Form.useForm<ProductFormValues>()
@@ -263,6 +269,7 @@ export default function ProductPage() {
         2: { text: t('product.list.offShelf'), status: 'Default' },
       },
     },
+    ...homepageColumns,
     {
       title: t('common.actions'),
       valueType: 'option',

@@ -1,6 +1,6 @@
 import request from '../utils/request'
 import type { PageParams } from '../types'
-import type { OaExpense, OaExpenseDetail, OaBusinessTrip, OaLoan } from '../types/oa'
+import type { OaExpense, OaExpenseDetail, OaExpenseItem, OaBusinessTrip, OaLoan } from '../types/oa'
 
 interface PageResult<T> {
   list: T[]
@@ -14,17 +14,37 @@ export interface ExpenseQuery extends PageParams {
   approval_status?: string
 }
 
+/** 费用明细行输入(与后端 ExpenseItemInput 对齐,amount 必须为正数) */
+export interface ExpenseItemInput {
+  item_type: string
+  amount: string
+  occur_date?: string | null
+  invoice_no?: string
+  remark?: string
+}
+
+/** 从详情明细行回填为输入行(编辑模式) */
+export const toExpenseItemInputs = (items: OaExpenseItem[]): ExpenseItemInput[] =>
+  items.map((it) => ({
+    item_type: it.item_type || '',
+    amount: it.amount || '0',
+    occur_date: it.occur_date || null,
+    invoice_no: it.invoice_no || '',
+    remark: it.remark || '',
+  }))
+
 export const listExpenses = (params: ExpenseQuery) =>
   request.get<unknown, PageResult<OaExpense>>('/oa/expenses', { params })
 
-/** 新建报销 */
+/** 新建报销(items 至少一行且每行金额>0,与 admin 端契约一致) */
 export const createExpense = (data: {
   title: string
   expense_type: string
   amount: string
   occur_date?: string
   description?: string
-}) => request.post('/oa/expenses', { ...data, items: [] })
+  items: ExpenseItemInput[]
+}) => request.post('/oa/expenses', data)
 
 export const getExpense = (id: number) =>
   request.get<unknown, OaExpenseDetail>(`/oa/expenses/${id}`)
@@ -155,7 +175,14 @@ export const createLoan = (data: {
 
 export const updateExpense = (
   id: number,
-  data: { title?: string; expense_type?: string; amount?: string; occur_date?: string; description?: string },
+  data: {
+    title?: string
+    expense_type?: string
+    amount?: string
+    occur_date?: string
+    description?: string
+    items?: ExpenseItemInput[]
+  },
 ) => request.put(`/oa/expenses/${id}`, data)
 export const deleteExpense = (id: number) => request.delete(`/oa/expenses/${id}`)
 

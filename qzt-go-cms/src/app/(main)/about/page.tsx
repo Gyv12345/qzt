@@ -5,12 +5,16 @@ import { getPage } from "@/lib/api";
 import { SITE } from "@/lib/site";
 import { PageHeader } from "@/components/PageHeader";
 import { MarkdownImg } from "@/components/MarkdownImg";
+import { Reveal } from "@/components/story/Reveal";
+import { IS_TENANT } from "@/config/ui-flags";
 
 export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: "关于我们",
-  description: `${SITE.name} (河南爱编程网络科技有限公司): 自研免费开源的一体化企业管理系统 (CRM/HRM/OA/CMS/进销存/财务, MIT 协议零授权费, 私有化部署), 同时承接软件定制开发 (外包)。`,
+  description: IS_TENANT
+    ? `${SITE.name} 公司介绍与联系方式。`
+    : `${SITE.name} (河南爱编程网络科技有限公司): 自研免费开源的一体化企业管理系统 (CRM/HRM/OA/CMS/进销存/财务, MIT 协议零授权费, 私有化部署), 同时承接软件定制开发 (外包)。`,
   alternates: {
     canonical: "/about",
     types: { "text/markdown": "/md/about" },
@@ -27,7 +31,10 @@ export default async function AboutPage() {
     if (page.title) title = page.title;
     if (page.content) content = page.content;
   } catch {
-    content = `${SITE.name} 的自研产品「行简」是一套免费开源的一体化企业管理系统 (MIT 协议): CRM 客户管理、HRM 人事、OA 办公、CMS 企业官网、进销存、财务、审批流等 13 个模块, 支持私有化部署, 数据归企业所有。
+    // tenant 模式: 不降落行简公司介绍, 由客户在后台「单页管理」填写 about 内容
+    content = IS_TENANT
+      ? `${SITE.name} 公司介绍。`
+      : `${SITE.name} 的自研产品「行简」是一套免费开源的一体化企业管理系统 (MIT 协议): CRM 客户管理、HRM 人事、OA 办公、CMS 企业官网、进销存、财务、审批流等 13 个模块, 支持私有化部署, 数据归企业所有。
 
 我们同时承接软件定制开发 (外包): 12 年 Java 后端功底, 全端覆盖 Web / iOS / Android / 鸿蒙 / 小程序, 源码完整交付。`;
   }
@@ -41,9 +48,11 @@ export default async function AboutPage() {
         </div>
       </div>
       <section className="container py-16">
-        <article className="prose-content mx-auto max-w-3xl">
-          <ReactMarkdown remarkPlugins={[remarkGfm]} components={{ img: MarkdownImg }}>{content}</ReactMarkdown>
-        </article>
+        <Reveal>
+          <article className="prose-content mx-auto max-w-3xl">
+            <ReactMarkdown remarkPlugins={[remarkGfm]} components={{ img: MarkdownImg }}>{content}</ReactMarkdown>
+          </article>
+        </Reveal>
       </section>
     </>
   );

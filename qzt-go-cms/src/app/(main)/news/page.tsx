@@ -3,6 +3,7 @@ import { getArticles } from "@/lib/api";
 import { ArticleCard } from "@/components/Cards";
 import { EmptyState } from "@/components/EmptyState";
 import { PageHeader } from "@/components/PageHeader";
+import { Stagger } from "@/components/story/Stagger";
 
 export const revalidate = 300;
 
@@ -27,13 +28,13 @@ export default async function NewsPage() {
         </div>
       </div>
       <section className="container py-16">
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+        <Stagger className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           {list.length > 0 ? (
             list.map((a) => <ArticleCard key={a.id} article={a} />)
           ) : (
             <EmptyState text="暂无新闻" />
           )}
-        </div>
+        </Stagger>
       </section>
     </>
   );

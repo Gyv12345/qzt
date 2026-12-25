@@ -3,6 +3,7 @@ import { getPartners } from "@/lib/api";
 import { PartnerCard } from "@/components/Cards";
 import { EmptyState } from "@/components/EmptyState";
 import { PageHeader } from "@/components/PageHeader";
+import { Stagger } from "@/components/story/Stagger";
 
 export const revalidate = 300;
 
@@ -27,13 +28,13 @@ export default async function PartnersPage() {
         </div>
       </div>
       <section className="container py-16">
-        <div className="grid grid-cols-2 gap-5 sm:grid-cols-3 md:grid-cols-4">
+        <Stagger className="grid grid-cols-2 gap-5 sm:grid-cols-3 md:grid-cols-4">
           {list.length > 0 ? (
             list.map((p) => <PartnerCard key={p.id} partner={p} />)
           ) : (
             <EmptyState text="暂无合作方数据" />
           )}
-        </div>
+        </Stagger>
       </section>
     </>
   );

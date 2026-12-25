@@ -1,5 +1,5 @@
 {
-  "subtitle": "请使用企业账号登录工作台",
+  "subtitle": "登录 AI 原生 CRM 工作台",
   "account": "账号",
   "password": "密码",
   "captcha": "验证码",
@@ -37,19 +37,28 @@
   "requiredAccount": "请输入账号",
   "requiredPassword": "请输入密码",
   "requiredCaptcha": "请输入验证码",
-  "brandMark": "企",
-  "brandName": "企业级业务管理平台",
+  "brandMark": "简",
+  "brandName": "AI 原生 CRM",
   "welcome": "欢迎登录",
   "hero": {
-    "line1": "把 CRM、OA、进销存、人事、财务",
-    "line2": "装进同一个后台",
-    "slogan": "一站式企业业务管理平台 · 专业、可信、高效"
+    "line1": "以客户为中心，AI 为根",
+    "line2": "一个 CRM 装下整个企业",
+    "slogan": "CRM 为主 · AI 为根 · 连接 OA、人事、财务、进销存",
+    "hub": "客户"
+  },
+  "node": {
+    "crm": "CRM",
+    "ai": "AI",
+    "oa": "OA",
+    "hrm": "人事",
+    "finance": "财务",
+    "psi": "进销存"
   },
   "kw": {
-    "crm": "CRM",
-    "oa": "OA 协同",
-    "psi": "进销存",
-    "hrm": "人事 HR",
-    "finance": "财务管理"
+    "customer": "客户为中心",
+    "ai": "AI 原生",
+    "allinone": "一体化",
+    "private": "私有化部署",
+    "multiend": "多端协同"
   }
 }

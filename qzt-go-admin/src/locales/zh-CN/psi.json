@@ -49,6 +49,7 @@
     "created": "已创建"
   },
   "comp": {
+    "customFields": "自定义字段",
     "party": {
       "supplier": "供应商",
       "customer": "客户"
@@ -374,6 +375,7 @@
   },
   "supplier": {
     "listTitle": "供应商列表",
+    "customFields": "自定义字段",
     "exportFileName": "供应商列表",
     "add": "新增供应商",
     "editTitle": "编辑供应商",

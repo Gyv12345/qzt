@@ -6,7 +6,8 @@
 // 数据经同源 /prod-api 反代(nginx 剥前缀到后端)。
 
 import { Suspense, useEffect, useState } from 'react'
-import { useSearchParams } from 'next/navigation'
+import { notFound, useSearchParams } from 'next/navigation'
+import { IS_TENANT } from '@/config/ui-flags'
 
 const DIMENSIONS = ['线索获取', '客户全景', '销售过程', '数据互通', '审批协作', '智能自动化'] as const
 
@@ -298,6 +299,8 @@ function AssessmentInner() {
 }
 
 export default function AssessmentPage() {
+  // tenant(私有化)模式: 行简获客测评钩子不对外呈现
+  if (IS_TENANT) notFound()
   return (
     <Suspense fallback={<main className="mx-auto w-full max-w-3xl px-4 py-12">加载中…</main>}>
       <AssessmentInner />

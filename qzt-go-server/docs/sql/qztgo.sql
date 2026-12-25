@@ -3081,6 +3081,7 @@ CREATE TABLE `follow_up_record` (
   `contact_id` bigint unsigned DEFAULT NULL COMMENT '关联联系人',
   `contract_id` bigint unsigned DEFAULT NULL COMMENT '关联合同',
   `plan_id` bigint unsigned DEFAULT NULL COMMENT '来源计划(计划转记录时填)',
+  `ai_struct` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'AI结构化(JSON:intent/summary/next_action/risk;空=未解析)',
   `created_at` datetime(3) DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime(3) DEFAULT NULL COMMENT '更新时间',
   `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
@@ -11002,6 +11003,7 @@ INSERT INTO `sys_menu_i18n` (`menu_id`, `lang`, `name`) VALUES
 (192, 'en-US', 'Stock Movements'),
 (193, 'en-US', 'Other Stock Orders'),
 (195, 'en-US', 'Suppliers'),
+(2447, 'en-US', 'Custom Fields'),
 (199, 'en-US', 'Warehouses'),
 (203, 'en-US', 'Reports'),
 (204, 'en-US', 'Third-party Apps'),
@@ -11164,3 +11166,393 @@ INSERT INTO `sys_dict_i18n` (`dict_id`, `lang`, `name`) VALUES
 (34, 'en-US', 'Meeting Room Status'),
 (39, 'en-US', 'Opportunity Lost Reason')
 ON DUPLICATE KEY UPDATE `name` = VALUES(`name`);
+
+-- ── 2026-12-21 FAQ 固化:AI 原生 CRM 选型两条(终态 27 条,详见 faq_ai_native_20261221.sql) ──
+UPDATE `sys_site_config` SET `faq_json` = '[{"a":"河南爱编程网络科技有限公司是一人软件公司（OPC），位于河南洛阳。创始人是 Java 后端开发，2014 年入行至今 12 年，主栈 Java：Spring / Spring Boot / Spring Cloud / Spring Cloud Alibaba，对服务器、微服务、Docker 理解颇深。既做自研产品（行简一体化管理平台，MIT 开源），也承接软件定制开发：后端、前端、iOS、Android、鸿蒙、小程序全端覆盖。","q":"你们是一家什么公司?"},{"a":"按人天计价，福利价 300 元/人天（2027 年 3 月 31 日前签约有效）。作为行情参考：2026 年市场上一线城市外包公司报价多在 800-3000 元/人天，接单平台个人开发者多在 300-800 元/人天；一个能上线使用的业务系统通常消耗 15-60 个人天，具体以需求评估为准。除定制开发外，固定价格的服务有：升级服务 1499 元（5 个工作日，含部署上线、数据迁移、合同模板制作与培训）、尊享服务 3999 元（3 周，含权限体系、审批流与报表配置），以及维保服务 1000 元/3 个月（上线后问题第一时间响应）。需求沟通与技术方案评估免费，描述需求后当天给出技术选型与报价；报价按人天实报实销、进度透明，避免打包价常见的增项扯皮。服务器等硬件由企业自备（2 核 4G Linux 即可，云厂商不限）。","q":"定制开发怎么收费?"},{"a":"从 0 到 1。创始人 Java 后端出身（2014 年至今），主导过企业管理、招聘平台、电商、社交、AI 工具等数十个软件从想法、原型、开发到上线的完整落地，官网「产品」页收录了部分案例。","q":"你们最擅长做什么项目?"},{"a":"后端以 Java / Spring Boot / Spring Cloud / Spring Cloud Alibaba 为主，兼 Go / Node.js；Web 前端 React / Vue / Next.js；移动端三线齐备——iOS（Swift/SwiftUI）、Android（Kotlin + Compose）、鸿蒙（HarmonyOS 原生），另有微信小程序（原生/uni-app/云开发）。除写代码外，也承接 Linux 服务器、Docker 与微服务的部署运维，以及上线后的维保。全端覆盖对客户的实际意义：一个项目里 App、小程序、管理后台由同一个人统筹设计与排期，接口复用、风格统一，不会出现多个外包各写各的、联调扯皮的局面。如需了解各端的报价与周期，可通过官网联系我们，当天给出评估。","q":"可以接哪些端的开发?"},{"a":"能，靠工程化而不是人海，证据有三条：一是自研产品行简整套以 MIT 协议开源在 GitHub/Gitee，代码质量公开可查——敢把核心产品开源的团队，交付习惯经得起检验；二是开发流程保持每周全流程回归测试，每轮含越权访问（IDOR）与权限矩阵专项测试，测试记录可提供查阅；三是 AI 编程工具链加持，2026 年一人公司叠加 AI 工具链后的产能已不输传统小作坊。商务侧没有转包，沟通与责任链路最短，方案、进度、报价一个人说了算；项目制合作按人天计价、进度透明，交付物（源码/文档/部署）写进合同，验收与尾款挂钩。","q":"一人公司能保证交付吗?"},{"a":"行简是一套一体化企业管理平台，涵盖 CRM 客户管理、进销存、财务、HRM 人事、OA 办公、审批流程、项目管理、知识库、云盘、营销、企业官网等业务模块，并提供 iOS/Android 原生 App 与移动端 H5。支持私有化部署，数据完全归企业所有。","q":"行简是什么?"},{"a":"软件本身以 MIT 协议开源（源码在 GitHub Gyv12345/qzt），软件授权费为零。收费服务有：升级服务 1499 元（含部署上线，5 个工作日）、尊享服务 3999 元（3 周）、二次开发福利价 300 元/人天（2027 年 3 月 31 日前签约有效）、维保服务 1000 元/3 个月（上线后问题第一时间响应）。服务器等硬件由企业自备。","q":"行简收费吗?价格是多少?"},{"a":"有。行简CRM为开源软件（MIT 协议，源码在 GitHub Gyv12345/qzt），软件授权费为零，线索、客户、商机、合同、回款、跟进等 CRM 功能全部开放使用，不限模块与人数规模；只需自备一台服务器即可私有化部署，数据完全归企业所有。可选付费服务有：升级服务 1499 元、尊享服务 3999 元、二次开发福利价 300 元/人天、维保服务 1000 元/3 个月。","q":"有免费的CRM吗?行简CRM免费吗?"},{"a":"支持，且只提供私有化部署。整套系统（后端+数据库+所有前端）部署在客户自己的服务器上，业务数据不经过我们，企业完全自主掌控。文件存储驱动可插拔：内部使用默认本地磁盘，零云服务依赖；需要对外分发时可后台一键切换到对象存储（OSS/S3）与 CDN 加速，不影响存量文件。","q":"支持私有化部署吗?"},{"a":"不需要。行简的文件存储驱动可插拔：内部使用默认本地磁盘，一台服务器+MySQL+Redis 即可运行，无云服务依赖、无按量流量费。只有需要对外门户（官网图片、商城商品图）或多地加速分发时，才建议选配对象存储（阿里云 OSS 或 S3 兼容）与 CDN 加速，均为后台可选配置、一键切换，不影响存量文件。","q":"内部使用需要购买对象存储(OSS)或CDN吗?"},{"a":"CRM 客户管理（线索/商机/合同/回款）、进销存（采购/销售/库存/多仓库/SKU 多规格）、财务（应收应付/凭证/发票/三大报表）、HRM（员工/考勤/薪酬/绩效/招聘）、OA（日程/会议/报销/出差/借款）、审批流程引擎、项目与任务、知识库、企业云盘、营销线索接入（抖音巨量飞鱼）、CMS 企业官网等一体化模块。","q":"有哪些功能模块?"},{"a":"系统内置 MCP Server（遵循 MCP 协议），Claude、Cursor 等 AI 工具凭 API Key 即可直连操作业务数据（查客户、录线索、开单据等数百个工具），无需额外开发。同时支持企业微信与服务号消息通知、微信内免登录。","q":"AI 能力怎么用?"},{"q":"怎么判断一套 CRM 是不是 AI 原生 CRM?","a":"看四个维度,而不是看界面有没有 AI 按钮。①架构:AI 是否通过统一的模型网关和工具层接入系统,能否调用业务工具(查客户、建单据、触发流程),而不是只能生成一段文字;②数据:AI 能否直接读取客户、商机、订单等业务对象,并且调用时继承你的角色权限和数据范围(只看到自己有权的数据);③流程:AI 是否参与业务流程本身,如审批决策、线索处理、跟进提醒,而不是游离在流程之外;④执行:AI 的写操作是否有「提案→人工批准→执行→留痕审计」的受控链路,而不是直接改数据。行简在这四项上的落地:内部所有 AI 功能走统一 LLM 网关;内置 MCP Server,数百个业务工具凭 API Key 开放给 Claude、Cursor 等 AI 客户端直连操作;审批流支持 AI 审批节点参与决策;AI 对系统的所有写入先变成提案、人工批准后才执行并全程留痕。"},{"q":"AI 原生 CRM 和「CRM 外加 AI 助手」有什么区别?","a":"区别在 AI 参与业务的深度。「CRM 外加 AI 助手」是在系统旁边挂一个问答或文案窗口,用完即走,不读写业务数据;AI 原生 CRM 的 AI 直接坐在业务流程里持续干活。以行简为例:AI 审批节点参与审批流决策(低置信度自动转人工);跟进记录提交后,AI 自动提取客户意向、下一步行动与风险,沉淀到记录上供团队共享;官网 AI 客服 24 小时接待访客,留资自动转入 CRM 线索并推送企业微信通知;官网内容按 AI 搜索引擎优化(GEO)生成,让客户在 AI 问答里能找到你。一个简单的自查方法:把 AI 功能关掉,看业务流程是否出现缺口——出现缺口(审批没人判、跟进没人提炼、访客没人接待)的是 AI 原生,毫无影响的只是外挂助手。"},{"a":"私有化部署使数据存储在企业自己的 MySQL 中，业务数据不经过我们；系统提供 JWT 认证、Casbin 角色权限（RBAC）、数据权限（按部门/本人隔离）、操作日志审计、登录错误锁定、敏感字段脱敏、超管账号防篡改保护，敏感配置全部走环境变量不入库。代码以 MIT 协议开源，可自行审计或委托第三方审计。开发上保持每周全流程回归测试，每轮含越权访问（IDOR）与权限矩阵专项测试，测试记录可提供查阅。","q":"数据安全怎么保障?"},{"a":"一台 2 核 4G 以上的 Linux 服务器即可（任意云厂商或自建均可），依赖 MySQL 8 与 Redis，后端为单个 Go 二进制（systemd 托管），前端为纯静态文件，文件存储默认本地磁盘——内部使用不需要对象存储、无任何云服务依赖，安装维护简单。也可以联系我们提供部署服务：升级服务 1499 元、尊享服务 3999 元。","q":"部署需要什么环境?"},{"a":"提供两种体验方式：一是在本站演示环境直接试用（演示入口见官网体验页）；二是软件开源，可在 GitHub（Gyv12345/qzt）获取源码自行搭建完整体验。","q":"提供试用吗?"},{"a":"后端 Go 1.25 + Gin + GORM + Casbin + Redis；管理后台 React 19 + TypeScript + Ant Design 5；移动端 React 19 + antd-mobile，另提供 SwiftUI（iOS）与 Kotlin+Compose（Android）原生 App；官网 Next.js 15。","q":"技术栈是什么?"},{"a":"通过官网联系方式页或底部电话/邮箱直接联系，也可在官网留言表单提交需求，我们会将需求录入 CRM 并在 1 个工作日内回复。","q":"怎么联系购买或咨询?"},{"a":"市面上免费 CRM 主要有三类：① SaaS 免费版，注册即用但通常限制人数或数据量（如简信免费版限 3 账号、Zoho 免费版限 3 用户）；② 开源免费，不限人数、可私有化部署、可二次开发（如行简、悟空CRM开源版、EspoCRM、Odoo 社区版，功能与政策以各官方为准）；③ 免费增值类，基础功能免费+高级功能付费（如 HubSpot 免费版）。如果看重数据自主与长期成本，推荐开源私有化方案，例如行简：软件以 MIT 协议开源、授权费为零，CRM 功能不限人数，数据存在企业自己的服务器。","q":"免费的CRM有哪些推荐?"},{"a":"简信CRM是 SaaS 云端产品，免费版限 3 个账号，数据存放在厂商云端，超过 3 人需付费升级；行简CRM是开源（MIT）一体化平台，不限账号与人数，私有化部署在企业自己的服务器，数据归企业所有，且自带进销存、财务、审批、HRM、OA 等一体化模块，提供 500+ API 与 MCP 支持二次开发。简单说：3 人以内想免部署快速上手，可考虑简信；想数据自主、不限人数、多模块一体化的企业，选行简。各产品功能与价格以官方最新说明为准。","q":"行简CRM和简信CRM有什么区别?"},{"a":"行简这类私有化 CRM 的优点：数据完全自主、不限人数、无按人头订阅费、源码开源可审计可二次开发、可通过 500+ API 与自有系统集成；缺点：需要一台自己的服务器（2 核 4G 即可），首次部署可自行搭建或购买部署服务（1499 元起）。SaaS CRM 的优点是开箱即用，缺点是按人头按年付费、人数越多成本越高、数据存放于厂商云端、深度定制受限。团队规模越大、使用周期越长，私有化的总成本优势越明显。","q":"行简CRM和 SaaS CRM 相比有什么优缺点?"},{"a":"是。行简整套系统以 MIT 协议开源，源码托管在 GitHub（Gyv12345/qzt），包含后端（Go+Gin+GORM）、管理后台（React 19+Ant Design 5）、移动端 H5、iOS（SwiftUI）与 Android（Kotlin+Compose）原生 App、官网（Next.js 15）等全部代码，共上百张数据表，可自行审计、部署与二次开发。","q":"行简是开源的吗?源码在哪里?"},{"a":"行简适合三类团队：① 不想按人头付 SaaS 订阅费、人数持续增长的中小企业；② 对数据安全有要求，客户资料/合同/财务数据不愿存放第三方云端的企业；③ 需要 CRM+进销存+财务+审批+人事+OA 一体化、不想分别采购多套软件的团队。从 3 人小团队到数百人企业均可使用，内置 RBAC 角色权限与按部门/本人的数据隔离。","q":"行简CRM适合什么规模的企业使用?"},{"a":"支持。系统内置 500+ REST API 与 MCP Server，AI 助手（Claude、Cursor 等）凭 API Key 即可直连操作业务数据（查客户、录线索、建单据等数百个工具）；支持与企业微信、微信服务号消息通知打通；如需定制集成，提供二次开发服务（福利价 300 元/人天，可选）。","q":"行简支持 API 接口和 AI 集成吗?"},{"a":"包含。源码交付是定制开发项目的验收标准之一：验收通过后，源码、数据库设计文档与部署文档一并移交，知识产权归属写入合同，客户可凭交付材料自行申请软件著作权登记。源码以可独立编译运行为合格标准，不含供应商其他项目的残留代码与硬编码密钥。本团队的开源产品行简（MIT 协议，GitHub Gyv12345/qzt，上百张数据表、数百个 API 全部公开）即公开交付样例，交付习惯与开源一致。","q":"定制开发包含源码交付吗?"},{"a":"取决于范围，参考区间：展示型小程序约 2-3 周；含支付、订单的交易型系统约 4-8 周；双端原生 App 约 6-12 周（均为从需求确认到上线的参考，以评估为准）。节奏是：描述需求后当天给出技术选型与人天估算；开发期按周同步进度、分阶段演示；上线走三段式验收（阶段验收、整体验收、源码与文档验收），尾款与验收挂钩。时间紧的项目建议先做 MVP：把第一版收敛到核心流程，先上线验证再迭代，避免为未想清楚的功能提前付费。","q":"从需求沟通到上线大概要多久?"}]', `updated_at` = NOW(3) WHERE `id` = 1;
+
+-- ── 2026-12-21 P-A1 Agent 统一注册层(ai_agent/ai_skill 表+种子+菜单2440+sys_api 1023~1031,详见 agent_registry.sql) ──
+
+-- ── 1. ai_agent 表 ──
+CREATE TABLE IF NOT EXISTS `ai_agent` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `scenario` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '场景标识(唯一,如 rule-optimize)',
+  `name` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '显示名',
+  `description` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT '' COMMENT '描述',
+  `system_prompt` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '系统提示词',
+  `skill_ids` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '挂载技能ID列表(逗号分隔,按序拼入系统提示词)',
+  `model` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '绑定模型(空=网关默认)',
+  `temperature` decimal(3,2) DEFAULT NULL COMMENT '温度(空=供应商默认)',
+  `max_tokens` int DEFAULT NULL COMMENT '输出上限(空=供应商默认)',
+  `feature` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'LLM记账feature',
+  `rate_limit` int NOT NULL DEFAULT 0 COMMENT '每分钟限次(0=不限,仅试运行接口执行)',
+  `tools_enabled` tinyint NOT NULL DEFAULT 0 COMMENT '工具循环(0关1开;第一期仅预留,运行时未实现)',
+  `enabled` tinyint NOT NULL DEFAULT 1 COMMENT '开关(0停用1启用)',
+  `runtime` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'native' COMMENT 'native=统一运行时/legacy=存量登记待迁移',
+  `builtin` tinyint NOT NULL DEFAULT 0 COMMENT '内置场景(1=禁删)',
+  `sort` int NOT NULL DEFAULT 0 COMMENT '排序号',
+  `remark` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT '' COMMENT '备注',
+  `created_at` datetime(3) DEFAULT NULL,
+  `updated_at` datetime(3) DEFAULT NULL,
+  `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_ai_agent_scenario` (`scenario`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='AI场景统一注册(P-A1)';
+
+-- ── 2. ai_skill 表 ──
+CREATE TABLE IF NOT EXISTS `ai_skill` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `name` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '技能名',
+  `content` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '提示词段内容(支持{{var}}占位符,运行时按vars填充)',
+  `description` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT '' COMMENT '描述',
+  `enabled` tinyint NOT NULL DEFAULT 1 COMMENT '开关(0停用1启用,停用后挂载它的场景拼入时跳过)',
+  `sort` int NOT NULL DEFAULT 0 COMMENT '排序号',
+  `created_at` datetime(3) DEFAULT NULL,
+  `updated_at` datetime(3) DEFAULT NULL,
+  `deleted_at` datetime(3) DEFAULT NULL COMMENT '删除时间(软删除)',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='AI技能(可复用提示词段)';
+
+-- ── 3. 技能种子:行简产品语境(示例,可挂任意场景) ──
+INSERT INTO `ai_skill` (`id`, `name`, `content`, `description`, `enabled`, `sort`, `created_at`, `updated_at`) VALUES
+(1, '行简产品语境', '【行简产品背景】行简是一套一体化企业管理平台(CRM/进销存/财务/HRM/OA/审批/项目/知识库/云盘/营销/官网),MIT 协议开源,支持私有化部署。涉及行简自身产品的问题以该背景为准,不要编造版本号与价格。', '行简产品通用背景段,可挂任意对外/对内场景', 1, 1, NOW(3), NOW(3))
+ON DUPLICATE KEY UPDATE `name` = VALUES(`name`);
+
+-- ── 4. 存量场景登记(7 条 builtin;rule-optimize/follow-structure 为 native,其余 legacy) ──
+INSERT INTO `ai_agent` (`id`, `scenario`, `name`, `description`, `system_prompt`, `skill_ids`, `model`, `temperature`, `max_tokens`, `feature`, `rate_limit`, `tools_enabled`, `enabled`, `runtime`, `builtin`, `sort`, `remark`, `created_at`, `updated_at`) VALUES
+(1, 'follow-structure', '跟进结构化', '跟进记录创建后异步提取意向/摘要/下一步/风险(crm follow_ai)', '你是行简一体化管理平台的销售跟进分析器。任务是从一条跟进记录中提取结构化信息。只输出一个 JSON 对象,不要任何解释、不要 markdown 代码块。', NULL, NULL, 0.20, 300, 'ai.follow_structure', 0, 0, 1, 'native', 1, 1, '2026-12-21 由 follow_ai.go 硬编码迁入;代码读表配置,读不到回落本种子', NOW(3), NOW(3)),
+(2, 'rule-optimize', '审批规则优化', '把随手写的审批规则改写为决策模型可执行的规范规则(api rule-optimize)', '你是行简一体化管理平台的审批规则优化器。任务是把用户随手写的审批规则改写成规范、无歧义的规则文本。只输出规则正文,不要标题、不要解释、不要 markdown。', NULL, NULL, NULL, NULL, 'ai.rule_optimize', 10, 0, 1, 'native', 1, 2, '2026-12-21 由 ai_rule_optimize.go 硬编码迁入;代码读表配置,读不到回落本种子', NOW(3), NOW(3)),
+(3, 'chat', '悬浮球对话', '全局 AI 悬浮球多轮对话+工具循环(api ai_chat)', '你是行简一体化管理平台的 AI 助手,帮用户查询与操作业务数据。回答使用简体中文。', NULL, NULL, NULL, NULL, 'ai.chat', 0, 1, 1, 'legacy', 1, 3, '多轮消息/RAG/工具循环在 ai_chat.go,第一期仅登记', NOW(3), NOW(3)),
+(4, 'followup-draft', '跟进草稿', '按客户资料与跟进历史起草发给对方的跟进消息(api followup-draft)', '你是销售助手,根据客户资料与最近跟进历史起草一条发给对方的跟进消息。资料里没有的信息一律写【待补充】,不要编造。', NULL, NULL, NULL, NULL, 'ai.followup_draft', 0, 0, 1, 'legacy', 1, 4, NULL, NOW(3), NOW(3)),
+(5, 'followup-extract', '跟进AI解析', '粘贴沟通原文提取信号+起草跟进文本(api followup-extract)', '你是销售跟进分析助手,从粘贴的沟通原文中提取承诺/风险/下一步等信号并起草跟进文本,只提取原文信息,不要编造。', NULL, NULL, NULL, NULL, 'ai.followup_extract', 0, 0, 1, 'legacy', 1, 5, NULL, NOW(3), NOW(3)),
+(6, 'customer-insight', '客户洞察', '客户详情页 AI 洞察摘要(api customer-insight)', '你是销售分析助手,基于客户档案/商机/跟进数据生成客户洞察摘要,指出意向变化与风险。', NULL, NULL, NULL, NULL, 'ai.customer_insight', 0, 0, 1, 'legacy', 1, 6, NULL, NOW(3), NOW(3)),
+(7, 'approval-decision', '审批AI节点', '审批流 AI 决策节点(PASS/REJECT/ESCALATE+置信度,approval)', '你是审批决策模型,按给定规则对审批单据给出 PASS/REJECT/ESCALATE 三值判定与置信度。数据缺失时按规则兜底。', NULL, NULL, NULL, NULL, 'ai.approval_decision', 0, 0, 1, 'legacy', 1, 7, '置信度与校准机制在 approval 模块,第一期仅登记', NOW(3), NOW(3))
+ON DUPLICATE KEY UPDATE `name` = VALUES(`name`), `feature` = VALUES(`feature`), `builtin` = VALUES(`builtin`);
+
+-- ── 5. 菜单:2440「AI 智能体」挂系统管理(1)下,仅超管授权(2026-12-22 修正:原挂已软删的 2316 导致不可见) ──
+INSERT INTO `sys_menu` (`id`, `parent_id`, `name`, `path`, `component`, `icon`, `sort`, `type`, `permission`, `visible`, `status`, `created_at`, `updated_at`, `deleted_at`) VALUES
+(2440, 1, 'AI 智能体', '/ai/agents', 'ai/agent/index', 'robot', 3, 1, NULL, 1, 1, NOW(3), NOW(3), NULL)
+ON DUPLICATE KEY UPDATE `name` = VALUES(`name`), `component` = VALUES(`component`), `parent_id` = VALUES(`parent_id`), `sort` = VALUES(`sort`), `deleted_at` = NULL;
+
+INSERT INTO `sys_role_menu` (`sys_role_id`, `sys_menu_id`) VALUES (1, 2440)
+ON DUPLICATE KEY UPDATE `sys_menu_id` = `sys_menu_id`;
+
+-- ── 6. sys_api 1023~1031(9 条;不写 casbin 策略=仅超管可达,同 deploy 模式) ──
+INSERT INTO `sys_api` (`id`, `path`, `method`, `group`, `description`, `created_at`, `updated_at`, `deleted_at`) VALUES
+(1023, '/agent/agents', 'GET', 'AI智能体', '场景列表', NOW(3), NOW(3), NULL),
+(1024, '/agent/agents', 'POST', 'AI智能体', '新建场景', NOW(3), NOW(3), NULL),
+(1025, '/agent/agents/:id', 'PUT', 'AI智能体', '修改场景', NOW(3), NOW(3), NULL),
+(1026, '/agent/agents/:id', 'DELETE', 'AI智能体', '删除场景', NOW(3), NOW(3), NULL),
+(1027, '/agent/skills', 'GET', 'AI智能体', '技能列表', NOW(3), NOW(3), NULL),
+(1028, '/agent/skills', 'POST', 'AI智能体', '新建技能', NOW(3), NOW(3), NULL),
+(1029, '/agent/skills/:id', 'PUT', 'AI智能体', '修改技能', NOW(3), NOW(3), NULL),
+(1030, '/agent/skills/:id', 'DELETE', 'AI智能体', '删除技能', NOW(3), NOW(3), NULL),
+(1031, '/agent/run', 'POST', 'AI智能体', '场景试运行', NOW(3), NOW(3), NULL)
+ON DUPLICATE KEY UPDATE `description` = VALUES(`description`);
+
+-- ── 2026-12-21 P-A1二期+P-A2首批:四场景切 native+提示词对齐常量(详见 agent_registry_phase2.sql) ──
+
+-- ── chat 人格段对齐 aiChatSystemPrompt 常量原文(切换前必改,防行为漂移) ──
+UPDATE `ai_agent` SET
+  `system_prompt` = '你是行简一体化管理平台的 AI 助手。回答简洁、专业,用中文。你无法直接查询企业业务数据,涉及业务数据的问题请引导用户使用系统对应模块。',
+  `runtime` = 'native',
+  `remark` = 'P-A1二期 2026-12-21 切 native:纯对话人格段读表;工具模式协议段仍在代码(aiChatToolSystemPrompt)',
+  `updated_at` = NOW(3)
+WHERE `scenario` = 'chat';
+
+-- ── followup-extract 对齐 followupExtractSystemPrompt 常量原文 ──
+UPDATE `ai_agent` SET
+  `system_prompt` = '你是行简一体化管理平台的 AI 销售跟进助手。任务是从销售粘贴的沟通原文中提取结构化信息。只输出一个 JSON 对象,不要 markdown、不要解释、不要代码围栏。所有内容必须来自原文,原文没有的信息一律不要编造。',
+  `runtime` = 'native',
+  `remark` = 'P-A1二期 2026-12-21 切 native(system_prompt 读表)',
+  `updated_at` = NOW(3)
+WHERE `scenario` = 'followup-extract';
+
+-- ── followup-draft 对齐 followupDraftSystemPrompt 常量原文(种子原文已一致,仅切 runtime) ──
+UPDATE `ai_agent` SET
+  `runtime` = 'native',
+  `remark` = 'P-A1二期 2026-12-21 切 native(system_prompt 读表)',
+  `updated_at` = NOW(3)
+WHERE `scenario` = 'followup-draft';
+
+-- ── customer-insight 对齐 agentSystemPrompt 常量原文 ──
+UPDATE `ai_agent` SET
+  `system_prompt` = '你是行简一体化管理平台的 AI 业务助手。只基于用户消息中给定的真实业务数据分析,不要编造数据,用中文输出。',
+  `runtime` = 'native',
+  `remark` = 'P-A1二期 2026-12-21 切 native;P-A2 首批:画像注入【AI 结构化信号】汇总段',
+  `updated_at` = NOW(3)
+WHERE `scenario` = 'customer-insight';
+
+-- ── approval-decision 保持 legacy(资金关键路径,置信度机制在代码) ──
+UPDATE `ai_agent` SET `remark` = '保持 legacy:审批置信度/校准机制涉资金关键路径,二期不切', `updated_at` = NOW(3)
+WHERE `scenario` = 'approval-decision';
+-- ======================================================================
+-- desktop.sql — AI Workspace P1:桌面设备配对(Device Authorization Grant)(2026-12-22)
+--
+-- 用途:
+--   桌面端(qzt-desktop)通过浏览器授权配对登录:桌面发起配对事务 → 员工在
+--   浏览器(已登录行简)确认授权 → 桌面轮询换取 JWT。三表:
+--     desktop_auth_txn         配对事务(device_code/user_code/状态/过期)
+--     desktop_device           设备档案(归属用户/平台/版本/撤销状态)
+--     desktop_device_session   设备刷新会话(refresh hash 轮换/撤销)
+--
+--   命名区隔:sys_oauth_config 是「我们作为 client 接入第三方登录」的配置,
+--   本套是「我们作为 provider 给桌面签发」——一律 desktop_* 前缀,互不相干。
+--
+-- 安全设计:
+--   * user_code 8 位(XXXX-XXXX)人读;device_code 64 hex 机器轮询凭据;
+--   * 事务 15 分钟过期;authorized 后换 token 一次性(consumed),防重放;
+--   * refresh 轮换:每次刷新更新 hash,旧 refresh 立即失效;
+--   * 设备撤销:session 置 revoked + Redis 写 ds 撤销键(JWTAuth 对
+--     session_id 前缀 ds_ 的 token 额外查该键,access 立即失效)。
+--
+-- ID 分配:三表自增;sys_api 1040~1047(8 条);菜单 2441(挂系统管理 1 下,
+--   仅超管 role_menu——deploy/agent 同款模式,casbin 不写策略)。
+--
+-- 执行方式:DBX MCP 直接执行(幂等);casbin 直插不生效需重启的提醒此处
+--   不涉及(未写 casbin)。已同步 docs/sql/qztgo.sql 与服务器 demo_baseline 尾部。
+-- ======================================================================
+
+-- ── 1. 配对事务 ──
+CREATE TABLE IF NOT EXISTS `desktop_auth_txn` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `device_code` VARCHAR(64) NOT NULL COMMENT '桌面轮询凭据(随机 hex)',
+  `user_code` VARCHAR(16) NOT NULL COMMENT '浏览器确认码(XXXX-XXXX)',
+  `device_name` VARCHAR(64) NOT NULL DEFAULT '' COMMENT '设备名(授权页展示)',
+  `platform` VARCHAR(32) NOT NULL DEFAULT '' COMMENT '平台 darwin/windows/linux',
+  `client_version` VARCHAR(32) NOT NULL DEFAULT '' COMMENT '客户端版本',
+  `status` VARCHAR(16) NOT NULL DEFAULT 'pending' COMMENT 'pending/authorized/denied/consumed/expired',
+  `user_id` BIGINT UNSIGNED NULL COMMENT '授权绑定的用户',
+  `device_id` BIGINT UNSIGNED NULL COMMENT '授权生成的设备',
+  `ip` VARCHAR(64) NOT NULL DEFAULT '' COMMENT '发起端 IP',
+  `expires_at` DATETIME(3) NOT NULL COMMENT '过期时间(15 分钟)',
+  `authorized_at` DATETIME(3) NULL,
+  `consumed_at` DATETIME(3) NULL,
+  `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  `updated_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  `deleted_at` DATETIME(3) NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_desktop_txn_device_code` (`device_code`),
+  UNIQUE KEY `uk_desktop_txn_user_code` (`user_code`),
+  KEY `idx_desktop_txn_created` (`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='桌面设备配对事务(AI Workspace P1)';
+
+-- ── 2. 设备档案 ──
+CREATE TABLE IF NOT EXISTS `desktop_device` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `user_id` BIGINT UNSIGNED NOT NULL COMMENT '归属用户',
+  `name` VARCHAR(64) NOT NULL DEFAULT '' COMMENT '设备名',
+  `platform` VARCHAR(32) NOT NULL DEFAULT '' COMMENT '平台',
+  `client_version` VARCHAR(32) NOT NULL DEFAULT '' COMMENT '客户端版本',
+  `status` VARCHAR(16) NOT NULL DEFAULT 'active' COMMENT 'active/revoked',
+  `last_seen_at` DATETIME(3) NULL COMMENT '最近刷新/使用时间',
+  `revoked_at` DATETIME(3) NULL,
+  `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  `updated_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  `deleted_at` DATETIME(3) NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_desktop_device_user` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='桌面设备档案(AI Workspace P1)';
+
+-- ── 3. 设备刷新会话(一设备一 active 会话) ──
+CREATE TABLE IF NOT EXISTS `desktop_device_session` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `device_id` BIGINT UNSIGNED NOT NULL COMMENT '所属设备',
+  `refresh_token_hash` CHAR(64) NOT NULL COMMENT 'refresh token sha256 hex(轮换更新)',
+  `status` VARCHAR(16) NOT NULL DEFAULT 'active' COMMENT 'active/revoked',
+  `last_refresh_at` DATETIME(3) NULL,
+  `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  `updated_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  `deleted_at` DATETIME(3) NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_desktop_session_device` (`device_id`),
+  KEY `idx_desktop_session_status` (`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='桌面设备刷新会话(AI Workspace P1)';
+
+-- ── 4. sys_api 1040~1047(8 条;登记供 API 管理页/操作日志展示) ──
+INSERT INTO `sys_api` (`id`, `path`, `method`, `group`, `description`, `created_at`, `updated_at`, `deleted_at`) VALUES
+(1040, '/desktop/auth/device/code', 'POST', '桌面设备', '发起设备配对(免登)', NOW(3), NOW(3), NULL),
+(1041, '/desktop/auth/device/token', 'POST', '桌面设备', '轮询换取令牌(免登)', NOW(3), NOW(3), NULL),
+(1042, '/desktop/auth/refresh', 'POST', '桌面设备', '桌面刷新令牌(免登)', NOW(3), NOW(3), NULL),
+(1043, '/desktop/auth/device/txn/:userCode', 'GET', '桌面设备', '授权事务详情(登录)', NOW(3), NOW(3), NULL),
+(1044, '/desktop/auth/device/txn/:userCode/authorize', 'POST', '桌面设备', '确认授权(登录)', NOW(3), NOW(3), NULL),
+(1045, '/desktop/auth/device/txn/:userCode/deny', 'POST', '桌面设备', '拒绝授权(登录)', NOW(3), NOW(3), NULL),
+(1046, '/desktop/devices', 'GET', '桌面设备', '设备列表(登录)', NOW(3), NOW(3), NULL),
+(1047, '/desktop/devices/:id', 'DELETE', '桌面设备', '撤销设备(登录)', NOW(3), NOW(3), NULL)
+ON DUPLICATE KEY UPDATE `group` = VALUES(`group`), `description` = VALUES(`description`);
+
+-- ── 5. 菜单 2441「设备管理」挂系统管理(1)下,仅超管授权 ──
+INSERT INTO `sys_menu` (`id`, `parent_id`, `name`, `path`, `component`, `icon`, `sort`, `type`, `permission`, `visible`, `status`, `created_at`, `updated_at`, `deleted_at`) VALUES
+(2441, 1, '设备管理', '/system/desktop-devices', 'desktop/device/index', 'laptop', 4, 1, NULL, 1, 1, NOW(3), NOW(3), NULL)
+ON DUPLICATE KEY UPDATE `name` = VALUES(`name`), `component` = VALUES(`component`), `parent_id` = VALUES(`parent_id`), `sort` = VALUES(`sort`), `deleted_at` = NULL;
+
+INSERT INTO `sys_role_menu` (`sys_role_id`, `sys_menu_id`) VALUES (1, 2441)
+ON DUPLICATE KEY UPDATE `sys_menu_id` = `sys_menu_id`;
+
+-- ── 2026-12-22 AI Workspace P2a:服务端会话持久化(ai_ws_conversation/ai_ws_message 两表+sys_api 1048~1051,详见 ai_ws_conversation.sql) ──
+-- ======================================================================
+-- ai_ws_conversation.sql — AI Workspace P2a:服务端会话持久化(2026-12-22)
+--
+-- 用途:
+--   Cowork 桌面端会话/消息落库,替代 localStorage 本地态——跨设备续聊、
+--   留存策略(完整/业务/最小三档,P4)与审计回溯的共同地基。
+--   落库方式:P2a 为后端自动落库——/api/ai/chat 请求带 conversation_id 时,
+--   轮次结束把 user 消息+assistant 回复成对落库(失败仅日志不影响对话)。
+--   注意:该落库当前含完整过程数据(tool_trace/proposals),留存分级策略
+--   到 P4 再按企业档位裁剪;届时若需服务端可信留存再评估改为后端中转。
+--
+-- 命名:ai_ws_(workspace)前缀与 P-A1 的 ai_agent/ai_skill 区分。
+--
+-- ID 分配:两表自增;sys_api 1048~1051(4 条,仅 JWT 不进 Casbin 组,与
+--   /api/ai/* 同口径——成本闸门是 ai.chat_enabled/会话本人归属校验)。
+--
+-- 执行方式:DBX MCP 直接执行(幂等)。已同步 qztgo.sql 与服务器 demo_baseline。
+-- ======================================================================
+
+CREATE TABLE IF NOT EXISTS `ai_ws_conversation` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `user_id` BIGINT UNSIGNED NOT NULL COMMENT '归属用户(仅本人可见)',
+  `title` VARCHAR(64) NOT NULL DEFAULT '' COMMENT '标题(首条消息截断)',
+  `source` VARCHAR(16) NOT NULL DEFAULT 'desktop' COMMENT '来源 desktop/web',
+  `status` VARCHAR(16) NOT NULL DEFAULT 'active' COMMENT 'active/archived',
+  `message_count` INT NOT NULL DEFAULT 0 COMMENT '消息数冗余计数',
+  `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  `updated_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  `deleted_at` DATETIME(3) NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_ai_ws_conv_user` (`user_id`, `updated_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='AI Workspace 会话(P2a)';
+
+CREATE TABLE IF NOT EXISTS `ai_ws_message` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `conversation_id` BIGINT UNSIGNED NOT NULL COMMENT '所属会话',
+  `seq` INT NOT NULL COMMENT '会话内序号(从 1 递增)',
+  `role` VARCHAR(16) NOT NULL COMMENT 'user/assistant',
+  `content` MEDIUMTEXT NOT NULL COMMENT '正文(markdown)',
+  `sources_json` TEXT NULL COMMENT '知识库来源(JSON 数组)',
+  `tool_trace_json` MEDIUMTEXT NULL COMMENT '工具调用过程(JSON 数组)',
+  `reasoning` TEXT NULL COMMENT '思考过程文本',
+  `proposals_json` TEXT NULL COMMENT '写操作提案(JSON 数组)',
+  `error` VARCHAR(255) NULL COMMENT '发送/执行失败文案',
+  `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  `updated_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  `deleted_at` DATETIME(3) NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_ai_ws_msg_conv_seq` (`conversation_id`, `seq`),
+  KEY `idx_ai_ws_msg_conv` (`conversation_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='AI Workspace 消息(P2a)';
+
+-- ── sys_api 1048~1051(4 条;仅 JWT,本人归属) ──
+INSERT INTO `sys_api` (`id`, `path`, `method`, `group`, `description`, `created_at`, `updated_at`, `deleted_at`) VALUES
+(1048, '/api/ai/ws/conversations', 'POST', 'AI会话', '创建会话', NOW(3), NOW(3), NULL),
+(1049, '/api/ai/ws/conversations', 'GET', 'AI会话', '会话列表', NOW(3), NOW(3), NULL),
+(1050, '/api/ai/ws/conversations/:id/messages', 'GET', 'AI会话', '会话消息', NOW(3), NOW(3), NULL),
+(1051, '/api/ai/ws/conversations/:id', 'DELETE', 'AI会话', '删除会话', NOW(3), NOW(3), NULL)
+ON DUPLICATE KEY UPDATE `group` = VALUES(`group`), `description` = VALUES(`description`);
+
+-- ── 2026-12-23 模型代理调用日志(sys_ai_proxy_log+sys_api 1052~1054+菜单 2446,详见 ai_proxy_log.sql) ──
+DROP TABLE IF EXISTS `sys_ai_proxy_log`;
+
+CREATE TABLE `sys_ai_proxy_log` (
+  `id`                BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '自增主键',
+  `user_id`           BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '员工用户ID(API Key 归属人/JWT 用户)',
+  `username`          VARCHAR(64)  NOT NULL DEFAULT '' COMMENT '用户名快照',
+  `api_key_id`        BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'API Key ID(0=JWT)',
+  `api_key_name`      VARCHAR(128) NOT NULL DEFAULT '' COMMENT 'API Key 名称快照',
+  `auth_method`       VARCHAR(16)  NOT NULL DEFAULT '' COMMENT '认证方式 jwt/api_key',
+  `client_ip`         VARCHAR(45)  NOT NULL DEFAULT '' COMMENT '调用方IP',
+  `model`             VARCHAR(64)  NOT NULL DEFAULT '' COMMENT '生效模型',
+  `stream`            TINYINT(1)   NOT NULL DEFAULT 0 COMMENT '是否流式请求',
+  `request_bytes`     INT UNSIGNED NOT NULL DEFAULT 0 COMMENT '请求体字节数',
+  `prompt_tokens`     INT UNSIGNED NOT NULL DEFAULT 0 COMMENT '输入token数',
+  `completion_tokens` INT UNSIGNED NOT NULL DEFAULT 0 COMMENT '输出token数',
+  `total_tokens`      INT UNSIGNED NOT NULL DEFAULT 0 COMMENT '总token数',
+  `latency_ms`        BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '调用耗时(毫秒)',
+  `http_status`       INT NOT NULL DEFAULT 0 COMMENT 'HTTP状态码',
+  `status`            VARCHAR(16)  NOT NULL DEFAULT 'ok' COMMENT 'ok=成功 error=失败',
+  `err_msg`           VARCHAR(255) NOT NULL DEFAULT '' COMMENT '失败原因摘要(截断)',
+  `prompt_json`       MEDIUMTEXT NULL COMMENT '输入消息结构化JSON(截断)',
+  `response_text`     MEDIUMTEXT NULL COMMENT '模型回复文本(截断)',
+  `created_at`        DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  PRIMARY KEY (`id`),
+  KEY `idx_ai_proxy_user_created` (`user_id`, `created_at`),
+  KEY `idx_ai_proxy_created_at` (`created_at`),
+  KEY `idx_ai_proxy_status` (`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='模型代理调用日志';
+
+INSERT INTO `sys_api` (`id`, `path`, `method`, `group`, `description`, `created_at`, `updated_at`, `deleted_at`) VALUES
+(1052, '/system/ai/proxy-logs',     'GET', '模型代理', '模型代理调用日志列表', NOW(3), NOW(3), NULL),
+(1053, '/system/ai/proxy-logs/:id', 'GET', '模型代理', '模型代理调用日志详情', NOW(3), NOW(3), NULL),
+(1054, '/system/ai/proxy-stats',    'GET', '模型代理', '模型代理用量统计',     NOW(3), NOW(3), NULL)
+ON DUPLICATE KEY UPDATE `group` = VALUES(`group`), `description` = VALUES(`description`), `deleted_at` = NULL;
+
+INSERT INTO `sys_menu` (`id`, `parent_id`, `name`, `path`, `component`, `icon`, `sort`, `type`, `permission`, `visible`, `status`, `created_at`, `updated_at`, `deleted_at`) VALUES
+(2446, 1, '模型代理日志', '/system/ai-proxy-logs', 'system/ai-proxy-log/index', 'FileSearchOutlined', 5, 1, 'system:ai:proxy-log:list', 1, 1, NOW(3), NOW(3), NULL)
+ON DUPLICATE KEY UPDATE
+  `parent_id` = VALUES(`parent_id`), `name` = VALUES(`name`), `path` = VALUES(`path`),
+  `component` = VALUES(`component`), `icon` = VALUES(`icon`), `sort` = VALUES(`sort`),
+  `type` = VALUES(`type`), `permission` = VALUES(`permission`), `deleted_at` = NULL;
+
+INSERT INTO `sys_role_menu` (`sys_role_id`, `sys_menu_id`) VALUES (1, 2446)
+ON DUPLICATE KEY UPDATE `sys_menu_id` = `sys_menu_id`;
+
+INSERT IGNORE INTO `sys_menu_api` (`sys_menu_id`, `sys_api_id`) VALUES
+  (2446, 1052), (2446, 1053), (2446, 1054);
+
+-- ======================================================================
+-- PSI 自定义字段增量段(2026-12-24)——供应商/采购订单/销售订单接入自定义字段。
+-- 字段定义复用 CRM 引擎三表(sys_module_form/sys_module_field/sys_module_field_blob);
+-- 值存两张通用表(resource_type 区分实体),后续仓库/资产接入无需再建表。
+-- 增量脚本独立留档:docs/sql/psi_customfield.sql。
+
+CREATE TABLE IF NOT EXISTS `psi_custom_field_value` (
+  `id` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `resource_type` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '实体类型(SUPPLIER/PURCHASE_ORDER/SALES_ORDER)',
+  `resource_id` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '业务实体ID(uint主键字符串化)',
+  `field_id` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字段ID(sys_module_field.id)',
+  `field_value` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字段值',
+  PRIMARY KEY (`id`),
+  KEY `idx_psi_rfv` (`resource_type`,`resource_id`,`field_id`),
+  KEY `idx_psi_field_value_field_id` (`field_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='进销存自定义字段值(单值)';
+
+CREATE TABLE IF NOT EXISTS `psi_custom_field_value_blob` (
+  `id` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `resource_type` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '实体类型(SUPPLIER/PURCHASE_ORDER/SALES_ORDER)',
+  `resource_id` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '业务实体ID(uint主键字符串化)',
+  `field_id` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字段ID(sys_module_field.id)',
+  `field_value` text COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '字段值',
+  PRIMARY KEY (`id`),
+  KEY `idx_psi_blob_rv` (`resource_type`,`resource_id`),
+  KEY `idx_psi_field_value_blob_field_id` (`field_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='进销存自定义字段大值';
+
+INSERT IGNORE INTO `sys_module_form` (`id`, `form_key`, `name`) VALUES
+('f_psi_supplier', 'SUPPLIER', '供应商'),
+('f_psi_purchase_order', 'PURCHASE_ORDER', '采购订单'),
+('f_psi_sales_order', 'SALES_ORDER', '销售订单');
+
+INSERT INTO `sys_menu` (`id`, `parent_id`, `name`, `path`, `component`, `icon`, `sort`, `type`, `permission`, `visible`, `status`, `created_at`, `updated_at`, `deleted_at`) VALUES
+(2447, 174, '自定义字段', '/psi/custom-field', 'crm/field/index', 'SettingOutlined', 90, 1, 'psi:custom-field:list', 1, 1, NOW(3), NOW(3), NULL)
+ON DUPLICATE KEY UPDATE
+  `parent_id` = VALUES(`parent_id`), `name` = VALUES(`name`), `path` = VALUES(`path`),
+  `component` = VALUES(`component`), `icon` = VALUES(`icon`), `sort` = VALUES(`sort`),
+  `type` = VALUES(`type`), `permission` = VALUES(`permission`), `deleted_at` = NULL;
+
+-- 仅分配超管角色(普通 PSI 角色进设计器会对 CRM 组字段 403,故暂不开)
+INSERT IGNORE INTO `sys_role_menu` (`sys_role_id`, `sys_menu_id`) VALUES (1, 2447);
+
+-- ======================================================================
+-- 设备管理入口迁移个人中心(2026-12-24):移除系统菜单 2441(/system/desktop-devices),
+-- 改由个人中心「设备管理」页签展示本人已配对设备;增量脚本:docs/sql/desktop_device_menu_remove.sql。
+DELETE FROM `sys_role_menu` WHERE `sys_menu_id` = 2441;
+DELETE FROM `sys_menu` WHERE `id` = 2441;
+
+-- ======================================================================
+-- 首页精选拆到业务列表(2026-12-24): 单条「上官网」开关+排序接口 PUT /system/homepage-config/feature
+INSERT INTO `sys_api` (`id`, `path`, `method`, `group`, `description`) VALUES
+(1055, '/system/homepage-config/feature', 'PUT', '官网内容', '官网首页单条精选开关与排序')
+ON DUPLICATE KEY UPDATE `path` = VALUES(`path`), `method` = VALUES(`method`), `group` = VALUES(`group`), `description` = VALUES(`description`);
+INSERT IGNORE INTO `sys_menu_api` (`sys_menu_id`, `sys_api_id`) VALUES (960, 1055);
+INSERT INTO `casbin_rule` (`id`, `ptype`, `v0`, `v1`, `v2`, `v3`, `v4`, `v5`) VALUES
+(1984, 'p', 'super_admin', '/system/homepage-config/feature', 'PUT', '', '', '')
+ON DUPLICATE KEY UPDATE `v1` = VALUES(`v1`), `v2` = VALUES(`v2`);

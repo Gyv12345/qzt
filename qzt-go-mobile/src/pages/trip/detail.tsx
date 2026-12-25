@@ -3,7 +3,7 @@ import { Button, Card, Dialog, ErrorBlock, List, NavBar, SpinLoading, Tag } from
 import { useParams, useNavigate } from 'react-router-dom'
 import { getTrip, submitTripApproval } from '../../services/oa'
 import type { OaBusinessTrip } from '../../types/oa'
-import { APPROVAL_STATUS } from '../../types/oa'
+import { APPROVAL_STATUS, EDITABLE_APPROVAL_STATUS } from '../../types/oa'
 import { money } from '../../utils/money'
 import { formatDateOnly } from '../../utils/datetime'
 
@@ -51,7 +51,7 @@ export default function TripDetail() {
           {trip.purpose && <List.Item extra={trip.purpose}>出差目的</List.Item>}
         </List>
       </Card>
-      {trip.approval_status === 'NONE' && (
+      {EDITABLE_APPROVAL_STATUS.includes(trip.approval_status) && (
         <div style={{ padding: 16 }}>
           <Button block color="primary" onClick={handleSubmit}>提交审批</Button>
         </div>

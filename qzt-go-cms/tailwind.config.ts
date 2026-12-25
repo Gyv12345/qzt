@@ -47,6 +47,14 @@ const config: Config = {
         },
         // 危险色: 表单错误态等 (深浅主题各取值, 见 globals.css)
         danger: "var(--c-danger)",
+        // 深色展示带(AI 原生/MCP 终端): 三套主题下都固定为深底浅字
+        inkbg: "var(--c-ink-bg)",
+        inkfg: "var(--c-ink-fg)",
+        inkmuted: "var(--c-ink-muted)",
+        inkline: "var(--c-ink-line)",
+        inkpanel: "var(--c-ink-panel)",
+        inkok: "var(--c-ink-ok)",
+        inkwarn: "var(--c-ink-warn)",
       },
       fontFamily: {
         // 通过 CSS 变量引用 next/font 注入的字体 (见 layout.tsx)

@@ -7,6 +7,7 @@ import type { PsiAsset } from '../../../types/psi'
 import { ASSET_STATUS } from '../../../types/psi'
 import { useInfiniteList } from '../../../hooks/useInfiniteList'
 import FormSheet from '../../../components/FormSheet'
+import PermGate from '../../../components/PermGate'
 
 export default function AssetList() {
   const navigate = useNavigate()
@@ -48,9 +49,9 @@ export default function AssetList() {
                   <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
                     <Tag color={s.color} fill="outline">{s.text}</Tag>
                     <div style={{ fontSize: 12 }}>
-                      <a style={{ color: 'var(--brand)' }} onClick={(e) => { e.stopPropagation(); setEditing(a) }}>编辑</a>
+                      <PermGate perm="psi:asset:edit"><a style={{ color: 'var(--brand)' }} onClick={(e) => { e.stopPropagation(); setEditing(a) }}>编辑</a></PermGate>
                       <span style={{ color: 'var(--text-tertiary)', margin: '0 6px' }}>/</span>
-                      <a style={{ color: '#ff4d4f' }} onClick={(e) => { e.stopPropagation(); onDelete(a) }}>删除</a>
+                      <PermGate perm="psi:asset:delete"><a style={{ color: '#ff4d4f' }} onClick={(e) => { e.stopPropagation(); onDelete(a) }}>删除</a></PermGate>
                     </div>
                   </div>
                 }
@@ -64,9 +65,9 @@ export default function AssetList() {
         <InfiniteScroll loadMore={loadMore} hasMore={hasMore} />
       </PullToRefresh>
 
-      <FloatingBubble style={{ '--size': '48px' } as any} onClick={() => setShowNew(true)}>
+      <PermGate perm="psi:asset:add"><FloatingBubble style={{ '--size': '48px' } as any} onClick={() => setShowNew(true)}>
         <AddOutline fontSize={24} />
-      </FloatingBubble>
+      </FloatingBubble></PermGate>
 
       <FormSheet
         visible={showNew || !!editing}

@@ -7,6 +7,7 @@ import { BALANCE_DIR, VOUCHER_STATUS, type FinAccount, type FinVoucher } from '.
 import { useInfiniteList } from '../../../hooks/useInfiniteList'
 import FormSheet from '../../../components/FormSheet'
 import { money } from '../../../utils/money'
+import PermGate from '../../../components/PermGate'
 
 export default function VoucherList() {
   const navigate = useNavigate()
@@ -45,9 +46,9 @@ export default function VoucherList() {
         <InfiniteScroll loadMore={loadMore} hasMore={hasMore} />
       </PullToRefresh>
 
-      <FloatingBubble style={{ '--size': '48px' } as any} onClick={openNew}>
+      <PermGate perm="finance:voucher:add"><FloatingBubble style={{ '--size': '48px' } as any} onClick={openNew}>
         <AddOutline fontSize={24} />
-      </FloatingBubble>
+      </FloatingBubble></PermGate>
 
       <FormSheet
         visible={showNew}

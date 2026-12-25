@@ -62,3 +62,8 @@ export const listVersions = (docId: number, params?: PageParams) =>
 
 export const restoreVersion = (docId: number, versionId: number) =>
   request.put(`/kb/documents/${docId}/versions/${versionId}/restore`)
+
+// ── 协同编辑（安全审计 X-03：一次性票据替代 WS URL 里的长期 token） ──
+
+export const getCollabTicket = (id: number) =>
+  request.post<unknown, { ticket: string }>(`/kb/documents/${id}/collab-ticket`)

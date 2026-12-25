@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/url"
 	"path"
+	"qzt-go-server/internal/pkg/xnet"
 	"regexp"
 	"strings"
 	"time"
@@ -169,7 +170,8 @@ const (
 )
 
 // imageHTTPClient 外链图片下载客户端。
-var imageHTTPClient = &http.Client{Timeout: imageDownloadTimeout}
+// 安全审计 X-04:SSRF 防护客户端(外链图片 URL 来自外部文章内容)。
+var imageHTTPClient = xnet.NewSafeHTTPClient(imageDownloadTimeout)
 
 // mdImageRe 提取 Markdown 图片 URL（![alt](https://host/path)）。
 var mdImageRe = regexp.MustCompile(`!\[[^\]]*\]\((https?://[^)\s]+)\)`)

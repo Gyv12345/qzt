@@ -10,7 +10,7 @@ import { createFollowRecord, getCustomer, listCustomFields } from '../../../serv
 import { listExternalContacts } from '../../../services/scrm'
 import { useUserStore } from '../../../stores/users'
 import type { CrmCustomField, CrmCustomer, CrmCustomerDetail } from '../../../types/crm'
-import { fieldName } from './CustomFields'
+import { fieldName } from '../../../components/CustomFields'
 import CallPanel from './CallPanel'
 import CallDialModal from './CallDialModal'
 import ContactsPanel from './ContactsPanel'

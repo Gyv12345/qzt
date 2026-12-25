@@ -29,6 +29,7 @@ func (m *Module) RegisterRoutes(rg *gin.RouterGroup) {
 	aiChatHandler := handler.NewAIChatHandler()
 	aiAgentHandler := handler.NewAIAgentHandler()
 	aiLeadHandler := handler.NewAILeadHandler()
+	aiWSHandler := handler.NewAIWSHandler()
 
 	// 公开路由(无需鉴权)
 	rg.GET("/health", healthHandler.Health)
@@ -74,6 +75,14 @@ func (m *Module) RegisterRoutes(rg *gin.RouterGroup) {
 		// AI 球留资(演示访客留电话→线索池+企微推;登录态,频控 3 次/分):
 		// 公开演示漏斗的真实获客通道,通知标题命中企微豁免名单。
 		authenticated.POST("/ai/lead", aiLeadHandler.Lead)
+
+		// AI Workspace 会话(P2a,Cowork 桌面端服务端持久化):同 /api/ai/chat 口径
+		// (仅 JWT 不进 Casbin),归属校验在 service 层;轮次落库由 /ai/chat 的
+		// conversation_id 触发,本组只做会话 CRUD。
+		authenticated.POST("/ai/ws/conversations", aiWSHandler.Create)
+		authenticated.GET("/ai/ws/conversations", aiWSHandler.List)
+		authenticated.GET("/ai/ws/conversations/:id/messages", aiWSHandler.Messages)
+		authenticated.DELETE("/ai/ws/conversations/:id", aiWSHandler.Delete)
 
 		// AI 场景智能体(P30):同 ai/chat 口径(仅 JWT+开关),数据采集限调用人本人口径
 		// 或全公司统计摘要,无越权面;记账 feature=ai.agent。

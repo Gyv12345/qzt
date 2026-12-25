@@ -5,10 +5,12 @@ import { deleteProduct, getProduct, updateProduct } from '../../services/crm'
 import type { CrmProduct } from '../../types/crm'
 import FormSheet from '../../components/FormSheet'
 import { money } from '../../utils/money'
+import { useAuthStore } from '../../stores/auth'
 
 export default function ProductDetail() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
+  const hasPerm = useAuthStore((s) => s.hasPerm)
   const [data, setData] = useState<CrmProduct | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
@@ -66,8 +68,8 @@ export default function ProductDetail() {
       </Card>
 
       <div style={{ margin: 8, display: 'flex', gap: 8 }}>
-        <Button block color="primary" fill="outline" onClick={() => setShowEdit(true)}>编辑</Button>
-        <Button block color="danger" fill="outline" onClick={onDelete} loading={acting}>删除</Button>
+        {hasPerm('crm:product:edit') && <Button block color="primary" fill="outline" onClick={() => setShowEdit(true)}>编辑</Button>}
+        {hasPerm('crm:product:delete') && <Button block color="danger" fill="outline" onClick={onDelete} loading={acting}>删除</Button>}
       </div>
 
       <FormSheet

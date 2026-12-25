@@ -34,6 +34,12 @@ definitions:
       pool_id:
         type: integer
     type: object
+  handler.AIBackfillRequest:
+    properties:
+      limit:
+        description: Limit 单次回填条数,默认 50,上限 200
+        type: integer
+    type: object
   handler.ContactRequestBody:
     properties:
       company:
@@ -197,6 +203,102 @@ definitions:
       platform:
         type: string
     type: object
+  internal_module_api_service.AIModelInfo:
+    properties:
+      id:
+        type: integer
+      is_default:
+        type: boolean
+      model:
+        type: string
+      name:
+        type: string
+    type: object
+  internal_module_crm_service.FieldValue:
+    properties:
+      field_id:
+        type: string
+      value:
+        type: string
+    type: object
+  internal_module_open_service.AIModelInfo:
+    properties:
+      id:
+        type: string
+      object:
+        type: string
+      owned_by:
+        type: string
+    type: object
+  internal_module_psi_service.FieldValue:
+    properties:
+      field_id:
+        type: string
+      value:
+        type: string
+    type: object
+  model.SysAIProxyLog:
+    properties:
+      api_key_id:
+        description: API Key ID（0=JWT 调用）
+        type: integer
+      api_key_name:
+        description: API Key 名称快照（JWT 调用为空）
+        type: string
+      auth_method:
+        description: 认证方式：jwt / api_key
+        type: string
+      client_ip:
+        description: 调用方 IP
+        type: string
+      completion_tokens:
+        type: integer
+      created_at:
+        type: string
+      err_msg:
+        description: 失败原因摘要（截断）
+        type: string
+      http_status:
+        description: 上游 HTTP 状态码（本地校验失败/开关关闭为 0 或对应错误码）
+        type: integer
+      id:
+        type: integer
+      latency_ms:
+        description: 调用耗时（毫秒，从发起上游请求到响应结束）
+        type: integer
+      model:
+        description: 实际使用的模型（当前生效 AI 模型档案）
+        type: string
+      prompt_json:
+        description: 输入消息结构化 JSON（截断，含 role/content/tool_calls/tool_call_id）
+        type: string
+      prompt_tokens:
+        description: 输入/输出/总 token（来自上游 usage；流式由 include_usage 末包返回）
+        type: integer
+      region:
+        description: IP归属地（查询时由 ipregion 解析填充，不入库）
+        type: string
+      request_bytes:
+        description: 请求体字节数
+        type: integer
+      response_text:
+        description: 模型回复文本（截断，含工具调用摘要）
+        type: string
+      status:
+        description: ok / error
+        type: string
+      stream:
+        description: 是否流式请求
+        type: boolean
+      total_tokens:
+        type: integer
+      user_id:
+        description: 发起员工用户ID（API Key 归属人 / JWT 用户）
+        type: integer
+      username:
+        description: 用户名快照（用户改名/删除后仍可追溯）
+        type: string
+    type: object
   model.SysAPI:
     properties:
       created_at:
@@ -290,6 +392,11 @@ definitions:
         type: string
       created_at:
         type: string
+      i18n:
+        description: 多语言字典名称(仅查询时填充;落库见 sys_dict_i18n)
+        items:
+          $ref: '#/definitions/model.SysDictI18n'
+        type: array
       id:
         type: integer
       items:
@@ -307,6 +414,21 @@ definitions:
       status:
         description: 1-启用 0-禁用
         type: integer
+      updated_at:
+        type: string
+    type: object
+  model.SysDictI18n:
+    properties:
+      created_at:
+        type: string
+      dict_id:
+        type: integer
+      id:
+        type: integer
+      lang:
+        type: string
+      name:
+        type: string
       updated_at:
         type: string
     type: object
@@ -371,6 +493,11 @@ definitions:
         type: string
       created_at:
         type: string
+      i18n:
+        description: 多语言菜单名称(仅查询时填充;落库见 sys_menu_i18n)
+        items:
+          $ref: '#/definitions/model.SysMenuI18n'
+        type: array
       icon:
         type: string
       id:
@@ -398,6 +525,21 @@ definitions:
       visible:
         description: 1-显示 0-隐藏
         type: integer
+    type: object
+  model.SysMenuI18n:
+    properties:
+      created_at:
+        type: string
+      id:
+        type: integer
+      lang:
+        type: string
+      menu_id:
+        type: integer
+      name:
+        type: string
+      updated_at:
+        type: string
     type: object
   model.SysOperationLog:
     properties:
@@ -546,8 +688,73 @@ definitions:
         description: 企业微信UserID
         type: string
     type: object
+  repository.AIProxyDailyStat:
+    properties:
+      completion_tokens:
+        type: integer
+      date:
+        type: string
+      prompt_tokens:
+        type: integer
+      requests:
+        type: integer
+      total_tokens:
+        type: integer
+    type: object
+  repository.AIProxyModelStat:
+    properties:
+      completion_tokens:
+        type: integer
+      model:
+        type: string
+      prompt_tokens:
+        type: integer
+      requests:
+        type: integer
+      total_tokens:
+        type: integer
+    type: object
+  repository.AIProxySummary:
+    properties:
+      active_users:
+        type: integer
+      completion_tokens:
+        type: integer
+      error_count:
+        type: integer
+      prompt_tokens:
+        type: integer
+      requests:
+        type: integer
+      total_tokens:
+        type: integer
+    type: object
+  repository.AIProxyUserStat:
+    properties:
+      completion_tokens:
+        type: integer
+      last_used_at:
+        type: string
+      nickname:
+        type: string
+      prompt_tokens:
+        type: integer
+      requests:
+        type: integer
+      total_tokens:
+        type: integer
+      user_id:
+        type: integer
+      username:
+        type: string
+    type: object
   service.AIChatRequest:
     properties:
+      conversation_id:
+        description: |-
+          ConversationID AI Workspace 会话 ID(P2a)。>0 时轮次结束自动落库
+          ai_ws_message(归属校验失败/落库失败仅日志,不影响对话)。
+        type: integer
       enable_search:
         description: |-
           EnableSearch 是否让模型联网搜索（DashScope 通义系 enable_search 服务端搜索；
@@ -611,17 +818,6 @@ definitions:
     required:
     - phone
     type: object
-  service.AIModelInfo:
-    properties:
-      id:
-        type: integer
-      is_default:
-        type: boolean
-      model:
-        type: string
-      name:
-        type: string
-    type: object
   service.AIModelItem:
     properties:
       api_key:
@@ -649,6 +845,15 @@ definitions:
       updated_at:
         type: string
     type: object
+  service.AIModelList:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/internal_module_open_service.AIModelInfo'
+        type: array
+      object:
+        type: string
+    type: object
   service.AIModelsResponse:
     properties:
       enabled:
@@ -657,7 +862,7 @@ definitions:
       models:
         description: Models 启用中的模型档案（Enabled=1），生效档案排前。
         items:
-          $ref: '#/definitions/service.AIModelInfo'
+          $ref: '#/definitions/internal_module_api_service.AIModelInfo'
         type: array
       tools_enabled:
         description: ToolsEnabled 工具调用开关（ai.tools_enabled）。
@@ -670,6 +875,23 @@ definitions:
         type: string
       node_number:
         type: string
+    type: object
+  service.AIProxyStats:
+    properties:
+      daily:
+        items:
+          $ref: '#/definitions/repository.AIProxyDailyStat'
+        type: array
+      models:
+        items:
+          $ref: '#/definitions/repository.AIProxyModelStat'
+        type: array
+      summary:
+        $ref: '#/definitions/repository.AIProxySummary'
+      users:
+        items:
+          $ref: '#/definitions/repository.AIProxyUserStat'
+        type: array
     type: object
   service.AIToolTrace:
     properties:
@@ -919,6 +1141,40 @@ definitions:
     - name
     - type
     type: object
+  service.CreateAgentRequest:
+    properties:
+      description:
+        type: string
+      enabled:
+        type: integer
+      feature:
+        type: string
+      max_tokens:
+        type: integer
+      model:
+        type: string
+      name:
+        type: string
+      rate_limit:
+        type: integer
+      remark:
+        type: string
+      runtime:
+        type: string
+      scenario:
+        type: string
+      skill_ids:
+        type: string
+      system_prompt:
+        type: string
+      temperature:
+        type: number
+    required:
+    - feature
+    - name
+    - scenario
+    - system_prompt
+    type: object
   service.CreateArticleRequest:
     properties:
       category_id:
@@ -1116,7 +1372,7 @@ definitions:
         type: string
       fields:
         items:
-          $ref: '#/definitions/service.FieldValue'
+          $ref: '#/definitions/internal_module_crm_service.FieldValue'
         type: array
       industry:
         type: string
@@ -1173,6 +1429,10 @@ definitions:
     properties:
       code:
         type: string
+      i18n:
+        items:
+          $ref: '#/definitions/service.DictI18nText'
+        type: array
       items:
         items:
           $ref: '#/definitions/service.CreateDictItem'
@@ -1448,6 +1708,10 @@ definitions:
         type: array
       component:
         type: string
+      i18n:
+        items:
+          $ref: '#/definitions/service.MenuI18nInput'
+        type: array
       icon:
         type: string
       name:
@@ -1700,6 +1964,11 @@ definitions:
         type: number
       expected_date:
         type: string
+      fields:
+        description: 自定义字段值(field_id + value)
+        items:
+          $ref: '#/definitions/internal_module_psi_service.FieldValue'
+        type: array
       items:
         items:
           $ref: '#/definitions/service.PurchaseOrderItemRequest'
@@ -1820,6 +2089,11 @@ definitions:
         type: integer
       discount_amount:
         type: number
+      fields:
+        description: 自定义字段值(field_id + value)
+        items:
+          $ref: '#/definitions/internal_module_psi_service.FieldValue'
+        type: array
       items:
         items:
           $ref: '#/definitions/service.SalesOrderItemRequest'
@@ -1939,6 +2213,20 @@ definitions:
     required:
     - target_user_id
     type: object
+  service.CreateSkillRequest:
+    properties:
+      content:
+        type: string
+      description:
+        type: string
+      name:
+        type: string
+      sort:
+        type: integer
+    required:
+    - content
+    - name
+    type: object
   service.CreateStockInRequest:
     properties:
       biz_type:
@@ -2002,6 +2290,11 @@ definitions:
         type: string
       email:
         type: string
+      fields:
+        description: 自定义字段值(field_id + value)
+        items:
+          $ref: '#/definitions/internal_module_psi_service.FieldValue'
+        type: array
       name:
         type: string
       phone:
@@ -2319,6 +2612,13 @@ definitions:
     - customer_id
     - customer_phone
     type: object
+  service.DictI18nText:
+    properties:
+      lang:
+        type: string
+      name:
+        type: string
+    type: object
   service.DictItemI18nText:
     properties:
       label:
@@ -2359,13 +2659,6 @@ definitions:
         type: string
     required:
     - amount
-    type: object
-  service.FieldValue:
-    properties:
-      field_id:
-        type: string
-      value:
-        type: string
     type: object
   service.FollowTodoItem:
     properties:
@@ -2569,6 +2862,13 @@ definitions:
       user_id:
         type: integer
       username:
+        type: string
+    type: object
+  service.MenuI18nInput:
+    properties:
+      lang:
+        type: string
+      name:
         type: string
     type: object
   service.NodeDesign:
@@ -2816,6 +3116,20 @@ definitions:
     properties:
       output:
         type: string
+    type: object
+  service.RunRequest:
+    properties:
+      content:
+        type: string
+      scenario:
+        type: string
+      vars:
+        additionalProperties:
+          type: string
+        type: object
+    required:
+    - content
+    - scenario
     type: object
   service.SalaryItemRequest:
     properties:
@@ -3085,6 +3399,20 @@ definitions:
     - content
     - receiver_id
     - title
+    type: object
+  service.SetFeatureRequest:
+    properties:
+      featured:
+        type: boolean
+      item_id:
+        type: integer
+      module:
+        type: string
+      sort:
+        type: integer
+    required:
+    - item_id
+    - module
     type: object
   service.SetRoleAPIsRequest:
     properties:
@@ -3404,6 +3732,37 @@ definitions:
     type: object
   service.UpdateActualRequest:
     type: object
+  service.UpdateAgentRequest:
+    properties:
+      description:
+        type: string
+      enabled:
+        type: integer
+      feature:
+        type: string
+      max_tokens:
+        type: integer
+      model:
+        type: string
+      name:
+        type: string
+      rate_limit:
+        type: integer
+      remark:
+        type: string
+      runtime:
+        type: string
+      scenario:
+        type: string
+      skill_ids:
+        type: string
+      system_prompt:
+        type: string
+      temperature:
+        type: number
+      tools_enabled:
+        type: integer
+    type: object
   service.UpdateArticleRequest:
     properties:
       category_id:
@@ -3543,7 +3902,7 @@ definitions:
     properties:
       fields:
         items:
-          $ref: '#/definitions/service.FieldValue'
+          $ref: '#/definitions/internal_module_crm_service.FieldValue'
         type: array
       industry:
         type: string
@@ -3580,6 +3939,10 @@ definitions:
     properties:
       code:
         type: string
+      i18n:
+        items:
+          $ref: '#/definitions/service.DictI18nText'
+        type: array
       items:
         items:
           $ref: '#/definitions/service.CreateDictItem'
@@ -3748,6 +4111,10 @@ definitions:
         type: array
       component:
         type: string
+      i18n:
+        items:
+          $ref: '#/definitions/service.MenuI18nInput'
+        type: array
       icon:
         type: string
       name:
@@ -4118,6 +4485,15 @@ definitions:
         type: string
       public_security_beian_url:
         type: string
+      seo_baidu_token:
+        type: string
+      seo_daily_quota:
+        type: integer
+      seo_indexnow_key:
+        type: string
+      seo_site:
+        description: SEO 主动推送(原 config seo 节)
+        type: string
       site_name:
         type: string
       stats_json:
@@ -4128,6 +4504,19 @@ definitions:
         type: string
       work_hours:
         type: string
+    type: object
+  service.UpdateSkillRequest:
+    properties:
+      content:
+        type: string
+      description:
+        type: string
+      enabled:
+        type: integer
+      name:
+        type: string
+      sort:
+        type: integer
     type: object
   service.UpdateSupplierRequest:
     properties:
@@ -4141,6 +4530,11 @@ definitions:
         type: string
       email:
         type: string
+      fields:
+        description: 自定义字段值(field_id + value)
+        items:
+          $ref: '#/definitions/internal_module_psi_service.FieldValue'
+        type: array
       name:
         type: string
       phone:
@@ -4382,6 +4776,29 @@ definitions:
         maxLength: 128
         type: string
     type: object
+  service.WSConversationItem:
+    properties:
+      created_at:
+        type: string
+      id:
+        type: integer
+      message_count:
+        type: integer
+      source:
+        type: string
+      title:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  service.WSCreateConversationReq:
+    properties:
+      source:
+        description: Source 由前端显式传(desktop/web),空回落 desktop(当前唯一消费方)。
+        type: string
+      title:
+        type: string
+    type: object
   service.WebhookPayload:
     properties:
       events:
@@ -4427,6 +4844,211 @@ info:
   title: 企业级业务管理平台 API
   version: "1.0"
 paths:
+  /agent/agents:
+    get:
+      parameters:
+      - description: 关键词(匹配场景标识/名称)
+        in: query
+        name: keyword
+        type: string
+      - description: 开关筛选(1启用/0停用,空=全部)
+        in: query
+        name: enabled
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/xresponse.Response'
+      security:
+      - BearerAuth: []
+      summary: AI 场景列表
+      tags:
+      - AI智能体
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 新建场景请求
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/service.CreateAgentRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/xresponse.Response'
+      security:
+      - BearerAuth: []
+      summary: 新建 AI 场景
+      tags:
+      - AI智能体
+  /agent/agents/{id}:
+    delete:
+      parameters:
+      - description: 场景ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/xresponse.Response'
+      security:
+      - BearerAuth: []
+      summary: 删除 AI 场景
+      tags:
+      - AI智能体
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: 场景ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: 修改场景请求
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/service.UpdateAgentRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/xresponse.Response'
+      security:
+      - BearerAuth: []
+      summary: 修改 AI 场景
+      tags:
+      - AI智能体
+  /agent/run:
+    post:
+      consumes:
+      - application/json
+      description: 走统一运行时(aiagent.Run):按场景加载配置+Skill组装→LLM 网关→输出;限次由场景 rate_limit
+        控制
+      parameters:
+      - description: 试运行请求
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/service.RunRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/xresponse.Response'
+      security:
+      - BearerAuth: []
+      summary: AI 场景试运行
+      tags:
+      - AI智能体
+  /agent/skills:
+    get:
+      parameters:
+      - description: 关键词(匹配技能名)
+        in: query
+        name: keyword
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/xresponse.Response'
+      security:
+      - BearerAuth: []
+      summary: AI 技能列表
+      tags:
+      - AI智能体
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 新建技能请求
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/service.CreateSkillRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/xresponse.Response'
+      security:
+      - BearerAuth: []
+      summary: 新建 AI 技能
+      tags:
+      - AI智能体
+  /agent/skills/{id}:
+    delete:
+      parameters:
+      - description: 技能ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/xresponse.Response'
+      security:
+      - BearerAuth: []
+      summary: 删除 AI 技能
+      tags:
+      - AI智能体
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: 技能ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: 修改技能请求
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/service.UpdateSkillRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/xresponse.Response'
+      security:
+      - BearerAuth: []
+      summary: 修改 AI 技能
+      tags:
+      - AI智能体
   /api/ai/agents/{scenario}/run:
     post:
       consumes:
@@ -4604,6 +5226,103 @@ paths:
       summary: AI 写操作提案拒绝
       tags:
       - AI助手
+  /api/ai/ws/conversations:
+    get:
+      description: 当前用户的会话列表(按最近更新倒序,最多 100 条)
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/xresponse.Response'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/service.WSConversationItem'
+                  type: array
+              type: object
+      security:
+      - BearerAuth: []
+      summary: AI Workspace 会话列表
+      tags:
+      - AIWorkspace
+    post:
+      description: 为当前用户创建会话(归属本人);title 可空(首条消息后自动填充截断标题)
+      parameters:
+      - description: 标题与来源
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/service.WSCreateConversationReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/xresponse.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/service.WSConversationItem'
+              type: object
+      security:
+      - BearerAuth: []
+      summary: AI Workspace 创建会话
+      tags:
+      - AIWorkspace
+  /api/ai/ws/conversations/{id}:
+    delete:
+      description: 软删会话(仅归属人可删)
+      parameters:
+      - description: 会话 ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/xresponse.Response'
+      security:
+      - BearerAuth: []
+      summary: AI Workspace 删除会话
+      tags:
+      - AIWorkspace
+  /api/ai/ws/conversations/{id}/messages:
+    get:
+      description: 归属校验后返回会话全部消息(seq 升序)
+      parameters:
+      - description: 会话 ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/xresponse.Response'
+            - properties:
+                data:
+                  items:
+                    type: object
+                  type: array
+              type: object
+      security:
+      - BearerAuth: []
+      summary: AI Workspace 会话消息
+      tags:
+      - AIWorkspace
   /api/attachments:
     get:
       description: 按 biz_type + resource_id 查询附件列表
@@ -8119,6 +8838,28 @@ paths:
       summary: 按资源查跟进记录时间线
       tags:
       - 跟进管理
+  /crm/followup/ai-backfill:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 回填条数(可选)
+        in: body
+        name: body
+        schema:
+          $ref: '#/definitions/handler.AIBackfillRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/xresponse.Response'
+      security:
+      - BearerAuth: []
+      summary: 跟进AI历史回填
+      tags:
+      - 跟进管理
   /crm/followup/warn-config:
     get:
       produces:
@@ -9162,6 +9903,168 @@ paths:
       summary: 静态站重建状态查询
       tags:
       - 静态站发布
+  /desktop/auth/device/code:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: '{device_name,platform,client_version}'
+        in: body
+        name: body
+        required: true
+        schema:
+          type: object
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/xresponse.Response'
+      summary: 发起设备配对(免登)
+      tags:
+      - 桌面设备
+  /desktop/auth/device/token:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: '{device_code}'
+        in: body
+        name: body
+        required: true
+        schema:
+          type: object
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/xresponse.Response'
+      summary: 轮询换取令牌(免登)
+      tags:
+      - 桌面设备
+  /desktop/auth/device/txn/{userCode}:
+    get:
+      parameters:
+      - description: 配对码
+        in: path
+        name: userCode
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/xresponse.Response'
+      security:
+      - BearerAuth: []
+      summary: 授权事务详情(登录)
+      tags:
+      - 桌面设备
+  /desktop/auth/device/txn/{userCode}/authorize:
+    post:
+      parameters:
+      - description: 配对码
+        in: path
+        name: userCode
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/xresponse.Response'
+      security:
+      - BearerAuth: []
+      summary: 确认授权(登录)
+      tags:
+      - 桌面设备
+  /desktop/auth/device/txn/{userCode}/deny:
+    post:
+      parameters:
+      - description: 配对码
+        in: path
+        name: userCode
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/xresponse.Response'
+      security:
+      - BearerAuth: []
+      summary: 拒绝授权(登录)
+      tags:
+      - 桌面设备
+  /desktop/auth/refresh:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: '{refresh_token}'
+        in: body
+        name: body
+        required: true
+        schema:
+          type: object
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/xresponse.Response'
+      summary: 桌面刷新令牌(免登)
+      tags:
+      - 桌面设备
+  /desktop/devices:
+    get:
+      parameters:
+      - description: 仅本人设备(1=强制本人,个人中心「设备管理」页签用;缺省超管看全量)
+        in: query
+        name: mine
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/xresponse.Response'
+      security:
+      - BearerAuth: []
+      summary: 我的设备列表(登录)
+      tags:
+      - 桌面设备
+  /desktop/devices/{id}:
+    delete:
+      parameters:
+      - description: 设备ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/xresponse.Response'
+      security:
+      - BearerAuth: []
+      summary: 撤销设备(登录;本人或超管)
+      tags:
+      - 桌面设备
   /enterprise/contact-sync/dingtalk:
     post:
       description: 全量对账:部门树+用户 upsert(幂等,消失置停用不硬删)。同步执行并返回统计。需先在「第三方应用」启用钉钉。
@@ -14605,6 +15508,46 @@ paths:
       summary: 编辑工作日志
       tags:
       - OA-工作日志
+  /open/v1/ai/chat/completions:
+    post:
+      consumes:
+      - application/json
+      description: 用行简 API Key 复用「AI 模型」档案:请求中的 model 会被忽略并替换为当前生效模型;stream/tools
+        等字段原样透传,响应为 OpenAI 兼容 JSON 或 SSE(text/event-stream);每次调用记录员工、token 与提示词(模型代理日志)
+      parameters:
+      - description: OpenAI chat completions 请求体
+        in: body
+        name: body
+        required: true
+        schema:
+          type: object
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OpenAI 兼容响应(JSON 或 SSE)
+          schema:
+            type: string
+      security:
+      - BearerAuth: []
+      summary: OpenAI 兼容对话补全(行简模型代理)
+      tags:
+      - 模型代理
+  /open/v1/ai/models:
+    get:
+      description: 返回当前生效的聊天模型,供 OpenAI 兼容客户端发现;未配置时 data 为空数组
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/service.AIModelList'
+      security:
+      - BearerAuth: []
+      summary: 模型列表(行简模型代理)
+      tags:
+      - 模型代理
   /open/v1/events:
     get:
       description: 返回平台出站事件目录,供订阅方(OA/外部系统)对齐契约
@@ -16857,6 +17800,105 @@ paths:
       summary: 当前生效的 AI 模型档案
       tags:
       - AI模型
+  /system/ai/proxy-logs:
+    get:
+      description: 分页查询 /open/v1/ai/chat/completions 调用明细（不含提示词正文，详情接口取）;支持员工/状态/时间范围筛选
+      parameters:
+      - description: 页码(默认1)
+        in: query
+        name: page
+        type: integer
+      - description: 每页条数(默认10,最大100)
+        in: query
+        name: page_size
+        type: integer
+      - description: 员工用户ID
+        in: query
+        name: user_id
+        type: integer
+      - description: 用户名(模糊)
+        in: query
+        name: username
+        type: string
+      - description: 状态(ok/error)
+        in: query
+        name: status
+        type: string
+      - description: 开始时间
+        in: query
+        name: start_time
+        type: string
+      - description: 结束时间
+        in: query
+        name: end_time
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/xresponse.Response'
+      security:
+      - BearerAuth: []
+      summary: 模型代理调用日志列表
+      tags:
+      - 模型代理
+  /system/ai/proxy-logs/{id}:
+    get:
+      description: 单条调用日志详情（含输入消息 prompt_json、模型回复 response_text 与错误信息）
+      parameters:
+      - description: 日志ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/xresponse.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.SysAIProxyLog'
+              type: object
+      security:
+      - BearerAuth: []
+      summary: 模型代理调用日志详情
+      tags:
+      - 模型代理
+  /system/ai/proxy-stats:
+    get:
+      description: 时间范围内汇总(调用次数/活跃员工/失败数/token)、按员工聚合、按日趋势与按模型分布
+      parameters:
+      - description: 开始时间(YYYY-MM-DD 或 YYYY-MM-DD HH:mm:ss)
+        in: query
+        name: start_time
+        type: string
+      - description: 结束时间(YYYY-MM-DD 按当天 23:59:59 处理)
+        in: query
+        name: end_time
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/xresponse.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/service.AIProxyStats'
+              type: object
+      security:
+      - BearerAuth: []
+      summary: 模型代理用量统计
+      tags:
+      - 模型代理
   /system/api-keys:
     get:
       produces:
@@ -18175,6 +19217,30 @@ paths:
       security:
       - BearerAuth: []
       summary: 获取首页板块配置
+      tags:
+      - 站点设置
+  /system/homepage-config/feature:
+    put:
+      consumes:
+      - application/json
+      description: 业务列表页「上官网」开关 + 排序(加入/移出精选, 可同时指定排序)
+      parameters:
+      - description: 单条精选设置
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/service.SetFeatureRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/xresponse.Response'
+      security:
+      - BearerAuth: []
+      summary: 单条精选开关与排序
       tags:
       - 站点设置
   /system/homepage-config/features/{id}:

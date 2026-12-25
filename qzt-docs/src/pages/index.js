@@ -114,58 +114,82 @@ export default function Home() {
         <section className={styles.pricingSection}>
           <div className="container">
             <h2 className={styles.sectionTitle}>收费模式</h2>
-            <p className={styles.pricingSubtitle}>软件完全免费，只收一次性部署服务费</p>
+            <p className={styles.pricingSubtitle}>软件永久免费开源，付费服务分三档：基础部署包 ¥499、标准部署包 ¥1499、轻定制包 ¥300/人天</p>
             <div className={styles.pricingGrid}>
               <div className={styles.pricingCard}>
-                <div className={styles.pricingIcon}>💡</div>
-                <h3 className={styles.pricingTitle}>软件免费</h3>
-                <div className={styles.pricingPrice}>¥0</div>
+                <div className={styles.pricingIcon}>📦</div>
+                <h3 className={styles.pricingTitle}>基础部署包</h3>
+                <div className={styles.pricingPrice}>¥499<span className={styles.pricingUnit}> / 一次性</span></div>
                 <p className={styles.pricingDesc}>
-                  源代码开放，无授权费、无按人头收费、无年费。<br/>
-                  你可以自己部署，完全不花钱。
+                  只包含部署上线：按同款国内阿里云基础配置，域名备案完成后部署。
                 </p>
                 <ul className={styles.pricingList}>
-                  <li>✅ 全部功能模块（CRM/审批/进销存/财务/HRM/AI）</li>
-                  <li>✅ 不限用户数、不限数据量</li>
-                  <li>✅ 数据全部存留在你自己的服务器</li>
-                  <li>✅ 可二次开发、可改品牌</li>
+                  <li>✅ 国内阿里云同款配置：2C4G ECS + 2C2G RDS MySQL + OSS + CDN + 域名</li>
+                  <li>✅ 域名 ICP 备案完成后部署上线</li>
+                  <li>✅ 只包含部署，不含数据迁移 / 合同模板 / 培训</li>
+                  <li>✅ AI 能力与知识库随开源软件免费包含</li>
                 </ul>
               </div>
               <div className={styles.pricingCard + ' ' + styles.pricingCardHighlight}>
                 <div className={styles.pricingBadge}>推荐</div>
                 <div className={styles.pricingIcon}>🚀</div>
-                <h3 className={styles.pricingTitle}>部署服务</h3>
-                <div className={styles.pricingPrice}>¥1000<span className={styles.pricingUnit}> / 次</span></div>
+                <h3 className={styles.pricingTitle}>标准部署包</h3>
+                <div className={styles.pricingPrice}>¥1499<span className={styles.pricingUnit}> / 一次性</span></div>
                 <p className={styles.pricingDesc}>
-                  不想自己折腾？我们帮你部署上线，当天可用。<br/>
-                  一次付费，永久使用，后续无任何费用。
+                  部署上线与数据迁移、培训之外，可协助官网个性化、增加固定字段、预设置角色权限。
                 </p>
                 <ul className={styles.pricingList}>
-                  <li>✅ 服务器环境搭建 + 全套系统部署</li>
-                  <li>✅ HTTPS 证书配置 + 域名绑定</li>
-                  <li>✅ 数据库初始化 + 种子数据</li>
-                  <li>✅ 使用培训 + 技术文档</li>
-                  <li>✅ 部署后 7 天技术支持</li>
+                  <li>✅ 部署上线与环境搭建（服务器自备）</li>
+                  <li>✅ 数据迁移（Excel ≤ 5000 行）+ 合同模板（≤ 3 套）+ 使用培训 1 次</li>
+                  <li>✅ 官网个性化：按你想要的官网效果协助定制（需先提供效果与素材）</li>
+                  <li>✅ 可协助增加固定字段、预设置角色权限（自定义字段由客户自理）</li>
                 </ul>
               </div>
               <div className={styles.pricingCard}>
                 <div className={styles.pricingIcon}>🛠️</div>
-                <h3 className={styles.pricingTitle}>定制开发</h3>
-                <div className={styles.pricingPrice}>按需报价</div>
+                <h3 className={styles.pricingTitle}>轻定制包</h3>
+                <div className={styles.pricingPrice}>¥300<span className={styles.pricingUnit}> / 人天</span></div>
                 <p className={styles.pricingDesc}>
-                  需要特殊功能？基于现有架构二次开发。<br/>
-                  报价透明，工期明确，源码交付。
+                  按需定制开发，适合已有系统加功能、改流程或对接第三方。
                 </p>
                 <ul className={styles.pricingList}>
-                  <li>✅ 业务流程定制</li>
-                  <li>✅ 界面品牌定制</li>
-                  <li>✅ 第三方系统对接</li>
-                  <li>✅ 源码交付 + 部署</li>
+                  <li>✅ 按人天计费，需求评估与报价免费</li>
+                  <li>✅ 后端 / Web / iOS / Android / 鸿蒙 / 小程序全端</li>
+                  <li>✅ 加功能、改流程、对接第三方系统</li>
+                  <li>✅ 源码与部署文档随项目交付</li>
                 </ul>
               </div>
             </div>
+            <div className={styles.pricingTableWrap}>
+              <table className={styles.pricingTable}>
+                <thead>
+                  <tr>
+                    <th>对比项</th>
+                    <th>基础部署包</th>
+                    <th>标准部署包</th>
+                    <th>轻定制包</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td>价格</td><td>¥499 / 一次性</td><td>¥1499 / 一次性</td><td>¥300 / 人天</td></tr>
+                  <tr><td>交付周期</td><td>域名备案完成后部署</td><td>按排期</td><td>评估后按排期</td></tr>
+                  <tr><td>适合谁</td><td>只要部署上线，自己已配好同款阿里云资源</td><td>要数据迁移、培训、官网个性化与权限预设置</td><td>加功能 / 改流程 / 对接第三方</td></tr>
+                  <tr><td>软件与全部模块（含 AI、知识库）</td><td>免费包含</td><td>免费包含</td><td>免费包含</td></tr>
+                  <tr><td>AI 能力（MCP / AI 审批 / AI 客服）</td><td>免费包含</td><td>免费包含</td><td>免费包含</td></tr>
+                  <tr><td>知识库（RAG 检索问答）</td><td>免费包含</td><td>免费包含</td><td>免费包含</td></tr>
+                  <tr><td>基础环境</td><td>国内阿里云同款：2C4G ECS + 2C2G RDS MySQL + OSS + CDN + 域名（需完成备案）</td><td>客户自备服务器（2 核 4G 起，云厂商不限）</td><td>按需评估</td></tr>
+                  <tr><td>部署上线</td><td>含（仅部署）</td><td>含</td><td>不含（可另购部署包）</td></tr>
+                  <tr><td>数据迁移</td><td>—</td><td>Excel ≤ 5000 行</td><td>按需评估</td></tr>
+                  <tr><td>合同模板</td><td>—</td><td>≤ 3 套</td><td>按需开发</td></tr>
+                  <tr><td>官网个性化（需先提供效果）</td><td>—</td><td>含：按你想要的官网效果协助定制</td><td>按需开发</td></tr>
+                  <tr><td>固定字段 / 角色权限</td><td>—</td><td>可协助增加固定字段、预设置角色权限（自定义字段客户自理）</td><td>按需开发</td></tr>
+                  <tr><td>培训</td><td>—</td><td>1 次</td><td>—</td></tr>
+                  <tr><td>维保（可选，一月一签）</td><td>¥399 / 月</td><td>¥399 / 月</td><td>¥399 / 月</td></tr>
+                </tbody>
+              </table>
+            </div>
             <p className={styles.pricingNote}>
-              💬 不管选哪种，软件本身都是免费的。部署费只是人工服务费，不是软件授权费。
+              🆓 开源版 ¥0：MIT 协议，软件与全部模块（含 AI、知识库）免费开源、不限人数，自行部署即可使用。维保服务 399 元/月（一月一签，随时可停）可选；轻定制包 300 元/人天为 2027-03-31 前签约有效福利价。
             </p>
           </div>
         </section>

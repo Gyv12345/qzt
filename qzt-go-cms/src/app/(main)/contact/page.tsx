@@ -3,6 +3,7 @@ import { SITE } from "@/lib/site";
 import { PageHeader } from "@/components/PageHeader";
 import ContactForm from "@/components/ContactForm";
 import { getPage } from "@/lib/api";
+import { Reveal } from "@/components/story/Reveal";
 
 export const metadata: Metadata = {
   title: "联系我们",
@@ -40,7 +41,9 @@ export default async function ContactPage() {
             </p>
           </div>
 
-          <ContactForm privacyLive={privacyLive} />
+          <Reveal delay={80}>
+            <ContactForm privacyLive={privacyLive} />
+          </Reveal>
         </div>
       </section>
     </>

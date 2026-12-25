@@ -3,6 +3,7 @@ import { getTeam } from "@/lib/api";
 import { TeamCard } from "@/components/Cards";
 import { EmptyState } from "@/components/EmptyState";
 import { PageHeader } from "@/components/PageHeader";
+import { Stagger } from "@/components/story/Stagger";
 
 export const revalidate = 300;
 
@@ -27,13 +28,13 @@ export default async function TeamPage() {
         </div>
       </div>
       <section className="container py-16">
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-4">
+        <Stagger className="grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-4">
           {list.length > 0 ? (
             list.map((m) => <TeamCard key={m.id} member={m} />)
           ) : (
             <EmptyState text="暂无团队成员" />
           )}
-        </div>
+        </Stagger>
       </section>
     </>
   );

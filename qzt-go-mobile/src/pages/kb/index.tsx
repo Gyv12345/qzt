@@ -6,6 +6,7 @@ import { createKbDocument, deleteKbDocument, listKbCategories, listKbDocuments, 
 import { useInfiniteList } from '../../hooks/useInfiniteList'
 import FormSheet from '../../components/FormSheet'
 import { formatDateTime } from '../../utils/datetime'
+import PermGate from '../../components/PermGate'
 
 export default function KbDocumentList() {
   const navigate = useNavigate()
@@ -45,8 +46,8 @@ export default function KbDocumentList() {
               extra={
                 <span style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                   <Tag color={doc.status === 'published' ? 'success' : 'default'} fill="outline">{doc.status === 'published' ? '已发布' : '草稿'}</Tag>
-                  <a style={{ color: 'var(--brand)', fontSize: 12 }} onClick={(e) => { e.stopPropagation(); setEditing(doc) }}>编辑</a>
-                  <a style={{ color: '#ff4d4f', fontSize: 12 }} onClick={(e) => { e.stopPropagation(); onDelete(doc) }}>删除</a>
+                  <PermGate perm="kb:document:edit"><a style={{ color: 'var(--brand)', fontSize: 12 }} onClick={(e) => { e.stopPropagation(); setEditing(doc) }}>编辑</a></PermGate>
+                  <PermGate perm="kb:document:delete"><a style={{ color: '#ff4d4f', fontSize: 12 }} onClick={(e) => { e.stopPropagation(); onDelete(doc) }}>删除</a></PermGate>
                 </span>
               }
             >
@@ -58,9 +59,9 @@ export default function KbDocumentList() {
         <InfiniteScroll loadMore={loadMore} hasMore={hasMore} />
       </PullToRefresh>
 
-      <FloatingBubble style={{ '--size': '48px' } as any} onClick={() => setShowForm(true)}>
+      <PermGate perm="kb:document:add"><FloatingBubble style={{ '--size': '48px' } as any} onClick={() => setShowForm(true)}>
         <AddOutline fontSize={24} />
-      </FloatingBubble>
+      </FloatingBubble></PermGate>
 
       <FormSheet
         visible={showForm || !!editing}

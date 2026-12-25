@@ -20,7 +20,28 @@ npm run build   # next build（output: export，静态产物在 out/）
 npm run lint    # next lint
 ```
 
-构建期变量（`NEXT_PUBLIC_API_BASE` / `NEXT_PUBLIC_SITE_URL`，可选 `NEXT_PUBLIC_SITE_NAME`）见 `.env.example`，**注意**：本机 `.env.local` 若写着 `http://localhost:8000` 是历史遗留，实际后端跑在 **9000**，联调前先改。服务器上 `.env.local` 为 `http://127.0.0.1:9000`（rsync 部署时必须 `--exclude '.env*'`，勿覆盖）。
+构建期变量（`NEXT_PUBLIC_API_BASE` / `NEXT_PUBLIC_SITE_URL`，可选 `NEXT_PUBLIC_SITE_NAME` / `NEXT_PUBLIC_SITE_DESCRIPTION` / `NEXT_PUBLIC_SITE_MODE`）见 `.env.example`，**注意**：本机 `.env.local` 若写着 `http://localhost:8000` 是历史遗留，实际后端跑在 **9000**，联调前先改。服务器上 `.env.local` 为 `http://127.0.0.1:9000`（rsync 部署时必须 `--exclude '.env*'`，勿覆盖）。
+
+## 站点模式：brand / tenant（私有化）
+
+`NEXT_PUBLIC_SITE_MODE` 是构建期开关，区分「行简官方官网」与「私有化客户站点基座」：
+
+| 模式 | 取值 | 行为 |
+| --- | --- | --- |
+| brand（默认） | 不设或 `brand` | 行简官方官网：含 DSH 插件页、更新日志、开源价格、首页营销区块、页脚行简二维码等 |
+| tenant | `NEXT_PUBLIC_SITE_MODE=tenant` | 私有化客户站点基座：`/dsh`、`/changelog`、`/assessment` 与 `/md/dsh`、`/md/changelog` 返回 404；首页只保留后台可配置内容（Hero / 模块体验台 / 产品 / 合作伙伴 / 团队 / 新闻 / FAQ / CTA），隐藏数据贯通 / AI 原生 / DSH / 价格等行简营销区块；mega 菜单收敛为普通「产品」链接；页脚不显示行简二维码 / GitHub / 关于栏；结构化数据只保留站点自身中性信息 |
+
+私有化构建示例：
+
+```bash
+NEXT_PUBLIC_SITE_MODE=tenant \
+NEXT_PUBLIC_SITE_NAME="客户公司官网" \
+NEXT_PUBLIC_SITE_URL="https://www.customer.com" \
+NEXT_PUBLIC_API_BASE="http://127.0.0.1:9000" \
+npm run build
+```
+
+> 注意：tenant 模式只解决「源码里的行简营销内容」；`qztgo.sql` 基线里的站点配置 / 单页 / 文章等行简示例数据需在客户实例上执行清场脚本 `../qzt-go-server/docs/sql/cms_tenant_blank.sql`（重置站点配置为中性默认值 + 清空 CMS 示例内容；⚠️ 切勿在行简官方生产库执行）。产品/客户/团队属业务数据，在 admin 对应模块按需清理。客户要改 CMS 版式时，再按需做主题/页面定制。
 
 ## 页面路由
 
@@ -61,8 +82,10 @@ ssh -i <pem> root@<server> "/opt/qzt-server/bin/rebuild_static.sh cms"
 
 版权归 **河南爱编程网络科技有限公司** 所有，基于 [MIT 协议](../LICENSE) 开源——自行部署、使用、修改完全免费。
 
-- **官方部署服务**（由我们代为部署上线）：**1000 元 / 次**
-- **二次开发 / 定制**：面谈
+- **基础部署包**（仅部署上线，按同款国内阿里云配置，域名备案后部署）：**499 元 / 次**
+- **标准部署包**（含部署上线、数据迁移、合同模板、培训、官网个性化、固定字段与角色权限预设置）：**1499 元 / 次**
+- **轻定制包**（按需定制开发）：**300 元 / 人天**（2027-03-31 前签约有效）
+- **维保服务**（可选，一月一签）：**399 元 / 月**
 
 详见[工作区 README](../README.md)「版权与商业服务」。
 

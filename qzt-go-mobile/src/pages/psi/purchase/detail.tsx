@@ -5,11 +5,14 @@ import { deletePurchaseOrder, getPurchaseOrder, stockInPurchaseOrder } from '../
 import type { PsiPurchaseOrder } from '../../../types/psi'
 import { PURCHASE_STATUS } from '../../../types/psi'
 import PurchaseOrderSheet from '../../../components/PurchaseOrderSheet'
+import CustomFieldView from '../../../components/CustomFieldView'
 import { money } from '../../../utils/money'
 import { formatDateTime } from '../../../utils/datetime'
+import { useAuthStore } from '../../../stores/auth'
 
 export default function PurchaseDetail() {
   const navigate = useNavigate()
+  const hasPerm = useAuthStore((s) => s.hasPerm)
   const { id } = useParams<{ id: string }>()
   const [data, setData] = useState<PsiPurchaseOrder | null>(null)
   const [loading, setLoading] = useState(true)
@@ -102,13 +105,15 @@ export default function PurchaseDetail() {
         </Card>
 
         <div style={{ display: 'flex', gap: 8 }}>
-          {canExec && (
+          {canExec && hasPerm('psi:purchase-order:stock-in') && (
             <Button block color="primary" fill="outline" loading={acting} onClick={onStockIn}>执行入库</Button>
           )}
-          <Button block color="primary" fill="outline" onClick={() => setShowEdit(true)}>编辑</Button>
-          <Button block color="danger" fill="outline" loading={acting} onClick={onDelete}>删除</Button>
+          {hasPerm('psi:purchase-order:edit') && <Button block color="primary" fill="outline" onClick={() => setShowEdit(true)}>编辑</Button>}
+          {hasPerm('psi:purchase-order:delete') && <Button block color="danger" fill="outline" loading={acting} onClick={onDelete}>删除</Button>}
         </div>
       </div>
+
+      <CustomFieldView formKey="PURCHASE_ORDER" values={data.fields} />
 
       <PurchaseOrderSheet visible={showEdit} order={data} onClose={() => setShowEdit(false)} onSubmitted={reload} />
     </div>

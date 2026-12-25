@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { App, Col, Row, Tabs } from 'antd'
 import { useTranslation } from 'react-i18next'
 import {
@@ -7,24 +8,29 @@ import {
   listCustomFields,
   updateCustomField,
 } from '../../../services/crm'
-import { CRM_FORM_KEYS, type CrmCustomField } from '../../../types/crm'
+import { CRM_FORM_KEYS, PSI_FORM_KEYS, type CrmCustomField } from '../../../types/crm'
 import { FIELD_META } from './fieldMeta'
 import TypePalette from './TypePalette'
 import FieldPreview from './FieldPreview'
 import PropEditor from './PropEditor'
 
-/** CRM 自定义字段配置:类型面板 + 表单预览 + 属性编辑三栏 */
+/** 自定义字段配置:类型面板 + 表单预览 + 属性编辑三栏。同一页被两个菜单复用:/crm/field 管 CRM 表单,/psi/custom-field 管进销存表单 */
 export default function CrmFieldPage() {
   const { t } = useTranslation('crmCustomer')
   const { message } = App.useApp()
-  const [currentKey, setCurrentKey] = useState<string>(CRM_FORM_KEYS[0].value)
+  const { pathname } = useLocation()
+  // 按路由分组:进销存菜单只显示进销存表单,CRM 菜单只显示 CRM 表单
+  const formKeys: readonly { label: string; value: string }[] = pathname.startsWith('/psi')
+    ? PSI_FORM_KEYS
+    : CRM_FORM_KEYS
+  const [currentKey, setCurrentKey] = useState<string>(formKeys[0].value)
   const [fields, setFields] = useState<CrmCustomField[]>([])
   const [selectedId, setSelectedId] = useState<string | undefined>(undefined)
   const [loading, setLoading] = useState(false)
 
   const selectedField = fields.find((f) => f.id === selectedId)
   const currentLabel = t('fieldMeta.formKeys.' + currentKey, {
-    defaultValue: CRM_FORM_KEYS.find((f) => f.value === currentKey)?.label ?? currentKey,
+    defaultValue: formKeys.find((f) => f.value === currentKey)?.label ?? currentKey,
   })
 
   const loadFields = async () => {
@@ -36,6 +42,12 @@ export default function CrmFieldPage() {
       setLoading(false)
     }
   }
+
+  useEffect(() => {
+    // 两个菜单复用同一组件实例时,路由切换后重置到该分组第一个表单
+    setCurrentKey(formKeys[0].value)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname])
 
   useEffect(() => {
     loadFields()
@@ -97,7 +109,7 @@ export default function CrmFieldPage() {
       <Tabs
         activeKey={currentKey}
         onChange={setCurrentKey}
-        items={CRM_FORM_KEYS.map((f) => ({
+        items={formKeys.map((f) => ({
           key: f.value,
           label: t('fieldMeta.formKeys.' + f.value, { defaultValue: f.label }),
         }))}

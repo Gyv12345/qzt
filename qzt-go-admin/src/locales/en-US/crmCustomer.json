@@ -10,10 +10,16 @@
     "status": "Status",
     "operation": "Actions",
     "normal": "Active",
-    "disabled": "Disabled"
+    "disabled": "Disabled",
+    "showOnHomepage": "On Homepage",
+    "homepageSort": "Homepage Sort"
   },
   "customer": {
-    "status": { "normal": "Active", "frozen": "Frozen", "churned": "Churned" },
+    "status": {
+      "normal": "Active",
+      "frozen": "Frozen",
+      "churned": "Churned"
+    },
     "label": {
       "no": "No.",
       "name": "Customer Name",
@@ -32,7 +38,10 @@
       "exportFileName": "Customer List",
       "add": "New Customer",
       "deleteConfirm": "Delete this customer?",
-      "action": { "release": "Release", "transfer": "Transfer" }
+      "action": {
+        "release": "Release",
+        "transfer": "Transfer"
+      }
     },
     "form": {
       "editTitle": "Edit Customer",
@@ -147,7 +156,12 @@
       }
     },
     "call": {
-      "status": { "calling": "Calling", "answered": "Answered", "finished": "Finished", "missed": "Missed" },
+      "status": {
+        "calling": "Calling",
+        "answered": "Answered",
+        "finished": "Finished",
+        "missed": "Missed"
+      },
       "duration": "{{min}}m {{sec}}s",
       "col": {
         "callNo": "Call No.",
@@ -196,11 +210,28 @@
       "empty": "No opportunities"
     },
     "ownerHistory": {
-      "action": { "take": "Taken", "release": "Returned", "transfer": "Transferred", "recycle": "Recycled" },
-      "col": { "time": "Time", "action": "Action", "newOwner": "New Owner", "operator": "Operator", "reason": "Reason" }
+      "action": {
+        "take": "Taken",
+        "release": "Returned",
+        "transfer": "Transferred",
+        "recycle": "Recycled"
+      },
+      "col": {
+        "time": "Time",
+        "action": "Action",
+        "newOwner": "New Owner",
+        "operator": "Operator",
+        "reason": "Reason"
+      }
     },
     "follow": {
-      "type": { "wechat": "WeChat", "phone": "Phone", "visit": "Visit", "email": "Email", "other": "Other" },
+      "type": {
+        "wechat": "WeChat",
+        "phone": "Phone",
+        "visit": "Visit",
+        "email": "Email",
+        "other": "Other"
+      },
       "placeholder": "Take notes for this follow-up...",
       "aiParse": "AI Extract",
       "aiDraft": "AI Draft",
@@ -221,12 +252,25 @@
         "rawPlaceholder": "Paste conversation text……",
         "running": "AI extracting, takes about ten-plus seconds……",
         "suggestedType": "Suggested type: {{type}}",
-        "signal": { "commitment": "Commitments", "risk": "Risks", "next": "Next Steps" }
+        "signal": {
+          "commitment": "Commitments",
+          "risk": "Risks",
+          "next": "Next Steps"
+        }
+      },
+      "aiStruct": {
+        "tag": "AI intent",
+        "next": "Next",
+        "risk": "Risk"
       }
     },
     "followDraft": {
       "title": "AI Follow-up Draft",
-      "tone": { "gentle": "Gentle", "concise": "Concise", "formal": "Formal" },
+      "tone": {
+        "gentle": "Gentle",
+        "concise": "Concise",
+        "formal": "Formal"
+      },
       "filled": "Draft filled into the follow-up form. Please review and submit.",
       "rerun": "Regenerate",
       "apply": "Fill Follow-up Form",
@@ -455,7 +499,10 @@
       "OPPORTUNITY": "Opportunity",
       "CONTRACT": "Contract",
       "PRODUCT": "Product",
-      "FOLLOW_UP_RECORD": "Follow-up Record"
+      "FOLLOW_UP_RECORD": "Follow-up Record",
+      "SUPPLIER": "Supplier",
+      "PURCHASE_ORDER": "Purchase Order",
+      "SALES_ORDER": "Sales Order"
     }
   }
 }

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"qzt-go-server/internal/pkg/xnet"
 	"time"
 
 	openmodel "qzt-go-server/internal/model/open"
@@ -16,7 +17,8 @@ import (
 )
 
 // dispatchHTTPClient 投递用 HTTP 客户端(10s 超时)。
-var dispatchHTTPClient = &http.Client{Timeout: 10 * time.Second}
+// 安全审计 X-04:SSRF 防护客户端(DialContext 校验解析 IP 公网性 + 重定向校验)。
+var dispatchHTTPClient = xnet.NewSafeHTTPClient(10 * time.Second)
 
 // deliverOnce 单次投递(可单测):签名 + POST,返回 (httpStatus, err)。
 func deliverOnce(client *http.Client, hook *openmodel.OpenWebhook, payload, eventType string, deliveryID uint) (int, error) {

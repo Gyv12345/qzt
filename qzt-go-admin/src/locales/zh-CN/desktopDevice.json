@@ -1,0 +1,51 @@
+{
+  "authorize": {
+    "title": "桌面端设备授权",
+    "subtitle": "确认将桌面应用接入你的行简账号",
+    "missingCode": "缺少配对码,请从桌面端重新发起配对",
+    "loadFailed": "配对信息加载失败",
+    "actFailed": "操作失败,请重试",
+    "deviceName": "设备名称",
+    "platform": "平台",
+    "clientVersion": "客户端版本",
+    "userCode": "配对码",
+    "status": "状态",
+    "expiresAt": "有效期至",
+    "notPending": "该配对请求已处理或已过期,请在桌面端重新发起",
+    "confirmHint": "请核对该设备信息是否属于你",
+    "confirmHintSub": "确认授权后,桌面端将获得与你本人一致的访问权限(数据范围与角色权限完全继承);你可以在 个人中心 → 设备管理 随时撤销。",
+    "confirm": "确认授权",
+    "deny": "拒绝",
+    "successTitle": "授权成功",
+    "successSub": "请回到桌面端,登录将自动完成",
+    "deniedTitle": "已拒绝",
+    "deniedSub": "桌面端将收到拒绝结果,不会完成登录"
+  },
+  "txnStatus": {
+    "pending": "待确认",
+    "authorized": "已授权",
+    "denied": "已拒绝",
+    "consumed": "已完成",
+    "expired": "已过期"
+  },
+  "device": {
+    "title": "设备管理",
+    "subTitle": "已配对的桌面设备;撤销后该设备的登录立即失效",
+    "name": "设备名称",
+    "platform": "平台",
+    "clientVersion": "客户端版本",
+    "status": "状态",
+    "active": "已授权",
+    "revoked": "已撤销",
+    "lastSeen": "最近活跃",
+    "pairedAt": "配对时间",
+    "actions": "操作",
+    "revoke": "撤销授权",
+    "revokeConfirm": "撤销该设备的授权?",
+    "revokeConfirmSub": "该设备正在使用的登录将立即失效,需重新配对才能继续使用",
+    "revoked": "已撤销",
+    "revokeFailed": "撤销失败",
+    "noActions": "—",
+    "empty": "暂无已配对的桌面设备"
+  }
+}

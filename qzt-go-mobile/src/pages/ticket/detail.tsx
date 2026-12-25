@@ -5,6 +5,7 @@ import { changeTicketStatus, deleteTicket, getTicket, updateTicket } from '../..
 import type { TicketDetail } from '../../types/crm'
 import { TICKET_STATUS } from '../../types/crm'
 import FormSheet from '../../components/FormSheet'
+import { useAuthStore } from '../../stores/auth'
 
 const STATUS_OPTIONS = [
   { label: '待处理', value: 1 },
@@ -17,6 +18,7 @@ const STATUS_OPTIONS = [
 export default function TicketDetail() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
+  const hasPerm = useAuthStore((s) => s.hasPerm)
   const [detail, setDetail] = useState<TicketDetail | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
@@ -112,8 +114,8 @@ export default function TicketDetail() {
 
       <div style={{ margin: 8, display: 'flex', gap: 8 }}>
         <Button block color="primary" fill="outline" onClick={onChangeStatus} loading={acting}>变更状态</Button>
-        <Button block color="primary" fill="outline" onClick={() => setShowEdit(true)}>编辑</Button>
-        <Button block color="danger" fill="outline" onClick={onDelete} loading={acting}>删除</Button>
+        {hasPerm('crm:ticket:edit') && <Button block color="primary" fill="outline" onClick={() => setShowEdit(true)}>编辑</Button>}
+        {hasPerm('crm:ticket:delete') && <Button block color="danger" fill="outline" onClick={onDelete} loading={acting}>删除</Button>}
       </div>
 
       <FormSheet

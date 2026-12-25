@@ -1,15 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
-import { Avatar, Button, Card, Col, Descriptions, Row, Space, Spin, Statistic, Tabs, Tag, Typography } from 'antd'
+import { Avatar, Button, Card, Col, Descriptions, Row, Space, Spin, Statistic, Tabs, Tag, theme, Typography } from 'antd'
 import { ArrowLeftOutlined, CheckCircleOutlined, EditOutlined } from '@ant-design/icons'
 import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useAuthStore } from '../../stores/auth'
 import { getDashboardOverview } from '../../services/dashboard'
-import { BasicInfoTab, PasswordTab, TwoFactorTab, WecomTab, ApiKeyTab } from '../../components/layout/ProfileCenter'
+import { BasicInfoTab, PasswordTab, TwoFactorTab, DeviceTab, WecomTab, ApiKeyTab } from '../../components/layout/ProfileCenter'
 import type { DashboardOverview } from '../../types/dashboard'
 
 export default function ProfilePage() {
   const profile = useAuthStore((s) => s.profile)
+  const { token } = theme.useToken()
   const navigate = useNavigate()
   const { t } = useTranslation('profile')
   const [overview, setOverview] = useState<DashboardOverview | null>(null)
@@ -42,16 +43,16 @@ export default function ProfilePage() {
     : []
 
   return (
-    <div style={{ minHeight: '100vh', background: '#f0f2f5' }}>
+    <div style={{ minHeight: '100vh', background: token.colorBgLayout }}>
       {/* ── 顶部导航栏 ── */}
       <div
         style={{
-          background: 'var(--ant-color-bg-container)',
+          background: token.colorBgContainer,
           padding: '12px 24px',
           display: 'flex',
           alignItems: 'center',
           gap: 16,
-          borderBottom: '1px solid #f0f0f0',
+          borderBottom: `1px solid ${token.colorBorderSecondary}`,
           position: 'sticky',
           top: 0,
           zIndex: 10,
@@ -171,6 +172,7 @@ export default function ProfilePage() {
                   { key: 'basic', label: t('tabs.basic'), children: <BasicInfoTab /> },
                   { key: 'password', label: t('tabs.password'), children: <PasswordTab /> },
                   { key: 'twofa', label: t('tabs.twofa'), children: <TwoFactorTab /> },
+                  { key: 'devices', label: t('tabs.device'), children: <DeviceTab /> },
                   { key: 'wecom', label: t('tabs.wecom'), children: <WecomTab /> },
                   { key: 'apikey', label: 'API Key', children: <ApiKeyTab /> },
                 ]}

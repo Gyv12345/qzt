@@ -53,7 +53,7 @@ src/
 └── utils/          # request.ts 封装等
 ```
 
-## 核心约定（详见 CLAUDE.md）
+## 核心约定
 
 - **路由由后端菜单树驱动**：登录后拉 `/system/menus/user` 动态注册路由，页面文件路径必须与菜单 `component` 字段对应（如 `system/user/index` → `src/pages/system/user/index.tsx`）。新页面要在 `sys_menu` 建菜单并授权角色才可见。
 - **响应信封自动解包**：axios 拦截器对 `{code, msg, data}` 解包，service 层直接返回 `data`；401 自动 refresh token。
@@ -68,14 +68,16 @@ pnpm build
 rsync -az --delete -e "ssh -i <pem>" dist/ root@<server>:/opt/qzt-admin/
 ```
 
-生产由 nginx 直接 serve 静态文件（HTTPS，`/prod-api` 转发到 `127.0.0.1:9000`）。完整流程见工作区 `AGENTS.md`「生产部署」。
+生产由 nginx 直接 serve 静态文件（HTTPS，`/prod-api` 转发到 `127.0.0.1:9000`）。完整流程见根 `README.md` 的部署说明。
 
 ## 许可与商业服务
 
 版权归 **河南爱编程网络科技有限公司** 所有，基于 [MIT 协议](../LICENSE) 开源——自行部署、使用、修改完全免费。
 
-- **官方部署服务**（由我们代为部署上线）：**1000 元 / 次**
-- **二次开发 / 定制**：面谈
+- **基础部署包**（仅部署上线，按同款国内阿里云配置，域名备案后部署）：**499 元 / 次**
+- **标准部署包**（含部署上线、数据迁移、合同模板、培训、官网个性化、固定字段与角色权限预设置）：**1499 元 / 次**
+- **轻定制包**（按需定制开发）：**300 元 / 人天**（2027-03-31 前签约有效）
+- **维保服务**（可选，一月一签）：**399 元 / 月**
 
 详见[工作区 README](../README.md)「版权与商业服务」。
 

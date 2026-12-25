@@ -95,6 +95,8 @@
     "tabBasic": "Basic info",
     "tabPassword": "Change password",
     "tabTwoFactor": "Two-factor verification",
+
+    "tabDevice": "Devices",
     "tabWecom": "WeCom",
     "basicInfo": {
       "updated": "Profile updated",
@@ -165,8 +167,8 @@
       "nameLabel": "Name",
       "namePlaceholder": "Give the key a name so its purpose is easy to recognize",
       "nameRequired": "Enter a name",
-      "toolsetExtraCreate": "Once checked, the key can only use the MCP tools of the selected modules; leave unchecked for no restriction (exposes all tools and significantly increases the AI's context usage)",
-      "toolsetExtraEdit": "No module checked = no restriction (exposes all tools)",
+      "toolsetExtraCreate": "Once checked, the key can only use the MCP tools AND REST APIs of the selected modules; leave unchecked for no restriction (exposes all tools and significantly increases the AI's context usage)",
+      "toolsetExtraEdit": "No module checked = no restriction (exposes all tools); checked modules also limit REST API access",
       "toolsetGroupLabel": "Available modules (MCP toolsets)",
       "selectAll": "Select all",
       "clearAll": "Clear",

@@ -1,6 +1,7 @@
 import request from '../utils/request'
 import type { PageParams } from '../types'
 import type {
+  PsiCustomFieldValue,
   PsiPurchaseOrder,
   PsiSalesOrder,
   PsiStock,
@@ -54,6 +55,10 @@ export const getAsset = (id: number) =>
 export const listSuppliers = (params: PageParams & { keyword?: string }) =>
   request.get<unknown, PageResult<PsiSupplier>>('/psi/suppliers', { params })
 
+/** 供应商详情(含自定义字段值 fields) */
+export const getSupplier = (id: number) =>
+  request.get<unknown, PsiSupplier>(`/psi/suppliers/${id}`)
+
 // ── 仓库 ──
 
 export const listWarehouses = (params: PageParams & { keyword?: string }) =>
@@ -98,6 +103,7 @@ export const createPurchaseOrder = (data: {
   order_date?: string
   remark?: string
   items: OrderItemPayload[]
+  fields?: PsiCustomFieldValue[]
 }) => request.post('/psi/purchase-orders', data)
 export const updatePurchaseOrder = (id: number, data: Partial<Parameters<typeof createPurchaseOrder>[0]>) =>
   request.put(`/psi/purchase-orders/${id}`, data)
@@ -112,6 +118,7 @@ export const createSalesOrder = (data: {
   order_date?: string
   remark?: string
   items: OrderItemPayload[]
+  fields?: PsiCustomFieldValue[]
 }) => request.post('/psi/sales-orders', data)
 export const updateSalesOrder = (id: number, data: Partial<Parameters<typeof createSalesOrder>[0]>) =>
   request.put(`/psi/sales-orders/${id}`, data)
@@ -175,7 +182,7 @@ export const deleteAsset = (id: number) => request.delete(`/psi/assets/${id}`)
 
 export const listEnabledSuppliers = () =>
   request.get<unknown, PsiSupplier[]>('/psi/suppliers/enabled')
-export const createSupplier = (data: { name: string; supplier_no?: string; contact_name?: string; contact_phone?: string; address?: string; remark?: string }) =>
+export const createSupplier = (data: { name: string; supplier_no?: string; contact_name?: string; contact_phone?: string; address?: string; remark?: string; fields?: PsiCustomFieldValue[] }) =>
   request.post('/psi/suppliers', data)
 export const updateSupplier = (id: number, data: Partial<Parameters<typeof createSupplier>[0]>) =>
   request.put(`/psi/suppliers/${id}`, data)

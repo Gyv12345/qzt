@@ -8,7 +8,7 @@ import { Table } from '@tiptap/extension-table'
 import { TableRow } from '@tiptap/extension-table-row'
 import { TableCell } from '@tiptap/extension-table-cell'
 import { TableHeader } from '@tiptap/extension-table-header'
-import { createDocument, getDocument, updateDocument, listCategories, listVersions, restoreVersion } from '../../../services/kb'
+import { createDocument, getDocument, updateDocument, listCategories, listVersions, restoreVersion, getCollabTicket } from '../../../services/kb'
 import type { KbCategory, KbVersion } from '../../../types/kb'
 
 /** 工具栏按钮 */
@@ -104,21 +104,24 @@ export default function DocumentEditorPage() {
     listVersions(docId, { page: 1, page_size: 20 }).then((res) => setVersions(res.list || []))
   }, [docId, editor])
 
-  // WebSocket 协同连接
-  const connectCollab = useCallback((id: number) => {
+  // WebSocket 协同连接（安全审计 X-03：一次性票据 + 同源 URL，不再把长期 token
+  // 放进 WS query，也不硬编码生产域名——私有化部署/开发代理都用当前站点同源路径）
+  const collabSeqRef = useRef(0)
+  const connectCollab = useCallback(async (id: number) => {
+    const seq = ++collabSeqRef.current
     if (wsRef.current) {
       wsRef.current.close()
       wsRef.current = null
     }
 
-    let token = ''
+    let ticket = ''
     try {
-      const raw = localStorage.getItem('qzt-go-admin:tokens')
-      if (raw) token = (JSON.parse(raw) as { accessToken?: string }).accessToken || ''
-    } catch { /* ignore */ }
-    if (!token) return
+      ticket = (await getCollabTicket(id))?.ticket || ''
+    } catch { return }
+    if (!ticket || seq !== collabSeqRef.current) return
 
-    const wsUrl = `wss://admin.devlovecode.com/prod-api/kb/documents/${id}/collab?token=${token}`
+    const proto = window.location.protocol === 'https:' ? 'wss' : 'ws'
+    const wsUrl = `${proto}://${window.location.host}/prod-api/kb/documents/${id}/collab?ticket=${encodeURIComponent(ticket)}`
     const ws = new WebSocket(wsUrl)
     wsRef.current = ws
 

@@ -6,7 +6,10 @@ import { resourceAwareUrlTransform } from "@/lib/markdown-url";
 import remarkGfm from "remark-gfm";
 import { getProducts, getProduct } from "@/lib/api";
 import { SITE } from "@/lib/site";
+import { IS_TENANT } from "@/config/ui-flags";
 import { MarkdownImg } from "@/components/MarkdownImg";
+import { Reveal } from "@/components/story/Reveal";
+import { ScrollProgress } from "@/components/story/ScrollProgress";
 
 export const revalidate = 300;
 
@@ -55,6 +58,7 @@ export default async function ProductDetailPage({ params }: Props) {
 
   return (
     <section className="container py-16">
+      <ScrollProgress />
       <nav className="mb-6 text-sm text-faint">
         <Link href="/products" className="no-underline hover:text-brandtext">
           产品
@@ -97,10 +101,12 @@ export default async function ProductDetailPage({ params }: Props) {
         )}
 
         {product.description && (
+          <Reveal>
           <div className="prose-content max-w-none">
             <h2>产品介绍</h2>
             <ReactMarkdown remarkPlugins={[remarkGfm]} urlTransform={resourceAwareUrlTransform} components={{ img: MarkdownImg }}>{product.description}</ReactMarkdown>
           </div>
+          </Reveal>
         )}
       </article>
 
@@ -116,7 +122,7 @@ export default async function ProductDetailPage({ params }: Props) {
             description: product.description,
             sku: product.product_no,
             category: product.category,
-            brand: { "@type": "Brand", name: "行简软件" },
+            brand: { "@type": "Brand", name: IS_TENANT ? SITE.name : "行简软件" },
             ...(product.image_url && { image: [product.image_url] }),
             offers: {
               "@type": "Offer",

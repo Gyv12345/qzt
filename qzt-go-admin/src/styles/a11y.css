@@ -1,0 +1,32 @@
+/* =========================================================================
+   全局无障碍与动效基线(ui-ux-pro-max 审计,优先级 P1 无障碍 / P7 动效)
+   1) 键盘焦点可见:自绘交互元素统一 2px 主题色焦点环(antd 组件自带样式不动)
+   2) 遵循系统「减少动态效果」偏好:关闭自定义动画/过渡
+   ========================================================================= */
+
+/* 自绘交互元素(非 antd)的焦点环 */
+.qzt-side-item:focus-visible,
+.qzt-side-leaf:focus-visible,
+.qzt-module-trigger:focus-visible,
+.qzt-header-icon-btn:focus-visible,
+.qzt-bc-item:focus-visible,
+.qzt-user:focus-visible,
+.qzt-logo:focus-visible,
+.qzt-tab:focus-visible,
+.qzt-tab-close:focus-visible,
+.qzt-fs-exit:focus-visible,
+.qzt-settings-btn:focus-visible {
+  outline: 2px solid var(--ant-color-primary);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

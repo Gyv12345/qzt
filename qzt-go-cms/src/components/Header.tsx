@@ -1,8 +1,11 @@
 import Link from "next/link";
 import { NAV, SITE } from "@/lib/site";
-import { getSiteConfig, getPages } from "@/lib/api";
+import { getSiteConfig, getPages, getProducts } from "@/lib/api";
 import type { CmsPage } from "@/lib/types";
+import { summarizeProduct } from "@/lib/megaMenu";
+import { IS_TENANT } from "@/config/ui-flags";
 import { MobileNav, type MobileNavItem } from "./MobileNav";
+import ProductMegaMenu, { type MegaProduct } from "./ProductMegaMenu";
 
 /** 顶部导航。Server Component, 随页面一起 SSR 输出, 利于 SEO。
  *  站点名称和 logo 从后端站点配置动态获取。
@@ -23,9 +26,35 @@ export async function Header() {
   const navItemClass =
     "whitespace-nowrap rounded-md px-2.5 py-2 text-sm font-medium text-muted no-underline transition-all duration-200 hover:bg-raised hover:text-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400/40";
 
-  // 移动端抽屉所需的扁平导航数据(固定导航 + 动态单页合并)
+  // 产品 mega 菜单数据(仅 brand 模式): 构建期取官网公开产品(精选), 失败降级为空
+  let productItems: MegaProduct[] = [];
+  if (!IS_TENANT) {
+    try {
+      const { list } = await getProducts({ page_size: 50 });
+      productItems = list.slice(0, 6).map((p) => ({
+        id: p.id,
+        name: p.name,
+        summary: summarizeProduct(p.description || ""),
+      }));
+    } catch {
+      // 接口不可用时静默降级
+    }
+  }
+
+  // 移动端抽屉所需的扁平导航数据(固定导航 + 动态单页合并); brand 模式产品项展开为产品子链接
   const mobileItems: MobileNavItem[] = [
-    ...NAV.map((item) => ({ href: item.href, label: item.label })),
+    ...NAV.map((item) =>
+      item.href === "/products" && !IS_TENANT
+        ? {
+            href: item.href,
+            label: item.label,
+            children: [
+              ...productItems.map((p) => ({ href: `/products/${p.id}`, label: p.name })),
+              { href: "/products", label: "全部产品与服务" },
+            ],
+          }
+        : { href: item.href, label: item.label }
+    ),
     ...pages.map((page) =>
       page.link_type === "link" && page.external_url
         ? { href: page.external_url, label: page.title, external: true }
@@ -53,11 +82,15 @@ export async function Header() {
         </Link>
         {/* 桌面导航仅 xl(≥1280px) 展开:导航项多(固定+后台单页)时窄屏会溢出折行,以下一律走抽屉 */}
         <nav className="hidden flex-nowrap items-center gap-1 xl:flex">
-          {NAV.map((item) => (
-            <Link key={item.href} href={item.href} className={navItemClass}>
-              {item.label}
-            </Link>
-          ))}
+          {NAV.map((item) =>
+            item.href === "/products" && !IS_TENANT ? (
+              <ProductMegaMenu key={item.href} products={productItems} />
+            ) : (
+              <Link key={item.href} href={item.href} className={navItemClass}>
+                {item.label}
+              </Link>
+            )
+          )}
           {pages.map((page) =>
             page.link_type === "link" && page.external_url ? (
               <a

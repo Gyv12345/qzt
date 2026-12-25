@@ -6,6 +6,7 @@ import { createWorkLog, deleteWorkLog, listWorkLogs, updateWorkLog } from '../..
 import { useInfiniteList } from '../../hooks/useInfiniteList'
 import FormSheet, { type FormField } from '../../components/FormSheet'
 import { formatDateOnly } from '../../utils/datetime'
+import PermGate from '../../components/PermGate'
 
 const LOG_TYPE: Record<string, string> = { DAILY: '日报', WEEKLY: '周报', MONTHLY: '月报' }
 
@@ -52,8 +53,8 @@ export default function WorkLogList() {
               {log.content && <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 4 }}>✅ {log.content?.slice(0, 50)}</div>}
               {log.plan && <div style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>📋 {log.plan?.slice(0, 50)}</div>}
               <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-                <Button size="mini" color="primary" fill="none" onClick={() => setEditing(log)}>编辑</Button>
-                <Button size="mini" color="danger" fill="none" onClick={() => onDelete(log)}>删除</Button>
+                <PermGate perm="oa:worklog:edit"><Button size="mini" color="primary" fill="none" onClick={() => setEditing(log)}>编辑</Button></PermGate>
+                <PermGate perm="oa:worklog:delete"><Button size="mini" color="danger" fill="none" onClick={() => onDelete(log)}>删除</Button></PermGate>
               </div>
             </Card>
           ))}
@@ -62,9 +63,9 @@ export default function WorkLogList() {
         <InfiniteScroll loadMore={loadMore} hasMore={hasMore} />
       </PullToRefresh>
 
-      <FloatingBubble style={{ '--size': '48px' } as any} onClick={() => setShowNew(true)}>
+      <PermGate perm="oa:worklog:add"><FloatingBubble style={{ '--size': '48px' } as any} onClick={() => setShowNew(true)}>
         <AddOutline fontSize={24} />
-      </FloatingBubble>
+      </FloatingBubble></PermGate>
 
       <FormSheet
         visible={showNew || !!editing}

@@ -10,10 +10,16 @@
     "status": "状态",
     "operation": "操作",
     "normal": "正常",
-    "disabled": "停用"
+    "disabled": "停用",
+    "showOnHomepage": "上官网",
+    "homepageSort": "官网排序"
   },
   "customer": {
-    "status": { "normal": "正常", "frozen": "冻结", "churned": "流失" },
+    "status": {
+      "normal": "正常",
+      "frozen": "冻结",
+      "churned": "流失"
+    },
     "label": {
       "no": "编号",
       "name": "客户名称",
@@ -32,7 +38,10 @@
       "exportFileName": "客户列表",
       "add": "新增客户",
       "deleteConfirm": "确认删除该客户?",
-      "action": { "release": "释放", "transfer": "转移" }
+      "action": {
+        "release": "释放",
+        "transfer": "转移"
+      }
     },
     "form": {
       "editTitle": "编辑客户",
@@ -147,7 +156,12 @@
       }
     },
     "call": {
-      "status": { "calling": "呼叫中", "answered": "已接通", "finished": "已完成", "missed": "未接通" },
+      "status": {
+        "calling": "呼叫中",
+        "answered": "已接通",
+        "finished": "已完成",
+        "missed": "未接通"
+      },
       "duration": "{{min}}分{{sec}}秒",
       "col": {
         "callNo": "通话编号",
@@ -196,11 +210,28 @@
       "empty": "暂无商机"
     },
     "ownerHistory": {
-      "action": { "take": "领取", "release": "退回", "transfer": "转移", "recycle": "回收" },
-      "col": { "time": "时间", "action": "动作", "newOwner": "新负责人", "operator": "操作人", "reason": "原因" }
+      "action": {
+        "take": "领取",
+        "release": "退回",
+        "transfer": "转移",
+        "recycle": "回收"
+      },
+      "col": {
+        "time": "时间",
+        "action": "动作",
+        "newOwner": "新负责人",
+        "operator": "操作人",
+        "reason": "原因"
+      }
     },
     "follow": {
-      "type": { "wechat": "微信", "phone": "电话", "visit": "拜访", "email": "邮件", "other": "其他" },
+      "type": {
+        "wechat": "微信",
+        "phone": "电话",
+        "visit": "拜访",
+        "email": "邮件",
+        "other": "其他"
+      },
       "placeholder": "记录本次跟进要点...",
       "aiParse": "AI 解析",
       "aiDraft": "AI 草稿",
@@ -221,12 +252,25 @@
         "rawPlaceholder": "粘贴沟通原文……",
         "running": "AI 解析中,约需十几秒……",
         "suggestedType": "建议类型:{{type}}",
-        "signal": { "commitment": "承诺", "risk": "风险", "next": "下一步" }
+        "signal": {
+          "commitment": "承诺",
+          "risk": "风险",
+          "next": "下一步"
+        }
+      },
+      "aiStruct": {
+        "tag": "AI 意向",
+        "next": "下一步",
+        "risk": "风险"
       }
     },
     "followDraft": {
       "title": "AI 跟进草稿",
-      "tone": { "gentle": "温和", "concise": "简洁", "formal": "正式" },
+      "tone": {
+        "gentle": "温和",
+        "concise": "简洁",
+        "formal": "正式"
+      },
       "filled": "草稿已填入跟进表单,请核对后提交",
       "rerun": "重新生成",
       "apply": "填入跟进表单",
@@ -455,7 +499,10 @@
       "OPPORTUNITY": "商机",
       "CONTRACT": "合同",
       "PRODUCT": "产品",
-      "FOLLOW_UP_RECORD": "跟进记录"
+      "FOLLOW_UP_RECORD": "跟进记录",
+      "SUPPLIER": "供应商",
+      "PURCHASE_ORDER": "采购订单",
+      "SALES_ORDER": "销售订单"
     }
   }
 }
