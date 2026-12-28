@@ -20,6 +20,23 @@ export interface ChangelogEntry {
 /** 版本更新日志, 最新版本在前 */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: 'v1.15.0',
+    date: '2026-12-28',
+    title: 'GEO 独立化与 AI 体验收敛',
+    features: [
+      'GEO 拆分为独立项目 geo-studio, 行简回归 CRM 主航道',
+      'AI 能力收敛为一颗 AI 球, 配置并入系统管理「AI 中心」',
+      'AI 模型档案一键拉取供应商可用模型列表',
+      '客户详情一键快捷新建商机, 客户自动预填(PC/手机端)',
+      '系统管理 AI 菜单聚合为「AI 中心」目录',
+    ],
+    fixes: [
+      '修复信源产线选题冷却判定失效导致的重复产稿',
+      '修复 AI 模型编辑弹窗「新增→编辑」表单串值',
+      '修复手机端数据看板商机阶段英文与财务标签直出',
+    ],
+  },
+  {
     version: 'v1.14.0',
     date: '2026-12-23',
     title: 'AI 工作台与全面安全加固',

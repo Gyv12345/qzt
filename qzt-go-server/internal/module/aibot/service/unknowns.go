@@ -135,7 +135,7 @@ func (s *UnknownService) ClusterUnknowns(ctx context.Context) (*ClusterResult, e
 	out.From = len(lines)
 	out.At = time.Now()
 	b, _ := json.Marshal(out)
-	if err := aibotrepo.NewConfigRepo().Set(ctx, kvUnknownClusters, string(b)); err != nil {
+	if err := NewConfigService().Set(ctx, kvUnknownClusters, string(b)); err != nil {
 		return nil, err
 	}
 	return out, nil
@@ -143,7 +143,7 @@ func (s *UnknownService) ClusterUnknowns(ctx context.Context) (*ClusterResult, e
 
 // GetClusters 读缓存聚类结果(未聚类过返回 nil)。
 func (s *UnknownService) GetClusters(ctx context.Context) (*ClusterResult, error) {
-	raw := aibotrepo.NewConfigRepo().Get(ctx, kvUnknownClusters)
+	raw := NewConfigService().Get(ctx, kvUnknownClusters)
 	if raw == "" {
 		return nil, nil
 	}

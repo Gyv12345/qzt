@@ -170,7 +170,7 @@ export default function DetailDrawer({ customer, open, onClose }: DetailDrawerPr
             {
               key: 'opportunities',
               label: t('customer.detail.tab.opportunities'),
-              children: <OpportunitiesPanel customerId={c.id} />,
+              children: <OpportunitiesPanel customerId={c.id} customerName={c.name} />,
             },
             {
               key: 'contracts',

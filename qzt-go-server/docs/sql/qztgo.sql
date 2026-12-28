@@ -3128,6 +3128,7 @@ CREATE TABLE `geo_platform` (
   `base_url` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'OpenAI兼容API根地址',
   `api_key` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '平台APIKey(接口不回显)',
   `model` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '模型名',
+  `search_mode` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'none' COMMENT '联网搜索口径(none/各平台模式)',
   `enabled` tinyint(1) NOT NULL DEFAULT '1' COMMENT '是否参与监测',
   `remark` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '备注',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
@@ -3207,6 +3208,7 @@ CREATE TABLE `geo_result` (
   `own_cite` tinyint(1) NOT NULL DEFAULT '0' COMMENT '引用是否命中自有域名',
   `cited_urls` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci COMMENT '引用URL(JSON数组)',
   `competitors` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '命中的竞品名(逗号分隔)',
+  `search_mode` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'none' COMMENT '联网搜索口径快照',
   `latency_ms` int NOT NULL DEFAULT '0' COMMENT '调用耗时(毫秒)',
   `status` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'ok' COMMENT 'ok/error',
   `error_msg` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '失败原因摘要',
@@ -5572,6 +5574,7 @@ INSERT INTO `sys_api` (`id`, `path`, `method`, `group`, `description`, `created_
 (671, '/geo/runs/:id/results', 'GET', '营销-GEO监测', '轮次结果明细', '2026-10-11 13:17:33.868', '2026-10-11 13:17:33.868', NULL),
 (672, '/geo/runs/:id/export', 'GET', '营销-GEO监测', '导出轮次明细', '2026-10-11 13:17:33.868', '2026-10-11 13:17:33.868', NULL),
 (673, '/geo/trend', 'GET', '营销-GEO监测', '指标趋势', '2026-10-11 13:17:33.868', '2026-10-11 13:17:33.868', NULL),
+(674, '/geo/sources/:id/export-pkg', 'GET', '营销-GEO监测', '稿件发布包导出(markdown)', '2026-12-28 12:00:00.000', '2026-12-28 12:00:00.000', NULL),
 (690, '/geo/topics', 'GET', '营销-GEO信源', '选题列表', '2026-10-12 12:55:12.193', '2026-10-12 12:55:12.193', NULL),
 (691, '/geo/topics', 'POST', '营销-GEO信源', '新增选题', '2026-10-12 12:55:12.193', '2026-10-12 12:55:12.193', NULL),
 (692, '/geo/topics/:id', 'PUT', '营销-GEO信源', '编辑选题', '2026-10-12 12:55:12.193', '2026-10-12 12:55:12.193', NULL),
@@ -6980,6 +6983,7 @@ INSERT INTO `sys_menu_api` (`sys_menu_id`, `sys_api_id`) VALUES
 (2210, 669),
 (2218, 671),
 (2218, 672),
+(2419, 674),
 (2210, 673),
 (2210, 690),
 (2220, 691),
@@ -11556,3 +11560,83 @@ INSERT IGNORE INTO `sys_menu_api` (`sys_menu_id`, `sys_api_id`) VALUES (960, 105
 INSERT INTO `casbin_rule` (`id`, `ptype`, `v0`, `v1`, `v2`, `v3`, `v4`, `v5`) VALUES
 (1984, 'p', 'super_admin', '/system/homepage-config/feature', 'PUT', '', '', '')
 ON DUPLICATE KEY UPDATE `v1` = VALUES(`v1`), `v2` = VALUES(`v2`);
+
+-- ═══════════ 2026-12-28 拆除段(GEO→geo-studio 独立仓 + AI 球配置迁 sys_config) ═══════════
+
+-- 1) GEO 模块拆除: job/菜单/API/casbin/config/OAuth 种子清理(代码已移出,见 geo-studio);geo_* 表物理保留观察期
+DELETE FROM `sys_job` WHERE `id` IN (21, 22);
+DELETE FROM `sys_role_menu` WHERE `sys_menu_id` BETWEEN 2210 AND 2231;
+DELETE FROM `sys_role_menu` WHERE `sys_menu_id` IN (2296, 2419, 2420, 2421, 2422, 2423);
+DELETE FROM `sys_menu_api` WHERE `sys_menu_id` BETWEEN 2210 AND 2231;
+DELETE FROM `sys_menu_api` WHERE `sys_menu_id` IN (2296, 2419, 2420, 2421, 2422, 2423);
+DELETE FROM `sys_menu_i18n` WHERE `menu_id` BETWEEN 2210 AND 2231;
+DELETE FROM `sys_menu_i18n` WHERE `menu_id` IN (2296, 2419, 2420, 2421, 2422, 2423);
+DELETE FROM `sys_menu` WHERE `id` BETWEEN 2210 AND 2231;
+DELETE FROM `sys_menu` WHERE `id` IN (2296, 2419, 2420, 2421, 2422, 2423);
+UPDATE `sys_menu` SET `parent_id` = 980, `sort` = 7, `updated_at` = NOW(3)
+WHERE `id` = 2390 AND `deleted_at` IS NULL;
+DELETE FROM `sys_api` WHERE `id` BETWEEN 660 AND 674;
+DELETE FROM `sys_api` WHERE `id` BETWEEN 690 AND 710;
+DELETE FROM `sys_api` WHERE `id` = 791;
+DELETE FROM `casbin_rule` WHERE `v1` LIKE '/geo/%';
+DELETE FROM `sys_config` WHERE `key` IN ('geo.auto_push', 'geo.topic_auto_approve');
+DELETE FROM `sys_oauth_config` WHERE `provider` = 'douyin';
+
+-- 2) AI 球配置迁 sys_config(aibot. 前缀 11 键) + AI助手菜单挪系统管理
+INSERT INTO `sys_config` (`group`, `key`, `name`, `value`, `type`, `is_public`, `editable`, `builtin`, `sort`, `remark`, `created_at`, `updated_at`)
+SELECT 'aibot',
+       CONCAT('aibot.', c.`key`),
+       CASE c.`key`
+         WHEN 'chat_enabled'            THEN 'AI助手总开关'
+         WHEN 'prompt'                  THEN 'AI助手系统提示词'
+         WHEN 'redlines'                THEN 'AI助手口径红线'
+         WHEN 'contact_info'            THEN 'AI助手官方联系方式'
+         WHEN 'daily_budget'            THEN 'AI助手每日token预算'
+         WHEN 'site_key'                THEN '官网挂件校验Key'
+         WHEN 'allowed_origins'         THEN '挂件允许来源'
+         WHEN 'widget_autoopen_enabled' THEN 'AI球自动弹开开关'
+         WHEN 'widget_autoopen_seconds' THEN 'AI球自动弹开延时(秒)'
+         WHEN 'widget_greet_site'       THEN '官网AI球弹开话术'
+         WHEN 'widget_greet_admin'      THEN 'admin悬浮球弹开话术'
+         ELSE CONCAT('AI球·', c.`key`)
+       END,
+       c.value,
+       IF(CHAR_LENGTH(c.value) > 200, 'text', 'string'),
+       IF(c.`key` IN ('widget_autoopen_enabled','widget_autoopen_seconds','widget_greet_site','widget_greet_admin'), 1, 0),
+       1,
+       1,
+       10,
+       '迁自 aibot_config(2026-12-28)',
+       NOW(3),
+       NOW(3)
+FROM `aibot_config` c
+WHERE c.deleted_at IS NULL
+  AND NOT EXISTS (
+    SELECT 1 FROM `sys_config` s
+    WHERE s.`key` = CONCAT('aibot.', c.`key`) AND s.deleted_at IS NULL
+  );
+UPDATE `sys_menu` SET `parent_id` = 1, `sort` = 60, `updated_at` = NOW(3)
+WHERE `id` IN (2413, 2414) AND `deleted_at` IS NULL;
+
+-- ═══ 2026-12-28 系统管理 AI 菜单聚合为「AI 中心」目录(2450) ═══
+INSERT INTO `sys_menu` (`id`, `parent_id`, `name`, `path`, `component`, `icon`, `sort`, `type`, `permission`, `visible`, `status`, `created_at`, `updated_at`)
+SELECT 2450, 1, 'AI 中心', '', NULL, 'RobotOutlined', 30, 0, '', 1, 1, NOW(3), NOW(3)
+WHERE NOT EXISTS (SELECT 1 FROM `sys_menu` WHERE `id` = 2450);
+UPDATE `sys_menu` SET `parent_id` = 2450, `sort` = 1, `updated_at` = NOW(3) WHERE `id` = 2359;
+UPDATE `sys_menu` SET `parent_id` = 2450, `sort` = 2, `updated_at` = NOW(3) WHERE `id` = 2440;
+UPDATE `sys_menu` SET `parent_id` = 2450, `sort` = 3, `updated_at` = NOW(3) WHERE `id` = 2446;
+UPDATE `sys_menu` SET `parent_id` = 2450, `sort` = 4, `updated_at` = NOW(3) WHERE `id` = 2413;
+UPDATE `sys_menu` SET `parent_id` = 2450, `sort` = 5, `updated_at` = NOW(3) WHERE `id` = 2414;
+INSERT INTO `sys_role_menu` (`sys_role_id`, `sys_menu_id`)
+SELECT DISTINCT rm.sys_role_id, 2450
+FROM `sys_role_menu` rm
+WHERE rm.sys_menu_id IN (2359, 2440, 2446, 2413, 2414)
+  AND NOT EXISTS (SELECT 1 FROM `sys_role_menu` x WHERE x.sys_role_id = rm.sys_role_id AND x.sys_menu_id = 2450);
+INSERT INTO `sys_menu_i18n` (`menu_id`, `lang`, `name`) SELECT 2450, 'en-US', 'AI Center'
+WHERE NOT EXISTS (SELECT 1 FROM `sys_menu_i18n` WHERE `menu_id` = 2450 AND `lang` = 'en-US');
+
+-- ═══ 2026-12-28 即时通讯菜单下线(IM 接口保留) ═══
+DELETE FROM `sys_role_menu` WHERE `sys_menu_id` = 2381;
+DELETE FROM `sys_menu_api` WHERE `sys_menu_id` = 2381;
+DELETE FROM `sys_menu_i18n` WHERE `menu_id` = 2381;
+DELETE FROM `sys_menu` WHERE `id` = 2381;

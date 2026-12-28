@@ -138,6 +138,11 @@ type ChatRequest struct {
 	// EnableSearch 供应商侧联网搜索（DashScope 通义系 enable_search 扩展字段，
 	// 服务端搜索后并入上下文；其他供应商可能忽略或报错，由调用方按模型能力决定）。
 	EnableSearch bool
+	// Extra 供应商私有扩展字段，原样合并进请求体顶层（键 → 原始 JSON 值）。
+	// 用于各家联网搜索等非标参数（如智谱/Kimi 的 tools 内嵌联网工具、厂商私有开关）。
+	// 核心字段（model/messages/tools/tool_choice/temperature/max_tokens/stream* 等，
+	// 见 provider 的 protectedRequestKeys）不可覆盖；非空时请求跳过响应缓存。
+	Extra map[string]json.RawMessage
 	// EnableThinking 思考模式（推理模型 reasoning_content；内部走流式聚合）。
 	EnableThinking bool
 	// ThinkEffort 思考强度（low|medium|high，支持该参数的模型才生效），空=供应商默认。
@@ -290,10 +295,10 @@ func (c *Client) Chat(ctx context.Context, req ChatRequest) (ChatResponse, error
 	}
 
 	start := time.Now()
-	// 带 Tools/思考模式的请求跳过响应缓存：cacheKey 未含 tools/thinking（不同工具集
-	// 或思考开关同 prompt 会错命中），工具轮与思考过程本就不宜缓存复用。
+	// 带 Tools/思考模式/Extra 扩展的请求跳过响应缓存：cacheKey 未含这些参数
+	//（不同工具集或思考开关同 prompt 会错命中），工具轮与思考过程本就不宜缓存复用。
 	hasTools := len(req.Tools) > 0
-	noCache := hasTools || req.EnableThinking
+	noCache := hasTools || req.EnableThinking || len(req.Extra) > 0
 
 	// 1) 响应缓存：命中直接返回，不消耗供应商额度与限流配额。
 	if c.opts.Cache != nil && !noCache {

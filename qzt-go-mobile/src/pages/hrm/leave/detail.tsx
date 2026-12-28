@@ -3,7 +3,7 @@ import { Button, Card, Dialog, ErrorBlock, List, NavBar, SpinLoading, Tag } from
 import { useParams, useNavigate } from 'react-router-dom'
 import { listLeaves, submitLeaveApproval } from '../../../services/hrm'
 import type { HrmLeave } from '../../../types/hrm'
-import { LEAVE_TYPE, LEAVE_APPROVAL_STATUS } from '../../../types/hrm'
+import { LEAVE_TYPE, LEAVE_APPROVAL_STATUS, LEAVE_EDITABLE_APPROVAL_STATUS } from '../../../types/hrm'
 import { formatDateOnly } from '../../../utils/datetime'
 
 export default function LeaveDetail() {
@@ -55,7 +55,7 @@ export default function LeaveDetail() {
           {leave.reason && <List.Item extra={leave.reason}>事由</List.Item>}
         </List>
       </Card>
-      {leave.approval_status === 'NONE' && (
+      {LEAVE_EDITABLE_APPROVAL_STATUS.includes(leave.approval_status) && (
         <div style={{ padding: 16 }}>
           <Button block color="primary" onClick={handleSubmit}>提交审批</Button>
         </div>

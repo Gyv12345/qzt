@@ -303,6 +303,10 @@ export const deleteAiModel = (id: number) => request.delete(`/system/ai/models/$
 /** 启用模型档案(热切换,立即生效,无需重启) */
 export const activateAiModel = (id: number) => request.post(`/system/ai/models/${id}/activate`)
 
+/** 拉取 OpenAI 兼容端点的可用模型列表(GET {base_url}/models;id>0 复用已存密钥,api_key 传明文则优先) */
+export const listRemoteAiModels = (data: { id?: number; base_url?: string; api_key?: string }) =>
+  request.post<unknown, { models: string[] }>('/system/ai/models/remote', data)
+
 /** 当前生效模型(kind 默认 chat;source=env 表示仍走环境变量配置) */
 export const getCurrentAiModel = (kind: AiModelKind = 'chat') =>
   request.get<unknown, AiCurrentModel>('/system/ai/models/current', { params: { kind } })

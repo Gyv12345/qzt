@@ -16,16 +16,24 @@ import {
 import type {
   DashboardDistItem,
   DashboardFunnelStage,
+  DashboardLabelValue,
   DashboardOverview,
   DashboardSalesRankingItem,
+  DashboardStockValueItem,
   DashboardTrendPoint,
 } from '../../types/dashboard'
 import { BarChart, FunnelChart, LineChart, PieChart } from '../../components/Chart'
 import CountUp from '../../components/reactbits/CountUp'
 
 const STAGE_LABEL: Record<string, string> = {
-  PROSPECTING: '初步接触', QUALIFIED: '需求确认', PROPOSAL: '方案报价',
+  PROSPECTING: '初步接触', ANALYSIS: '需求分析', PROPOSAL: '方案报价',
   NEGOTIATION: '谈判', WON: '赢单', LOST: '输单',
+}
+
+/** 财务概览字段中文名(与 admin 看板 finance.purchaseAmount 等口径一致) */
+const FINANCE_LABEL: Record<string, string> = {
+  purchase_amount: '采购金额', sales_amount: '销售金额',
+  received_amount: '回款金额', stock_value: '库存货值',
 }
 
 const DIM_OPTIONS = [
@@ -58,9 +66,9 @@ export default function DashboardPage() {
   // 财务/人事/进销存
   const [financeTrend, setFinanceTrend] = useState<any[]>([])
   const [financeSummary, setFinanceSummary] = useState<Record<string, any> | null>(null)
-  const [empDist, setEmpDist] = useState<DashboardDistItem[]>([])
+  const [empDist, setEmpDist] = useState<DashboardLabelValue[]>([])
   const [headcount, setHeadcount] = useState<any[]>([])
-  const [stockValue, setStockValue] = useState<DashboardDistItem[]>([])
+  const [stockValue, setStockValue] = useState<DashboardStockValueItem[]>([])
 
   // CRM 数据
   useEffect(() => {
@@ -146,7 +154,7 @@ export default function DashboardPage() {
             )}
             <Card title="回款趋势(近30天)" style={{ margin: 8 }}>
               {trend.length === 0 ? <Empty /> : (
-                <LineChart categories={trend.map((t) => t.date.slice(5))} series={[{ name: '回款额', data: trend.map((t) => Number(t.amount || 0)) }]} />
+                <LineChart categories={trend.map((t) => t.date.slice(5, 10))} series={[{ name: '回款额', data: trend.map((t) => Number(t.amount || 0)) }]} />
               )}
             </Card>
             <Card title="商机漏斗" style={{ margin: 8 }}>
@@ -176,7 +184,7 @@ export default function DashboardPage() {
               {Object.entries(financeSummary).slice(0, 6).map(([k, v]) => (
                 <div key={k} style={{ textAlign: 'center' }}>
                   <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--brand)' }}>{fmtMoney(v as any)}</div>
-                  <div style={{ fontSize: 11, color: 'var(--text-tertiary)', marginTop: 2 }}>{k}</div>
+                  <div style={{ fontSize: 11, color: 'var(--text-tertiary)', marginTop: 2 }}>{FINANCE_LABEL[k] ?? k}</div>
                 </div>
               ))}
             </div>
@@ -198,7 +206,7 @@ export default function DashboardPage() {
       {tab === 'hrm' && (
         <>
           <Card title="员工分布(按部门)" style={{ margin: 8 }}>
-            {empDist.length === 0 ? <Empty /> : <PieChart data={empDist.map((d) => ({ name: d.label, value: d.count }))} />}
+            {empDist.length === 0 ? <Empty /> : <PieChart data={empDist.map((d) => ({ name: d.label, value: Number(d.value ?? 0) }))} />}
           </Card>
           <Card title="人数趋势(近6月)" style={{ margin: 8 }}>
             {headcount.length === 0 ? <Empty /> : (
@@ -211,7 +219,7 @@ export default function DashboardPage() {
       {tab === 'psi' && (
         <Card title="各仓库库存价值" style={{ margin: 8 }}>
           {stockValue.length === 0 ? <Empty /> : (
-            <BarChart horizontal height={Math.max(240, stockValue.length * 36)} categories={stockValue.map((s) => s.label)} series={[{ name: '库存价值', data: stockValue.map((s) => Number(s.count || 0)) }]} />
+            <BarChart horizontal height={Math.max(240, stockValue.length * 36)} categories={stockValue.map((s) => s.warehouse)} series={[{ name: '库存货值', data: stockValue.map((s) => Number(s.stock_value || 0)) }]} />
           )}
         </Card>
       )}

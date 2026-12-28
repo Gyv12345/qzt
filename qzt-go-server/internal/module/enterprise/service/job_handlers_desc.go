@@ -16,8 +16,6 @@ var JobHandlerDesc = map[string]string{
 	"crm.followup.reminder":    "跟进逾期提醒",
 	"crm.pool.auto_recycle":    "公海自动回收",
 	"demoWeeklyReset":          "演示数据每周重置",
-	"geo.monitor.run":          "GEO 监测(每周一轮)",
-	"geo.source.run":           "GEO 信源每日产线",
 	"hrm.wecom.clock_sync":     "企微打卡数据同步",
 	"open.webhook.dispatch":    "Webhook 事件投递",
 	"open.webhook.cleanup":     "Webhook 日志清理",

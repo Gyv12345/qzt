@@ -13,6 +13,7 @@ import FollowRecordSheet from '../../components/FollowRecordSheet'
 import ContactSheet from '../../components/ContactSheet'
 import CustomFieldView from '../../components/CustomFieldView'
 import CustomerFormSheet from '../../components/CustomerFormSheet'
+import OpportunityFormSheet from '../../components/OpportunityFormSheet'
 import UserPicker from '../../components/UserPicker'
 
 const STATUS_TEXT: Record<number, string> = { 1: '正常', 2: '冻结', 3: '流失' }
@@ -35,6 +36,7 @@ export default function CustomerDetail() {
   const [editingContact, setEditingContact] = useState<CrmContact | null>(null)
   const [showEdit, setShowEdit] = useState(false)
   const [showTransfer, setShowTransfer] = useState(false)
+  const [oppSheetOpen, setOppSheetOpen] = useState(false)
 
   const loadFollows = (cid: number) => {
     listFollowTimeline('customer_id', cid)
@@ -298,7 +300,14 @@ export default function CustomerDetail() {
 
       {/* 商机关联 */}
       <Card
-        title={<span>商机{opps.length > 0 ? `(${opps.length})` : ''}</span>}
+        title={
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingRight: 4 }}>
+            <span>商机{opps.length > 0 ? `(${opps.length})` : ''}</span>
+            <Button size="small" color="primary" onClick={() => setOppSheetOpen(true)}>
+              新增商机
+            </Button>
+          </div>
+        }
         style={{ margin: 8 }}
       >
         {opps.length === 0 ? (
@@ -323,6 +332,18 @@ export default function CustomerDetail() {
           </List>
         )}
       </Card>
+
+      <OpportunityFormSheet
+        visible={oppSheetOpen}
+        onClose={() => setOppSheetOpen(false)}
+        presetCustomer={customer ? { id: customer.id, name: customer.name } : null}
+        onSubmitted={() => {
+          Toast.show({ icon: 'success', content: '商机已创建' })
+          listOpportunities({ customer_id: Number(id), page: 1, page_size: 50 })
+            .then((r) => setOpps(r.list || []))
+            .catch(() => {})
+        }}
+      />
 
       {/* 合同关联 */}
       <Card

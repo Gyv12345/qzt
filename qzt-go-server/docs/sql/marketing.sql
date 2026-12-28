@@ -7,7 +7,7 @@
 --   3. sys_job 定时任务(marketing.feiyu.pull 每 15 分钟拉取线索)
 --   4. sys_api / sys_menu(顶级「营销」分组 + 渠道账号 + 同步日志)/ sys_menu_api / sys_role_menu
 --
--- 遵循工作区 AGENTS.md「种子数据与建表」约定:建表 DDL + 种子一律走 SQL,
+-- 约定:建表 DDL + 种子一律走 SQL,
 -- Go 代码不建表不写种子(无 AutoMigrate/SeedData)。
 --
 -- 幂等:CREATE TABLE IF NOT EXISTS + 固定 ID 区间先 DELETE 再 INSERT,可重复执行。

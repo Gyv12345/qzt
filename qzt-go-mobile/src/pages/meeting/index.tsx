@@ -6,12 +6,15 @@ import { createMeetingBooking, deleteMeetingBooking, listMeetingBookings, listMe
 import { useInfiniteList } from '../../hooks/useInfiniteList'
 import FormSheet, { type FormField } from '../../components/FormSheet'
 import PermGate from '../../components/PermGate'
+import { EDITABLE_APPROVAL_STATUS } from '../../types/oa'
 
 const APPROVAL_STATUS: Record<string, { text: string; color: string }> = {
   NONE: { text: '未提交', color: 'default' },
   APPROVING: { text: '审批中', color: 'primary' },
   APPROVED: { text: '已通过', color: 'success' },
   REJECTED: { text: '已驳回', color: 'danger' },
+  // 审批引擎驳回写回 UNAPPROVED(后端 Push 放行驳回/撤回后重新发起)
+  UNAPPROVED: { text: '未通过', color: 'danger' },
   REVOKED: { text: '已撤回', color: 'warning' },
 }
 
@@ -76,7 +79,7 @@ export default function MeetingBookingList() {
                   {b.start_time?.slice(5, 16)} ~ {b.end_time?.slice(5, 16)}
                 </div>
                 {b.attendees > 0 && <div style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>参会: {b.attendees}人</div>}
-                {b.approval_status === 'NONE' && (
+                {EDITABLE_APPROVAL_STATUS.includes(b.approval_status) && (
                   <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
                     <Button size="mini" color="primary" fill="outline" onClick={() => handleSubmit(b.id)}>提交审批</Button>
                     <PermGate perm="oa:meeting:edit"><Button size="mini" color="primary" fill="none" onClick={() => setEditing(b)}>编辑</Button></PermGate>

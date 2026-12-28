@@ -7,6 +7,7 @@ import type {
   DashboardSalesRankingItem,
   DashboardMonthValue,
   DashboardLabelValue,
+  DashboardStockValueItem,
 } from '../types/dashboard'
 
 /** 首页核心指标 */
@@ -53,7 +54,7 @@ export const getFinanceSummary = () =>
 
 /** 员工分布(按部门/学历等) */
 export const getEmployeeDistribution = (dimension = 'dept') =>
-  request.get<unknown, DashboardDistItem[]>('/api/dashboard/employee-distribution', { params: { dimension } })
+  request.get<unknown, DashboardLabelValue[]>('/api/dashboard/employee-distribution', { params: { dimension } })
 
 /** 人数趋势(近 N 月) */
 export const getHeadcountTrend = (months = 6) =>
@@ -63,7 +64,7 @@ export const getHeadcountTrend = (months = 6) =>
 
 /** 各仓库库存价值 */
 export const getStockValueByWarehouse = () =>
-  request.get<unknown, DashboardDistItem[]>('/api/dashboard/stock-value-by-warehouse')
+  request.get<unknown, DashboardStockValueItem[]>('/api/dashboard/stock-value-by-warehouse')
 
 /** 销采对比(近 N 月) */
 export const getSalesVsPurchase = (months = 6) =>

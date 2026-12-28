@@ -48,3 +48,10 @@ export interface DashboardLabelValue {
   label: string
   value: number
 }
+
+/** 仓库库存价值(BI: stock-value-by-warehouse) */
+export interface DashboardStockValueItem {
+  warehouse: string
+  stock_value: string
+  quantity: string
+}

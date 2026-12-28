@@ -331,7 +331,11 @@
     "apiKeyMasked": "请输入完整密钥,不能使用脱敏值(**** 开头)",
     "apiKeyExtra": "已保存(尾4位 {{tail}}),留空或保持 **** 开头则不修改",
     "remarkPlaceholder": "备注信息(选填)",
-    "apiKeyLabel": "API 密钥"
+    "apiKeyLabel": "API 密钥",
+    "fetchButton": "拉取模型列表",
+    "fetchNeedEndpoint": "请先填写 API 端点",
+    "fetchPickPlaceholder": "已拉取模型列表,点选回填模型标识",
+    "fetchSuccess": "拉取到 {{count}} 个模型"
   },
   "aiProxyLog": {
     "title": "模型代理日志",

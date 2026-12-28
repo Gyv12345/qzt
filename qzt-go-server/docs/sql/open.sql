@@ -11,7 +11,7 @@
 --   788/789 也可经 admin「系统管理-接口管理」授权给专用集成角色。
 --   5. sys_menu_api 关联 + 授权给 super_admin
 -- ============================================================
--- 遵循工作区 AGENTS.md「种子数据与建表」约定:业务建表 DDL + 种子一律走 SQL,
+-- 约定:业务建表 DDL + 种子一律走 SQL,
 -- 禁止 Go AutoMigrate / SeedData。
 --
 -- 幂等:CREATE TABLE IF NOT EXISTS + 固定 ID 区间先 DELETE 再 INSERT,可重复执行。

@@ -108,6 +108,39 @@ type openAIStreamOptions struct {
 	IncludeUsage bool `json:"include_usage"`
 }
 
+// protectedRequestKeys 请求体核心字段保护名单：Extra 扩展字段合并时不可覆盖，
+// 防止调用方误传同名字段破坏协议基本盘（私有扩展只能新增顶层字段；
+// "tools" 是例外——服务器工具声明经 Extra["tools"] 注入是受支持的用法，
+// 但与 function tools 混用会被 ChatCompletion 显式拒绝，见 errToolsConflict）。
+var protectedRequestKeys = map[string]bool{
+	"model": true, "messages": true, "tool_choice": true,
+	"temperature": true, "max_tokens": true, "enable_search": true,
+	"enable_thinking": true, "reasoning_effort": true,
+	"stream": true, "stream_options": true,
+}
+
+// mergeExtra 把 Extra 扩展字段合并进已序列化的请求体（保护名单内键忽略）。
+// 实现：JSON → map → 合并 → JSON；监测等场景 QPS 低，两次往返序列化开销可忽略。
+func mergeExtra(payload []byte, extra map[string]json.RawMessage) ([]byte, error) {
+	if len(extra) == 0 {
+		return payload, nil
+	}
+	var m map[string]json.RawMessage
+	if err := json.Unmarshal(payload, &m); err != nil {
+		return nil, fmt.Errorf("llm: merge extra decode: %w", err)
+	}
+	for k, v := range extra {
+		if !protectedRequestKeys[k] {
+			m[k] = v
+		}
+	}
+	out, err := json.Marshal(m)
+	if err != nil {
+		return nil, fmt.Errorf("llm: merge extra encode: %w", err)
+	}
+	return out, nil
+}
+
 type openAIChatResponse struct {
 	Choices []struct {
 		Message struct {
@@ -131,10 +164,16 @@ type openAIErrorBody struct {
 	} `json:"error"`
 }
 
+// errToolsConflict function tools 与服务器工具声明(Extra["tools"])混用错误。
+var errToolsConflict = errors.New("llm: Tools(function) 与 Extra[tools](服务器工具声明) 不可同时使用")
+
 func (p *openAICompat) ChatCompletion(ctx context.Context, req ChatRequest, model string) (*rawResult, error) {
 	// 思考模式仅流式支持(DashScope 约束):内部走 SSE 聚合,对外仍是非流式 rawResult。
 	if req.EnableThinking {
 		return p.streamAggreg(ctx, req, model)
+	}
+	if _, conflict := req.Extra["tools"]; len(req.Tools) > 0 && conflict {
+		return nil, errToolsConflict
 	}
 	payload, err := json.Marshal(openAIChatRequest{
 		Model:           model,
@@ -150,6 +189,9 @@ func (p *openAICompat) ChatCompletion(ctx context.Context, req ChatRequest, mode
 	})
 	if err != nil {
 		return nil, fmt.Errorf("llm: marshal request: %w", err)
+	}
+	if payload, err = mergeExtra(payload, req.Extra); err != nil {
+		return nil, err
 	}
 	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, p.baseURL+"/chat/completions", bytes.NewReader(payload))
 	if err != nil {
@@ -257,6 +299,9 @@ func (p *openAICompat) streamAggreg(ctx context.Context, req ChatRequest, model 
 	})
 	if err != nil {
 		return nil, fmt.Errorf("llm: marshal stream request: %w", err)
+	}
+	if payload, err = mergeExtra(payload, req.Extra); err != nil {
+		return nil, err
 	}
 	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, p.baseURL+"/chat/completions", bytes.NewReader(payload))
 	if err != nil {

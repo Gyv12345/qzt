@@ -102,8 +102,7 @@ const MeetingBookingList = lazy(() => import('../pages/meeting'))
 const KbDocList = lazy(() => import('../pages/kb'))
 const KbDocDetail = lazy(() => import('../pages/kb/detail'))
 const CloudPage = lazy(() => import('../pages/cloud'))
-// AI 营销 / AI 助手(与 admin 同后端,移动端精简版)
-const MarketingPage = lazy(() => import('../pages/marketing'))
+// AI 助手(与 admin 同后端,移动端精简版)
 const AibotPage = lazy(() => import('../pages/aibot'))
 
 const pageFallback = (
@@ -167,16 +166,6 @@ export default function AppRoutes() {
           },
           { path: '/messages', element: <Messages /> },
           { path: '/mine', element: <Mine /> },
-          {
-            path: '/marketing',
-            element: (
-              <RequirePerm perm="marketing:geo:list">
-                <Suspense fallback={pageFallback}>
-                  <MarketingPage />
-                </Suspense>
-              </RequirePerm>
-            ),
-          },
           {
             path: '/aibot',
             element: (

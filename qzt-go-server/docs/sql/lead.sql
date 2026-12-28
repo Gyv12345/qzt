@@ -9,7 +9,7 @@
 --   4. sys_menu(CRM 目录下新增「线索」分组 → 线索管理 + 线索池菜单 + 按钮权限)
 --   5. sys_menu_api 关联 + 授权给 super_admin
 --
--- 遵循工作区 AGENTS.md「种子数据与建表」约定:业务建表 DDL + 种子一律走 SQL,
+-- 约定:业务建表 DDL + 种子一律走 SQL,
 -- Go 代码不登记到 allModels()(AutoMigrate 仅管系统表)。
 --
 -- 幂等:CREATE TABLE IF NOT EXISTS + 固定 ID 区间先 DELETE 再 INSERT,可重复执行。

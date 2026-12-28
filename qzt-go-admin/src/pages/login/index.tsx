@@ -1,7 +1,7 @@
 import { Component, lazy, Suspense, useEffect, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import { App, Button, Checkbox, Form, Input, Spin } from 'antd'
-import { DingtalkOutlined, WechatOutlined } from '@ant-design/icons'
+import { DingtalkOutlined } from '@ant-design/icons'
 import { QRCodeSVG } from 'qrcode.react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -73,6 +73,21 @@ function FeishuIcon({ style }: { style?: CSSProperties }) {
         clipRule="evenodd"
         d="M41.072 5.994L3.31 16.52l9.075 9.294l8.414.146l9.683-9.44q-.384-.787-.384-1.318c0-.794.311-1.422.796-1.868q1.244-1.145 2.994-.342zm1.03.734L31.578 44.49l-9.294-9.075L22.137 27l9.375-9.518a2.54 2.54 0 0 0 1.664.495c.902-.05 1.485-.596 1.759-.917a2.35 2.35 0 0 0 .567-1.649a2.57 2.57 0 0 0-.52-1.464z"
       />
+    </svg>
+  )
+}
+
+/** 企业微信 logo:蓝色圆角方 + 白色公文包气泡 + 手提开孔(区别于微信绿色气泡) */
+function WecomIcon({ style }: { style?: CSSProperties }) {
+  return (
+    <svg viewBox="0 0 48 48" width="1em" height="1em" style={style} aria-hidden="true" focusable="false">
+      <rect x="3" y="7" width="42" height="36" rx="9" fill="currentColor" />
+      <path
+        fill="#fff"
+        d="M14.5 13.5h19a4.5 4.5 0 0 1 4.5 4.5v12a4.5 4.5 0 0 1-4.5 4.5h-8.2l-6.1 4.8a1 1 0 0 1-1.6-.8V34.5h-3.1a4.5 4.5 0 0 1-4.5-4.5V18a4.5 4.5 0 0 1 4.5-4.5z"
+      />
+      <rect x="19.6" y="9.2" width="8.8" height="7.2" rx="2" fill="currentColor" />
+      <rect x="18.6" y="17" width="10.8" height="3" rx="1.5" fill="currentColor" />
     </svg>
   )
 }
@@ -537,7 +552,7 @@ export default function Login() {
                   style={{ height: 42, fontSize: 14, marginBottom: dingtalkEnabled || feishuEnabled ? 8 : 0 }}
                   onClick={openWecomScan}
                 >
-                  <WechatOutlined style={{ color: '#07c160', fontSize: 18 }} />
+                  <WecomIcon style={{ color: '#0082ef', fontSize: 18 }} />
                   {t('wecomScan')}
                 </Button>
               )}

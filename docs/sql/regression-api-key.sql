@@ -11,5 +11,5 @@
 -- =====================================================================
 
 INSERT INTO sys_api_key (id, user_id, name, key_prefix, key_hash, status, toolsets, expires_at, created_at, updated_at)
-VALUES (900001, 9, '点点每日回归专用-非超管', 'qzt_', '80cdf96fec78478bd0d6e65e937eb30c170679b359a433024cc826a15e217e1c', 1, '', NULL, NOW(3), NOW(3))
+VALUES (900001, 9, '点点每日回归专用-非超管', 'qzt_', '<替换为你的回归专用 Key hex>', 1, '', NULL, NOW(3), NOW(3))
 ON DUPLICATE KEY UPDATE user_id = VALUES(user_id), name = VALUES(name), key_hash = VALUES(key_hash), status = 1, toolsets = '', expires_at = NULL, deleted_at = NULL, updated_at = NOW(3);

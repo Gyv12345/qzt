@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Alert, App, Button, Popconfirm, Segmented, Switch, Tag, Tooltip, Typography } from 'antd'
+import { Alert, App, Button, Form, Popconfirm, Segmented, Select, Switch, Tag, Tooltip, Typography } from 'antd'
 import type { ActionType, ProColumns } from '@ant-design/pro-components'
 import { ModalForm, ProFormSelect, ProFormText, ProFormTextArea, ProTable } from '@ant-design/pro-components'
 import { useTranslation } from 'react-i18next'
@@ -10,6 +10,7 @@ import {
   deleteAiModel,
   getCurrentAiModel,
   listAiModels,
+  listRemoteAiModels,
   updateAiModel,
 } from '../../../services/system'
 import type { AiCurrentModel, AiModel, AiModelKind, AiModelPayload } from '../../../types/ai'
@@ -46,6 +47,51 @@ export default function AiModelPage() {
   const [currentDecision, setCurrentDecision] = useState<AiCurrentModel | null>(null)
   const [modalOpen, setModalOpen] = useState(false)
   const [editing, setEditing] = useState<AiModel | null>(null)
+  const [form] = Form.useForm()
+  const [modelOptions, setModelOptions] = useState<{ value: string; label: string }[]>([])
+  const [fetchingModels, setFetchingModels] = useState(false)
+
+  /** 拉取供应商端点的可用模型:填好 API 端点(编辑态可复用已存密钥)后一键拉取,点选回填模型标识 */
+  const handleFetchModels = async () => {
+    const base_url = (form.getFieldValue('base_url') as string | undefined)?.trim()
+    const api_key = (form.getFieldValue('api_key') as string | undefined)?.trim()
+    if (!base_url) {
+      message.warning(t('aiModel.fetchNeedEndpoint'))
+      return
+    }
+    setFetchingModels(true)
+    try {
+      const r = await listRemoteAiModels({
+        id: editing?.id,
+        base_url,
+        api_key: api_key || undefined,
+      })
+      setModelOptions(r.models.map((m) => ({ value: m, label: m })))
+      message.success(t('aiModel.fetchSuccess', { count: r.models.length }))
+    } catch {
+      // 错误提示由请求拦截器统一弹出
+    } finally {
+      setFetchingModels(false)
+    }
+  }
+
+  // 受控 form 实例不随弹窗销毁,initialValues 只在首次挂载生效——
+  // 每次打开弹窗先 reset 再按「新增空表 / 编辑回填」显式赋值,否则「新增→编辑」会残留上一张表单的值
+  useEffect(() => {
+    if (!modalOpen) return
+    form.resetFields()
+    form.setFieldsValue({
+      kind: editing?.kind ?? 'chat',
+      name: editing?.name,
+      base_url: editing?.base_url,
+      model: editing?.model,
+      api_key: '',
+      remark: editing?.remark,
+    })
+    setFormKind(editing?.kind ?? 'chat')
+    setModelOptions([])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [modalOpen, editing])
   /** 表单当前类型(新建 api_key 必填校验按类型豁免:decision 可空回落聊天档案) */
   const [formKind, setFormKind] = useState<AiModelKind>('chat')
 
@@ -319,12 +365,14 @@ export default function AiModelPage() {
       />
 
       <ModalForm<AiModelFormValues>
+        form={form}
         key={editing?.id ?? 'create'}
         title={editing ? t('aiModel.editTitle', { name: editing.name }) : t('aiModel.addTitle')}
         open={modalOpen}
         onOpenChange={(open) => {
           setModalOpen(open)
           setFormKind(editing?.kind ?? 'chat')
+          setModelOptions([])
           if (!open) setEditing(null)
         }}
         modalProps={{ destroyOnHidden: true, width: 640, maskClosable: false }}
@@ -394,8 +442,29 @@ export default function AiModelPage() {
           placeholder={t('aiModel.modelPlaceholder')}
           tooltip={t('aiModel.modelTooltip')}
           rules={[{ required: true, message: t('aiModel.modelIdRequired') }]}
-          colProps={{ span: 12 }}
+          colProps={{ span: 24 }}
+          fieldProps={{
+            addonAfter: (
+              <Button
+                size="small"
+                type="text"
+                loading={fetchingModels}
+                onClick={handleFetchModels}
+              >
+                {t('aiModel.fetchButton')}
+              </Button>
+            ),
+          }}
         />
+        {modelOptions.length > 0 && (
+          <Select
+            showSearch
+            style={{ width: '100%', margin: '-6px 0 8px' }}
+            placeholder={t('aiModel.fetchPickPlaceholder')}
+            options={modelOptions}
+            onChange={(v) => form.setFieldsValue({ model: v as string })}
+          />
+        )}
         <ProFormText
           name="base_url"
           label={t('aiModel.apiEndpoint')}

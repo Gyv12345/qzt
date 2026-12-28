@@ -67,7 +67,7 @@ pnpm build
 rsync -az --delete -e "ssh -i <pem>" dist/ root@<server>:/opt/qzt-admin/
 ```
 
-生产由 nginx 直接 serve 静态文件（HTTPS，`/prod-api` 转发到 `127.0.0.1:9000`）。完整流程见根 `README.md` 的部署说明。
+生产由 nginx 直接 serve 静态文件（HTTPS，`/prod-api` 转发到 `127.0.0.1:9000`）。完整流程见本 README 生产部署章节。
 
 ## 许可与商业服务
 

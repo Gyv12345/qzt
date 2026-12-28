@@ -331,7 +331,11 @@
     "apiKeyMasked": "Please enter the full key; masked values (starting with ****) are not allowed",
     "apiKeyExtra": "Saved (last 4 digits {{tail}}); leave blank or keep the **** prefix to leave it unchanged",
     "remarkPlaceholder": "Remarks (optional)",
-    "apiKeyLabel": "API Key"
+    "apiKeyLabel": "API Key",
+    "fetchButton": "Fetch models",
+    "fetchNeedEndpoint": "Fill in the API endpoint first",
+    "fetchPickPlaceholder": "Fetched models — pick to fill the ID",
+    "fetchSuccess": "Fetched {{count}} models"
   },
   "aiProxyLog": {
     "title": "Model Proxy Logs",

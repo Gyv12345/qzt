@@ -2,7 +2,11 @@ package service
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
+	"io"
+	"net/http"
 	"os"
 	"strings"
 	"time"
@@ -317,4 +321,107 @@ func validateAIModelRequest(req *SaveAIModelRequest, requireKey bool) error {
 		return errors.New("api_key 不能为空")
 	}
 	return nil
+}
+
+// ── 远端模型列表拉取 ──
+
+// RemoteModelsRequest 拉取供应商可用模型列表请求:
+// id>0 时取已存档案的 key(base_url 可传新值覆盖,便于改端点后拉取);
+// api_key 传明文则优先使用(新建场景,尚未入库)。
+type RemoteModelsRequest struct {
+	ID      uint   `json:"id"`
+	BaseURL string `json:"base_url"`
+	APIKey  string `json:"api_key"`
+}
+
+// ListRemoteModels 拉 OpenAI 兼容端点的可用模型列表(GET {base_url}/models)。
+// API key 全程留在服务端,前端只拿模型 id 数组;base_url 走出网白名单校验(SSRF 防护)。
+// 兼容两种响应:OpenAI 风格 {"data":[{"id":...}]} 与裸数组 [{"id":...}]。
+func (s *AIModelService) ListRemoteModels(ctx context.Context, req *RemoteModelsRequest) ([]string, error) {
+	if req.ID > 0 {
+		if p, err := s.repo.GetByID(ctx, req.ID); err == nil && p != nil {
+			if strings.TrimSpace(req.BaseURL) == "" {
+				req.BaseURL = p.BaseURL
+			}
+			if strings.TrimSpace(req.APIKey) == "" || strings.HasPrefix(req.APIKey, "****") {
+				req.APIKey = p.APIKey
+			}
+		}
+	}
+	req.BaseURL = strings.TrimRight(strings.TrimSpace(req.BaseURL), "/")
+	if req.BaseURL == "" {
+		return nil, errors.New("base_url 不能为空")
+	}
+	if req.APIKey == "" {
+		return nil, errors.New("API Key 未配置:新建模型请先填写 API 密钥,编辑档案可直接拉取")
+	}
+	if err := llm.ValidatePublicBaseURL(req.BaseURL); err != nil {
+		return nil, err
+	}
+
+	client := &http.Client{Timeout: 15 * time.Second}
+	httpReq, err := http.NewRequestWithContext(ctx, http.MethodGet, req.BaseURL+"/models", nil)
+	if err != nil {
+		return nil, fmt.Errorf("构建请求失败: %w", err)
+	}
+	httpReq.Header.Set("Authorization", "Bearer "+req.APIKey)
+	httpResp, err := client.Do(httpReq)
+	if err != nil {
+		return nil, fmt.Errorf("请求端点失败: %w", err)
+	}
+	defer httpResp.Body.Close()
+	body, err := io.ReadAll(io.LimitReader(httpResp.Body, 1<<20))
+	if err != nil {
+		return nil, fmt.Errorf("读取响应失败: %w", err)
+	}
+	if httpResp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("端点返回 HTTP %d: %s", httpResp.StatusCode, truncateBody(body))
+	}
+	return parseModelIDs(body)
+}
+
+// parseModelIDs 解析模型 id 列表(OpenAI 风格 {"data":[{"id":...}]} 或裸数组)。
+func parseModelIDs(body []byte) ([]string, error) {
+	var wrapper struct {
+		Data []struct {
+			ID string `json:"id"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(body, &wrapper); err == nil && len(wrapper.Data) > 0 {
+		out := make([]string, 0, len(wrapper.Data))
+		for _, m := range wrapper.Data {
+			if m.ID != "" {
+				out = append(out, m.ID)
+			}
+		}
+		if len(out) == 0 {
+			return nil, errors.New("端点未返回可用模型")
+		}
+		return out, nil
+	}
+	var arr []struct {
+		ID string `json:"id"`
+	}
+	if err := json.Unmarshal(body, &arr); err == nil && len(arr) > 0 {
+		out := make([]string, 0, len(arr))
+		for _, m := range arr {
+			if m.ID != "" {
+				out = append(out, m.ID)
+			}
+		}
+		if len(out) == 0 {
+			return nil, errors.New("端点未返回可用模型")
+		}
+		return out, nil
+	}
+	return nil, errors.New("端点响应不是 OpenAI 兼容的模型列表格式")
+}
+
+// truncateBody 错误响应摘要截断(不含 key)。
+func truncateBody(b []byte) string {
+	s := strings.TrimSpace(string(b))
+	if len(s) > 200 {
+		s = s[:200]
+	}
+	return s
 }

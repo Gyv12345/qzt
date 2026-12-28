@@ -173,7 +173,7 @@ cd qzt-go-cms    && npm install && npm run dev # :3000
 
 ## 🏷️ 版本与发布
 
-全平台统一**三段式语义化版本** `MAJOR.MINOR.PATCH`，当前主线 **v1.14.x**（2026-08-27 首次定版 v1.0.0）。
+全平台统一**三段式语义化版本** `MAJOR.MINOR.PATCH`，当前主线 **v1.15.x**（2026-08-27 首次定版 v1.0.0）。
 
 - **主版本 +1**：破坏性变更；**次版本 +1**：每次对外发布新功能（即一次部署）；**修订号 +1**：纯缺陷修复。
 - 发版用 `make build-prod`（经 `-ldflags` 注入 `git describe` 版本号，勿用裸 `go build`）；运行版本看 `GET /system/version`。

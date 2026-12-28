@@ -114,7 +114,6 @@ const ENTRY_PERM: Record<string, string> = {
   project: 'project:list',
   kb: 'kb:document',
   cloud: 'cloud:file',
-  marketing: 'marketing:geo',
   aibot: 'aibot:',
   employee: 'hrm:employee',
   leave: 'oa:leave',
@@ -278,9 +277,8 @@ export default function Home() {
     { key: 'cloud', label: t('entry.cloud'), icon: <CloudOutlined />, iconBg: 'var(--icon-bg-opp)', path: '/cloud' },
   ]
 
-  // AI 营销 / AI 助手(移动端精简版:营销=选题审批+稿件推送,助手=访客与对话)
+  // AI 助手(移动端精简版:访客与对话)
   const aiEntries: GridEntry[] = [
-    { key: 'marketing', label: t('entry.marketing'), icon: <RiseOutlined />, iconBg: 'var(--icon-bg-opp)', path: '/marketing' },
     { key: 'aibot', label: t('entry.aibot'), icon: <RobotOutlined />, iconBg: 'var(--icon-bg-crm)', path: '/aibot' },
   ]
 

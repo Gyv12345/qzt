@@ -28,7 +28,6 @@ import (
 	entmod "qzt-go-server/internal/module/enterprise"
 	entsvc "qzt-go-server/internal/module/enterprise/service"
 	finmod "qzt-go-server/internal/module/finance"
-	geomod "qzt-go-server/internal/module/geo"
 	hrmmod "qzt-go-server/internal/module/hrm"
 	immod "qzt-go-server/internal/module/im"
 	kbmod "qzt-go-server/internal/module/kb"
@@ -121,7 +120,6 @@ func main() {
 		agentmod.New(),
 		desktopmod.New(),
 		aibotmod.New(),
-		geomod.New(),
 		openmod.New(),
 		mpmod.New(),
 		deploymod.New(),

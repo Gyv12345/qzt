@@ -3,12 +3,12 @@
  * 内容与 dsh-xingjian-crm/README.md 及插件文档保持一致(功能口径变化时同步更新)。
  */
 
-/** 当前发布状态(npm 已发布 v0.2.0) */
-export const DSH_STATUS = "已发布 · v0.2.0 · npm 可直接安装";
+/** 当前发布状态(npm 已发布 v0.3.0) */
+export const DSH_STATUS = "已发布 · v0.3.0 · npm 可直接安装";
 
 /** npm 包信息与安装命令(与发布文章/插件 README 保持一致) */
 export const DSH_NPM_PACKAGE = "@shichenyang89/dsh-xingjian-crm";
-export const DSH_NPM_VERSION = "0.2.0";
+export const DSH_NPM_VERSION = "0.3.0";
 export const DSH_INSTALL_CMD = `dsh plugin --profile desktop add ${DSH_NPM_PACKAGE}@${DSH_NPM_VERSION}`;
 export const DSH_NPM_URL = "https://www.npmjs.com/package/@shichenyang89/dsh-xingjian-crm";
 

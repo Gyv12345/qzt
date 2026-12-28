@@ -55,7 +55,7 @@ cp .env.example .env                                    # 填入本地 DB/Redis/
 
 ### 3. 建表与种子数据
 
-**建表和种子数据已从 Go 代码中移除**，统一走 SQL 脚本（见 `docs/ARCHITECTURE.md` 约定）。首次部署执行：
+**建表和种子数据已从 Go 代码中移除**，统一走 SQL 脚本。首次部署执行：
 
 ```bash
 # 通过 DBX MCP 或 mysql 手动执行 docs/sql/ 下的脚本

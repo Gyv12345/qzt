@@ -1,7 +1,9 @@
 package service
 
-// config.go aibot 运行时配置:aibot_config 表 key-value(不走 sys_config——
-// 避免演示冻结与每周重置清场;admin「渠道与话术」页直接读写,改完即存即生效)。
+// config.go aibot 运行时配置:自 2026-12-28 起存 sys_config(group='aibot',
+// key 带 aibot. 前缀),经 setting 缓存读取——当初绕开 sys_config 为躲演示冻结
+// 与每周重置清场,两机制均已退役;迁入后「参数配置」页原生可管。
+// 对外方法签名不变(handler/前端零改动);历史 aibot_config 表已废弃不再读。
 // 已知 key 与默认值见 DefaultConfig()。
 
 import (
@@ -9,6 +11,9 @@ import (
 	"strconv"
 	"strings"
 
+	"qzt-go-server/internal/model"
+	"qzt-go-server/internal/pkg/setting"
+	"qzt-go-server/internal/repository"
 	aibotrepo "qzt-go-server/internal/repository/aibot"
 )
 
@@ -94,14 +99,17 @@ func DefaultConfig() map[string]string {
 	}
 }
 
+// fullKey sys_config 里的完整键(aibot.<key> 前缀隔离命名空间)。
+func fullKey(key string) string { return "aibot." + key }
+
 // ConfigService 配置读写。
 type ConfigService struct{}
 
 func NewConfigService() *ConfigService { return &ConfigService{} }
 
-// Get 读单个配置(表无该键返回默认值;无默认的键返回空串)。
+// Get 读单个配置(sys_config 缺键返回默认值;无默认的键返回空串)。
 func (s *ConfigService) Get(ctx context.Context, key string) string {
-	if v := aibotrepo.NewConfigRepo().Get(ctx, key); v != "" {
+	if v := setting.Get(ctx, fullKey(key)); v != "" {
 		return v
 	}
 	if def, ok := DefaultConfig()[key]; ok {
@@ -110,21 +118,42 @@ func (s *ConfigService) Get(ctx context.Context, key string) string {
 	return ""
 }
 
-// GetAll 读全部配置(表值优先,缺键补默认)。
+// GetAll 读全部配置(sys_config 值优先,缺键补默认)。
 func (s *ConfigService) GetAll(ctx context.Context) map[string]string {
 	out := DefaultConfig()
-	rows, err := aibotrepo.NewConfigRepo().All(ctx)
-	if err == nil {
-		for k, v := range rows {
+	for k := range out {
+		if v := setting.Get(ctx, fullKey(k)); v != "" {
 			out[k] = v
 		}
 	}
 	return out
 }
 
-// Set 保存配置(管理台批量保存的底层;键白名单校验在 handler 层)。
+// Set 保存配置(sys_config upsert + 缓存失效;键白名单校验在 handler 层)。
 func (s *ConfigService) Set(ctx context.Context, key, value string) error {
-	return aibotrepo.NewConfigRepo().Set(ctx, key, value)
+	fk := fullKey(key)
+	repo := repository.NewConfigRepo()
+	if existing, err := repo.GetByKey(ctx, fk); err == nil && existing != nil {
+		if err := repo.UpdateValue(ctx, fk, value); err != nil {
+			return err
+		}
+	} else {
+		m := &model.SysConfig{
+			Group:    "aibot",
+			Key:      fk,
+			Name:     "AI球·" + key,
+			Value:    value,
+			Type:     "string",
+			Editable: true,
+			Builtin:  true,
+			Sort:     10,
+			Remark:   "AI 球配置",
+		}
+		if err := (repository.BaseRepo[model.SysConfig]{}).Create(ctx, m); err != nil {
+			return err
+		}
+	}
+	return setting.RefreshKey(ctx, fk)
 }
 
 // Enabled 总开关是否开启。
@@ -185,18 +214,15 @@ func (s *ConfigService) BudgetExceeded(ctx context.Context) bool {
 	return prompt+completion >= int64(budget)
 }
 
-// EnsureSeeded 首启播种默认配置:只补「不存在的键」,已有键(含用户改过的值)绝不动——
-// 每次重启调用安全;不这样做会把 chat_enabled 重置回 0、用户改过的话术冲回默认(重启即丢配置)。
+// EnsureSeeded 首启播种默认配置:只补 sys_config 里「不存在的键」,已有键(含用户
+// 改过的值)绝不动——每次重启调用安全;不这样做会把 chat_enabled 重置回 0、
+// 用户改过的话术冲回默认(重启即丢配置)。
 func (s *ConfigService) EnsureSeeded(ctx context.Context) error {
-	existing, err := aibotrepo.NewConfigRepo().All(ctx)
-	if err != nil {
-		return err
-	}
 	for k, v := range DefaultConfig() {
-		if _, ok := existing[k]; ok {
+		if existing, err := repository.NewConfigRepo().GetByKey(ctx, fullKey(k)); err == nil && existing != nil {
 			continue // 已存在:保留现值(用户可能改过)
 		}
-		if err := aibotrepo.NewConfigRepo().Set(ctx, k, v); err != nil {
+		if err := s.Set(ctx, k, v); err != nil {
 			return err
 		}
 	}

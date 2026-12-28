@@ -9,6 +9,8 @@ interface Props {
   /** 编辑时传入商机;不传为新建 */
   opportunity?: CrmOpportunity | null
   onSubmitted?: () => void
+  /** 快捷入口预填客户(客户详情打开时带上,新建场景免选) */
+  presetCustomer?: { id: number; name: string } | null
 }
 
 function pad(n: number) {
@@ -16,7 +18,7 @@ function pad(n: number) {
 }
 
 /** 商机新建/编辑表单(含客户搜索选择) */
-export default function OpportunityFormSheet({ visible, onClose, opportunity, onSubmitted }: Props) {
+export default function OpportunityFormSheet({ visible, onClose, opportunity, onSubmitted, presetCustomer }: Props) {
   const [form] = Form.useForm()
   const [submitting, setSubmitting] = useState(false)
   const [customer, setCustomer] = useState<{ id: number; name: string } | null>(null)
@@ -39,11 +41,12 @@ export default function OpportunityFormSheet({ visible, onClose, opportunity, on
         description: opportunity.description,
       })
     } else {
-      setCustomer(null)
+      // 新建:有快捷入口预填客户则免选
+      setCustomer(presetCustomer ?? null)
       setCloseDate('')
       form.resetFields()
     }
-  }, [visible, opportunity, form])
+  }, [visible, opportunity, presetCustomer, form])
 
   const searchCustomers = (keyword: string) => {
     setCustLoading(true)

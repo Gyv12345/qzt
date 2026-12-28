@@ -65,8 +65,13 @@ export const LEAVE_APPROVAL_STATUS: Record<string, { text: string; color: string
   APPROVING: { text: '审批中', color: 'warning' },
   APPROVED: { text: '已通过', color: 'success' },
   REJECTED: { text: '已驳回', color: 'danger' },
+  // 审批引擎驳回写回 UNAPPROVED(后端 Push 放行驳回/撤回后重新发起)
+  UNAPPROVED: { text: '未通过', color: 'danger' },
   REVOKED: { text: '已撤回', color: 'default' },
 }
+
+/** 可提交审批的审批状态(对齐 OA 单据 EDITABLE_APPROVAL_STATUS 口径) */
+export const LEAVE_EDITABLE_APPROVAL_STATUS = ['NONE', 'REJECTED', 'UNAPPROVED', 'REVOKED']
 
 /** 部门 */
 export interface HrmDepartment {

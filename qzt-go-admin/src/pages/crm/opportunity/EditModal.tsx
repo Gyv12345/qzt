@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { App, Col, DatePicker, Form, InputNumber } from 'antd'
+import { App, Col, DatePicker, Form, Input, InputNumber } from 'antd'
 import { ModalForm, ProForm, ProFormSelect, ProFormText, ProFormTextArea } from '@ant-design/pro-components'
 import { useTranslation } from 'react-i18next'
 import dayjs, { type Dayjs } from 'dayjs'
@@ -29,6 +29,8 @@ interface EditModalProps {
   defaultStage?: string
   onOpenChange: (open: boolean) => void
   onSuccess: () => void
+  /** 快捷入口预填客户:存在时新建客户锁定为该客户(只读展示),编辑场景忽略 */
+  presetCustomer?: { id: number; name: string } | null
 }
 
 export default function OpportunityEditModal({
@@ -38,6 +40,7 @@ export default function OpportunityEditModal({
   defaultStage,
   onOpenChange,
   onSuccess,
+  presetCustomer,
 }: EditModalProps) {
   const { message } = App.useApp()
   const { t } = useTranslation('crmDeal')
@@ -59,15 +62,19 @@ export default function OpportunityEditModal({
       })
     } else {
       form.resetFields()
-      form.setFieldsValue({ stage: defaultStage })
+      form.setFieldsValue({
+        stage: defaultStage,
+        // 快捷入口(客户详情商机面板):客户预填锁定
+        ...(presetCustomer?.id ? { customer_id: presetCustomer.id } : {}),
+      })
     }
-  }, [open, editing, defaultStage, form])
+  }, [open, editing, defaultStage, form, presetCustomer])
 
   const handleSubmit = async (values: OpportunityFormValues) => {
     const payload: CrmOpportunityPayload = {
       name: values.name,
       opportunity_no: values.opportunity_no,
-      customer_id: values.customer_id,
+      customer_id: values.customer_id ?? presetCustomer?.id,
       expected_amount: values.expected_amount,
       expected_close_date: values.expected_close_date
         ? values.expected_close_date.format('YYYY-MM-DD')
@@ -111,15 +118,23 @@ export default function OpportunityEditModal({
         placeholder={t('opp.edit.autoGenPlaceholder')}
         colProps={{ span: 12 }}
       />
-      <Col span={12}>
-        <ProForm.Item
-          name="customer_id"
-          label={t('common.customer')}
-          rules={[{ required: true, message: t('opp.edit.customerRequired') }]}
-        >
-          <CustomerSelect />
-        </ProForm.Item>
-      </Col>
+      {presetCustomer && !editing ? (
+        <Col span={12}>
+          <Form.Item label={t('common.customer')}>
+            <Input value={presetCustomer.name} disabled />
+          </Form.Item>
+        </Col>
+      ) : (
+        <Col span={12}>
+          <ProForm.Item
+            name="customer_id"
+            label={t('common.customer')}
+            rules={[{ required: true, message: t('opp.edit.customerRequired') }]}
+          >
+            <CustomerSelect />
+          </ProForm.Item>
+        </Col>
+      )}
       <Col span={12}>
         <ProForm.Item name="expected_amount" label={t('opp.fields.expectedAmount')}>
           <InputNumber min={0} precision={2} style={{ width: '100%' }} placeholder={t('opp.edit.amountPlaceholder')} />

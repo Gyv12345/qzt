@@ -6,7 +6,7 @@
 --      在 admin 后台可见、可分配权限。
 --
 -- 业务代码:internal/module/finance/(router/handler/service/repo)已实现,
---          本文件仅补 DB 权限元数据。Go 代码不写业务种子(见工作区 AGENTS.md)。
+--          本文件仅补 DB 权限元数据。Go 代码不写业务种子。
 --
 -- 幂等:每段先 DELETE 已存在的 finance 数据再 INSERT,可重复执行。
 --      (仅清理本文件登记的固定 ID 区间 300~349,不影响其它数据。)

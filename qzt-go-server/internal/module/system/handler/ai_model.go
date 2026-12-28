@@ -153,3 +153,27 @@ func (h *AIModelHandler) Activate(c *gin.Context) {
 	}
 	response.OK(c, nil)
 }
+
+// ListRemoteModels 拉取供应商可用模型列表
+// @Summary      拉取 OpenAI 兼容端点的可用模型(GET {base_url}/models)
+// @Description  id>0 取已存档案的密钥(base_url 可传新值覆盖);api_key 传明文则优先(新建场景)。key 全程留在服务端。
+// @Tags         AI模型
+// @Accept       json
+// @Produce      json
+// @Security     BearerAuth
+// @Param        body  body  service.RemoteModelsRequest  true  "档案ID 或 base_url+api_key"
+// @Success      200   {object}  xresponse.Response{data=[]string}
+// @Router       /system/ai/models/remote [post]
+func (h *AIModelHandler) ListRemoteModels(c *gin.Context) {
+	var req service.RemoteModelsRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.Fail(c, errcode.ErrParam, "参数错误: "+err.Error())
+		return
+	}
+	ids, err := h.svc.ListRemoteModels(c.Request.Context(), &req)
+	if err != nil {
+		response.Fail(c, errcode.ErrServer, err.Error())
+		return
+	}
+	response.OK(c, gin.H{"models": ids})
+}

@@ -131,6 +131,6 @@ config → timezone → logger → storage → database → redis → casbin →
 1. 在 `internal/module/<name>/` 下创建 `router.go`（实现 `server.Module` 接口）、`handler/`、`service/`。
 2. model 放 `internal/model/`，repo 放 `internal/repository/`（共享，非每模块独立）。
 3. 在 `cmd/server/main.go` 的 `server.NewRouter(...)` 中注册新模块。
-4. **建表 + 种子数据写 SQL 脚本**（`docs/sql/<模块>.sql`，幂等），手动执行。**不要**用 `db.AutoMigrate()`，也不要往 `migrate.go`/`seed_data.go` 挂函数（这两类已从代码移除，详见 `README.md`）。
+4. **建表 + 种子数据写 SQL 脚本**（`docs/sql/<模块>.sql`，幂等），手动执行。**不要**用 `db.AutoMigrate()`，也不要往 `migrate.go`/`seed_data.go` 挂函数（这两类已从代码移除）。
 
 参考 `module/system` 与 `module/api` 的实现。

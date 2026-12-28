@@ -266,6 +266,7 @@ func (m *Module) RegisterRoutes(rg *gin.RouterGroup) {
 			frozen.PUT("/ai/models/:id", aiModelHandler.Update)
 			frozen.DELETE("/ai/models/:id", aiModelHandler.Delete)
 			frozen.POST("/ai/models/:id/activate", aiModelHandler.Activate)
+			frozen.POST("/ai/models/remote", aiModelHandler.ListRemoteModels)
 
 			// 天眼查 MCP（保存:演示模式冻结）
 			frozen.PUT("/tianyancha/config", tianyanchaHandler.SaveConfig)
